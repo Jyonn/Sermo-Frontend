@@ -34,6 +34,7 @@ function mapChatMessageSender(message: ChatMessageDTO, currentUserId: number) {
     from: (message.is_mine ?? message.user.user_id === currentUserId) ? "self" as const : "other" as const,
     name: message.user.name,
     anonymous: message.user.anonymous,
+    anonymousPersona: message.user.anonymous_persona,
     avatarUri: message.user.avatar_uri,
     avatarCacheKey: message.user.avatar_cache_key,
     isPermanentVip: message.user.is_permanent_vip,

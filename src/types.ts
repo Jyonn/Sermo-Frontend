@@ -23,6 +23,19 @@ export interface ApiEnvelope<T> {
   body: T;
 }
 
+export interface AnonymousPersona {
+  id: string;
+  nickname: string;
+  nickname_en: string;
+  hue: number;
+}
+
+export interface AnonymousPersonaLease {
+  persona: AnonymousPersona;
+  token: string;
+  expires_at: number;
+}
+
 export interface TinyUserDTO {
   birthday_until?: number | null;
   signature?: string;
@@ -47,6 +60,7 @@ export interface TinyUserDTO {
   profile_card_theme?: ProfileCardTheme;
   growth_level?: number;
   anonymous?: boolean;
+  anonymous_persona?: AnonymousPersona;
   external_identity?: {
     provider: "qq";
     identifier: string;
@@ -1745,6 +1759,7 @@ export interface ChatMessage {
   kind: MessageKind;
   name: string;
   anonymous?: boolean;
+  anonymousPersona?: AnonymousPersona;
   avatarUri?: string;
   avatarCacheKey?: string;
   isPermanentVip?: boolean;

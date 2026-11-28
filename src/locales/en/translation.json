@@ -1,7 +1,7 @@
 {
-  "composer.anonymousIdentity": "Use anonymous identity",
-  "composer.identityNamed": "Nickname",
-  "composer.identityAnonymous": "Anonymous",
+  "composer.startAnonymous": "Go anonymous",
+  "composer.endAnonymous": "End anonymity",
+  "composer.anonymousUnavailable": "Couldn't get an anonymous nickname",
   "chat.anonymousTextOnly": "Anonymous messages support text only",
   "game.minimizeRoom": "Minimize room",
   "game.returnToRoom": "Return to room",

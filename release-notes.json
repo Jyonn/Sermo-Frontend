@@ -1,17 +1,17 @@
 {
-  "id": "2026.11.28.18",
+  "id": "2026.11.28.19",
   "publishedAt": "2026-11-28",
   "locales": {
     "zh-CN": {
       "title": "群聊与评论支持匿名",
       "items": [
-        "普通群聊可匿名发送文字和引用回复。广场评论和楼中楼回复也可在发送前切换为匿名。"
+        "在普通群聊或广场评论的「+」菜单开启匿名。每次开启会分配带主题色的临时昵称，退出后即丢弃。"
       ]
     },
     "en": {
       "title": "Anonymous group chat and comments",
       "items": [
-        "Send text and quoted replies anonymously in group chats. You can also switch to an anonymous identity before commenting or replying in Square."
+        "Open the + menu to go anonymous in group chat or Square comments. Each session gets a temporary nickname and color."
       ]
     }
   }

@@ -5,6 +5,7 @@ import { visibleCommentReplyTarget } from "../lib/squareComments";
 import { formatRelativeTime } from "../lib/presentation";
 import { UserAvatar } from "./UserAvatar";
 import { GrowthLevelBadge } from "./GrowthLevelBadge";
+import { AnonymousPersonaBadge, anonymousPersonaName, anonymousPersonaStyle } from "./AnonymousPersonaBadge";
 import type { SquareStatementCommentDTO, TinyUserDTO } from "../types";
 
 function isUnclaimedQqUser(user?: TinyUserDTO | null) {
@@ -29,7 +30,7 @@ export function CommentThread({ comment, canInteract, expanded = false, onDelete
   onReply: (comment: SquareStatementCommentDTO) => void;
   onToggleReplies?: (commentId: number) => void;
 }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const [menuPosition, setMenuPosition] = useState<{ top: number; left: number } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -60,16 +61,19 @@ export function CommentThread({ comment, canInteract, expanded = false, onDelete
   const qqUser = isUnclaimedQqUser(comment.user);
   const layerReplyTarget = visibleCommentReplyTarget(comment);
   const displayName = comment.is_anonymous ? t("square.anonymousUser") : comment.user.name;
+  const persona = comment.is_anonymous ? comment.user.anonymous_persona : undefined;
+  const replyPersona = layerReplyTarget?.anonymous_persona;
   const replyCount = Math.max(comment.reply_count || 0, comment.replies?.length || 0);
   const hasExpandableReplies = !comment.parent_id && replyCount > 0;
   const toggleReplies = (event: ReactMouseEvent) => {
     event.stopPropagation();
     if (hasExpandableReplies) onToggleReplies?.(comment.comment_id);
   };
-  return <article className={`square-comment-thread${canInteract ? " is-replyable" : ""}${hasExpandableReplies ? " has-replies" : ""}`} onClick={comment.parent_id ? beginReply : toggleReplies}>
+  return <article className={`square-comment-thread${canInteract ? " is-replyable" : ""}${hasExpandableReplies ? " has-replies" : ""}${persona ? " has-anonymous-persona" : ""}`}
+    style={persona ? anonymousPersonaStyle(persona) : undefined} onClick={comment.parent_id ? beginReply : toggleReplies}>
     {comment.is_anonymous ? <span className="square-anonymous-avatar square-comment-avatar"><span className="material-symbols-outlined">person</span></span> : <button aria-label={comment.user.name} className="square-comment-avatar-button" onClick={(event) => { event.stopPropagation(); onOpenProfile(comment.user); }} type="button"><UserAvatar className="square-comment-avatar" frame={comment.user.avatar_frame_style} name={comment.user.name} uri={comment.user.avatar_uri} /></button>}
     <div>
-      <header><div className={`square-comment-author-name${comment.is_anonymous ? " is-anonymous" : ""}${comment.user.is_permanent_vip ? " is-vip" : ""}`}>{qqUser ? <button className="square-comment-author-profile" onClick={(event) => { event.stopPropagation(); onOpenProfile(comment.user); }} type="button"><strong>{displayName}</strong><QqSourceTag /></button> : <><strong>{displayName}</strong>{!comment.is_anonymous && comment.user.growth_level ? <GrowthLevelBadge level={comment.user.growth_level} name={comment.user.growth_level_name} /> : null}</>}{authorAccessory?.(comment)}{comment.is_author ? <em>{t("square.authorTag")}</em> : null}{layerReplyTarget ? <span className="square-comment-relation"><i aria-hidden="true" />{layerReplyTarget.anonymous ? t("square.anonymousUser") : layerReplyTarget.name}</span> : null}</div>
+      <header><div className={`square-comment-author-name${comment.is_anonymous ? " is-anonymous" : ""}${comment.user.is_permanent_vip ? " is-vip" : ""}`}>{qqUser ? <button className="square-comment-author-profile" onClick={(event) => { event.stopPropagation(); onOpenProfile(comment.user); }} type="button"><strong>{displayName}</strong><QqSourceTag /></button> : <>{persona ? <AnonymousPersonaBadge persona={persona} /> : <strong>{displayName}</strong>}{!comment.is_anonymous && comment.user.growth_level ? <GrowthLevelBadge level={comment.user.growth_level} name={comment.user.growth_level_name} /> : null}</>}{authorAccessory?.(comment)}{comment.is_author ? <em>{t("square.authorTag")}</em> : null}{layerReplyTarget ? <span className="square-comment-relation"><i aria-hidden="true" />{replyPersona ? anonymousPersonaName(replyPersona, language) : layerReplyTarget.anonymous ? t("square.anonymousUser") : layerReplyTarget.name}</span> : null}</div>
         {(canEdit || comment.can_delete) && <button aria-expanded={Boolean(menuPosition)} aria-label={t("common.more")} className="square-comment-more" ref={triggerRef}
           onClick={(event) => {
             event.stopPropagation();

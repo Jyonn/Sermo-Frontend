@@ -467,6 +467,17 @@ function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
 }
 
 export const api = {
+  issueAnonymousPersona(target: { chat_id: number } | { statement_id: number }, expectedScope: string) {
+    return request<import("../types").AnonymousPersonaLease>("/users/me/anonymous-identity", {
+      method: "POST", auth: true, expectedScope, body: target,
+    });
+  },
+
+  discardAnonymousPersona(token: string, expectedScope: string) {
+    return request("/users/me/anonymous-identity", {
+      method: "DELETE", auth: true, expectedScope, body: { anonymous_token: token },
+    });
+  },
   voiceStreamTicket(admin=false,signal?:AbortSignal) {
     return request<import('./liveTranscription').StreamGrant>(admin?'/spaces/admin/voice-stream-ticket':'/messages/voice-stream-ticket', {auth:!admin,adminAuth:admin,method:'POST',signal});
   },
@@ -1445,6 +1456,7 @@ export const api = {
   createSquareStatementComment(statementId: number, text: string, parentId?: number | null, anonymous = false, options: {
     mention_user_ids?: number[];
     sticker_asset_id?: number;
+    anonymous_token?: string;
   } = {}) {
     return request<SquareStatementCommentDTO>(`/square/statements/${statementId}/comments`, {
       method: "POST",
@@ -1497,13 +1509,13 @@ export const api = {
     });
   },
 
-  sendMessage(chat_id: number, type: number, content: string, reply_to_message_id?: number, client_message_id?: string, mention_user_ids: number[] = [], resource_id?: number, live_transcript_receipt?:string, expectedScope?: string, anonymous?: boolean) {
+  sendMessage(chat_id: number, type: number, content: string, reply_to_message_id?: number, client_message_id?: string, mention_user_ids: number[] = [], resource_id?: number, live_transcript_receipt?:string, expectedScope?: string, anonymous?: boolean, anonymousToken?: string) {
     return request<ChatMessageDTO>("/messages/", {
       method: "POST",
       auth: true,
       expectedScope,
       query: { chat_id },
-      body: { content, type, reply_to_message_id: reply_to_message_id ?? null, client_message_id: client_message_id ?? null, mention_user_ids, resource_id: resource_id ?? null, live_transcript_receipt, ...(anonymous ? { anonymous: 1 } : {}) },
+      body: { content, type, reply_to_message_id: reply_to_message_id ?? null, client_message_id: client_message_id ?? null, mention_user_ids, resource_id: resource_id ?? null, live_transcript_receipt, ...(anonymous ? { anonymous: 1, anonymous_token: anonymousToken } : {}) },
     }).then(message=>{
       if(message.record_shop?.first && message.record_shop.album && typeof window!=='undefined') {
         window.dispatchEvent(new CustomEvent('frienden:record-shop-discovery',{detail:{messageId:message.message_id,album:message.record_shop.album}}));

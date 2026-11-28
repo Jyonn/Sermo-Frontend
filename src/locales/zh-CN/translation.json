@@ -1,7 +1,7 @@
 {
-  "composer.anonymousIdentity": "使用匿名身份",
-  "composer.identityNamed": "昵称",
-  "composer.identityAnonymous": "匿名",
+  "composer.startAnonymous": "匿名",
+  "composer.endAnonymous": "退出匿名",
+  "composer.anonymousUnavailable": "暂时无法分配匿名昵称",
   "chat.anonymousTextOnly": "匿名时可发送文字",
   "game.minimizeRoom": "最小化房间",
   "game.returnToRoom": "返回房间",
