@@ -404,6 +404,7 @@
   "chronelle.friendSharing.empty": "尚未单独设置好友。可在私聊详情中添加。",
   "chronelle.friendSharing.byGroup": "按类别组设置",
   "chronelle.friendInvite.title": "发起邀约",
+  "chronelle.friendInvite.timePicker": "邀约时间",
   "chronelle.friendInvite.friendLabel": "受邀好友",
   "chronelle.friendInvite.date": "日期",
   "chronelle.friendInvite.endDate": "结束日期",

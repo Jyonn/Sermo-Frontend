@@ -1540,7 +1540,8 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
 }: MessageBubbleRowProps) {
   const showRetry = from === "self" && message.status === "failed" && ["text", "audio", "image"].includes(message.kind);
   const hasLinkPreview = Boolean(extractFirstMessageUrl(message.payload?.text ?? message.text));
-  const recordShopArtist = message.kind === "text" && !hasLinkPreview ? message.recordShop?.artist : undefined;
+  const recordShopArtist = (message.kind === "text" && !hasLinkPreview) || message.kind === "chronelle_invite"
+    ? message.recordShop?.artist : undefined;
   const singerVoice = Boolean(message.recordShop && message.kind === "audio" && message.payload?.uri && !message.payload.bgm_entrance);
   const singerDecoration = message.recordShop && (isFirst || message.recordShop.album) ? (
     <RecordShopDecorationView
@@ -1596,7 +1597,8 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
             message.kind === "audio" ? "is-audio" : "",
             message.kind === 'voice_call' ? 'is-voice-call' : '',
             message.kind === "location" ? "is-location" : "",
-            message.kind === "submission_invite" || message.kind === "chronelle_invite" ? "is-submission-invite" : "",
+            message.kind === "submission_invite" ? "is-submission-invite" : "",
+            message.kind === "chronelle_invite" ? "is-chronelle-invite" : "",
             message.kind === "map_access" ? "is-travel-map" : "",
             message.kind === "statement" ? "is-statement" : "",
             message.kind === "activity" ? "is-activity" : "",

@@ -4,6 +4,7 @@ import { useI18n } from "../lib/language";
 import { agendaDay } from "../lib/chronelleAgenda";
 import { meetingRangeFromFields, meetingTimeFields, newMeetingRange } from "../lib/researchMeetingTime";
 import type { ChronelleFriendInviteDraft, ChronelleFriendInviteOptions } from "../lib/chronelleProfile";
+import { ChronelleInviteSchedule } from "./ChronelleInviteSchedule";
 
 export function ChronelleFriendInvite({ friendId, friendName, accountScope, day, onBusy, onSent }: {
   friendId: number;
@@ -29,9 +30,7 @@ export function ChronelleFriendInvite({ friendId, friendName, accountScope, day,
   const [error, setError] = useState("");
   const [group, setGroup] = useState("");
   const [title, setTitle] = useState("");
-  const [start, setStart] = useState(range.start);
-  const [end, setEnd] = useState(range.end);
-  const [otherDay, setOtherDay] = useState(range.start.slice(0, 10) !== range.end.slice(0, 10));
+  const [dates, setDates] = useState({ start: range.start, end: range.end });
   const [location, setLocation] = useState("");
   const [description, setDescription] = useState("");
   const [busy, setBusy] = useState(false);
@@ -72,12 +71,12 @@ export function ChronelleFriendInvite({ friendId, friendName, accountScope, day,
     let body = attempt;
     if (!body) {
       try {
-        const [from, startTime] = start.split("T");
-        const [to, endTime] = end.split("T");
-        const dates = meetingRangeFromFields({ from, to, startTime, endTime }, range.timezone, false);
+        const [from, startTime] = dates.start.split("T");
+        const [to, endTime] = dates.end.split("T");
+        const period = meetingRangeFromFields({ from, to, startTime, endTime }, range.timezone, false);
         body = {
           context: options.context, command_id: crypto.randomUUID(), title: title.trim(),
-          start: dates.start, end: dates.end, timezone: range.timezone, group_id: Number(group),
+          start: period.start, end: period.end, timezone: range.timezone, group_id: Number(group),
           location: location.trim(), description: description.trim(),
         };
       } catch {
@@ -107,8 +106,6 @@ export function ChronelleFriendInvite({ friendId, friendName, accountScope, day,
   if (!options) return <div className="chronelle-friend-invite-state"><p role="alert">{error}</p><button type="button" className="ghost-button" onClick={() => setRevision(value => value + 1)}>{t("common.retry")}</button></div>;
   if (!options.groups.length) return <p className="chronelle-friend-invite-state" role="status">{t("research.calendarUI.noDestination")}</p>;
 
-  const [startDay, startTime] = start.split("T");
-  const [endDay, endTime] = end.split("T");
   return <form className="chronelle-friend-invite" onSubmit={submit} onChange={() => setError("")}>
     <div className="chronelle-friend-invite-fields">
       <div className="chronelle-friend-invite-recipient">
@@ -117,24 +114,10 @@ export function ChronelleFriendInvite({ friendId, friendName, accountScope, day,
       </div>
       <fieldset disabled={busy || Boolean(attempt)}>
         <label className="chronelle-friend-invite-title">{t("chronelle.friendInvite.subject")}<input required value={title} maxLength={160} onChange={event => setTitle(event.target.value)} /></label>
-        <div className="chronelle-friend-invite-when">
-          <div className="chronelle-friend-invite-date">
-            <label>{t("chronelle.friendInvite.date")}<input type="date" required value={startDay} onChange={event => {
-              const value = event.target.value;
-              setStart(`${value}T${startTime}`);
-              if (!otherDay || endDay < value) setEnd(`${value}T${endTime}`);
-            }} /></label>
-            <button type="button" className="ghost-button" aria-expanded={otherDay} onClick={() => {
-              if (otherDay) setEnd(`${startDay}T${endTime}`);
-              setOtherDay(!otherDay);
-            }}>{t("chronelle.friendInvite.overnight")}</button>
-          </div>
-          <div className="chronelle-friend-invite-times">
-            <label>{t("research.calendarUI.startTime")}<input required type="time" value={startTime} onChange={event => setStart(`${startDay}T${event.target.value}`)} /></label>
-            <label>{t("research.calendarUI.endTime")}<input required type="time" value={endTime} onChange={event => setEnd(`${endDay}T${event.target.value}`)} /></label>
-          </div>
-          {otherDay ? <label>{t("chronelle.friendInvite.endDate")}<input required type="date" min={startDay} value={endDay} onChange={event => setEnd(`${event.target.value}T${endTime}`)} /></label> : null}
-        </div>
+        <ChronelleInviteSchedule {...dates} disabled={busy || Boolean(attempt)} onChange={value => {
+          setDates(value);
+          setError("");
+        }} />
         <label>{t("chronelle.friendInvite.destination")}<select required value={group} onChange={event => setGroup(event.target.value)}>
           <option value="" disabled>{t("chronelle.friendInvite.chooseCalendar")}</option>
           {options.groups.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}

@@ -89,23 +89,20 @@ export function ChronelleChatInviteCard({ messageId, invitation }: { messageId: 
   }
   const schedule = detail ?? invitation;
   const card = isResponse ? invitation : schedule;
-  const date = new Date(card.start);
   const zone = calendarTimezone(schedule.timezone);
-  const dateOptions = { timeZone: card.all_day ? "UTC" : calendarTimezone(card.timezone) };
-  const calendarDate = Number.isFinite(date.getTime());
+  const icon = !isResponse ? "calendar_month" : card.status === "accepted" ? "event_available" : "event_busy";
   return <>
-    <button type="button" className={`message-chronelle-invite-card${isResponse ? " is-response" : ""}`}
-      data-invitation-status={card.status} onClick={event => { event.stopPropagation(); setOpen(true); }}>
-      <span className="message-chronelle-invite-day" aria-hidden="true">
-        {isResponse ? <span className="material-symbols-outlined">{card.status === "accepted" ? "event_available" : "event_busy"}</span> : <>
-          <small>{calendarDate ? date.toLocaleDateString(language, { ...dateOptions, month: "short" }) : ""}</small>
-          <strong>{calendarDate ? date.toLocaleDateString(language, { ...dateOptions, day: "numeric" }) : ""}</strong>
-        </>}
+    <button type="button" className="message-chronelle-invite-card" onClick={event => { event.stopPropagation(); setOpen(true); }}>
+      <span className="message-chronelle-invite-icon" aria-hidden="true">
+        <span className="material-symbols-outlined">{icon}</span>
       </span>
       <span className="message-chronelle-invite-copy">
-        <small>{t(isResponse ? "chronelle.friendInvite.responseCard" : "chronelle.friendInvite.card")} · {status(card.status)}</small>
+        <span className="message-chronelle-invite-meta">
+          <small>{t(isResponse ? "chronelle.friendInvite.responseCard" : "chronelle.friendInvite.card")}</small>
+          <span>{status(card.status)}</span>
+        </span>
         <strong>{card.title}</strong>
-        <time>{range(card)}</time>
+        <time dateTime={card.start}>{range(card)}</time>
       </span>
       <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
     </button>
