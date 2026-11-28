@@ -74,7 +74,6 @@
 .game-rule-modes button { padding: 5px 9px; border: 1px solid var(--line-soft); border-radius: 8px; background: var(--surface-2); font-size: .76rem; }
 .game-rule-modes button[aria-pressed='true'] { background: #e6ce9e; color: #32291a; border-color: #b99259; }
 .game-rule-examples .playing-card b, .game-card-ranks .playing-card b { font-size: .76rem; }
-.game-rule-examples .mahjong-tile b, .game-tile-families .mahjong-tile b { font-size: .68rem; }
 .game-tile-families > div { display: flex; flex-wrap: wrap; align-items: center; }
 .game-duel-example { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px 12px; font-size: .81rem; }
 .game-duel-example > div { display: flex; gap: 5px; }
