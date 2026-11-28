@@ -1,0 +1,7 @@
+.audio-spectrum {
+  display: block;
+  inline-size: min(100%, 110px);
+  block-size: 100%;
+  color: inherit;
+  pointer-events: none;
+}

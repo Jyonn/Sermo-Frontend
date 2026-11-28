@@ -1,12 +1,14 @@
-import {useEffect, useMemo, useRef, useState, type CSSProperties} from 'react';
+import {useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject} from 'react';
 import type {MusicProviderDataDTO} from '../types';
 import {useI18n} from '../lib/language';
 import {musicBrand} from '../lib/musicBrand';
 import {lyricScrollTop, musicLyrics, musicTime} from '../lib/musicLyrics';
 import {SideDrawer} from './SideDrawer';
+import {PlaybackSpectrum} from './AudioSpectrum';
 import './MusicPlayerDrawer.css';
 
 interface Props {
+  audio?: RefObject<HTMLAudioElement>;
   music: MusicProviderDataDTO;
   open: boolean;
   historyKey: string;
@@ -24,7 +26,7 @@ interface Props {
   onSeek: (time: number) => void;
 }
 
-export function MusicPlayerDrawer({music, open, historyKey, onClose, onRouteOpen, playing, time, duration, loading, unavailable, songError, metadataLoading, metadataError, onToggle, onSeek}: Props) {
+export function MusicPlayerDrawer({audio, music, open, historyKey, onClose, onRouteOpen, playing, time, duration, loading, unavailable, songError, metadataLoading, metadataError, onToggle, onSeek}: Props) {
   const {t} = useI18n();
   const brand = musicBrand(music.provider);
   const lyrics = useMemo(() => musicLyrics(music.lyrics), [music.lyrics]);
@@ -67,6 +69,9 @@ export function MusicPlayerDrawer({music, open, historyKey, onClose, onRouteOpen
           <h2 title={music.title}>{music.title}</h2>
           <p>{music.artists.join(' / ') || t('pocklo.unknownArtist')}</p>
           {music.album ? <small>{music.album}</small> : null}
+          <div className="music-player-spectrum">
+            <PlaybackSpectrum audio={audio} active={open && playing && !loading && !unavailable}/>
+          </div>
         </div>
       </div>
       <div className="music-player-lyric-stage">

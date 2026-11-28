@@ -10,7 +10,7 @@ export function holdGesture(startY:number, currentY:number, height:number, slidi
 }
 
 interface Capture {stream:MediaStream;analyser:AnalyserNode|null;cleanup:()=>void}
-export interface HoldRecordingState {phase:"idle"|"requesting"|"recording";duration:number;bars:number[]}
+export interface HoldRecordingState {phase:"idle"|"requesting"|"recording";duration:number;analyser:AnalyserNode|null}
 interface RecorderOptions {capture:()=>Promise<Capture>;recorder:(stream:MediaStream)=>MediaRecorder;now?:()=>number;
   onState:(state:HoldRecordingState)=>void;onRecorded:(blob:Blob,duration:number,mime:string)=>void;onError:(error:unknown)=>void;beforeStop?:()=>Promise<void>}
 export class HoldToTalkRecorder {
@@ -22,13 +22,13 @@ export class HoldToTalkRecorder {
   private options:RecorderOptions;
   constructor(options:RecorderOptions) {this.options=options;}
   private now=()=>this.options.now?.() ?? Date.now();
-  private idle=()=>this.options.onState({phase:"idle",duration:0,bars:[]});
+  private idle=()=>this.options.onState({phase:"idle",duration:0,analyser:null});
   private cleanup() {if(this.timer!==null) clearInterval(this.timer);this.timer=null;this.capture?.cleanup();this.capture=null;this.recorder=null;}
   async start() {
     this.cancel();
     const token=++this.generation;
     this.stopping=false;
-    this.options.onState({phase:"requesting",duration:0,bars:Array(12).fill(.16)});
+    this.options.onState({phase:"requesting",duration:0,analyser:null});
     try {
       const capture=await this.options.capture();
       if(token!==this.generation){capture.cleanup();return;}
@@ -53,9 +53,7 @@ export class HoldToTalkRecorder {
       const tick=()=>{
         if(token!==this.generation)return;
         const duration=Math.min(60,(this.now()-startedAt)/1000);
-        const bars=Array(12).fill(.2);
-        if(capture.analyser){const data=new Uint8Array(capture.analyser.frequencyBinCount);capture.analyser.getByteFrequencyData(data);bars.forEach((_,i)=>{bars[i]=Math.max(.12,Math.min(.82,(data[Math.floor(i*data.length/12)]??0)/150));});}
-        this.options.onState({phase:"recording",duration,bars});
+        this.options.onState({phase:"recording",duration,analyser:capture.analyser});
         if(duration>=60)this.stop();
       };
       tick();this.timer=setInterval(tick,100);

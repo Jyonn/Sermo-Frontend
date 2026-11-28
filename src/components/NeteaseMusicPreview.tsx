@@ -70,6 +70,7 @@ export function MusicPreview({ music: supplied, source }: NeteaseMusicPreviewPro
         <span className="netease-music-card-progress" style={{ "--music-progress": `${duration ? (currentTime / duration) * 100 : 0}%` } as CSSProperties} />
       </article>
       <MusicPlayerDrawer
+        audio={active ? player.audioRef : undefined}
         music={music}
         historyKey={`${music.provider}-song-${music.song_id}`}
         onClose={() => setDrawerOpen(false)}

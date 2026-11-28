@@ -3,10 +3,12 @@ import { createPortal } from "react-dom";
 import { useI18n } from "../lib/language";
 import { useModalFocus } from "../lib/modalFocus";
 import type {LiveTranscript} from '../lib/liveTranscription';
+import { AudioSpectrum } from "./AudioSpectrum";
 import './DesktopVoiceStudio.css';
 
-export function DesktopVoiceStudio({ phase, open, bars, duration, previewPlaying, transcript={status:'connecting',text:'',finalText:'',partialText:''}, onText, onStart, onStop, onPreview, onSend, onCancel, onClose, children }: {
+export function DesktopVoiceStudio({ phase, open, bars, analyser, duration, previewPlaying, transcript={status:'connecting',text:'',finalText:'',partialText:''}, onText, onStart, onStop, onPreview, onSend, onCancel, onClose, children }: {
   phase: string; open: boolean; bars: number[]; duration: number; previewPlaying: boolean;
+  analyser?: AnalyserNode | null;
   onStart: () => void; onStop: () => void; onPreview: () => void; onSend: () => void; onCancel: () => void;
   onClose: () => void;
   transcript?:LiveTranscript;onText?:()=>void;
@@ -51,7 +53,9 @@ export function DesktopVoiceStudio({ phase, open, bars, duration, previewPlaying
     <header><strong>{t("audio.record")}</strong></header>
     <div className={`desktop-voice-studio is-${phase}`}>
       {open&&onText?<div className="desktop-voice-transcript"><div className="desktop-voice-caption"><i/>{t(phase==='transcribing'?'voiceLive.finishing':transcript.status==='connecting'?'voiceLive.connecting':transcript.status==='unavailable'?'voiceLive.unavailable':transcript.status==='complete'?'audio.transcriptLabel':'voiceLive.listening')}</div><div className="desktop-voice-copy" ref={copy} role="status" aria-live="polite" aria-atomic="true">{transcript.text||<span>{t('voiceLive.placeholder')}</span>}</div></div>:null}
-      <div className="desktop-voice-waveform" aria-hidden="true">{bars.map((bar, index) => <i key={index} style={{ "--voice-level": `${bar}` } as CSSProperties} />)}</div>
+      <div className="desktop-voice-waveform" aria-hidden="true">{analyser === undefined
+        ? bars.map((bar, index) => <i key={index} style={{ "--voice-level": `${bar}` } as CSSProperties} />)
+        : <AudioSpectrum analyser={analyser} active={phase === "recording"} />}</div>
       <time>{`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`}</time>
       {!open ? <button className="desktop-voice-main" onClick={onStart} type="button"><span className="material-symbols-outlined">mic</span>{t("composer.startRecording")}</button>
         : phase === "recording" ? <button className="desktop-voice-main is-stop" onClick={onStop} type="button"><span className="material-symbols-outlined">stop</span>{t("audio.stopRecording")}</button>

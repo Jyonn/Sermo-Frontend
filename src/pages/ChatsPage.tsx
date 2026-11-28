@@ -126,6 +126,7 @@ import { BirthdayReminder } from "../components/BirthdayControls";
 import { VirtualDynamicList, type VirtualDynamicListHandle } from "../components/VirtualDynamicList";
 import { ApiError, api } from "../lib/api";
 import { createNoiseReducedAudioCapture, preferredAudioMimeType, readMicrophonePermission, requestMicrophoneAccess, type NoiseReducedAudioCapture } from "../lib/audioCapture";
+import { AUDIO_SPECTRUM_WINDOW_SIZE } from "../lib/audioSpectrum";
 import { useAuth } from "../lib/auth";
 import { buildChatCacheScope, chatCache, CHAT_LIST_UPDATED_EVENT, type ChatListUpdatedDetail } from "../lib/chatCache";
 import { applyChatPresence } from "../lib/chatPresence";
@@ -2149,6 +2150,7 @@ export interface VoiceComposerState {
   phase: VoiceComposerPhase;
   durationSeconds: number;
   bars: number[];
+  analyser?: AnalyserNode | null;
   blob: Blob | null;
   mimeType: string;
 }
@@ -2826,8 +2828,6 @@ function LiveChatsPage({
   };
 
   const audioCaptureRef = useRef<NoiseReducedAudioCapture | null>(null);
-  const analyserRef = useRef<AnalyserNode | null>(null);
-  const waveformFrameRef = useRef<number | null>(null);
   const recordingTimerRef = useRef<number | null>(null);
   const recordingChunksRef = useRef<Blob[]>([]);
   const recordingCancelledRef = useRef(false);
@@ -2980,15 +2980,10 @@ function LiveChatsPage({
   }, [cacheScope]);
 
   const cleanupRecordingResources = () => {
-    if (waveformFrameRef.current) {
-      cancelAnimationFrame(waveformFrameRef.current);
-      waveformFrameRef.current = null;
-    }
     if (recordingTimerRef.current) {
       window.clearInterval(recordingTimerRef.current);
       recordingTimerRef.current = null;
     }
-    analyserRef.current = null;
     audioCaptureRef.current?.cleanup();
     audioCaptureRef.current = null;
     mediaRecorderRef.current = null;
@@ -6369,7 +6364,7 @@ function LiveChatsPage({
     });
 
     try {
-      const capture = await createNoiseReducedAudioCapture();
+      const capture = await createNoiseReducedAudioCapture(AUDIO_SPECTRUM_WINDOW_SIZE);
       if (attempt !== recordingAttemptRef.current) {
         capture.cleanup();
         return;
@@ -6382,28 +6377,6 @@ function LiveChatsPage({
       if(attempt!==recordingAttemptRef.current){live.cancel();capture.cleanup();return;}
       const mediaRecorder = mimeType ? new MediaRecorder(capture.stream, { mimeType }) : new MediaRecorder(capture.stream);
       mediaRecorderRef.current = mediaRecorder;
-
-      const analyser = capture.analyser;
-      if (analyser) {
-        analyserRef.current = analyser;
-
-        const data = new Uint8Array(analyser.frequencyBinCount);
-        const updateWaveform = () => {
-          if (!analyserRef.current) return;
-          analyserRef.current.getByteFrequencyData(data);
-          const halfBars = Array.from({ length: 6 }, (_, index) => {
-            const bucketSize = Math.max(1, Math.floor(data.length / 6));
-            const slice = data.slice(index * bucketSize, (index + 1) * bucketSize);
-            const average = slice.length ? slice.reduce((sum, value) => sum + value, 0) / slice.length : 0;
-            const sensitiveLevel = Math.pow(Math.min(1, average / 150), 0.62);
-            return Math.min(0.82, Math.max(0.12, sensitiveLevel));
-          });
-          const bars = [...halfBars, ...[...halfBars].reverse()];
-          setVoiceComposer((current) => (current.open ? { ...current, bars } : current));
-          waveformFrameRef.current = requestAnimationFrame(updateWaveform);
-        };
-        waveformFrameRef.current = requestAnimationFrame(updateWaveform);
-      }
 
       mediaRecorder.ondataavailable = (recordEvent) => {
         if(attempt!==recordingAttemptRef.current)return;
@@ -6444,7 +6417,7 @@ function LiveChatsPage({
           durationSeconds,
           blob,
           mimeType: nextMimeType,
-          bars: current.bars,
+          analyser: null,
         }));
         void live.finish();
         if(desktopTextRequested.current)void insertDesktopVoiceText(attempt,live);
@@ -6457,6 +6430,7 @@ function LiveChatsPage({
         phase: "recording",
         durationSeconds: 0,
         bars: Array.from({ length: 12 }, () => 0.2),
+        analyser: capture.analyser,
         blob: null,
         mimeType: mediaRecorder.mimeType || mimeType || "audio/webm",
       });
@@ -8047,7 +8021,7 @@ function LiveChatsPage({
                     </> : <>
                       <span className="desktop-tool-anchor">
                         <button aria-expanded={desktopComposerTool === "voice"} className={`desktop-tool-trigger${desktopComposerTool === "voice" || voiceComposer.open ? " is-active" : ""}`} disabled={composerBusy || voiceComposer.phase === "sending"} onClick={() => { if (requireComposerCapability("chat.message.send.audio", 3, t("message.sendAudio"))) toggleDesktopComposerTool("voice"); }} title={t("audio.record")} type="button"><ComposerSvgIcon kind="mic" /></button>
-                        {desktopComposerTool === "voice" ? <DesktopVoiceStudio key={selectedChat?.id} transcript={desktopTranscript} onText={convertDesktopVoiceToText} onClose={()=>{cancelVoiceRecording();setDesktopComposerTool(null)}} phase={voiceComposer.phase} open={voiceComposer.open} bars={voiceComposer.bars} duration={voiceComposer.durationSeconds} previewPlaying={voicePreviewPlaying} onStart={()=>void startVoiceRecording()} onStop={stopVoiceRecording} onCancel={cancelVoiceRecording} onPreview={()=>void toggleVoicePreview()} onSend={()=>void sendRecordedVoiceMessage()}>
+                        {desktopComposerTool === "voice" ? <DesktopVoiceStudio key={selectedChat?.id} transcript={desktopTranscript} onText={convertDesktopVoiceToText} onClose={()=>{cancelVoiceRecording();setDesktopComposerTool(null)}} phase={voiceComposer.phase} open={voiceComposer.open} bars={voiceComposer.bars} analyser={voiceComposer.analyser ?? null} duration={voiceComposer.durationSeconds} previewPlaying={voicePreviewPlaying} onStart={()=>void startVoiceRecording()} onStop={stopVoiceRecording} onCancel={cancelVoiceRecording} onPreview={()=>void toggleVoicePreview()} onSend={()=>void sendRecordedVoiceMessage()}>
                             <audio ref={voicePreviewAudioRef} hidden onEnded={() => setVoicePreviewPlaying(false)} onPause={() => setVoicePreviewPlaying(false)} onPlay={() => setVoicePreviewPlaying(true)} preload="metadata" src={voicePreviewUri} />
                         </DesktopVoiceStudio> : null}
                       </span>

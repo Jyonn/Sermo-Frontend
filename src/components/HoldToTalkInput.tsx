@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { createNoiseReducedAudioCapture, preferredAudioMimeType, audioFileExtension } from '../lib/audioCapture';
+import { AUDIO_SPECTRUM_WINDOW_SIZE } from '../lib/audioSpectrum';
+import { AudioSpectrum } from './AudioSpectrum';
 import { HoldToTalkRecorder, voiceDropGesture, type HoldGesture, type HoldRecordingState } from '../lib/holdToTalk';
 import { LiveTranscription, type LiveTranscript, type LiveRecordingResult } from '../lib/liveTranscription';
 import {startChatLiveTranscription} from '../lib/chatLiveTranscription';
@@ -18,7 +20,7 @@ export function HoldToTalkInput({disabled=false,onSend,onText,onBusyChange,admin
   const {t}=useI18n();
   const [preferredMode]=useMobileVoiceInputMode();
   const activeMode=useRef<MobileVoiceInputMode>(preferredMode);
-  const [state,setState]=useState<HoldRecordingState>({phase:'idle',duration:0,bars:[]});
+  const [state,setState]=useState<HoldRecordingState>({phase:'idle',duration:0,analyser:null});
   const [gesture,setGesture]=useState<HoldGesture>('idle');
   const [transcript,setTranscript]=useState(emptyTranscript);
   const [finishing,setFinishing]=useState(false);
@@ -48,7 +50,7 @@ export function HoldToTalkInput({disabled=false,onSend,onText,onBusyChange,admin
   if(!recorder.current)recorder.current=new HoldToTalkRecorder({
     capture:async()=>{
       const session=live.current;
-      const capture=await createNoiseReducedAudioCapture();
+      const capture=await createNoiseReducedAudioCapture(AUDIO_SPECTRUM_WINDOW_SIZE);
       await session?.attach(capture.stream,capture.analyser?.context as AudioContext|null);
       return capture;
     },
@@ -172,7 +174,7 @@ export function HoldToTalkInput({disabled=false,onSend,onText,onBusyChange,admin
         <Target type={tap?'button':undefined} onClick={tap?cancel:undefined} className={`voice-live-target is-cancel${gesture==='cancel'?' is-selected':''}`}><span className="material-symbols-outlined" aria-hidden="true">close</span><strong>{t(gesture==='cancel'?'composer.releaseToCancel':'common.cancel')}</strong></Target>
         <Target type={tap?'button':undefined} disabled={tap&&!review?.result} onClick={tap?textReview:undefined} className={`voice-live-target is-text${gesture==='text'?' is-selected':''}`}><span className="material-symbols-outlined" aria-hidden="true">text_fields</span><strong>{t(gesture==='text'?'voiceLive.releaseText':'voiceLive.toText')}</strong></Target>
       </div>:null}
-      <div className="voice-live-bottom"><div className="voice-live-wave" aria-hidden="true">{(review?Array(12).fill(.22):state.bars).map((level,index)=><i key={index} style={{'--voice-scale':Math.max(.12,level)} as CSSProperties}/>)}</div>{tap?(review?<button ref={sendButton} type="button" className="voice-live-stop is-send" disabled={!review.result} onClick={sendReview}><span className="material-symbols-outlined" aria-hidden="true">send</span>{t(finishing?'voiceLive.finishing':'common.send')}</button>:<button type="button" className="voice-live-stop" disabled={state.phase!=='recording'||stopping} onClick={finishTap}><span className="material-symbols-outlined" aria-hidden="true">stop</span>{t(stopping?'voiceLive.finishing':'voiceInput.stop')}</button>):<p>{t(gesture==='cancel'?'composer.releaseToCancel':gesture==='text'?'voiceLive.releaseText':'voiceLive.releaseVoice')}</p>}</div>
+      <div className="voice-live-bottom"><div className="voice-live-wave"><AudioSpectrum analyser={state.analyser} active={state.phase==='recording'&&!stopping}/></div>{tap?(review?<button ref={sendButton} type="button" className="voice-live-stop is-send" disabled={!review.result} onClick={sendReview}><span className="material-symbols-outlined" aria-hidden="true">send</span>{t(finishing?'voiceLive.finishing':'common.send')}</button>:<button type="button" className="voice-live-stop" disabled={state.phase!=='recording'||stopping} onClick={finishTap}><span className="material-symbols-outlined" aria-hidden="true">stop</span>{t(stopping?'voiceLive.finishing':'voiceInput.stop')}</button>):<p>{t(gesture==='cancel'?'composer.releaseToCancel':gesture==='text'?'voiceLive.releaseText':'voiceLive.releaseVoice')}</p>}</div>
     </div>,document.body):null}
   </>;
 }

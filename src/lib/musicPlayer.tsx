@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type RefObject } from "react";
 import type { MusicProviderDataDTO } from "../types";
 import { musicBrand, sameMusic } from "./musicBrand";
 import {claimMediaPlayback} from './mediaPlaybackFocus';
@@ -11,6 +11,7 @@ import {musicLyrics} from './musicLyrics';
 import {startRecordShopPlayback,type MusicSource} from './recordShopPlayback';
 
 type Player = {
+  audioRef: RefObject<HTMLAudioElement>;
   music: MusicProviderDataDTO | null;
   playing: boolean;
   time: number;
@@ -179,7 +180,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const progress = duration > 0 ? Math.min(100, Math.max(0, time / duration * 100)) : 0;
   const brand = music ? musicBrand(music.provider) : null;
 
-  return <Context.Provider value={{ music, playing, time, duration, unavailable, songError, loading:playbackWait.visible&&playbackWait.phase!=='error', play, toggle, seek, close }}>
+  return <Context.Provider value={{ audioRef: audio, music, playing, time, duration, unavailable, songError, loading:playbackWait.visible&&playbackWait.phase!=='error', play, toggle, seek, close }}>
     {children}
     <audio ref={audio} src={music?.provider==='pocklo_music'?undefined:music?.audio_url || undefined} crossOrigin={music?.provider==='pocklo_music'?'anonymous':undefined} preload={music?.provider==='pocklo_music'?'metadata':'none'}
       onPlay={event => {claimMediaPlayback(event.currentTarget);setUnavailable(false)}} onPlaying={() => { setPlaying(true); playbackWait.ready(); }}
@@ -204,7 +205,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       <button className="music-mini-close" type="button" onClick={close} aria-label={t("music.closePlayer")}><span className="material-symbols-outlined">close</span></button>
       </>}
     </aside> : null}
-    {music ? <MusicPlayerDrawer music={music} historyKey={`global-${music.provider}-song-${music.song_id}`} onClose={() => setDrawerOpen(false)} onRouteOpen={() => setDrawerOpen(true)} open={drawerOpen}
+    {music ? <MusicPlayerDrawer audio={audio} music={music} historyKey={`global-${music.provider}-song-${music.song_id}`} onClose={() => setDrawerOpen(false)} onRouteOpen={() => setDrawerOpen(true)} open={drawerOpen}
       playing={playing} time={time} duration={duration} loading={playbackWait.visible && playbackWait.phase !== 'error'} unavailable={unavailable} songError={songError}
       metadataLoading={metadata.loading} metadataError={metadata.error ?? undefined} onToggle={toggle} onSeek={seek}/> : null}
   </Context.Provider>;

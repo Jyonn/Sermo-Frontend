@@ -63,7 +63,7 @@ export async function requestMicrophoneAccess() {
   stream.getTracks().forEach((track) => track.stop());
 }
 
-export async function createNoiseReducedAudioCapture(): Promise<NoiseReducedAudioCapture> {
+export async function createNoiseReducedAudioCapture(fftSize = 64): Promise<NoiseReducedAudioCapture> {
   const sourceStream = await navigator.mediaDevices.getUserMedia({
     audio: AUDIO_CAPTURE_CONSTRAINTS,
   });
@@ -101,7 +101,7 @@ export async function createNoiseReducedAudioCapture(): Promise<NoiseReducedAudi
     compressor.release.value = 0.24;
 
     const analyser = context.createAnalyser();
-    analyser.fftSize = 64;
+    analyser.fftSize = fftSize;
     analyser.smoothingTimeConstant = 0.72;
 
     const silentOutput = context.createGain();

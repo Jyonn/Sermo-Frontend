@@ -7,3 +7,7 @@
 .desktop-voice-text-actions>button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:7px 10px;border:1px solid var(--line-soft);border-radius:10px;background:var(--bg-panel);color:var(--text-secondary);font:inherit;font-size:12px;cursor:pointer}
 .desktop-voice-text-actions>button:last-child{border-color:color-mix(in srgb,var(--brand-primary) 40%,var(--line-soft));color:var(--brand-primary-press);background:color-mix(in srgb,var(--brand-primary) 10%,var(--bg-panel))}
 .desktop-voice-text-actions .material-symbols-outlined{font-size:18px}
+.desktop-voice-waveform > .audio-spectrum {
+  margin-inline: auto;
+  color: var(--brand-primary);
+}
