@@ -346,6 +346,25 @@ export interface PermanentVipCampaignDTO {
   };
 }
 
+export interface PermanentVipActivityDTO extends PermanentVipCampaignDTO {
+  privileges?: {
+    recall_days: number;
+    pinned_messages: number;
+    history_recoveries: number;
+    welcome_messages: number;
+    voice_seconds: number;
+    social_parses: number;
+    square: {
+      statement_daily: number;
+      statement_weekly: number;
+      anonymous_weekly: number;
+      comment_daily: number;
+      comment_weekly: number;
+    };
+    growth_points: number;
+  };
+}
+
 export interface SwitchAccountDTO {
   user: TinyUserDTO;
   space: SpaceDTO;

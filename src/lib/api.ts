@@ -65,7 +65,7 @@ import type {
   UserGrowthDTO,
   UserResourceInventoryDTO,
   FeatureDiscoveryStatusDTO,
-  PermanentVipCampaignDTO,
+  PermanentVipActivityDTO,
   PersonalizationDTO,
   UserMeDTO,
   WebReminderPreferenceDTO,
@@ -1942,8 +1942,12 @@ export const api = {
     });
   },
 
+  getPermanentVipActivity(signal: AbortSignal) {
+    return request<PermanentVipActivityDTO>("/users/me/permanent-vip", {auth: true, signal});
+  },
+
   claimPermanentVip() {
-    return request<PermanentVipCampaignDTO>("/users/me/permanent-vip", {
+    return request<PermanentVipActivityDTO>("/users/me/permanent-vip", {
       method: "POST",
       auth: true,
     });

@@ -9,7 +9,7 @@ import {isChineseLanguage,localeForLanguage} from '../lib/i18n';
 import {showToast} from '../lib/toast';
 import {getDetectedSpaceSlug,buildSpaceHrefForCurrentHost} from '../lib/spaceEntry';
 import {isFourPlayerGame,isTabletopGame} from '../lib/tabletop';
-import type {ActivityCampaignDTO,PermanentVipCampaignDTO,ChatDTO} from '../types';
+import type {ActivityCampaignDTO,PermanentVipActivityDTO,ChatDTO} from '../types';
 import {SideDrawer} from './SideDrawer';
 import {OverlayIconButton} from './OverlayIconButton';
 import {BottomSheet} from './BottomSheet';
@@ -17,6 +17,7 @@ import {ActivityTitle} from './ActivityCampaignCard';
 import {ActivityDetails} from './ActivityDetails';
 import {ActivityRewardRail} from './ActivityRewardRail';
 import {ActivityLoadingState} from './ActivityLoadingState';
+import {PermanentVipPrivileges} from './PermanentVipPrivileges';
 import {FeedbackState} from './FeedbackState';
 import {ExplorerActivity} from './ExplorerActivity';
 import {NumberDuelActivity} from './NumberDuelActivity';
@@ -101,7 +102,7 @@ export function ActivityExperience({activityKey,onClose,onMinimize}:{activityKey
   const [gameHeader,setGameHeader]=useState<HTMLDivElement|null>(null);
   const [activeActivity,setActiveActivity]=useState<ActivityCampaignDTO|null>(null);
   const theme=activeActivity?.theme||activityThemeForKey(activityKey);
-  const [vipCampaign,setVipCampaign]=useState<PermanentVipCampaignDTO|null>(null);
+  const [vipCampaign,setVipCampaign]=useState<PermanentVipActivityDTO|null>(null);
   const [loadError,setLoadError]=useState(false);
   const [retry,setRetry]=useState(0);
   const [vipClaiming,setVipClaiming]=useState(false);
@@ -130,7 +131,9 @@ export function ActivityExperience({activityKey,onClose,onMinimize}:{activityKey
     const controller=new AbortController();
     setLoadError(false);
     if(activityKey==='permanent-vip-founding-100') {
-      void api.getUserMe(controller.signal).then(me=>{if(!controller.signal.aborted){setVipCampaign(me.permanent_vip_campaign??null);if(!me.permanent_vip_campaign)setLoadError(true);}}).catch(()=>{if(!controller.signal.aborted)setLoadError(true);});
+      void api.getPermanentVipActivity(controller.signal).then(campaign => {
+        if (!controller.signal.aborted) setVipCampaign(campaign);
+      }).catch(() => { if (!controller.signal.aborted) setLoadError(true); });
     } else {
       void api.getActivity(activityKey,controller.signal).then(activity=>{
         if(controller.signal.aborted)return;
@@ -362,23 +365,14 @@ export function ActivityExperience({activityKey,onClose,onMinimize}:{activityKey
             <ActivityTitle activity={{key:'permanent-vip-founding-100',theme:'permanent-vip'}} title={t('vip.campaignTitle')}/>
             <small>{vipCampaign.claimed_by_user ? t("vip.claimedSlot", { slot: vipCampaign.slot ? String(vipCampaign.slot).padStart(3, "0") : "---" }) : t("vip.remaining", { count: vipCampaign.remaining })}</small>
           </section>
-          <ActivityDetails overview={open=><ActivityRewardRail label={t('vip.privilegesTitle')} onOpen={open} items={[{key:'recall',title:t('vip.recallTitle'),step:'7D',reached:vipCampaign.claimed_by_user},{key:'growth',title:t('vip.growthTitle'),step:'+500',reached:vipCampaign.claimed_by_user},{key:'badge',title:t('vip.badgeTitle'),step:vipCampaign.slot?String(vipCampaign.slot).padStart(3,'0'):'VIP',reached:vipCampaign.claimed_by_user}]}/>} rules={<p>{t('vip.phoneRule')}</p>} rewards={<section className="vip-campaign-benefits">
-            <header><span>{t("vip.privilegesEyebrow")}</span><strong>{t("vip.privilegesTitle")}</strong></header>
-            <div className="vip-campaign-benefit-grid">
-              <article className="is-featured"><b>7D</b><span><strong>{t("vip.recallTitle")}</strong><small>{t("vip.recallDescription")}</small></span></article>
-              <article className="is-featured"><b>+500</b><span><strong>{t("vip.growthTitle")}</strong><small>{t("vip.growthDescription")}</small></span></article>
-              <article><b>BUBBLE</b><span><strong>{t("vip.bubbleTitle")}</strong><small>{t("vip.bubbleDescription")}</small></span></article>
-              <article><b>CARD</b><span><strong>{t("vip.cardTitle")}</strong><small>{t("vip.cardDescription")}</small></span></article>
-              <article><b>GOLD</b><span><strong>{t("vip.squareTitle")}</strong><small>{t("vip.squareDescription")}</small></span></article>
-              <article className="is-wide"><b>{vipCampaign.claimed_by_user && vipCampaign.slot ? String(vipCampaign.slot).padStart(3, "0") : "001"}</b><span><strong>{t("vip.badgeTitle")}</strong><small>{t("vip.badgeDescription")}</small></span></article>
-            </div>
-          </section>}/>
           {!vipCampaign.claimed_by_user ? <div className="vip-campaign-requirements">{[
             ["email", t("contact.verifyEmail"), vipCampaign.requirements.email],
             ["phone", t("contact.bindPhone"), vipCampaign.requirements.phone],
           ].map(([key, label, complete]) => <button className={complete ? "is-complete" : ""} disabled={Boolean(complete)} key={String(key)} onClick={() => { onClose(); navigate("/app/menu"); }} type="button"><i>{complete ? "✓" : ""}</i><strong>{label}</strong><span>{complete ? t("common.completed") : t("vip.goComplete")}</span></button>)}</div> : <div className="vip-campaign-owned"><b>VIP</b><span>{t("vip.permanentOwned")}</span></div>}
           {!vipCampaign.claimed_by_user && vipCampaign.requirements.phone_claim_available === false && vipCampaign.requirements.phone ? <p className="vip-campaign-phone-limit" role="status">{t('vip.phoneLimit')}</p> : null}
           {!vipCampaign.claimed_by_user ? <button className="vip-campaign-claim" disabled={!vipCampaign.eligible || vipClaiming} onClick={() => void claimPermanentVip()} type="button">{vipClaiming ? t("vip.reserving") : vipCampaign.eligible ? t("vip.claim") : t("vip.completeRequirements")}</button> : null}
+          <ActivityDetails rules={<p>{t('vip.phoneRule')}</p>} />
+          <PermanentVipPrivileges campaign={vipCampaign} />
         </div> : loadError?<FeedbackState tone="error" title={t("square.activitiesLoadFailed")} action={<button className="secondary-button" onClick={()=>setRetry(value=>value+1)}>{t("common.retry")}</button>}/>:<ActivityLoadingState/>}
       </SideDrawer>
 

@@ -51,7 +51,6 @@
 .starry-reward-teaser small,.starry-reward-teaser span { font-size: 10px; line-height: 1.5; color: #a9bbcc; }
 .starry-reward-teaser strong { font-size: 16px; }
 .starry-reward-teaser > b { font-size: 20px; }
-.vip-activity-drawer .activity-reward-rail { color: #eddfb7; }
 .activity-drawer .friendly-neighbor-hero { min-height: 420px; }
 .activity-drawer .friendly-neighbor-activity { min-height: 100%; background: #071523; color: #d5e2ec; }
 .activity-drawer .friendly-neighbor-hero > img { z-index: 0; }
@@ -72,7 +71,8 @@
 .vip-activity-drawer .vip-campaign-hero { display: grid; gap: 20px; min-height: 280px; padding: 28px; border-radius: 20px; }
 .vip-activity-drawer .vip-campaign-hero .campaign-title-art { width: min(340px,100%); height: auto; }
 .vip-activity-drawer .vip-campaign-owned { margin: 20px 0; }
-.vip-activity-drawer .activity-secondary-actions { color: #f0dfb3; }
+.vip-activity-drawer .activity-secondary-actions { padding-block: 0 8px; color: #f0dfb3; }
+.vip-activity-drawer .activity-secondary-actions nav { justify-content: end; }
 .activity-drawer .bgm-intro { margin-block: 12px 24px; }
 .activity-drawer .bgm-intro h2 { font-size: clamp(24px,6cqw,34px); }
 .activity-drawer.is-bgm-activity .activity-body-wordmark .campaign-title-art { width: min(220px,76%); max-height: none; }
