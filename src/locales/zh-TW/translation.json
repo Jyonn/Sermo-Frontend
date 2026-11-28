@@ -1417,6 +1417,7 @@
   "profile.sharedGroups": "共同群聊 · {{count}}",
   "profile.viewAll": "檢視全部",
   "profile.viewStatements": "檢視發言",
+  "profile.viewCardInfo": "查看名片",
   "profile.recentStatement": "最近發言",
   "profile.enterStatement": "進入發言",
   "profile.mediaStatement": "分享了一條新發言",

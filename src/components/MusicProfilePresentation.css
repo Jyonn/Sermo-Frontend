@@ -1,0 +1,160 @@
+.music-profile-presentation {
+  position: relative;
+  min-width: 0;
+}
+
+.music-profile-presentation[data-stage="cover"] {
+  height: var(--music-profile-height, 100dvh);
+  overflow: clip;
+}
+
+.music-profile-presentation.is-compact {
+  --music-profile-height: clamp(350px, 64dvh, 535px);
+  border-radius: inherit;
+}
+
+.music-profile-portrait-cover {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  width: 100%;
+  height: var(--music-profile-height, 100dvh);
+  padding: 0 18px max(29px, calc(env(safe-area-inset-bottom) + 18px));
+  border: 0;
+  border-radius: inherit;
+  background: #111b2d;
+  color: #fff8ed;
+  touch-action: none;
+  user-select: none;
+  cursor: pointer;
+  translate: 0 var(--music-profile-lift, 0px);
+  transition: translate 210ms cubic-bezier(.22, 1, .36, 1), opacity 240ms ease-out;
+}
+
+.music-profile-portrait-cover:active { transition: opacity 240ms ease-out; }
+.music-profile-portrait-cover:focus-visible { outline: 2px solid #fff8ed; outline-offset: -5px; }
+.music-profile-portrait-cover .music-profile-scene { background-position: center; }
+.music-profile-portrait-cover .music-profile-scene::after { background: linear-gradient(0deg, #090d1ab8, transparent 40%); }
+.music-profile-portrait-cover .music-profile-portraits {
+  inset: auto auto 31% 50%;
+  width: min(113%, 83cqh);
+  translate: -50% 0;
+  mask-image: linear-gradient(#000 83%, transparent);
+}
+.music-profile-portrait-cover .music-profile-she .music-profile-portraits {
+  bottom: 26%;
+  width: min(117%, 85cqh);
+}
+.music-profile-portrait-cover .music-profile-she::after { background: linear-gradient(0deg, #271312c0, transparent 44%); }
+
+.music-profile-portrait-cue {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 16px 6px 12px;
+  border: 1px solid #fff8ed55;
+  border-radius: 999px;
+  background: #14141e9e;
+  backdrop-filter: blur(10px);
+  font-size: .875rem;
+  font-weight: 650;
+  line-height: 1.2;
+}
+.music-profile-portrait-cue .material-symbols-outlined { font-size: 19px; }
+.music-profile-portrait-cover:hover .music-profile-portrait-cue { background: #14141edf; }
+
+.music-profile-presentation[data-stage="details"] .music-profile-portrait-cover {
+  opacity: 0;
+  translate: 0 -100%;
+  visibility: hidden;
+  pointer-events: none;
+  transition: translate 380ms cubic-bezier(.26, .72, .26, 1), opacity 300ms ease-out, visibility 0s 380ms;
+}
+.music-profile-portrait-details:not([hidden]) {
+  display: grid;
+  align-content: start;
+  outline: none;
+  animation: music-profile-details-reveal 320ms cubic-bezier(.22, 1, .36, 1) both;
+}
+@keyframes music-profile-details-reveal {
+  from { opacity: .4; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.drawer-body:has(> .user-profile-panel > .music-profile-presentation) {
+  display: block;
+  container-type: size;
+  padding: 0;
+}
+.drawer-body:has(> .user-profile-panel > .music-profile-presentation[data-stage="cover"]) { overflow: hidden; }
+.drawer-body > .user-profile-panel:has(> .music-profile-presentation) { --music-profile-height: 100cqh; }
+.user-profile-panel:has(> .music-profile-presentation[data-stage="cover"]) {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+}
+.profile-card-preview-scale:has(.music-profile-presentation[data-stage="cover"]) { border-radius: 0; }
+
+.side-drawer:has(> .drawer-body > .user-profile-panel > .music-profile-presentation[data-stage="cover"]),
+.user-profile-panel:has(> .music-profile-presentation[data-stage="cover"]),
+.shell-friend-profile:has(.music-profile-presentation) .friend-profile-header {
+  --overlay-control-ink: #fff8ed;
+  --overlay-control-fill: #121724a6;
+  --overlay-control-hover: #172233df;
+  --overlay-control-line: #fff8ed4d;
+  --overlay-control-focus: #fff8ed;
+}
+
+.shell-no-topbar.shell-friend-profile:has(.music-profile-presentation) {
+  width: min(100% - 28px, 510px);
+  --music-profile-height: calc(100dvh - 28px);
+  border-radius: 24px;
+}
+.shell-friend-profile:has(.music-profile-presentation) .friend-profile-header {
+  inset-inline: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  pointer-events: none;
+}
+.shell-friend-profile:has(.music-profile-presentation) .friend-profile-header .chat-back-button {
+  top: 0;
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--overlay-control-line);
+  border-radius: 50%;
+  background: var(--overlay-control-fill);
+  color: var(--overlay-control-ink);
+  pointer-events: auto;
+  transform: none;
+}
+body:has(.shell-friend-profile .music-profile-presentation, .music-profile-presentation:not(.is-compact)[data-stage="cover"]) .pwa-recommendation { display: none; }
+
+@media (max-width: 719px) {
+  body:has(.music-profile-presentation:not(.is-compact)) .app-mobile-nav { display: none; }
+  .shell-friend-profile .user-profile-panel:has(> .music-profile-presentation) {
+    min-height: 100dvh;
+    border-radius: 0;
+  }
+  .shell-no-topbar.shell-friend-profile:has(.music-profile-presentation) {
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    border-radius: 0;
+    --music-profile-height: 100dvh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .music-profile-presentation .music-profile-portrait-cover { transition: none; }
+  .music-profile-portrait-details:not([hidden]) { animation: none; }
+}

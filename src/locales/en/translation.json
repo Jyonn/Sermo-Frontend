@@ -2736,6 +2736,7 @@
   "profile.sharedGroups": "Shared groups · {{count}}",
   "profile.viewAll": "View all",
   "profile.viewStatements": "View statements",
+  "profile.viewCardInfo": "View profile",
   "profile.recentStatement": "Latest post",
   "profile.enterStatement": "Open post",
   "profile.mediaStatement": "Shared a new post",

@@ -56,6 +56,7 @@ import { AlertDialog } from "../components/AlertDialog";
 import type { ActivityCampaignDTO, SquareCommentMode } from "../types";
 import { UserProfileCard } from "../components/UserProfileCard";
 import { MusicProfileScene } from "../components/MusicProfileScene";
+import { MusicProfilePresentation } from "../components/MusicProfilePresentation";
 import { isMusicProfileCard, musicProfileCards } from "../lib/musicProfileCards";
 import { isSingerAvatarFrame, singerAvatarFrames, singerAvatarFrameStyles } from "../lib/singerAvatarFrames";
 import type { ProfileCardTheme } from "../types";
@@ -2696,6 +2697,7 @@ export default function MenuPage() {
         <div className="profile-card-personalization">
           <div className="profile-card-preview-viewport">
             <div className={`user-profile-panel profile-card-preview-scale profile-theme-${personalizationDraft.profile_card_theme}`}>
+              <MusicProfilePresentation compact theme={personalizationDraft.profile_card_theme}>
               <UserProfileCard
                 profileTheme={personalizationDraft.profile_card_theme}
                 avatarUri={me?.avatar_uri ?? session?.user.avatar_uri}
@@ -2710,6 +2712,7 @@ export default function MenuPage() {
                   : t("profile.permanentVip")}
                 presence={t("profile.onlineNow")}
               />
+              </MusicProfilePresentation>
             </div>
           </div>
           <div className="personalization-library">

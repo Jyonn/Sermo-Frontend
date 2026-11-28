@@ -11,6 +11,7 @@ import { SideDrawer } from "./SideDrawer";
 import {ReferenceShareButton} from './ReferenceShareButton';
 import { UserAvatar } from "./UserAvatar";
 import { UserProfileCard } from "./UserProfileCard";
+import { MusicProfilePresentation } from "./MusicProfilePresentation";
 import { ChronelleCalendar } from "./ChronelleCalendar";
 import { useSpaceFeatures } from "../lib/spaceFeatures";
 import { ApiError, api } from "../lib/api";
@@ -84,7 +85,7 @@ export function UserProfilePanel({ userId, initialUser, initialIsFriend, onSynci
   );
   const syncingCallbackRef = useRef(onSyncingChange);
   syncingCallbackRef.current = onSyncingChange;
-  const [viewState, setViewState] = useState<AppViewState>(initialCached || initialUser ? "ready" : "loading");
+  const [viewState, setViewState] = useState<AppViewState>(initialCached || initialUser?.profile_card_theme ? "ready" : "loading");
   const [error, setError] = useState<string | null>(null);
   const [user, setUser] = useState<UserDTO | UserProfileSeed | null>(initialCached?.user ?? initialUser ?? null);
   const [groupChats, setGroupChats] = useState<ChatDTO[]>(initialCached?.groupChats ?? []);
@@ -118,7 +119,7 @@ export function UserProfilePanel({ userId, initialUser, initialIsFriend, onSynci
     setGroupChats(cached?.groupChats ?? []);
     setIsFriend(cached?.isFriend ?? initialIsFriend ?? null);
     setRespondedAt(cached?.respondedAt ?? null);
-    setViewState(cached || initialUser ? "ready" : "loading");
+    setViewState(cached || initialUser?.profile_card_theme ? "ready" : "loading");
     setError(null);
     syncingCallbackRef.current?.(true);
     const meRequest = api.getUserMe(controller.signal);
@@ -165,7 +166,7 @@ export function UserProfilePanel({ userId, initialUser, initialIsFriend, onSynci
         if (!cached && !initialUser && !isSelfAccount) {
           setError(message);
           setViewState("error");
-        }
+        } else setViewState("ready");
       })
       .finally(() => {
         if (!controller.signal.aborted) syncingCallbackRef.current?.(false);
@@ -357,7 +358,7 @@ export function UserProfilePanel({ userId, initialUser, initialIsFriend, onSynci
     }
   };
 
-  if (!user && viewState === "loading") {
+  if (viewState === "loading") {
     return (
       <div className="user-profile-loading-shell" aria-hidden="true">
         <span className="user-profile-loading-avatar" />
@@ -373,6 +374,7 @@ export function UserProfilePanel({ userId, initialUser, initialIsFriend, onSynci
   return (
     <div className={`user-profile-panel profile-theme-${user.profile_card_theme ?? "default"}${isSelf ? " is-self" : ""}`}>
       <ReferenceShareButton key={userId} className="profile-share-action" reference={{kind:'profile',profile_user_id:userId}}/>
+      <MusicProfilePresentation profileId={userId} theme={user.profile_card_theme}>
       <UserProfileCard
         profileTheme={user.profile_card_theme}
         avatarLabel={t("profile.avatarLabel", { name: user.name })}
@@ -526,6 +528,7 @@ export function UserProfilePanel({ userId, initialUser, initialIsFriend, onSynci
           uris={[user.avatar_uri]}
         />
       ) : null}
+      </MusicProfilePresentation>
     </div>
   );
 }
