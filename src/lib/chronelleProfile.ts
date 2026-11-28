@@ -31,6 +31,7 @@ export interface ChronelleChatInvitation {
   timezone: string;
   all_day?: boolean;
   status: string;
+  response_to?: number;
 }
 
 export interface ChronelleChatInvitationDetails extends ChronelleChatInvitation {

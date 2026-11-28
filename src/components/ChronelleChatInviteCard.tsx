@@ -20,6 +20,8 @@ export function ChronelleChatInviteCard({ messageId, invitation }: { messageId: 
   const { t, language } = useI18n();
   const { session } = useAuth();
   const scope = buildTabCacheScope(session?.user.space_id, session?.user.user_id);
+  const isResponse = invitation.response_to !== undefined;
+  const invitationId = invitation.response_to ?? messageId;
   const [open, setOpen] = useState(false);
   const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -38,7 +40,7 @@ export function ChronelleChatInviteCard({ messageId, invitation }: { messageId: 
     setGroup("");
     setAttempt(null);
     setError("");
-    void api.chronelleChatInvitation(messageId, scope, controller.signal).then(value => {
+    void api.chronelleChatInvitation(invitationId, scope, controller.signal).then(value => {
       if (controller.signal.aborted) return;
       setDetail(value);
       if (value.groups?.length === 1) setGroup(String(value.groups[0].id));
@@ -48,7 +50,7 @@ export function ChronelleChatInviteCard({ messageId, invitation }: { messageId: 
       if (!controller.signal.aborted) setLoading(false);
     });
     return () => controller.abort();
-  }, [open, revision, messageId, scope]);
+  }, [open, revision, invitationId, scope]);
 
   async function respond(action: ChronelleChatInvitationResponse["action"]) {
     if (!detail?.can_respond || !scope || sending.current || (action === "accept" && !group)) return;
@@ -86,20 +88,24 @@ export function ChronelleChatInviteCard({ messageId, invitation }: { messageId: 
     return eventDateRange({ ...value, id: String(messageId), all_day: Boolean(value.all_day) }, language);
   }
   const schedule = detail ?? invitation;
-  const date = new Date(schedule.start);
+  const card = isResponse ? invitation : schedule;
+  const date = new Date(card.start);
   const zone = calendarTimezone(schedule.timezone);
-  const dateOptions = { timeZone: schedule.all_day ? "UTC" : zone };
+  const dateOptions = { timeZone: card.all_day ? "UTC" : calendarTimezone(card.timezone) };
   const calendarDate = Number.isFinite(date.getTime());
   return <>
-    <button type="button" className="message-chronelle-invite-card" onClick={event => { event.stopPropagation(); setOpen(true); }}>
+    <button type="button" className={`message-chronelle-invite-card${isResponse ? " is-response" : ""}`}
+      data-invitation-status={card.status} onClick={event => { event.stopPropagation(); setOpen(true); }}>
       <span className="message-chronelle-invite-day" aria-hidden="true">
-        <small>{calendarDate ? date.toLocaleDateString(language, { ...dateOptions, month: "short" }) : ""}</small>
-        <strong>{calendarDate ? date.toLocaleDateString(language, { ...dateOptions, day: "numeric" }) : ""}</strong>
+        {isResponse ? <span className="material-symbols-outlined">{card.status === "accepted" ? "event_available" : "event_busy"}</span> : <>
+          <small>{calendarDate ? date.toLocaleDateString(language, { ...dateOptions, month: "short" }) : ""}</small>
+          <strong>{calendarDate ? date.toLocaleDateString(language, { ...dateOptions, day: "numeric" }) : ""}</strong>
+        </>}
       </span>
       <span className="message-chronelle-invite-copy">
-        <small>{t("chronelle.friendInvite.card")} · {status(schedule.status)}</small>
-        <strong>{schedule.title}</strong>
-        <time>{range(schedule)}</time>
+        <small>{t(isResponse ? "chronelle.friendInvite.responseCard" : "chronelle.friendInvite.card")} · {status(card.status)}</small>
+        <strong>{card.title}</strong>
+        <time>{range(card)}</time>
       </span>
       <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
     </button>
@@ -114,7 +120,7 @@ export function ChronelleChatInviteCard({ messageId, invitation }: { messageId: 
         {detail?.description ? <p className="chronelle-chat-invite-notes">{detail.description}</p> : null}
         {loading ? <p role="status">{t("common.loading")}</p> : null}
         {error ? <p className="chronelle-friend-invite-error" role="alert">{error}</p> : null}
-        {detail?.can_respond ? <>
+        {detail?.can_respond && !isResponse ? <>
           <label className="chronelle-chat-invite-destination">{t("chronelle.friendInvite.destination")}
             <select value={group} disabled={busy || Boolean(attempt)} onChange={event => setGroup(event.target.value)}>
               <option disabled value="">{t(detail.groups?.length ? "chronelle.friendInvite.chooseCalendar" : "chronelle.permissions.noGroups")}</option>

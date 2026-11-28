@@ -25,11 +25,23 @@
 }
 .message-chronelle-invite-day small { font-size: 10px; line-height: 1.2; }
 .message-chronelle-invite-day strong { font-size: 20px; line-height: 1.2; }
+.message-chronelle-invite-card.is-response {
+  --invite-reply-tone: var(--text-secondary);
+  background: color-mix(in srgb, var(--invite-reply-tone) 5%, var(--bg-canvas));
+}
+.message-chronelle-invite-card.is-response[data-invitation-status="accepted"] {
+  --invite-reply-tone: var(--success, var(--brand-primary));
+}
+.message-chronelle-invite-card.is-response .message-chronelle-invite-day {
+  background: color-mix(in srgb, var(--invite-reply-tone) 16%, var(--bg-canvas));
+  color: var(--invite-reply-tone);
+}
+.message-chronelle-invite-card.is-response .message-chronelle-invite-copy small { font-weight: 650; }
 .message-chronelle-invite-copy { display: grid; gap: 2px; min-width: 0; }
 .message-chronelle-invite-copy strong { overflow-wrap: anywhere; font-size: 14px; line-height: 1.35; }
 .message-chronelle-invite-copy :is(small,time) { color: var(--text-muted); font-size: 11px; line-height: 1.35; }
 .message-chronelle-invite-card > .material-symbols-outlined { color: var(--text-muted); font-size: 17px; }
-.chronelle-chat-invite-detail { display: grid; gap: 12px; }
+.chronelle-chat-invite-detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .chronelle-chat-invite-detail p { margin: 0; }
 .chronelle-chat-invite-overview { display: grid; gap: 4px; padding-bottom: 12px; border-bottom: 1px solid var(--line-soft); }
 .chronelle-chat-invite-overview strong { font-size: 19px; overflow-wrap: anywhere; }
@@ -38,5 +50,10 @@
 .chronelle-chat-invite-line > span { color: var(--brand-primary); font-size: 18px; }
 .chronelle-chat-invite-notes { color: var(--text-secondary); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
 .chronelle-chat-invite-destination { display: grid; gap: 6px; color: var(--text-secondary); font-size: 13px; }
-.chronelle-chat-invite-destination select { min-height: 40px; width: 100%; border: 1px solid var(--line-soft); border-radius: 9px; padding: 6px 9px; background: var(--bg-panel); color: var(--text-primary); font: inherit; font-size: 16px; }
+.chronelle-chat-invite-destination select { box-sizing: border-box; min-width: 0; min-height: 44px; width: 100%; border: 1px solid var(--line-soft); border-radius: 9px; padding: 6px 9px; background: var(--bg-panel); color: var(--text-primary); font: inherit; font-size: 16px; }
 .chronelle-chat-invite-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.chronelle-chat-invite-actions button { min-height: 44px; }
+
+@media (max-width: 400px) {
+  .chronelle-chat-invite-actions button { flex: 1 1 100px; }
+}

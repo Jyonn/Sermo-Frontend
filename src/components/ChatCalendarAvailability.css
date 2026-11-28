@@ -68,25 +68,63 @@ html[data-theme="dark"] .chat-calendar-status-dot.is-busy { background: #d8a18c;
 .chat-calendar-popover .chronelle-agenda { min-height: 0; }
 .chat-calendar-popover .chronelle-agenda p { margin: 7px 0 3px; }
 
-.chronelle-friend-invite { display: grid; gap: 11px; }
+.chronelle-friend-invite-drawer { --invite-inset: clamp(14px, 5vw, 28px); }
+.chronelle-friend-invite-drawer > .drawer-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding-inline: 0;
+  padding-bottom: 0;
+  overflow: hidden;
+}
+.chronelle-friend-invite { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.chronelle-friend-invite-fields {
+  display: grid;
+  align-content: start;
+  flex: 1;
+  gap: 16px;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 4px var(--invite-inset) 18px;
+}
 html[data-theme="dark"] .chronelle-friend-invite { color-scheme: dark; }
-.chronelle-friend-invite-recipient { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0 9px; border-bottom: 1px solid var(--line-soft); color: var(--text-muted); font-size: 12px; }
+.chronelle-friend-invite-recipient { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0 12px; border-bottom: 1px solid var(--line-soft); color: var(--text-muted); font-size: 13px; }
 .chronelle-friend-invite-recipient strong { min-width: 0; overflow-wrap: anywhere; color: var(--text-primary); }
-.chronelle-friend-invite fieldset { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
-.chronelle-friend-invite label { display: grid; gap: 3px; min-width: 0; color: var(--text-secondary); font-size: 12px; font-weight: 600; }
-.chronelle-friend-invite :is(input, select, textarea) { box-sizing: border-box; width: 100%; min-width: 0; min-height: 36px; padding: 6px 9px; border: 1px solid var(--line-soft); border-radius: 8px; background: var(--bg-panel); color: var(--text-primary); font: inherit; font-size: 16px; font-weight: 450; }
-.chronelle-friend-invite-title input { min-height: 40px; font-weight: 650; }
-.chronelle-friend-invite-when { display: grid; gap: 8px; margin: 1px 0 3px; padding: 8px; border-radius: 10px; background: color-mix(in srgb, var(--text-primary) 4%, var(--bg-canvas)); }
-.chronelle-friend-invite-date { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 7px; }
-.chronelle-friend-invite-date button { min-height: 36px; max-width: 98px; padding: 4px 7px; font-size: 11px; }
+.chronelle-friend-invite fieldset { display: grid; gap: 16px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.chronelle-friend-invite label { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; color: var(--text-secondary); font-size: 13px; font-weight: 600; }
+.chronelle-friend-invite :is(input, select, textarea) { box-sizing: border-box; width: 100%; min-width: 0; min-height: 44px; padding: 8px 10px; border: 1px solid var(--line-soft); border-radius: 10px; background: var(--bg-panel); color: var(--text-primary); font: inherit; font-size: 16px; font-weight: 450; }
+.chronelle-friend-invite input::-webkit-date-and-time-value { min-width: 0; text-align: start; }
+.chronelle-friend-invite .chronelle-friend-invite-title input { font-weight: 650; }
+.chronelle-friend-invite-when { display: grid; gap: 12px; padding: 12px; border: 1px solid var(--line-soft); border-radius: 14px; background: color-mix(in srgb, var(--text-primary) 4%, var(--bg-canvas)); }
+.chronelle-friend-invite-date { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
+.chronelle-friend-invite-date button { min-height: 44px; max-width: 112px; padding: 6px 10px; font-size: 13px; }
 .chronelle-friend-invite-date button[aria-expanded="true"] { background: color-mix(in srgb, var(--brand-primary) 15%, var(--bg-canvas)); }
 .chronelle-friend-invite-times { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .chronelle-friend-invite textarea { resize: vertical; }
-.chronelle-friend-invite-more { font-size: 12px; color: var(--text-muted); }
-.chronelle-friend-invite-more summary { cursor: pointer; padding: 4px 0; }
-.chronelle-friend-invite-more label { margin-top: 7px; }
-.chronelle-friend-invite-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px; border-top: 1px solid var(--line-soft); padding-top: 9px; }
-.chronelle-friend-invite-footer small { flex: 1 1 140px; color: var(--text-muted); font-size: 11px; line-height: 1.45; }
-.chronelle-friend-invite-footer .button { margin-left: auto; min-height: 38px; padding: 5px 11px; font-size: 12px; }
+.chronelle-friend-invite-more { font-size: 13px; color: var(--text-secondary); }
+.chronelle-friend-invite-more summary { cursor: pointer; padding-block: 12px; }
+.chronelle-friend-invite-more label { margin-top: 8px; }
+.chronelle-friend-invite-footer {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  border-top: 1px solid var(--line-soft);
+  padding: 12px var(--invite-inset) max(12px, env(safe-area-inset-bottom));
+}
+.chronelle-friend-invite-footer small { flex: 1 1 140px; color: var(--text-muted); font-size: 12px; line-height: 1.45; }
+.chronelle-friend-invite-footer .button { margin-inline-start: auto; max-width: 100%; min-height: 44px; }
 .chronelle-friend-invite-error { margin: 0; color: var(--danger, var(--text-secondary)); font-size: 12px; line-height: 1.45; }
-.chronelle-friend-invite-state { color: var(--text-secondary); font-size: 12px; }
+.chronelle-friend-invite-footer .chronelle-friend-invite-error { flex-basis: 100%; }
+.chronelle-friend-invite-state { margin: 0; padding: 10px var(--invite-inset); color: var(--text-secondary); font-size: 14px; }
+
+@media (max-width: 400px) {
+  .chronelle-friend-invite-footer .button { width: 100%; }
+}
+
+@media (max-width: 350px) {
+  .chronelle-friend-invite-date { grid-template-columns: minmax(0, 1fr); }
+  .chronelle-friend-invite-date button { justify-self: start; max-width: 100%; }
+}

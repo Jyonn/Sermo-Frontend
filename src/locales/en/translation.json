@@ -70,6 +70,7 @@
   "chronelle.friendInvite.failed": "The invitation couldn't be processed. Try again.",
   "chronelle.friendInvite.uncertain": "The result is pending. Retry to resume the same invitation.",
   "chronelle.friendInvite.card": "Calendar invitation",
+  "chronelle.friendInvite.responseCard": "Invitation reply",
   "chronelle.friendInvite.pending": "Awaiting reply",
   "chronelle.friendInvite.accepted": "Accepted",
   "chronelle.friendInvite.declined": "Declined",

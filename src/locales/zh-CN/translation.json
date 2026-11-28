@@ -420,6 +420,7 @@
   "chronelle.friendInvite.failed": "暂时无法处理邀约，请重试。",
   "chronelle.friendInvite.uncertain": "暂未确认发送结果。重试会继续发送同一条邀约。",
   "chronelle.friendInvite.card": "日程邀约",
+  "chronelle.friendInvite.responseCard": "邀约回应",
   "chronelle.friendInvite.pending": "待回应",
   "chronelle.friendInvite.accepted": "已接受",
   "chronelle.friendInvite.declined": "已婉拒",

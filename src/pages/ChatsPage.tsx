@@ -848,7 +848,10 @@ function previewFromKind(kind: MessageKind, text: string) {
   return text || i18n.t("chat.noMessages");
 }
 
-function previewFromMessage(message: Pick<ChatMessage, "kind" | "text" | "mentions">) {
+function previewFromMessage(message: Pick<ChatMessage, "kind" | "text" | "mentions" | "payload">) {
+  if (message.kind === "chronelle_invite" && message.payload?.calendar_invitation?.response_to) {
+    return i18n.t("chronelle.friendInvite.responseCard");
+  }
   const text = message.kind === "text" ? chatPreviewMentionText(message.text, message.mentions ?? []) : message.text;
   return previewFromKind(message.kind, text);
 }
