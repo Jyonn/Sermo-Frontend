@@ -13,7 +13,7 @@ export interface ChatMuteState {
   muted_until: number | null;
   scope?: "group" | "global" | null;
 }
-export type MessageKind = "text" | "image" | "flash_image" | "video" | "audio" | "file" | "location" | "map_access" | "statement" | "sticker" | "system" | "official_notice" | "submission_invite" | "forward_bundle" | "activity" | "voice_call" | "profile" | "research_task" | "research_comment" | "research_reply" | "unsupported";
+export type MessageKind = "text" | "image" | "flash_image" | "video" | "audio" | "file" | "location" | "map_access" | "statement" | "sticker" | "system" | "official_notice" | "submission_invite" | "chronelle_invite" | "forward_bundle" | "activity" | "voice_call" | "profile" | "research_task" | "research_comment" | "research_reply" | "unsupported";
 export type LinkPreviewStatus = "none" | "pending" | "ready" | "failed";
 
 export interface ApiEnvelope<T> {
@@ -1363,6 +1363,7 @@ export interface ChatMessagePayloadDTO {
   reference_text?: string;
   reference_users?: Array<{user_id:number;name:string}>;
   invitation?: SubmissionInviteDTO | null;
+  calendar_invitation?: import("./lib/chronelleProfile").ChronelleChatInvitation;
   old_title?: string;
   new_title?: string;
   member_names?: string[];

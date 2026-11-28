@@ -539,6 +539,21 @@ export const api = {
   },
   ...createResearchApi(request),
   chronelleProfile(userId:number,params:URLSearchParams,signal?:AbortSignal) { return request<import('./chronelleProfile').ChronelleProfileDTO>(`/users/${userId}/chronelle/calendar?${params}`,{auth:true,signal}); },
+  chronelleFriendInviteAvailability(userId: number, signal?: AbortSignal) {
+    return request<{ available: boolean }>(`/users/${userId}/chronelle/invitations`, { auth: true, signal });
+  },
+  chronelleFriendInviteOptions(userId: number, signal?: AbortSignal) {
+    return request<import('./chronelleProfile').ChronelleFriendInviteOptions>(`/users/${userId}/chronelle/invitations?options=1`, { auth: true, signal });
+  },
+  sendChronelleFriendInvite(userId: number, body: import('./chronelleProfile').ChronelleFriendInviteDraft, expectedScope: string) {
+    return request<{ id: string; message_id: number }>(`/users/${userId}/chronelle/invitations`, { method: 'POST', auth: true, body, expectedScope });
+  },
+  chronelleChatInvitation(messageId: number, expectedScope: string, signal?: AbortSignal) {
+    return request<import('./chronelleProfile').ChronelleChatInvitationDetails>(`/users/chronelle/invitations/${messageId}`, { auth: true, expectedScope, signal });
+  },
+  respondToChronelleChatInvitation(messageId: number, body: import('./chronelleProfile').ChronelleChatInvitationResponse, expectedScope: string) {
+    return request<import('./chronelleProfile').ChronelleChatInvitationDetails>(`/users/chronelle/invitations/${messageId}`, { method: 'POST', auth: true, body, expectedScope });
+  },
   chronelleAccount(action?:string,confirmed?:boolean,callback?:{code?:string;state:string;error?:string}) { return request<{status:string;authorize_url?:string;rebind_required?:boolean;permissions_review_required?:boolean}>('/users/me/chronelle/account',{auth:true,...(action?{method:'POST',body:{action,confirmed,...callback}}:{})}); },
   authorizeChronelle(context: { entry: "menu" | "profile" } | { entry: "research"; project: number; onboarding: boolean } | { entry: "activity"; activity: string; page: "menu" | "square" }) {
     return request<{ authorize_url: string }>("/users/me/chronelle/account", {

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useI18n } from "../lib/language";
 import { agendaWindowStart, agendaCenteredDays, agendaDayDistance, agendaDay, agendaTimeRange, agendaEventsOn, type AgendaEvent } from "../lib/chronelleAgenda";
 import { CalendarAvailabilityBar } from "./CalendarAvailabilityBar";
@@ -8,9 +8,14 @@ import { chronelleOrigin } from "../lib/chronelleOrigin";
 import { api } from "../lib/api";
 import { profileAgenda } from "../lib/chronelleProfile";
 
-export function ChronelleCalendar({ ownerId, previewAudience }: { ownerId: number; previewAudience?: 'friend' | 'stranger' }) {
+export function ChronelleCalendar({ ownerId, previewAudience, initialDay, popover }: {
+  ownerId: number;
+  previewAudience?: 'friend' | 'stranger';
+  initialDay?: Date;
+  popover?: { back: ReactNode; close: ReactNode; invite?: (day: Date) => void };
+}) {
   const { t, language } = useI18n();
-  const [selectedDay, setSelectedDay] = useState(() => agendaDay());
+  const [selectedDay, setSelectedDay] = useState(() => initialDay ?? agendaDay());
   const [queue, setQueue] = useState<(number | Date)[]>([]);
   const [phase, setPhase] = useState<"idle" | "select" | "slide">("idle");
   const [step, setStep] = useState(0);
@@ -127,19 +132,22 @@ export function ChronelleCalendar({ ownerId, previewAudience }: { ownerId: numbe
       .finally(() => window.clearTimeout(timeout)); }, 150);
     return () => { active = false; controller.abort(); window.clearTimeout(timeout); window.clearTimeout(debounce); };
   }, [ownerId, previewAudience, valid, start, requestKey, reload]);
-  if (!valid || hidden) return null;
+  if (!valid || hidden && !popover) return null;
   const shareUrl = `${chronelleOrigin()}/#/`;
   const displayState = loadedKey !== requestKey && state !== "error" ? "loading" : state;
   const items = loadedKey === requestKey ? agendaEventsOn(events, selectedDay) : [];
   return <section className="chronelle-calendar" aria-label={t("chronelle.title")}>
-    <div className="chronelle-calendar-heading">
+    <div className={`chronelle-calendar-heading${popover ? " is-popover" : ""}`}>
+      {popover?.back}
       <a className="chronelle-calendar-brand" href={shareUrl} target="_blank" rel="noopener noreferrer" aria-label={`${t("chronelle.title")} · ${t("chronelle.open")}`}><img src={chronelleIcon} alt="" /><strong>{t("chronelle.title")}</strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10" /></svg></a>
       <div className="chronelle-calendar-navigation">
       <button type="button" aria-label={t("chronelle.previousDay")} onClick={() => navigate(-1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6" /></svg></button>
       <button className="chronelle-selected-date" type="button" title={`${selectedDay.toLocaleDateString(language, { dateStyle: "full" })} · ${t("chronelle.returnToday")}`} aria-label={`${selectedDay.toLocaleDateString(language, { dateStyle: "full" })} · ${t("chronelle.returnToday")}`} onClick={returnToday}><strong aria-live="polite"><span className="chronelle-date-full">{selectedDay.toLocaleDateString(language, { year: "numeric", month: "long", day: "numeric" })}</span><span className="chronelle-date-compact">{selectedDay.toLocaleDateString(language, { month: "short", day: "numeric" })}</span></strong></button>
       <button type="button" aria-label={t("chronelle.nextDay")} onClick={() => navigate(1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6" /></svg></button>
       </div>
+      {popover?.close}
     </div>
+    {hidden ? <p className="chat-calendar-unavailable">{t("chronelle.friendInvite.notShared")}</p> : <>
     <div ref={viewport} className="chronelle-strip-viewport" role="group" aria-label={t("chronelle.chooseDay")} onScroll={scrollDates} onKeyDown={event => {
       if (event.key === "ArrowLeft" || event.key === "ArrowRight") { event.preventDefault(); keyboardFocus.current = true; navigate(event.key === "ArrowRight" ? 1 : -1); }
     }}>
@@ -154,5 +162,7 @@ export function ChronelleCalendar({ ownerId, previewAudience }: { ownerId: numbe
       </div> : null}
       {displayState === "loading" ? <p role="status">{t("chronelle.loading")}</p> : displayState === "error" ? <div className="chronelle-agenda-state"><p>{t("chronelle.loadFailed")}</p><button type="button" onClick={() => { setReload((value) => value + 1); }}>{t("common.retry")}</button></div> : !items.length ? <p>{t(known?"chronelle.noEvents":"chronelle.limitedVisibility")}</p> : <ol>{items.map((event) => <li key={`${event.id}:${event.start}`}><time>{event.all_day ? t("chronelle.allDay") : agendaTimeRange(event, selectedDay, language)}</time><div><strong>{event.locked ? t("chronelle.busy") : event.title || t("chronelle.untitled")}</strong>{event.location ? <small>{event.location}</small> : null}{event.description ? <small className="chronelle-event-notes">{event.description}</small> : null}</div></li>)}</ol>}
     </div>
+    </>}
+    {popover?.invite ? <button type="button" className="chat-calendar-invite-action" onClick={() => popover.invite?.(selectedDay)}><span className="material-symbols-outlined" aria-hidden="true">event_available</span>{t("chronelle.friendInvite.title")}</button> : null}
   </section>;
 }

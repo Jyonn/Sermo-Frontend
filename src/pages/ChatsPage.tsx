@@ -40,6 +40,7 @@ import { AsyncErrorDialog } from "../components/AsyncErrorDialog";
 import { BottomSheet } from "../components/BottomSheet";
 import { ChatTargetPicker } from "../components/ChatTargetPicker";
 import { ChatCalendarAvailability, useChatCalendarAvailability } from "../components/ChatCalendarAvailability";
+import { ChronelleChatInviteCard } from "../components/ChronelleChatInviteCard";
 import { ChronelleChatFriendSharing } from "../components/ChronelleFriendSharing";
 import { BgmAudioPill, BgmChatEntrance } from "../components/BgmChatEntrance";
 import { DesktopChatComposerDesk } from "../components/DesktopChatComposerDesk";
@@ -843,6 +844,7 @@ function previewFromKind(kind: MessageKind, text: string) {
   if (kind === "system") return text || i18n.t("message.system.placeholder");
   if (kind === "official_notice") return text || i18n.t("message.officialNotice.placeholder");
   if (kind === "submission_invite") return i18n.t("submission.inviteCardPreview");
+  if (kind === "chronelle_invite") return i18n.t("chronelle.friendInvite.card");
   return text || i18n.t("chat.noMessages");
 }
 
@@ -872,7 +874,7 @@ function clearChatUnread(chat: Chat) {
 
 function shouldGroupMessages(current: ChatMessage, neighbor?: ChatMessage) {
   if (!neighbor) return false;
-  if (["system", "official_notice", "submission_invite"].includes(current.kind) || ["system", "official_notice", "submission_invite"].includes(neighbor.kind)) return false;
+  if (["system", "official_notice", "submission_invite", "chronelle_invite"].includes(current.kind) || ["system", "official_notice", "submission_invite", "chronelle_invite"].includes(neighbor.kind)) return false;
   if (current.from !== neighbor.from || Math.abs(current.createdAt - neighbor.createdAt) >= 5 * 60) return false;
   if (visibleBubbleStyle(current.chatBubbleStyle) !== visibleBubbleStyle(neighbor.chatBubbleStyle)) return false;
   if (current.recordShop?.artist !== neighbor.recordShop?.artist) return false;
@@ -1330,6 +1332,9 @@ function renderMessageContent(
     return <VoiceCallBubble call={message.payload as unknown as VoiceCallRecord} incoming={message.from==='other'}/>;
   }
 
+  if (message.kind === "chronelle_invite" && typeof message.id === "number" && message.payload?.calendar_invitation) {
+    return <ChronelleChatInviteCard messageId={message.id} invitation={message.payload.calendar_invitation} />;
+  }
   if (message.kind === "submission_invite") {
     const invitation = message.payload?.invitation;
     if (!invitation) {
@@ -1588,7 +1593,7 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
             message.kind === "audio" ? "is-audio" : "",
             message.kind === 'voice_call' ? 'is-voice-call' : '',
             message.kind === "location" ? "is-location" : "",
-            message.kind === "submission_invite" ? "is-submission-invite" : "",
+            message.kind === "submission_invite" || message.kind === "chronelle_invite" ? "is-submission-invite" : "",
             message.kind === "map_access" ? "is-travel-map" : "",
             message.kind === "statement" ? "is-statement" : "",
             message.kind === "activity" ? "is-activity" : "",
@@ -2014,6 +2019,7 @@ function estimateMessageRowHeight(message: ChatMessage) {
   if (message.kind === "system") return 34;
   if (message.kind === "official_notice") return 92;
   if (message.kind === "submission_invite") return 196;
+  if (message.kind === "chronelle_invite") return 96;
   if (message.kind === "flash_image") return 148 + replyHeight;
   if (message.kind === "image") {
     const width = Number(message.payload?.pixel_width || message.payload?.image_metadata?.pixel_width || 0);
@@ -2970,7 +2976,7 @@ function LiveChatsPage({
     return Math.max(0, Math.floor(Date.now() / 1000) - message.createdAt) <= recallWindowSeconds;
   };
   const canRecallMessage = (message: ChatMessage) =>
-    isWithinRecallWindow(message) && !pinnedMessages.some((pin) => pin.message.message_id === message.id);
+    message.kind !== "chronelle_invite" && isWithinRecallWindow(message) && !pinnedMessages.some((pin) => pin.message.message_id === message.id);
 
   useEffect(() => () => {
     localObjectUrlsRef.current.forEach(releaseLocalMedia);
@@ -3490,10 +3496,10 @@ function LiveChatsPage({
     setPhotoEditor(current => current && current.chatId === selectedChat?.id
       && current.scope === `${session?.user.space_id}:${session?.user.user_id}` ? current : null);
   }, [selectedChat?.id, session?.user.space_id, session?.user.user_id]);
-  const displayedDirectPeerId = displayedChat?.type === "direct" ? displayedChat.detail.members.find((member) => !member.isSelf)?.userId : undefined;
+  const displayedDirectPeer = displayedChat?.type === "direct" ? displayedChat.detail.members.find((member) => !member.isSelf) : undefined;
   const chronelleDetailsPeerId = selectedChat?.type === "direct" && selectedChat.purpose !== "submission"
     ? selectedChat.detail.members.find(member => !member.isSelf)?.userId : undefined;
-  const { data: chatCalendar, loading: calendarLoading } = useChatCalendarAvailability(displayedChat?.purpose === "normal" ? displayedDirectPeerId : undefined);
+  const { data: chatCalendar, loading: calendarLoading } = useChatCalendarAvailability(displayedChat?.purpose === "normal" ? displayedDirectPeer?.userId : undefined);
   const { actions: preferredQuickActions } = useChatQuickActions(`${session?.user.space_id}:${currentUserId}`, displayedChat?.type === "direct" ? "direct" : "group");
   const copySuggestions = useGroupCopySuggestions(displayedChat?.type === "group" && displayedChat.purpose !== "submission" ? displayedChat.id : undefined, currentUserId);
   const [quickActionsExpanded, setQuickActionsExpanded] = useState(false);
@@ -6706,7 +6712,7 @@ function LiveChatsPage({
   const canForwardMessage = (message: ChatMessage) => (
     typeof message.id === "number" && message.id > 0
     && (message.type !== MESSAGE_TYPE_FLASH_IMAGE || message.from === "self")
-    && !["system", "official_notice", "submission_invite", "map_access", "forward_bundle", "voice_call"].includes(message.kind)
+    && !["system", "official_notice", "submission_invite", "chronelle_invite", "map_access", "forward_bundle", "voice_call"].includes(message.kind)
   );
 
   const eligibleForwardMessages = () => selectedActionMessages().filter(canForwardMessage);
@@ -7623,7 +7629,7 @@ function LiveChatsPage({
   const pinnedVideoSource = videoPreview?.fromPinned ? pinnedMessages.find(pin => pin.message.message_id === videoPreview.messageId)?.message : undefined;
   const videoReplySource = videoPreview?.fromPinned ? pinnedVideoSource
     : videoPreviewMessage?.status === 'sent' ? forwardPreviewMessage(videoPreviewMessage) : undefined;
-  const effectiveQuickActions = displayedChat?.purpose !== "submission" ? availableChatActions(preferredQuickActions, { locked: orderedPinnedMessages.length > 0, calendar: Boolean(chatCalendar && (!chatCalendar.error || chatCalendar.events !== null)), copy: copySuggestions.items.length > 0, status: displayedChat?.type === "group", search: Boolean(displayedChat), call: canVoiceCall }) : [];
+  const effectiveQuickActions = displayedChat?.purpose !== "submission" ? availableChatActions(preferredQuickActions, { locked: orderedPinnedMessages.length > 0, calendar: Boolean(chatCalendar && (chatCalendar.canInvite || !chatCalendar.error || chatCalendar.events !== null)), copy: copySuggestions.items.length > 0, status: displayedChat?.type === "group", search: Boolean(displayedChat), call: canVoiceCall }) : [];
   const quickActionsLoading = Boolean(displayedChat && displayedChat.purpose !== "submission" && (
     preferredQuickActions.includes("locked") && pinnedLoadedScope !== `${currentUserId}:${displayedChat.id}` ||
     preferredQuickActions.includes("calendar") && calendarLoading ||
@@ -7775,7 +7781,7 @@ function LiveChatsPage({
               >
               {narrowComposerLayout || chatBackgroundTheme === "explorer-duality" ? <FriendenLivingWallpaper theme={chatBackgroundTheme} /> : null}
               <div className="christmas-composer-fir" aria-hidden="true" />
-              {displayedChat ? <ChatQuickActions key={`${currentUserId}:${displayedChat.id}`} open={showQuickActions} loading={quickActionsLoading} actions={effectiveQuickActions} calendar={chatCalendar ? <ChatCalendarAvailability data={chatCalendar} quick /> : undefined} lockedCount={orderedPinnedMessages.length} lockedBy={orderedPinnedMessages[0] ? pinnedByLabel(orderedPinnedMessages[0]) : ""} lockedPreview={orderedPinnedMessages[0] ? pinnedMessagePreview(orderedPinnedMessages[0]) : ""} copyCount={copySuggestions.items.length} copyPreview={copySuggestions.items[0] ? `${copySuggestions.items[0].author} · ${copySuggestions.items[0].content}` : ""} members={displayedChat.detail.members} onSearch={openMessageSearch} onCall={startVoiceCall} onLocked={() => { setPinnedDrawerOpen(true); setQuickActionsExpanded(false); }} onCopy={() => { setGroupCopyOpen(true); setQuickActionsExpanded(false); }} onStatus={() => { setDetailsSheetOpen(true); setQuickActionsExpanded(false); }} /> : null}
+              {displayedChat ? <ChatQuickActions key={`${currentUserId}:${displayedChat.id}`} open={showQuickActions} loading={quickActionsLoading} actions={effectiveQuickActions} calendar={chatCalendar && displayedDirectPeer ? <ChatCalendarAvailability data={chatCalendar} friendName={displayedDirectPeer.name} quick /> : undefined} lockedCount={orderedPinnedMessages.length} lockedBy={orderedPinnedMessages[0] ? pinnedByLabel(orderedPinnedMessages[0]) : ""} lockedPreview={orderedPinnedMessages[0] ? pinnedMessagePreview(orderedPinnedMessages[0]) : ""} copyCount={copySuggestions.items.length} copyPreview={copySuggestions.items[0] ? `${copySuggestions.items[0].author} · ${copySuggestions.items[0].content}` : ""} members={displayedChat.detail.members} onSearch={openMessageSearch} onCall={startVoiceCall} onLocked={() => { setPinnedDrawerOpen(true); setQuickActionsExpanded(false); }} onCopy={() => { setGroupCopyOpen(true); setQuickActionsExpanded(false); }} onStatus={() => { setDetailsSheetOpen(true); setQuickActionsExpanded(false); }} /> : null}
               <div
                 ref={messageScrollRef}
                 className="message-scroll"

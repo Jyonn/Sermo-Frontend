@@ -21,6 +21,7 @@ const MESSAGE_KIND_BY_TYPE: Record<number, MessageKind> = {
   17: "research_comment",
   18: "research_reply",
   19: "flash_image",
+  20: "chronelle_invite",
 };
 const KNOWN_KINDS = new Set<MessageKind>(Object.values(MESSAGE_KIND_BY_TYPE));
 
