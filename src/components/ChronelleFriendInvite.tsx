@@ -2,9 +2,10 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, api } from "../lib/api";
 import { useI18n } from "../lib/language";
 import { agendaDay } from "../lib/chronelleAgenda";
-import { meetingRangeFromFields, meetingTimeFields, newMeetingRange } from "../lib/researchMeetingTime";
+import { meetingRangeFromLocalTimes, meetingTimeFields, newMeetingRange } from "../lib/researchMeetingTime";
 import type { ChronelleFriendInviteDraft, ChronelleFriendInviteOptions } from "../lib/chronelleProfile";
 import { ChronelleInviteSchedule } from "./ChronelleInviteSchedule";
+import { SelectControl } from "./SettingRow";
 
 export function ChronelleFriendInvite({ friendId, friendName, accountScope, day, onBusy, onSent }: {
   friendId: number;
@@ -71,9 +72,7 @@ export function ChronelleFriendInvite({ friendId, friendName, accountScope, day,
     let body = attempt;
     if (!body) {
       try {
-        const [from, startTime] = dates.start.split("T");
-        const [to, endTime] = dates.end.split("T");
-        const period = meetingRangeFromFields({ from, to, startTime, endTime }, range.timezone, false);
+        const period = meetingRangeFromLocalTimes(dates, range.timezone);
         body = {
           context: options.context, command_id: crypto.randomUUID(), title: title.trim(),
           start: period.start, end: period.end, timezone: range.timezone, group_id: Number(group),
@@ -106,22 +105,23 @@ export function ChronelleFriendInvite({ friendId, friendName, accountScope, day,
   if (!options) return <div className="chronelle-friend-invite-state"><p role="alert">{error}</p><button type="button" className="ghost-button" onClick={() => setRevision(value => value + 1)}>{t("common.retry")}</button></div>;
   if (!options.groups.length) return <p className="chronelle-friend-invite-state" role="status">{t("research.calendarUI.noDestination")}</p>;
 
+  const disabled = busy || Boolean(attempt);
   return <form className="chronelle-friend-invite" onSubmit={submit} onChange={() => setError("")}>
     <div className="chronelle-friend-invite-fields">
       <div className="chronelle-friend-invite-recipient">
         <span>{t("chronelle.friendInvite.friendLabel")}</span>
         <strong>{friendName}</strong>
       </div>
-      <fieldset disabled={busy || Boolean(attempt)}>
+      <fieldset disabled={disabled}>
         <label className="chronelle-friend-invite-title">{t("chronelle.friendInvite.subject")}<input required value={title} maxLength={160} onChange={event => setTitle(event.target.value)} /></label>
-        <ChronelleInviteSchedule {...dates} disabled={busy || Boolean(attempt)} onChange={value => {
+        <ChronelleInviteSchedule value={dates} timezone={range.timezone} disabled={disabled} onChange={value => {
           setDates(value);
           setError("");
         }} />
-        <label>{t("chronelle.friendInvite.destination")}<select required value={group} onChange={event => setGroup(event.target.value)}>
-          <option value="" disabled>{t("chronelle.friendInvite.chooseCalendar")}</option>
-          {options.groups.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </select></label>
+        <SelectControl label={t("chronelle.friendInvite.destination")} disabled={disabled} value={group}
+          triggerLabel={group ? undefined : t("chronelle.friendInvite.chooseCalendar")}
+          options={options.groups.map(item => ({ label: item.name, value: String(item.id) }))}
+          onChange={value => { setGroup(value); setError(""); }} />
         <details className="chronelle-friend-invite-more">
           <summary>{t("research.calendarUI.meetingOptions")}</summary>
           <label>{t("researchChronelle.location")}<input value={location} maxLength={1000} onChange={event => setLocation(event.target.value)} /></label>

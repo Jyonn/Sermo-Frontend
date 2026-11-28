@@ -6,11 +6,12 @@ import './DurationPickerField.css';
 const wheelRowHeight = 44;
 const wheelKeySteps: Record<string, number> = { ArrowDown: 1, ArrowUp: -1, PageDown: 5, PageUp: -5 };
 
-export function DurationWheel({ label, values, value, onChange }: {
+export function DurationWheel({ label, values, value, onChange, format }: {
   label: string;
   values: number[];
   value: number;
   onChange: (value: number) => void;
+  format?: (value: number) => string;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>();
@@ -52,7 +53,7 @@ export function DurationWheel({ label, values, value, onChange }: {
       {values.map((option, index) => (
         <button type="button" role="option" tabIndex={-1} id={`${id}-${option}`} aria-selected={value === option}
           key={option} onClick={() => select(index)}>
-          {String(option).padStart(2, "0")}
+          {format ? format(option) : String(option).padStart(2, "0")}
         </button>
       ))}
     </div>

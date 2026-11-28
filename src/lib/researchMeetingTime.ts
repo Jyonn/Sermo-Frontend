@@ -54,3 +54,9 @@ export function meetingRangeFromFields(
   if (duration <= 0 || duration > maxDays * day) throw new RangeError('Invalid meeting duration');
   return { start, end, timezone, all_day: allDay };
 }
+
+export function meetingRangeFromLocalTimes(range: { start: string; end: string }, timezone: string) {
+  const [from, startTime] = range.start.split('T');
+  const [to, endTime] = range.end.split('T');
+  return meetingRangeFromFields({ from, to, startTime, endTime }, timezone, false);
+}
