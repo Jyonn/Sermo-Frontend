@@ -19,6 +19,11 @@
 .desktop-panel-layer > .side-drawer.media-drawer { opacity: var(--media-dismiss-opacity, 1); }
 .media-drawer-backdrop.is-tracking-dismiss,
 .side-drawer.media-drawer.is-tracking-dismiss { transition: none; }
+.media-drawer-backdrop.is-leaving-media { transition: opacity 100ms linear 240ms; }
+.side-drawer.media-drawer.is-leaving-media {
+  transition: translate 340ms cubic-bezier(.24, .46, .55, 1);
+  pointer-events: none;
+}
 .side-drawer.media-drawer.is-dark-media {
   --drawer-surface: #111714;
   --media-ink: #f4f2e8;
@@ -144,9 +149,8 @@
   padding: 5px 11px;
   border: 1px solid var(--media-line);
   border-radius: 999px;
-  background: var(--media-glass);
+  background: var(--media-glass-hover);
   color: var(--media-ink);
-  backdrop-filter: blur(16px);
   pointer-events: none;
   font-size: .8125rem;
   font-weight: 650;
@@ -449,6 +453,7 @@ body:has(.media-drawer) .app-toast-viewport { z-index: 5200; }
 @media (prefers-reduced-motion: reduce) {
   .media-drawer-layout { --media-mode-time: 0ms; }
   .drawer-backdrop.media-drawer-backdrop,
-  .desktop-panel-dismiss-mask.media-drawer-backdrop, .side-drawer.media-drawer { transition: none; }
+  .desktop-panel-dismiss-mask.media-drawer-backdrop, .side-drawer.media-drawer,
+  .media-drawer-backdrop.is-leaving-media, .side-drawer.media-drawer.is-leaving-media { transition: none; }
   .media-drawer-canvas, .media-drawer-info, .media-drawer-bottom, .media-drawer-top { transition: none; }
 }

@@ -1,4 +1,4 @@
-import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode} from 'react';
+import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject} from 'react';
 import {useI18n} from '../lib/language';
 import {useAuth} from '../lib/auth';
 import {api} from '../lib/api';
@@ -7,7 +7,7 @@ import {claimMediaPlayback, releaseMediaPlayback} from '../lib/mediaPlaybackFocu
 import {useMediaSource} from '../lib/useMediaSource';
 import {mediaSourceCandidates} from '../lib/messageMedia';
 import {resolveStableResourceUri} from '../lib/stableResource';
-import {mediaInfoProgress, shouldCompleteSwipe, type MediaSize} from '../lib/mediaDrawerGeometry';
+import {mediaInfoProgress, shouldCompleteSwipe, shouldDismissMedia, type MediaSize} from '../lib/mediaDrawerGeometry';
 import {downloadMedia, mediaFile, saveMediaFile} from '../lib/downloadMedia';
 import {copyText} from '../lib/presentation';
 import type {ImageMetadataDTO, TinyUserDTO} from '../types';
@@ -94,7 +94,7 @@ export interface MediaLightboxProps {
 
 const icon = (name: string) => <span className="material-symbols-outlined" aria-hidden="true">{name}</span>;
 const mediaKey = (item: MediaLightboxItem, index: number) => String(item.id ?? `${index}:${item.uri}`);
-const closedVideo = {current: 0, duration: 0, playing: false, muted: false};
+const closedVideo = {playing: false, muted: false};
 const heldPlaybackRate = 2;
 const timeCode = (time: number) => {
   const seconds = Number.isFinite(time) ? Math.max(0, Math.floor(time)) : 0;
@@ -102,6 +102,40 @@ const timeCode = (time: number) => {
   const minutes = Math.floor(seconds / 60) % 60;
   return `${hours ? `${hours}:${String(minutes).padStart(2, '0')}` : minutes}:${String(seconds % 60).padStart(2, '0')}`;
 };
+
+function MediaDrawerSeek({video, immersive, bind}: {
+  video: RefObject<HTMLVideoElement>;
+  immersive: boolean;
+  bind: (node: HTMLElement | null) => void;
+}) {
+  const {t} = useI18n();
+  const [clock, setClock] = useState({current: 0, duration: 0});
+  useLayoutEffect(() => {
+    const node = video.current;
+    if (!node) return;
+    const sync = () => {
+      const current = node.currentTime;
+      const duration = Number.isFinite(node.duration) ? node.duration : 0;
+      setClock(previous => previous.current === current && previous.duration === duration ? previous : {current, duration});
+    };
+    const events = ['timeupdate', 'loadedmetadata', 'durationchange', 'seeking'];
+    sync();
+    for (const event of events) node.addEventListener(event, sync);
+    return () => {for (const event of events) node.removeEventListener(event, sync);};
+  }, [video]);
+
+  return <div className="media-drawer-transport-seek media-drawer-mode-control" ref={bind} aria-hidden={immersive || undefined}>
+    <input type="range" min={0} max={clock.duration || 1} step={.01} value={Math.min(clock.current, clock.duration)}
+      disabled={!clock.duration} aria-label={t('mediaDrawer.seek')}
+      onChange={event => {
+        const node = video.current;
+        if (!node) return;
+        node.currentTime = event.currentTarget.valueAsNumber;
+        setClock(value => ({...value, current: node.currentTime}));
+      }} />
+    <span>{timeCode(clock.current)} / {timeCode(clock.duration)}</span>
+  </div>;
+}
 
 export function MediaDrawer(props: MediaLightboxProps) {
   const index = Math.min(props.items.length - 1, Math.max(0, props.index));
@@ -119,7 +153,7 @@ function MediaDrawerContent({
   const [mode, setMode] = useState<'default' | 'immersive'>('default');
   const [info, setInfo] = useState(initialInfo || !item.uri && item.kind === 'image' && Boolean(sharedDetail));
   const [infoHeight, setInfoHeight] = useState(0);
-  const [leaving, setLeaving] = useState(false);
+  const [exitOffset, setExitOffset] = useState<number>();
   const [sharing, setSharing] = useState(false);
   const [linkToForward, setLinkToForward] = useState('');
   const [failed, setFailed] = useState(false);
@@ -129,7 +163,6 @@ function MediaDrawerContent({
   const [speedingUp, setSpeedingUp] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const image = useRef<HTMLImageElement>(null);
-  const dismissTimer = useRef<number>();
   const closeRequestRef = useRef<(() => void) | null>(null);
   const replyAfterClose = useRef<() => void>();
   const filePosition = useRef({time: 0, playing: false});
@@ -143,6 +176,7 @@ function MediaDrawerContent({
   const videoItem = item.kind === 'video';
   const adjusting = editor?.adjusting === true;
   const immersive = mode === 'immersive' && !adjusting && !fixedFitImage;
+  const leaving = exitOffset !== undefined;
   const interactionDisabled = adjusting || leaving || Boolean(fixedFitImage || editor?.busy);
   const statusText = videoItem ? t('media.video') : t('media.imagePreview');
   const title = altPrefix || statusText;
@@ -183,10 +217,9 @@ function MediaDrawerContent({
     setMode(next);
     if (next === 'immersive') setInfo(false);
   };
-  const swipeDismiss = () => {
+  const swipeDismiss = (offset: number) => {
     if (editor || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {closeRequestRef.current?.(); return;}
-    setLeaving(true);
-    dismissTimer.current = window.setTimeout(() => closeRequestRef.current?.(), 210);
+    setExitOffset(offset);
   };
   const speedUpVideo = (node: HTMLVideoElement) => {
     if (node !== video.current || node.paused || node.ended) return;
@@ -217,14 +250,33 @@ function MediaDrawerContent({
       else carousel.settle(0);
     },
     onVerticalRelease: (y, speed) => {
+      if (y > 0) {
+        if (shouldDismissMedia(y, gestures.bounds.height, speed)) swipeDismiss(y);
+        return;
+      }
       const threshold = Math.min(190, Math.max(92, gestures.bounds.height * .3));
-      if (Math.abs(y) < 24 || !shouldCompleteSwipe(y, threshold, speed)) return;
-      if (y > 0) swipeDismiss();
-      if (y < 0 && canShowInfo) {setMode('default'); setInfo(true);}
+      if (y <= -24 && canShowInfo && shouldCompleteSwipe(y, threshold, speed)) {setMode('default'); setInfo(true);}
     },
   });
 
-  useEffect(() => () => window.clearTimeout(dismissTimer.current), []);
+  useLayoutEffect(() => {
+    if (!leaving) return;
+    const drawer = gestures.stageNode?.closest('.media-drawer');
+    const close = () => {
+      window.clearTimeout(fallback);
+      drawer?.removeEventListener('transitionend', finished);
+      closeRequestRef.current?.();
+    };
+    const finished = (event: Event) => {
+      if (event.target === drawer && (event as TransitionEvent).propertyName === 'translate') close();
+    };
+    const fallback = window.setTimeout(close, 550);
+    drawer?.addEventListener('transitionend', finished);
+    return () => {
+      window.clearTimeout(fallback);
+      drawer?.removeEventListener('transitionend', finished);
+    };
+  }, [leaving, gestures.stageNode]);
 
   useLayoutEffect(() => {
     if (videoIdentity.current !== identity) {
@@ -293,10 +345,13 @@ function MediaDrawerContent({
     }
     else node.pause();
   };
-  const updatePlayback = (node: HTMLVideoElement) => {
-    const timing = {current: node.currentTime, duration: Number.isFinite(node.duration) ? node.duration : 0};
+  const rememberVideoPosition = (node: HTMLVideoElement) => {
     filePosition.current = {time: node.currentTime, playing: !node.paused};
-    setPlayback({...timing, playing: !node.paused, muted: node.muted});
+  };
+  const updatePlayback = (node: HTMLVideoElement) => {
+    rememberVideoPosition(node);
+    const {paused, muted} = node;
+    setPlayback(previous => previous.playing === !paused && previous.muted === muted ? previous : {playing: !paused, muted});
   };
   const shareNative = async () => {
     setSharing(true);
@@ -331,9 +386,9 @@ function MediaDrawerContent({
     : media.phase;
   const {bounds, verticalDrag, transform} = gestures;
   const dismissDrag = verticalDrag?.direction === 'down';
-  const dismissOffset = dismissDrag ? verticalDrag.offset : 0;
-  const dismissOpacity = leaving ? 0 : 1 - Math.min(1, dismissOffset / Math.max(1, bounds.height * .55));
-  const trackingDismissClass = dismissDrag && !leaving ? ' is-tracking-dismiss' : '';
+  const dismissOffset = exitOffset ?? (dismissDrag ? verticalDrag.offset : 0);
+  const dismissOpacity = 1 - Math.min(.42, dismissOffset / Math.max(1, bounds.height) * .9);
+  const dismissClass = leaving ? ' is-leaving-media' : dismissDrag ? ' is-tracking-dismiss' : '';
   const infoPull = infoOpen ? 1 : canShowInfo && verticalDrag?.direction === 'up'
     ? mediaInfoProgress(false, verticalDrag.offset, infoHeight) : 0;
   const closeInfo = () => setInfo(false);
@@ -392,10 +447,10 @@ function MediaDrawerContent({
 
   return <FloatingDrawerScope standalone>
     <SideDrawer open fullscreen headerless floatingBack={false} trapFocus historyMode={historyKey ? 'stack' : 'route'} historyKey={historyKey}
-      backdropClassName={`media-drawer-backdrop${trackingDismissClass}`}
-      backdropStyle={{'--media-dismiss-opacity': dismissOpacity} as CSSProperties}
+      backdropClassName={`media-drawer-backdrop${dismissClass}`}
+      backdropStyle={{'--media-dismiss-opacity': leaving ? 0 : dismissOpacity} as CSSProperties}
       closeRequestRef={closeRequestRef}
-      className={`media-drawer${dimmed ? ' is-dark-media' : ''}${trackingDismissClass}`}
+      className={`media-drawer${dimmed ? ' is-dark-media' : ''}${dismissClass}`}
       style={{'--media-dismiss-opacity': dismissOpacity, '--media-dismiss-offset': leaving ? '100dvh' : `${dismissOffset}px`} as CSSProperties}
       title={title} onClose={dismiss}>
       <section className={`media-drawer-layout${infoOpen ? ' has-media-info' : ''}${adjusting ? ' is-adjusting' : ''}${immersive ? ' is-immersive-media' : ''}${fixedFitImage ? ' is-flash-media' : ''}`}
@@ -436,12 +491,13 @@ function MediaDrawerContent({
                 onCanPlay={() => {setWaiting(false); media.ready();}}
                 onWaiting={event => {if (!event.currentTarget.paused) setWaiting(true);}}
                 onPlaying={() => setWaiting(false)}
-                onTimeUpdate={event => updatePlayback(event.currentTarget)}
-                onDurationChange={event => {
-                  const duration = event.currentTarget.duration;
-                  if (Number.isFinite(duration)) setPlayback(value => ({...value, duration}));
+                onTimeUpdate={event => rememberVideoPosition(event.currentTarget)}
+                onPlay={event => {
+                  const node = event.currentTarget;
+                  node.preload = 'auto';
+                  claimMediaPlayback(node);
+                  updatePlayback(node);
                 }}
-                onPlay={event => {claimMediaPlayback(event.currentTarget); updatePlayback(event.currentTarget);}}
                 onPause={event => {setWaiting(false); releaseMediaPlayback(event.currentTarget); updatePlayback(event.currentTarget);}}
                 onEnded={event => updatePlayback(event.currentTarget)}
                 onError={videoError} /> : null}
@@ -517,12 +573,7 @@ function MediaDrawerContent({
           {adjusting ? editor.tools : <>
             {videoItem && src && <div className="media-drawer-transport">
               <OverlayIconButton icon={playback.playing ? 'pause' : 'play_arrow'} aria-label={t(playback.playing ? 'media.pause' : 'media.play')} onClick={play} />
-              <div className="media-drawer-transport-seek media-drawer-mode-control" ref={defaultControl} aria-hidden={immersive || undefined}>
-                <input type="range" min={0} max={playback.duration || 1} step={.01} value={Math.min(playback.current, playback.duration)}
-                  disabled={!playback.duration} aria-label={t('mediaDrawer.seek')}
-                  onChange={event => {if (video.current) {video.current.currentTime = event.currentTarget.valueAsNumber; updatePlayback(video.current);}}} />
-                <span>{timeCode(playback.current)} / {timeCode(playback.duration)}</span>
-              </div>
+              <MediaDrawerSeek key={`${identity}:${src}`} video={video} immersive={immersive} bind={defaultControl}/>
               <OverlayIconButton icon={playback.muted ? 'volume_off' : 'volume_up'} aria-label={t(playback.muted ? 'mediaDrawer.unmute' : 'mediaDrawer.mute')}
                 onClick={() => {if (video.current) {video.current.muted = !video.current.muted; updatePlayback(video.current);}}} />
             </div>}

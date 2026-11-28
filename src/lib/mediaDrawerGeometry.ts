@@ -74,6 +74,12 @@ export function shouldCompleteSwipe(distance: number, extent: number, velocity: 
     || Math.abs(distance) >= 16 && Math.sign(velocity) === Math.sign(distance) && Math.abs(velocity) >= .45;
 }
 
+export function shouldDismissMedia(distance: number, height: number, velocity: number) {
+  const dragDistance = Math.min(220, Math.max(112, height * .23));
+  const flickDistance = Math.min(84, Math.max(56, height * .08));
+  return distance >= dragDistance || distance >= flickDistance && velocity >= .85;
+}
+
 export const filmHeight = 36;
 const filmPortraitWidth = filmHeight * .75;
 const filmSmallGap = 3;

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {constrainMediaTransform, filmTiles, fitMedia, fitMediaForInfo, lockMediaSwipeDirection, lockSwipeAxis, mediaInfoProgress, mediaSwipeOffset, mediaWheelInput, shouldCompleteSwipe, swipeVelocity} from '../src/lib/mediaDrawerGeometry.ts';
+import {constrainMediaTransform, filmTiles, fitMedia, fitMediaForInfo, lockMediaSwipeDirection, lockSwipeAxis, mediaInfoProgress, mediaSwipeOffset, mediaWheelInput, shouldCompleteSwipe, shouldDismissMedia, swipeVelocity} from '../src/lib/mediaDrawerGeometry.ts';
 
 test('desktop wheel input separates vertical panning, horizontal paging, and pinch zoom', () => {
   const wheel = {ctrlKey: false, metaKey: false, shiftKey: false, deltaMode: 0, deltaX: 3, deltaY: 27};
@@ -57,6 +57,18 @@ test('fitted media tracks one direction and can return to its origin without cro
   assert.equal(lockMediaSwipeDirection(18, -6), 'right');
   assert.equal(lockMediaSwipeDirection(6, -18), 'up');
   assert.equal(mediaSwipeOffset('up', 240, -72), -72);
+});
+
+test('closing media requires a deliberate downward drag or flick', () => {
+  assert.equal(shouldDismissMedia(95, 800, .3), false);
+  assert.equal(shouldDismissMedia(184, 800, 0), true);
+  assert.equal(shouldDismissMedia(160, 800, -.4), false);
+  assert.equal(shouldDismissMedia(63, 800, 1.5), false);
+  assert.equal(shouldDismissMedia(72, 800, .7), false);
+  assert.equal(shouldDismissMedia(72, 800, 1.2), true);
+  assert.equal(shouldDismissMedia(-200, 800, -1.2), false);
+  assert.equal(shouldDismissMedia(112, 360, 0), true);
+  assert.equal(shouldDismissMedia(220, 1200, 0), true);
 });
 
 test('dragging the information panel down reverses the same progress used to open it', () => {

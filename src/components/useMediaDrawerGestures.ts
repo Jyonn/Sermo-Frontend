@@ -144,13 +144,13 @@ export function useMediaDrawerGestures({
           if (restoreHold.current) origin.current.held = true;
         }, holdDelay);
       }
-      if (!infoOpen && !desktopMouse) setDragging(true);
     } else if (pointers.current.size === 2) {
       cancelHold();
       if (isHorizontal(origin.current?.direction)) onSwipeMove(0);
       setVerticalDrag(undefined);
       const [a, b] = [...pointers.current.values()];
       pinch.current = {center: midpoint(a, b), distance: Math.max(12, distance(a, b)), transform: current.current};
+      setDragging(true);
     }
   };
   const move = (event: PointerEvent<HTMLDivElement>) => {
@@ -180,8 +180,8 @@ export function useMediaDrawerGestures({
       start.direction = direction;
       return;
     }
-    if (!start.direction && (infoOpen || start.desktopMouse)) {
-      event.currentTarget.setPointerCapture(event.pointerId);
+    if (!start.direction) {
+      if (infoOpen || start.desktopMouse) event.currentTarget.setPointerCapture(event.pointerId);
       setDragging(true);
     }
     if (!start.direction && start.transform.scale <= 1.003) {
