@@ -39,6 +39,13 @@ test("creates the canonical text payload when an old response has none", () => {
   assert.deepEqual(mapChatMessageDTO(message(), 99).payload, { kind: "text", text: "原始内容" });
 });
 
+test("anonymous ownership determines message alignment without restoring the sender", () => {
+  const source = { ...message(), user: { user_id: 0, name: "匿名用户", anonymous: true }, is_mine: true };
+  assert.equal(mapChatMessageDTO(source, 7).from, "self");
+  assert.equal(mapChatMessageDTO(source, 7).userId, 0);
+  assert.equal(mapChatMessageDTO({ ...source, is_mine: false }, 8).from, "other");
+});
+
 test("unknown types retain their upgrade requirement instead of becoming text", () => {
   const source = message(999);
   source.min_client_version = "2026.10.01.1";

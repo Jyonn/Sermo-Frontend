@@ -1497,13 +1497,13 @@ export const api = {
     });
   },
 
-  sendMessage(chat_id: number, type: number, content: string, reply_to_message_id?: number, client_message_id?: string, mention_user_ids: number[] = [], resource_id?: number, live_transcript_receipt?:string, expectedScope?: string) {
+  sendMessage(chat_id: number, type: number, content: string, reply_to_message_id?: number, client_message_id?: string, mention_user_ids: number[] = [], resource_id?: number, live_transcript_receipt?:string, expectedScope?: string, anonymous?: boolean) {
     return request<ChatMessageDTO>("/messages/", {
       method: "POST",
       auth: true,
       expectedScope,
       query: { chat_id },
-      body: { content, type, reply_to_message_id: reply_to_message_id ?? null, client_message_id: client_message_id ?? null, mention_user_ids, resource_id: resource_id ?? null, live_transcript_receipt },
+      body: { content, type, reply_to_message_id: reply_to_message_id ?? null, client_message_id: client_message_id ?? null, mention_user_ids, resource_id: resource_id ?? null, live_transcript_receipt, ...(anonymous ? { anonymous: 1 } : {}) },
     }).then(message=>{
       if(message.record_shop?.first && message.record_shop.album && typeof window!=='undefined') {
         window.dispatchEvent(new CustomEvent('frienden:record-shop-discovery',{detail:{messageId:message.message_id,album:message.record_shop.album}}));

@@ -2484,12 +2484,45 @@ html[data-theme="dark"] .verification-banner-action {
   font-size: 20px;
 }
 
-.square-comment-composer .square-comment-identity {
-  position: static;
-  min-height: 20px;
-  margin: 4px 0 0 5px;
-  padding: 0 7px;
-  transform: none;
+.composer-identity-toggle {
+  display: inline-flex;
+  width: fit-content;
+  min-height: 32px;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  padding: 0 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1;
+}
+
+.composer-identity-toggle:hover,
+.composer-identity-toggle[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--brand-primary) 42%, var(--line-soft));
+  background: color-mix(in srgb, var(--brand-primary) 12%, var(--bg-elevated));
+  color: var(--text-primary);
+}
+
+.composer-identity-toggle:disabled { opacity: .55; }
+.composer-identity-toggle .material-symbols-outlined { font-size: 16px; }
+.square-comment-composer .composer-identity-toggle { margin-top: 5px; }
+
+.chat-composer-identity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 12px 5px;
+  color: var(--text-secondary);
+}
+
+.chat-composer-identity small {
+  color: inherit;
+  font-size: 11px;
 }
 
 .square-comment-emoji-panel {

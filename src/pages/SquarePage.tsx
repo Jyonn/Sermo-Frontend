@@ -12,6 +12,7 @@ import { CommentComposer } from "../components/CommentComposer";
 import { BottomSheet } from "../components/BottomSheet";
 import { ChatTargetPicker } from "../components/ChatTargetPicker";
 import { ChatComposerTextRow } from "../components/ChatComposerTextRow";
+import { ComposerIdentityToggle } from "../components/ComposerIdentityToggle";
 import { ContentLoader, QuietState } from "../components/BoundaryState";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { FeedbackState } from "../components/FeedbackState";
@@ -525,7 +526,7 @@ export default function SquarePage() {
   const [text, setText] = useState("");
   const [visibility, setVisibility] = useState<"public" | "friends">("public");
   const [anonymousStatement, setAnonymousStatement] = useState(false);
-  const [anonymousComment, setAnonymousComment] = useState(false);
+  const [commentIdentityChoice, setCommentIdentityChoice] = useState<{ scope: string; anonymous: boolean } | null>(null);
   const [publicCommentConfirmOpen, setPublicCommentConfirmOpen] = useState(false);
   const [pinOnPublish, setPinOnPublish] = useState(false);
   const [photos, setPhotos] = useState<SelectedPhoto[]>([]);
@@ -733,7 +734,11 @@ export default function SquarePage() {
   const canSendVoice = quota?.media.audio ?? (Boolean(currentUser?.official) || growthLevel >= 6);
   const canSendVideo = quota?.media.video ?? (Boolean(currentUser?.official) || growthLevel >= 10);
   const activeCommentStatement = statements.find((item) => item.statement_id === commentStatementId) ?? (loadedDetailStatement?.statement_id===commentStatementId?loadedDetailStatement:null);
-  const canCommentAnonymously = Boolean(activeCommentStatement?.is_anonymous && activeCommentStatement.is_mine);
+  const isAnonymousPostAuthor = Boolean(activeCommentStatement?.is_anonymous && activeCommentStatement.is_mine);
+  const commentIdentityScope = `${cacheScope}:${commentStatementId}`;
+  const anonymousComment = commentIdentityChoice?.scope === commentIdentityScope
+    ? commentIdentityChoice.anonymous
+    : isAnonymousPostAuthor;
   const galleryId = gallery?.statement.statement_id;
   const galleryStatement = statements.find(item => item.statement_id === galleryId)
     ?? (loadedDetailStatement?.statement_id === galleryId ? loadedDetailStatement : gallery?.statement);
@@ -755,12 +760,12 @@ export default function SquarePage() {
   }, [commentFriends, commentMentionSearch]);
 
   useEffect(() => {
-    setAnonymousComment(canCommentAnonymously);
+    setCommentIdentityChoice(null);
     setPublicCommentConfirmOpen(false);
     setCommentEmojiOpen(false);
     setCommentMentionSearch(null);
     setPendingCommentSticker(null);
-  }, [canCommentAnonymously, commentStatementId]);
+  }, [commentIdentityScope]);
 
   useEffect(() => {
     setExpandedCommentId(null);
@@ -1305,10 +1310,6 @@ export default function SquarePage() {
     return () => controller.abort();
   }, [commentEmojiOpen, commentEmojiPage, commentExploreStickers.length]);
 
-  useEffect(() => {
-    setAnonymousComment(false);
-  }, [commentStatementId]);
-
   const alignStatementBelowHeader = (element: HTMLElement, behavior: ScrollBehavior) => {
     const screen = element.closest<HTMLElement>(".square-channel-page") ?? element.closest<HTMLElement>(".square-feed-screen");
     const header = screen?.querySelector<HTMLElement>(".tab-sticky-header");
@@ -1530,7 +1531,6 @@ export default function SquarePage() {
       setCommentEmojiOpen(false);
       setCommentMentionSearch(null);
       setPendingCommentSticker(null);
-      setAnonymousComment(canCommentAnonymously);
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : t("square.commentFailed");
       showToast(editingComment ? message : `${t("square.commentFailed")}: ${message}`, "error");
@@ -1544,7 +1544,6 @@ export default function SquarePage() {
     if (editingComment) return;
     setReplyTarget(comment);
     setCommentEmojiOpen(false);
-    if (canCommentAnonymously) setAnonymousComment(true);
     window.requestAnimationFrame(() => commentInputRef.current?.focus());
   };
 
@@ -1571,7 +1570,7 @@ export default function SquarePage() {
       setCommentEdit({ ...editingComment, text: "", sticker });
       return;
     }
-    if (canCommentAnonymously && !anonymousComment) {
+    if (isAnonymousPostAuthor && !anonymousComment) {
       setPendingCommentSticker(sticker);
       setPublicCommentConfirmOpen(true);
       return;
@@ -1620,7 +1619,7 @@ export default function SquarePage() {
     }
     if (!commentText.trim() || commentSending) return;
     setPendingCommentSticker(null);
-    if (canCommentAnonymously && !anonymousComment) setPublicCommentConfirmOpen(true);
+    if (isAnonymousPostAuthor && !anonymousComment) setPublicCommentConfirmOpen(true);
     else void sendComment();
   };
 
@@ -2149,7 +2148,13 @@ export default function SquarePage() {
         trailingAction={<button aria-label={t(editingComment ? "common.save" : "square.sendComment")} className="square-comment-send"
           disabled={(!commentText.trim() && !editingComment?.sticker) || commentSending} type="submit"><span className="material-symbols-outlined">{editingComment ? "check" : "arrow_upward"}</span></button>}
       />
-      {canCommentAnonymously && !editingComment ? <button aria-pressed={anonymousComment} className="square-comment-identity" onClick={() => setAnonymousComment((current) => !current)} type="button">{anonymousComment ? t("square.commentAnonymously") : t("square.commentPublicly")}</button> : null}
+      {activeCommentStatement && !editingComment ? (
+        <ComposerIdentityToggle
+          anonymous={anonymousComment}
+          disabled={commentSending}
+          onToggle={() => setCommentIdentityChoice({ scope: commentIdentityScope, anonymous: !anonymousComment })}
+        />
+      ) : null}
       {commentEmojiOpen ? <div className="composer-emoji-panel square-comment-emoji-panel" aria-label={t("emoji.picker")}>
         <div className="composer-emoji-tabs" role="tablist" aria-label={t("emoji.categories")}>
           <button aria-label={t("sticker.mine")} aria-selected={commentEmojiPage === COMMENT_STICKER_PAGE} className={commentEmojiPage === COMMENT_STICKER_PAGE ? "is-active" : ""} onClick={() => setCommentEmojiPage(COMMENT_STICKER_PAGE)} role="tab" type="button"><span className="material-symbols-outlined">photo_library</span><small>{t("sticker.mine")}</small></button>

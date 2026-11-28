@@ -78,9 +78,6 @@
 .square-statement-avatar-button.is-anonymous{cursor:default}
 .square-comment-avatar.square-anonymous-avatar{width:38px;height:38px;border-radius:30%}
 .square-comment-author-name>em{flex:none;padding:2px 7px;border:1px solid color-mix(in srgb,var(--brand-primary) 28%,transparent);border-radius:999px;color:var(--brand-primary-press);font-size:9px;font-style:normal;font-weight:800;line-height:1.25;background:color-mix(in srgb,var(--brand-primary) 9%,transparent)}
-.square-comment-composer:has(.square-comment-identity) input{padding-right:86px}
-.square-comment-identity{position:absolute;top:50%;right:5px;min-height:28px;padding:0 9px;border:0;border-radius:9px;color:var(--brand-primary-press);font:inherit;font-size:10px;font-weight:800;background:color-mix(in srgb,var(--brand-primary) 12%,var(--bg-elevated));transform:translateY(-50%)}
-.square-comment-identity[aria-pressed="true"]{color:var(--text-secondary);background:color-mix(in srgb,var(--text-muted) 11%,var(--bg-elevated))}
 .square-compose-settings .square-compose-anonymous-row{grid-template-columns:34px minmax(0,1fr) 38px}
 .square-compose-settings .square-compose-anonymous-row>.square-anonymous-avatar{width:34px;height:34px;border-radius:11px;box-shadow:none}
 .square-compose-settings .square-compose-anonymous-row>i{position:relative;display:block;align-self:center;width:38px;height:22px;margin:0;border-radius:99px;background:var(--line-strong);transition:background 160ms ease}

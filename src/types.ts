@@ -1550,6 +1550,7 @@ export interface FriendInvitePreviewDTO {
 
 export interface ChatMessageDTO {
   message_id: number;
+  is_mine?: boolean;
   record_shop?: RecordShopDecoration;
   client_message_id?: string | null;
   user: TinyUserDTO;

@@ -1,4 +1,8 @@
 {
+  "composer.anonymousIdentity": "Use anonymous identity",
+  "composer.identityNamed": "Nickname",
+  "composer.identityAnonymous": "Anonymous",
+  "chat.anonymousTextOnly": "Anonymous messages support text only",
   "game.minimizeRoom": "Minimize room",
   "game.returnToRoom": "Return to room",
   "game.roomUpdate": "Room has updates",

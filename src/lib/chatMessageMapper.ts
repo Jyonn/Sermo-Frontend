@@ -31,7 +31,7 @@ export function messageKindFromType(type: number): MessageKind {
 function mapChatMessageSender(message: ChatMessageDTO, currentUserId: number) {
   return {
     userId: message.user.user_id,
-    from: message.user.user_id === currentUserId ? "self" as const : "other" as const,
+    from: (message.is_mine ?? message.user.user_id === currentUserId) ? "self" as const : "other" as const,
     name: message.user.name,
     anonymous: message.user.anonymous,
     avatarUri: message.user.avatar_uri,

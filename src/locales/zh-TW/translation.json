@@ -1,4 +1,8 @@
 {
+  "composer.anonymousIdentity": "使用匿名身分",
+  "composer.identityNamed": "暱稱",
+  "composer.identityAnonymous": "匿名",
+  "chat.anonymousTextOnly": "匿名時可傳送文字",
   "game.minimizeRoom": "最小化房間",
   "game.returnToRoom": "返回房間",
   "game.roomUpdate": "房間有新動態",
