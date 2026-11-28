@@ -5275,8 +5275,12 @@ html[data-theme="dark"] .chat-detail-scene.chat-background-custom::before {
   margin-bottom: 1px;
 }
 
+.message-bubble-wrap,
 .message-bubble {
   --message-bubble-max-width: min(100%, 68vw, 320px);
+}
+
+.message-bubble {
   --message-reply-text-size: 0.76rem;
   position: relative;
   isolation: isolate;

@@ -227,6 +227,39 @@ html[data-theme="dark"] [data-record-shop-artist].other > :is(.record-shop-text-
   touch-action:manipulation;
 }
 .message-bubble-shell[data-record-shop-artist]:has(.record-shop-portrait) { margin-top:calc(var(--record-portrait-size,46px) - 20px); }
+
+.message-bubble-wrap.has-record-shop-author {
+  --record-author-portrait-space: calc(var(--record-portrait-size, 46px) + 10px);
+  gap: 2px;
+  padding-block-start: calc(var(--record-portrait-size, 46px) - 20px);
+}
+.has-record-shop-author > .message-bubble-shell[data-record-shop-artist]:has(.record-shop-portrait) {
+  margin-top: 0;
+}
+.has-record-shop-author > .record-shop-author {
+  /* Fit the nickname to the message without making the message as wide as the nickname. */
+  contain: inline-size;
+  align-self: stretch;
+  display: flex;
+}
+.has-record-shop-author.self > .record-shop-author { justify-content: flex-end; }
+.message-bubble-wrap.has-record-shop-author > .record-shop-author > .message-author-name {
+  box-sizing: border-box;
+  max-width: max(0px, calc(100% - var(--record-author-portrait-space)));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.has-record-shop-author:has(> .message-bubble-shell > .record-shop-text-bubble) {
+  max-width: var(--message-bubble-max-width);
+}
+.has-record-shop-author > .message-bubble-shell > .record-shop-text-bubble {
+  min-width: min(40vw, calc(var(--record-author-portrait-space) + 4.25rem));
+}
+.has-record-shop-author:has(.record-shop-voice-bubble:not(.has-reply)) > .record-shop-author > .message-author-name {
+  max-width: max(0px, calc(min(100%, 170px, 100vw - 166px) - var(--record-author-portrait-space)));
+}
+
 .record-shop-portrait {
   position:absolute;
   z-index:3;

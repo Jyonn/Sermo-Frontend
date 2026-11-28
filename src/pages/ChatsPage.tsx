@@ -8,6 +8,7 @@ import { useChristmasBackgroundOverride } from '../lib/personalTheme';
 import { ExplorerAiExpression } from "../components/ExplorerAiExpression";
 import {RecordShopDecorationView} from '../components/RecordShopAlbum';
 import { RecordShopBubbleArt } from "../components/RecordShopBubbleArt";
+import { safeActivityImage } from "../lib/activityPresentation";
 import { ThreadVoicePlaybackBoundary, ThreadVoicePlaybackContext, useThreadVoicePlayback, useVoiceMessagePlayback } from "../components/ThreadVoicePlayback";
 import {
   memo,
@@ -1512,6 +1513,7 @@ function useMessageActionGesture(onOpen?: (anchor: HTMLElement, pointerX?: numbe
 
 const MessageBubbleRow = memo(function MessageBubbleRow({
   auditPreview,
+  author,
   bubbleStyle,
   from,
   isEntering,
@@ -1557,13 +1559,14 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
 
   return (
     <div
-      className={`message-bubble-wrap ${from} ${message.status !== "sent" ? `is-${message.status}` : "is-sent"} ${isEntering ? "is-entering" : ""}${selectionMode ? " is-selection-mode" : ""}${selected ? " is-selected" : ""}`}
+      className={`message-bubble-wrap ${from} ${message.status !== "sent" ? `is-${message.status}` : "is-sent"} ${isEntering ? "is-entering" : ""}${selectionMode ? " is-selection-mode" : ""}${selected ? " is-selected" : ""}${author ? " has-record-shop-author" : ""}`}
       onClick={selectionMode ? (event) => {
         event.preventDefault();
         event.stopPropagation();
         onToggleSelection(message);
       } : undefined}
     >
+      {author ? <div className="record-shop-author">{author}</div> : null}
       {selectionMode ? <span className="message-selection-check" aria-hidden="true" /> : null}
       <div className={`message-bubble-shell ${from}${isFirst ? " group-start" : ""}${message.kind === "sticker" ? " is-sticker" : ""}`} data-record-shop-artist={message.recordShop?.artist}>
         {!ornamentInBubble && !singerVoice ? singerDecoration : null}
@@ -1832,6 +1835,17 @@ const MessageGroupBlock = memo(function MessageGroupBlock({
   const selectableGroupMessages = group.messages.filter((message) => !["system", "official_notice", "submission_invite"].includes(message.kind));
   const groupSelected = selectableGroupMessages.length > 0 && selectableGroupMessages.every((message) => selectedClientIds.includes(message.clientId));
   const presentationStyle = group.messages[0]?.recordShop ? "default" : visibleBubbleStyle(group.chatBubbleStyle);
+  const showGroupAuthor = group.anonymous || (group.from === "other" && showAuthor) || (group.from === "self" && showSelfAuthor);
+  const authorName = group.anonymous && group.userId === 0
+    ? i18n.t("square.anonymousUser")
+    : group.from === "self" ? selfAvatarName ?? group.name : group.name;
+  const firstRow = rows[0];
+  const portraitBesideAuthor = firstRow?.kind === "message" && Boolean(safeActivityImage(firstRow.message.recordShop?.portrait));
+  const author = showGroupAuthor ? (
+    <div className="message-author-name" title={portraitBesideAuthor ? authorName : undefined}>
+      {group.anonymousPersona ? <AnonymousPersonaBadge persona={group.anonymousPersona} /> : authorName}
+    </div>
+  ) : null;
 
   return (
     <div className={group.submissionCurrent
@@ -1869,9 +1883,7 @@ const MessageGroupBlock = memo(function MessageGroupBlock({
           </MessageAvatarMentionTarget>
         ) : groupAvatar}
         <div className="message-bubbles">
-          {group.anonymous || (group.from === "other" && showAuthor) || (group.from === "self" && showSelfAuthor)
-            ? <div className="message-author-name">{group.anonymousPersona ? <AnonymousPersonaBadge persona={group.anonymousPersona} /> : group.anonymous && group.userId === 0 ? i18n.t("square.anonymousUser") : group.from === "self" ? selfAvatarName ?? group.name : group.name}</div>
-            : null}
+          {portraitBesideAuthor ? null : author}
           {rows.map((row) => row.kind === "gallery" ? (
             <Fragment key={`gallery:${row.messages[0].clientId}`}>
               <MessageImageGallery
@@ -1893,6 +1905,7 @@ const MessageGroupBlock = memo(function MessageGroupBlock({
             <Fragment key={row.message.clientId}>
               <MessageBubbleRow
                 auditPreview={auditPreview}
+                author={portraitBesideAuthor && row.startIndex === 0 ? author : null}
                 bubbleStyle={group.chatBubbleStyle}
                 from={group.from}
                 isEntering={enteringMessageIds.includes(row.message.clientId)}
@@ -2056,6 +2069,7 @@ function estimateMessageGroupHeight(group: MessageGroup) {
 
 interface MessageBubbleRowProps {
   auditPreview?: boolean;
+  author?: ReactNode;
   messageTitle?: string;
   bubbleStyle?: ChatBubbleStyle;
   from: "self" | "other";
