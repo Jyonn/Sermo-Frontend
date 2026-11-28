@@ -1523,9 +1523,11 @@ export default function SquarePage() {
       setComments((current) => replyTarget
         ? current.map((item) => item.comment_id === rootId ? { ...item, reply_count: item.reply_count + 1, replies: [...(item.replies ?? []), comment] } : item)
         : [comment, ...current]);
-      setStatements((current) => current.map((statement) => statement.statement_id === commentStatementId
+      const increment = (statement: SquareStatementDTO) => statement.statement_id === commentStatementId
         ? { ...statement, comment_count: (statement.comment_count || 0) + 1 }
-        : statement));
+        : statement;
+      setStatements((current) => current.map(increment));
+      setLoadedDetailStatement((current) => current && increment(current));
       setCommentDraft("");
       setReplyTarget(null);
       setCommentEmojiOpen(false);

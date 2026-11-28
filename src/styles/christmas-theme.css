@@ -270,7 +270,7 @@ html[data-site-theme="christmas-2026"] .composer.is-mobile-quiet .mobile-quiet-i
 }
 
 html[data-site-theme="christmas-2026"] .chat-detail-active .composer :is(.mobile-quiet-tool-row, .desktop-writing-desk-tools) button,
-html[data-site-theme="christmas-2026"] .chat-detail-active .desktop-writing-desk-shortcut {
+html[data-site-theme="christmas-2026"] .chat-detail-active :is(.desktop-writing-desk-shortcut, .chat-composer-identity small) {
   color: #fff2d5;
 }
 
