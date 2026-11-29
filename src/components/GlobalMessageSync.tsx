@@ -5,8 +5,8 @@ import {refreshChatShortcuts} from '../lib/chatQuickActionSync';
 import { useAuth } from "../lib/auth";
 import { buildChatCacheScope, chatCache } from "../lib/chatCache";
 import { preserveStableMediaUri } from "../lib/chatMessageReconciliation";
-import { chatListPreview, chatListPreviewFromDto } from "../lib/chatListPreview";
-import { emitChatSync, newestChatActivity, type SyncedChatMessageItem } from "../lib/chatSync";
+import { chatListPreviewFromDto, latestChatListPreview } from "../lib/chatListPreview";
+import { emitChatSync, type SyncedChatMessageItem } from "../lib/chatSync";
 import { recordChatHealth } from "../lib/chatHealth";
 import { getGestureLockScope, isGestureAccessSuppressed } from "../lib/gestureLock";
 import { installWebReminderAudioUnlock, playWebReminderSound } from "../lib/webReminderPreferences";
@@ -439,15 +439,15 @@ export function GlobalMessageSync() {
     let cancelled = false;
 
     const applyToCache = async (items: SyncedChatMessageItem[], chatStates: Map<number, ChatSyncStateDTO>) => {
-      const grouped = new Map<number, ChatMessage[]>();
+      const grouped = new Map<number, SyncedChatMessageItem[]>();
 
       items.forEach((item) => {
         const bucket = grouped.get(item.chatId) ?? [];
-        bucket.push(item.message);
+        bucket.push(item);
         grouped.set(item.chatId, bucket);
       });
 
-      for (const [chatId] of grouped) {
+      for (const [chatId, incoming] of grouped) {
         const existingThread = chatCache.getThread(scope, chatId) ?? (await chatCache.hydrateThread(scope, chatId));
         if (!existingThread) continue;
         try {
@@ -456,7 +456,7 @@ export function GlobalMessageSync() {
             rows.slice(0, MESSAGE_CACHE_PAGE_SIZE).map((message) => mapChatMessageDTO(message, session.user.user_id)),
           );
           const snapshot = {
-            messages: mergeMessages([], latestWindowCandidates(mergeMessages(existingThread.messages, grouped.get(chatId)??[]), latest)),
+            messages: mergeMessages([], latestWindowCandidates(mergeMessages(existingThread.messages, incoming.map(item => item.message)), latest)),
             hasOlderMessages: rows.length > MESSAGE_CACHE_PAGE_SIZE,
             hasNewerMessages: false,
             scrollTop: existingThread.scrollTop,
@@ -492,14 +492,9 @@ export function GlobalMessageSync() {
           const incoming = grouped.get(chat.id);
           const readState = chatStates.get(chat.id);
           if (!incoming?.length && !readState) return chat;
-          const newest = newestChatActivity(items.filter(item=>item.chatId===chat.id), chat.lastActivity);
           return {
             ...chat,
-            ...(newest ? {
-              ...chatListPreview(newest),
-              time: formatChatListTime(newest.createdAt),
-              lastActivity: newest.createdAt,
-            } : {}),
+            ...latestChatListPreview(incoming ?? [], chat, formatChatListTime),
             unread: chat.id === activeChatId
               ? 0
               : readState?.unread_count ?? chat.unread,

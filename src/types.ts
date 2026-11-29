@@ -1373,6 +1373,7 @@ export interface ChatMessagePayloadDTO {
   thumbnail_uri?: string;
   mime_type?: string;
   duration_seconds?: number;
+  audio_transcript?: AudioTranscriptDTO;
   file_name?: string;
   file_size?: number;
   link_preview?: LinkPreviewDTO | null;
@@ -1809,7 +1810,8 @@ export interface Chat {
   avatarFrameStyle?: AvatarFrameStyle;
   subtitle: string;
   preview: string;
-  previewBadge?: { label: string; icon: string; showText: boolean } | null;
+  previewBadge?: { label: string; icon: string; description?: string; dropUrl?: string } | null;
+  previewMessageId?: ChatMessage["id"];
   time: string;
   lastActivity: number;
   unread: number;

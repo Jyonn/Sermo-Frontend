@@ -134,7 +134,7 @@ import { AUDIO_SPECTRUM_WINDOW_SIZE } from "../lib/audioSpectrum";
 import { useAuth } from "../lib/auth";
 import { buildChatCacheScope, chatCache, CHAT_LIST_UPDATED_EVENT, type ChatListUpdatedDetail } from "../lib/chatCache";
 import { applyChatPresence } from "../lib/chatPresence";
-import { CHAT_SYNC_EVENT, newestChatActivity, type ChatSyncEventDetail } from "../lib/chatSync";
+import { CHAT_SYNC_EVENT, type ChatSyncEventDetail } from "../lib/chatSync";
 import { CHAT_HEALTH_EVENT, getChatHealth, recordChatHealth, resolveChatHealth, type ChatHealthSnapshot } from "../lib/chatHealth";
 import { AUDIO_MIN_SIZE, resolveMediaKind, toMessageUploadError, uploadMessageMedia } from "../lib/messageUpload";
 import { addStickerFile } from "../lib/stickers";
@@ -145,7 +145,8 @@ import {
   shouldFollowLatestWindow,
 } from "../lib/messageWindow";
 import { formatMentionTokens } from "../lib/mentions";
-import { chatListPreview, chatListPreviewFromDto } from "../lib/chatListPreview";
+import { chatListPreview, chatListPreviewFromDto, latestChatListPreview } from "../lib/chatListPreview";
+import { ChatListPreviewLabel } from "../components/ChatListPreviewLabel";
 import { extractFirstMessageUrl, hasMeaningfulTextOutsidePreviewUrl, normalizeMessageUrl, TEXT_URL_RE } from "../lib/chatMessageText";
 import { copyText, formatRelativeTime } from "../lib/presentation";
 import { normalizeStableResourceUri, resolveStableResourceUri } from "../lib/stableResource";
@@ -506,6 +507,7 @@ const AudioMessagePlayer = memo(function AudioMessagePlayer({
   from,
   uri,
   messageKey,
+  deliveredTranscript,
   messageId,
   className,
   previewTranscript = false,
@@ -518,6 +520,7 @@ const AudioMessagePlayer = memo(function AudioMessagePlayer({
   uri: string;
   messageKey: string;
   messageId?: number;
+  deliveredTranscript?: AudioTranscriptDTO;
   className?: string;
   previewTranscript?: boolean;
   artist?: NonNullable<ChatMessage["recordShop"]>["artist"];
@@ -529,7 +532,8 @@ const AudioMessagePlayer = memo(function AudioMessagePlayer({
   const isLoading = playback?.status === "loading";
   const currentTime = playback?.time ?? 0;
   const totalDuration = playback?.duration || durationSeconds || 0;
-  const [transcript, setTranscript] = useState<AudioTranscriptDTO | null>(null);
+  const [requestedTranscript, setTranscript] = useState<AudioTranscriptDTO | null>(null);
+  const transcript = deliveredTranscript ?? requestedTranscript;
   const [transcriptVisible, setTranscriptVisible] = useState(false);
   const transcriptRequestRef = useRef(0);
 
@@ -1212,6 +1216,7 @@ function renderMessageContent(
     if (message.payload.bgm_entrance) return <BgmAudioPill title={message.payload.song_title ?? 'BGM'} uri={message.payload.uri} />;
     return <AudioMessagePlayer className={groupClassName} durationSeconds={message.payload.duration_seconds} from={message.from}
       messageKey={message.clientId} messageId={!auditPreview && typeof message.id === "number" && message.status !== "pending" ? message.id : undefined}
+      deliveredTranscript={auditPreview ? undefined : message.payload.audio_transcript}
       previewTranscript={typeof message.id === "string" && message.id.startsWith("preview-")} uri={message.localPreviewUri ?? message.payload.uri}
       artist={voiceDecoration ? message.recordShop?.artist : undefined} decoration={voiceDecoration?.ornament} first={voiceDecoration?.first} />;
   }
@@ -1425,6 +1430,7 @@ function groupRenderSignature(group: MessageGroup, enteringMessageIds: string[])
             imageUrl: message.payload.link_preview.image_url,
           }
         : null,
+      audioTranscript: message.payload?.audio_transcript?.text,
       replyTo: message.replyTo
         ? {
             messageId: message.replyTo.message_id,
@@ -4900,14 +4906,9 @@ function LiveChatsPage({
             const incoming = grouped.get(chat.id);
             const readState = chatStates.get(chat.id);
             if (!incoming?.length && !readState) return chat;
-            const newest = newestChatActivity(incoming??[],chat.lastActivity);
             return {
               ...chat,
-              ...(newest ? {
-                ...chatListPreview(newest),
-                time: formatChatListTime(newest.createdAt),
-                lastActivity: newest.createdAt,
-              } : {}),
+              ...latestChatListPreview(incoming ?? [], chat, formatChatListTime),
               unread: chat.id === selectedChat?.id
                 ? 0
                 : readState?.unread_count ?? chat.unread,
@@ -7435,7 +7436,7 @@ function LiveChatsPage({
     const counterparts = chat.submissionCounterparts ?? [];
     const counterpartNames = counterparts.map((member) => member.name).join(t("common.nameSeparator"));
     const badge = chat.previewBadge;
-    const previewText = [chat.submission && counterpartNames, (!badge || badge.showText) && chat.preview].filter(Boolean).join(" · ");
+    const previewText = [chat.submission && counterpartNames, !badge && chat.preview].filter(Boolean).join(" · ");
     const avatarGroupMembers = chat.submission && counterparts.length > 1
       ? counterparts.map((member) => ({ name: member.name, uri: member.avatar_uri, cacheKey: member.avatar_cache_key }))
       : chat.type === "group" && chat.purpose !== "submission"
@@ -7467,10 +7468,7 @@ function LiveChatsPage({
         </p>
         <div className="chat-preview">
           {chat.hasUnreadMention && <span className="chat-mention-label">{t("chat.mentioned")}</span>}
-          {badge && <span className="chat-preview-badge">
-            <span className="material-symbols-outlined" aria-hidden="true">{badge.icon}</span>
-            <span>{badge.label}</span>
-          </span>}
+          {badge && <ChatListPreviewLabel badge={badge} />}
           {previewText && <span className="chat-preview-text">{previewText}</span>}
         </div>
       </div>

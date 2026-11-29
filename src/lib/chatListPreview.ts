@@ -1,6 +1,7 @@
 import type { Chat, ChatMessage, ChatMessageDTO, LinkPreviewDTO, MessageKind } from "../types";
 import { mapChatMessageDTO } from "./chatMessageMapper";
 import { extractFirstMessageUrl, hasMeaningfulTextOutsidePreviewUrl } from "./chatMessageText";
+import { newestChatActivity, type SyncedChatMessageItem } from "./chatSync";
 import { dropShareUrl } from "./dropPicker";
 import { i18n, type TranslationKey } from "./language";
 import { formatMentionTokens } from "./mentions";
@@ -72,9 +73,51 @@ function linkTag(text: string, preview?: LinkPreviewDTO | null): Tag | undefined
   if (!hasMeaningfulTextOutsidePreviewUrl(text, rawUrl || url)) return ["link.title", "link"];
 }
 
-type Preview = Pick<Chat, "preview" | "previewBadge">;
+type Preview = Pick<Chat, "preview" | "previewBadge" | "previewMessageId">;
+type PreviewMessage = Pick<ChatMessage, "id" | "kind" | "text" | "mentions" | "payload">;
 
-export function chatListPreview(message: Pick<ChatMessage, "kind" | "text" | "mentions" | "payload">): Preview {
+function compactText(value: unknown) {
+  if (typeof value !== "string") return "";
+  const text = Array.from(value.replace(/\s+/gu, " ").trim());
+  return text.length > 140 ? `${text.slice(0, 139).join("")}…` : text.join("");
+}
+
+function linkDescription(preview?: LinkPreviewDTO | null) {
+  const data = preview?.provider_data;
+  const title = compactText(data?.title) || compactText(preview?.title);
+  const artists = data && "artists" in data && Array.isArray(data.artists)
+    ? data.artists.map(compactText).filter(Boolean).join(i18n.t("common.nameSeparator")) : "";
+  return [title || compactText(preview?.description), artists].filter(Boolean).join(" · ");
+}
+
+function describeMessage({ kind, payload }: PreviewMessage, text: string, label: string) {
+  if (payload?.unavailable) return "";
+  switch (kind) {
+    case "text": return linkDescription(payload?.link_preview);
+    case "audio": return payload?.audio_transcript?.status === "ready" ? payload.audio_transcript.text : "";
+    case "file": return payload?.file_name;
+    case "location": return payload?.address;
+    case "chronelle_invite": {
+      const invitation = payload?.calendar_invitation;
+      const response = invitation?.response_to && ["accepted", "declined", "cancelled", "withdrawn"].includes(invitation.status)
+        ? i18n.t(`chronelle.friendInvite.${invitation.status}` as TranslationKey) : "";
+      return [response, invitation?.title].filter(Boolean).join(" · ");
+    }
+    case "submission_invite": return payload?.invitation?.project?.title || payload?.invitation?.submission?.title;
+    case "statement": return payload?.statement?.text;
+    case "profile": return payload?.profile?.name;
+    case "research_task": return payload?.title || text;
+    case "research_comment":
+    case "research_reply": return payload?.text || payload?.title;
+    case "activity": return payload?.title || payload?.activity?.title;
+    case "system":
+    case "official_notice": return text === label ? "" : text;
+    case "forward_bundle": return payload?.summary || payload?.title;
+    default: return payload?.title;
+  }
+}
+
+export function chatListPreview(message: PreviewMessage): Preview {
   const {kind, payload} = message;
   const text = formatMentionTokens(message.text, message.mentions ?? [], true).replace(/\s+/gu, " ").trim();
   let tag = kind === "text" ? linkTag(message.text, payload?.link_preview) : messageTags[kind];
@@ -83,14 +126,28 @@ export function chatListPreview(message: Pick<ChatMessage, "kind" | "text" | "me
   } else if (kind === "submission_invite" && payload?.invitation?.project) {
     tag = ["research.invitation", "science"];
   }
-  if (!tag) return {preview: text || i18n.t("chat.noMessages"), previewBadge: null};
+  const previewMessageId = message.id;
+  if (!tag) return {preview: text || i18n.t("chat.noMessages"), previewBadge: null, previewMessageId};
 
   const [key, icon] = tag;
   const label = i18n.t(key).replace(/^\[(.+)\]$/u, "$1");
-  const showText = Boolean(text && text !== label && (kind === "system" || kind === "official_notice"));
-  return {preview: showText ? text : `[${label}]`, previewBadge: {label, icon, showText}};
+  const dropUrl = key === "drop.diaryTitle" ? dropShareUrl(payload?.link_preview?.url || extractFirstMessageUrl(message.text)) || undefined : undefined;
+  const description = compactText(dropUrl ? "" : describeMessage(message, text, label));
+  const summary = description && description !== label ? description : undefined;
+  return {
+    preview: `[${label}${summary ? i18n.t("chat.preview.description", { description: summary }) : ""}]`,
+    previewBadge: { label, icon, description: summary, dropUrl },
+    previewMessageId,
+  };
 }
 
 export function chatListPreviewFromDto(message: ChatMessageDTO | null): Preview {
   return message ? chatListPreview(mapChatMessageDTO(message, 0)) : {preview: i18n.t("chat.noMessages"), previewBadge: null};
+}
+
+export function latestChatListPreview(items: SyncedChatMessageItem[], chat: Chat, formatTime: (value: number) => string) {
+  const newest = newestChatActivity(items, chat.lastActivity);
+  if (newest) return { ...chatListPreview(newest), time: formatTime(newest.createdAt), lastActivity: newest.createdAt };
+  const updated = [...items].reverse().find(item => item.updated && item.message.id === chat.previewMessageId);
+  return updated ? chatListPreview(updated.message) : {};
 }

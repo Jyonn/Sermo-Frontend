@@ -9,6 +9,7 @@
   "chat.preview.music": "音乐分享",
   "chat.preview.officialNotice": "官方通知",
   "chat.preview.unsupported": "消息",
+  "chat.preview.description": "：{{description}}",
   "composer.startAnonymous": "匿名",
   "composer.enterAnonymous": "进入匿名",
   "composer.anonymousIdentity": "匿名身份",

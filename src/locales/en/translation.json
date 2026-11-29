@@ -9,6 +9,7 @@
   "chat.preview.music": "Music share",
   "chat.preview.officialNotice": "Official notice",
   "chat.preview.unsupported": "Message",
+  "chat.preview.description": ": {{description}}",
   "composer.startAnonymous": "Go anonymous",
   "composer.enterAnonymous": "Go anonymous",
   "composer.anonymousIdentity": "Alias",
