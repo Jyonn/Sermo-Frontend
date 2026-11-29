@@ -41,6 +41,7 @@ import { BottomSheet } from "../components/BottomSheet";
 import { ChatTargetPicker } from "../components/ChatTargetPicker";
 import { ChatCalendarAvailability, useChatCalendarAvailability } from "../components/ChatCalendarAvailability";
 import { ChronelleChatInviteCard } from "../components/ChronelleChatInviteCard";
+import { ChatPresencePicker } from "../components/ChatPresencePicker";
 import { ChronelleChatFriendSharing } from "../components/ChronelleFriendSharing";
 import { BgmAudioPill, BgmChatEntrance } from "../components/BgmChatEntrance";
 import { DesktopChatComposerDesk } from "../components/DesktopChatComposerDesk";
@@ -2250,7 +2251,7 @@ function mapChat(chat: ChatDTO, currentUserId: number): Chat {
   const submissionCounterparts = chat.submission_role === "reviewer" ? submissionAuthors : submissionReviewers;
   const submissionCounterpart = submissionCounterparts[0];
   const title = chat.title || peer?.name || i18n.t("chat.unnamed");
-  const presence = i18n.t(peer?.is_alive ? "presence.online" : "presence.offline");
+  const presence = peer?.presence_status ?? (peer?.is_alive ? "online" : "offline");
   const isOwner = Boolean(chat.group && chat.owner?.user_id === currentUserId);
   const lastActivity = chat.last_message?.created_at ?? chat.last_chat_at;
 
@@ -2260,13 +2261,14 @@ function mapChat(chat: ChatDTO, currentUserId: number): Chat {
     avatarUri: submissionCounterpart?.avatar_uri ?? peer?.avatar_uri,
     avatarCacheKey: submissionCounterpart?.avatar_cache_key ?? peer?.avatar_cache_key,
     avatarFrameStyle: submissionCounterpart?.avatar_frame_style ?? peer?.avatar_frame_style,
-    subtitle: chat.group ? i18n.t("chat.memberCount", { count: chat.members.length }) : presence,
+    subtitle: chat.group ? i18n.t("chat.memberCount", { count: chat.members.length }) : i18n.t(`presence.${presence}`),
     signature: chat.group ? '' : peer?.signature || '',
     ...chatListPreviewFromDto(chat.last_message),
     time: formatChatListTime(lastActivity),
     lastActivity,
     unread: chat.unread_count ?? 0,
     online: chat.group ? false : Boolean(peer?.is_alive),
+    presence: chat.group ? undefined : presence,
     verified: Boolean(peer?.verified),
     official: Boolean(submissionCounterpart?.official ?? peer?.official),
     operator: Boolean(submissionCounterpart?.operator ?? peer?.operator),
@@ -7493,15 +7495,7 @@ function LiveChatsPage({
             {!submissionRecipientsLoading && !submissionRecipients.length ? <div className="submission-recipient-dropdown-empty">{t("submission.noRecipients")}</div> : null}
           </div> : null}
         </div> : !submissionMode ? <button aria-label={t("friendSearch.title")} className="tab-header-action" onClick={() => setAddFriendOpen(true)} type="button"><span className="material-symbols-outlined">person_add</span></button> : undefined}
-        status={!submissionMode ? (
-          <span
-            aria-label={chatHealth === "healthy" ? t("chat.connectionHealthy") : chatHealth === "warning" ? t("chat.connectionWarning") : t("chat.connectionOffline")}
-            className={`chat-health-indicator is-${chatHealth}`}
-            title={chatHealth === "healthy" ? t("chat.connectionHealthy") : chatHealth === "warning" ? t("chat.connectionWarning") : t("chat.connectionOffline")}
-          >
-            <span className="chat-health-dot" />
-          </span>
-        ) : undefined}
+        status={!submissionMode && baseCacheScope ? <ChatPresencePicker key={baseCacheScope} health={chatHealth} /> : undefined}
       /> : null}
       {!submissionMode ? <AddFriendDrawer onRouteOpen={() => setAddFriendOpen(true)} onClose={() => setAddFriendOpen(false)} open={addFriendOpen} /> : null}
       {!submissionMode ? <div className="chat-list-notices"><VerificationBanner hasPassword={Boolean(session?.user?.has_password)} verified={Boolean(session?.user?.verified)} /><BirthdayReminder /></div> : null}

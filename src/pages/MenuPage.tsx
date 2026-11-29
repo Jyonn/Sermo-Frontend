@@ -93,6 +93,7 @@ import { PwaInstallSheet } from "../components/PwaInstallSheet";
 import { UpdateCheckDialog } from "../components/UpdateCheckDialog";
 import {SquareEntryDialog} from '../components/SquareEntryDialog';
 import {useSquareEntry, useSquareLayoutUnified} from '../lib/useSquareFeedLayout';
+import {useInterfacePreferences, type OfflineDisplay} from '../lib/interfacePreferences';
 import { buildTabCacheScope, readTabCache, writeTabCache } from "../lib/tabCache";
 import { isStandalonePwa } from "../lib/pwaInstall";
 import { useSpaceFeatures } from "../lib/spaceFeatures";
@@ -431,6 +432,12 @@ export default function MenuPage() {
   const { session: platformAdminSession } = usePlatformAdminAuth();
   const { t, preference: languagePreference, setPreference: setLanguagePreference, saving: languageSaving } = useI18n();
   const { preference: themePreference, setPreference: setThemePreference } = useTheme();
+  const { preferences: interfacePreferences, loaded: interfacePreferencesLoaded, save: saveInterfacePreferences } = useInterfacePreferences();
+  const offlineDisplay = interfacePreferences.offline_display ?? "exact";
+  const offlineDisplayNew = interfacePreferencesLoaded && !interfacePreferences.offline_display_seen;
+  const offlineDisplayDot = offlineDisplayNew
+    ? <span className="update-available-dot" role="img" aria-label={t("presence.offlineDisplayNew")} />
+    : null;
   const {theme:personalTheme,pending:themeNew}=usePersonalTheme();
   const [themeDialogOpen,setThemeDialogOpen]=useState(false);
   const location = useLocation();
@@ -2271,7 +2278,7 @@ export default function MenuPage() {
             </button>
             <button className="simple-row menu-link-row" onClick={() => setSecurityDrawerOpen(true)} type="button">
               <div className="row-main">
-                <strong>{t("menu.accountSecurity")}</strong>
+                <strong className="menu-update-label">{t("menu.accountSecurity")}{offlineDisplayDot}</strong>
               </div>
               <span className="material-symbols-outlined">chevron_right</span>
             </button>
@@ -3043,6 +3050,21 @@ export default function MenuPage() {
               value={squareCommentMode}
               disabled={!me || syncing}
               onChange={saveSquareCommentMode}
+            />
+            <SettingSelect<OfflineDisplay>
+              label={t("presence.offlineDisplay")}
+              labelAdornment={offlineDisplayDot}
+              description={t("presence.approximateHint")}
+              options={[
+                { value: "exact", label: t("presence.exact") },
+                { value: "approximate", label: t("presence.approximate") },
+              ]}
+              value={offlineDisplay}
+              disabled={!interfacePreferencesLoaded}
+              onOpen={() => {
+                if (offlineDisplayNew) void saveInterfacePreferences({ offline_display_seen: true }).catch(() => undefined);
+              }}
+              onChange={value => saveInterfacePreferences({ offline_display: value, offline_display_seen: true })}
             />
           </SettingGroup>
           <SettingGroup className="account-binding-group">

@@ -8,8 +8,13 @@ export type AppearancePreference = 'system' | 'light' | 'dark';
 export type MobileVoiceInputMode = 'hold' | 'tap';
 export type SquareEntryChannel = 'friends' | 'explore';
 export type SquareLayoutChannel = 'explore' | 'friends' | 'user';
+export type OfflineDisplay = 'exact' | 'approximate';
+export type PresenceMode = 'online' | 'invisible' | 'busy' | 'auto';
 
 export interface InterfacePreferences {
+  offline_display?: OfflineDisplay;
+  offline_display_seen?: true;
+  presence_mode?: PresenceMode;
   appearance?: AppearancePreference;
   mobile_voice_input?: MobileVoiceInputMode;
   square_entry?: SquareEntryChannel;

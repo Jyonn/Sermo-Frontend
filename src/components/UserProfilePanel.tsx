@@ -30,6 +30,8 @@ export interface UserProfileSeed {
   avatar_uri?: string;
   is_alive?: boolean;
   last_heartbeat?: number;
+  last_active_bucket?: UserDTO["last_active_bucket"];
+  presence_status?: UserDTO["presence_status"];
   is_permanent_vip?: boolean;
   permanent_vip_slot?: number | null;
   growth_level?: number;
@@ -219,8 +221,10 @@ export function UserProfilePanel({ userId, initialUser, initialIsFriend, onSynci
 
   const presence = useMemo(() => {
     if (!user) return "";
+    if (user.presence_status === "busy") return t("presence.busy");
+    if (user.last_active_bucket === "day") return t("presence.withinDay");
     return user.is_alive ? t("profile.onlineNow") : user.last_heartbeat ? t("profile.lastActive", { time: formatRelativeTime(user.last_heartbeat) }) : t("profile.offline");
-  }, [user]);
+  }, [t, user]);
   const createGroupCapability = currentUserMe?.growth?.capabilities?.["chat.group.create"];
   const canCreateGroup = createGroupCapability?.available ?? false;
 
@@ -384,7 +388,7 @@ export function UserProfilePanel({ userId, initialUser, initialIsFriend, onSynci
         founderMedalYears={user.founder_medal_years}
         explorerBadgeYears={user.explorer_badge_years}
         growthHonor={user.growth_honor}
-        isOnline={user.is_alive}
+        isOnline={user.is_alive && user.presence_status !== "busy"}
         isPermanentVip={user.is_permanent_vip}
         name={user.name}
         official={user.official}

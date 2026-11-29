@@ -80,7 +80,10 @@ function groupFriends(rows: UserDTO[]) {
 }
 
 function formatLastSeen(user: UserDTO) {
+  if (user.presence_status === "busy") return i18n.t("presence.busy");
   if (user.is_alive) return i18n.t("presence.online");
+  if (user.last_active_bucket === "day") return i18n.t("presence.withinDay");
+  if (!user.last_heartbeat) return i18n.t("presence.offline");
 
   const diffSeconds = Math.max(0, Math.floor(Date.now() / 1000) - user.last_heartbeat);
   const minutes = Math.floor(diffSeconds / 60);
@@ -142,6 +145,8 @@ export default function NotificationsPage() {
   const [revokeRequest, setRevokeRequest] = useState<FriendshipRequestDTO | null>(null);
   const [friendIndexNeeded, setFriendIndexNeeded] = useState(false);
   const cacheScope = buildTabCacheScope(session?.user.space_id, session?.user.user_id);
+  const [freshPresenceScope, setFreshPresenceScope] = useState<string | null>(null);
+  const presenceLoaded = Boolean(cacheScope && cacheScope === freshPresenceScope);
 
   useEffect(() => {
     const profileSegment = drawerPathFromSearch(location.search).find((item) => /^user-profile-\d+$/.test(item));
@@ -152,6 +157,7 @@ export default function NotificationsPage() {
 
   useEffect(() => {
     const controller = new AbortController();
+    setFreshPresenceScope(null);
     const cached = readTabCache<{
       friends: UserDTO[];
       groupChats: ChatDTO[];
@@ -171,7 +177,9 @@ export default function NotificationsPage() {
 
     Promise.all([api.getFriends(controller.signal), api.getFriendRequests(controller.signal), api.getChats(controller.signal)])
       .then(([friendRows, requestRows, chatRows]) => {
+        if (controller.signal.aborted) return;
         setFriends(friendRows);
+        setFreshPresenceScope(cacheScope);
         setRequests(requestRows);
         emitFriendRequestsUpdated(pendingIncomingCount(requestRows.incoming));
         setGroupChats(chatRows.filter((chat) => chat.group));
@@ -315,7 +323,7 @@ export default function NotificationsPage() {
                         type="button"
                       >
                         <UserAvatar
-                          className={`mini-avatar friend-avatar-neutral ${friend.is_alive ? "status-online" : ""}`}
+                          className={`mini-avatar friend-avatar-neutral ${presenceLoaded && friend.is_alive && friend.presence_status !== "busy" ? "status-online" : ""}`}
                           name={friend.name}
                           uri={friend.avatar_uri}
                         />
@@ -325,7 +333,7 @@ export default function NotificationsPage() {
                             {friend.official ? <AccountRoleBadge kind="official" /> : null}
                             {friend.operator ? <AccountRoleBadge kind="operator" /> : null}
                           </div>
-                          <div className="row-subtle">{formatLastSeen(friend)}</div>
+                          <div className="row-subtle">{presenceLoaded ? formatLastSeen(friend) : t("presence.unavailable")}</div>
                         </div>
                         <span className="material-symbols-outlined chevron-inline">chevron_right</span>
                       </button>

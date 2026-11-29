@@ -554,7 +554,7 @@ export const api = {
   respondToChronelleChatInvitation(messageId: number, body: import('./chronelleProfile').ChronelleChatInvitationResponse, expectedScope: string) {
     return request<import('./chronelleProfile').ChronelleChatInvitationDetails>(`/users/chronelle/invitations/${messageId}`, { method: 'POST', auth: true, body, expectedScope });
   },
-  chronelleAccount(action?:string,confirmed?:boolean,callback?:{code?:string;state:string;error?:string}) { return request<{status:string;authorize_url?:string;rebind_required?:boolean;permissions_review_required?:boolean}>('/users/me/chronelle/account',{auth:true,...(action?{method:'POST',body:{action,confirmed,...callback}}:{})}); },
+  chronelleAccount(action?:string,confirmed?:boolean,callback?:{code?:string;state:string;error?:string}, options?: {signal?: AbortSignal; scope?: string}) { return request<{status:string;authorize_url?:string;rebind_required?:boolean;permissions_review_required?:boolean}>('/users/me/chronelle/account',{auth:true,signal:options?.signal,expectedScope:options?.scope,...(action?{method:'POST',body:{action,confirmed,...callback}}:{})}); },
   authorizeChronelle(context: { entry: "menu" | "profile" } | { entry: "research"; project: number; onboarding: boolean } | { entry: "activity"; activity: string; page: "menu" | "square" }) {
     return request<{ authorize_url: string }>("/users/me/chronelle/account", {
       auth: true, method: "POST", body: { action: "authorize", confirmed: true, ...context },
@@ -1207,6 +1207,11 @@ export const api = {
       auth: true, expectedScope: scope, cache: 'no-store', signal,
     });
   },
+  refreshAutomaticPresence(scope: string, signal?: AbortSignal) {
+    return request<{presence_status: import('../types').PublicPresence}>('/users/me/presence/refresh', {
+      auth: true, expectedScope: scope, method: 'POST', signal,
+    });
+  },
   saveInterfacePreferences(scope: string, body: {patch: import('./interfacePreferences').InterfacePreferences} | {migrate: import('./interfacePreferences').InterfacePreferences}, signal?: AbortSignal) {
     return request<import('./interfacePreferences').InterfacePreferencesSnapshot>('/users/me/interface-preferences', {
       auth: true, expectedScope: scope, method: 'POST', body, signal,
@@ -1737,7 +1742,7 @@ export const api = {
   },
 
   getFriends(signal?: AbortSignal) {
-    return request<UserDTO[]>("/friends/", { auth: true, signal });
+    return request<UserDTO[]>("/friends/", { auth: true, cache: "no-store", signal });
   },
 
   getFriendRequests(signal?: AbortSignal) {

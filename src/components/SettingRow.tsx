@@ -66,9 +66,10 @@ export function SettingDialogRow({label, description, value, open, onClick}: {
   </button>;
 }
 
-export function SelectControl<T extends string>({ disabled = false, label, description, onChange, options, value, compact = false, onOpen, triggerLabel }: {
+export function SelectControl<T extends string>({ disabled = false, label, labelAdornment, description, onChange, options, value, compact = false, onOpen, triggerLabel }: {
   disabled?: boolean;
   label: string;
+  labelAdornment?: ReactNode;
   description?: ReactNode;
   onChange: (value: T) => void | Promise<void>;
   options: Array<{ label: string; value: T }>;
@@ -111,7 +112,7 @@ export function SelectControl<T extends string>({ disabled = false, label, descr
     <button className={`setting-select setting-select-trigger${compact ? ' is-compact' : ' is-row'}${disabled ? ' is-disabled' : ''}`} aria-label={`${label}: ${selected?.label || t('select.choose')}`} aria-haspopup="dialog" aria-expanded={open} disabled={disabled || !options.length} type="button" onClick={show} onKeyDown={event => {
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); show(); }
     }}>
-      {!compact && <span className="setting-select-label">{label}{description ? <small>{description}</small> : null}</span>}
+      {!compact && <span className="setting-select-label">{labelAdornment ? <span className="menu-update-label">{label}{labelAdornment}</span> : label}{description ? <small>{description}</small> : null}</span>}
       <span className="setting-select-value">{triggerLabel ?? (selected?.label || t('select.choose'))}</span><span className="material-symbols-outlined setting-row-chevron" aria-hidden="true">chevron_right</span>
     </button>
     {open && createPortal(<div className="dialog-backdrop option-picker-backdrop" role="presentation" onClick={event => { event.stopPropagation(); close(); }}>

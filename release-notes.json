@@ -1,17 +1,19 @@
 {
-  "id": "2026.11.29.8",
+  "id": "2026.11.29.9",
   "publishedAt": "2026-11-29",
   "locales": {
     "zh-CN": {
-      "title": "即时提醒更新",
+      "title": "离线展示与在线状态",
       "items": [
-        "网页前台每 5 秒更新一次近期活跃状态。Bark 和系统推送按消息发出时的活跃状态筛选。"
+        "在账号与安全里选择精确或模糊展示离线时间。",
+        "在聊天页顶部切换在线、隐身或忙碌。绑定时序后可按日程自动切换。"
       ]
     },
     "en": {
-      "title": "Instant notification update",
+      "title": "Last seen and activity status",
       "items": [
-        "The web app checks in every five seconds in the foreground. Bark and system push notifications use your activity around the time each message was sent."
+        "Choose exact or approximate last-seen times in Account and Security.",
+        "Set yourself to Online, Invisible, or Busy from the Chats header. Connect Chronelle for automatic status."
       ]
     }
   }

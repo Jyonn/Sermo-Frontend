@@ -15,11 +15,12 @@ export function applyChatPresence(chats: Chat[], snapshot: Chat[]): Chat[] {
       return { ...member, online };
     });
     const subtitle = chat.type === "direct" ? fresh.subtitle : chat.subtitle;
-    if (!membersChanged && chat.online === fresh.online && chat.subtitle === subtitle) return chat;
+    if (!membersChanged && chat.online === fresh.online && chat.presence === fresh.presence && chat.subtitle === subtitle) return chat;
     changed = true;
     return {
       ...chat,
       online: fresh.online,
+      presence: fresh.presence,
       subtitle,
       detail: membersChanged ? { ...chat.detail, members } : chat.detail,
     };

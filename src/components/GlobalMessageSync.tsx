@@ -8,6 +8,7 @@ import { preserveStableMediaUri } from "../lib/chatMessageReconciliation";
 import { chatListPreviewFromDto, latestChatListPreview } from "../lib/chatListPreview";
 import { emitChatSync, type SyncedChatMessageItem } from "../lib/chatSync";
 import { recordChatHealth } from "../lib/chatHealth";
+import { useInterfacePreferences } from "../lib/interfacePreferences";
 import { getGestureLockScope, isGestureAccessSuppressed } from "../lib/gestureLock";
 import { installWebReminderAudioUnlock, playWebReminderSound } from "../lib/webReminderPreferences";
 import { latestWindowCandidates } from "../lib/messageWindow";
@@ -98,7 +99,7 @@ function getDirectPeer(chat: ChatDTO, currentUserId: number) {
 function mapChat(chat: ChatDTO, currentUserId: number): Chat {
   const peer = chat.group ? null : getDirectPeer(chat, currentUserId);
   const title = chat.title || peer?.name || i18n.t("chat.unnamed");
-  const presence = i18n.t(peer?.is_alive ? "presence.online" : "presence.offline");
+  const presence = peer?.presence_status ?? (peer?.is_alive ? "online" : "offline");
   const isOwner = Boolean(chat.group && chat.owner?.user_id === currentUserId);
   const members = [...chat.members]
     .map((member) => ({
@@ -121,12 +122,13 @@ function mapChat(chat: ChatDTO, currentUserId: number): Chat {
     id: chat.chat_id,
     title,
     avatarUri: peer?.avatar_uri,
-    subtitle: chat.group ? i18n.t("chat.memberCount", { count: chat.members.length }) : presence,
+    subtitle: chat.group ? i18n.t("chat.memberCount", { count: chat.members.length }) : i18n.t(`presence.${presence}`),
     ...chatListPreviewFromDto(chat.last_message),
     time: formatChatListTime(lastActivity),
     lastActivity,
     unread: chat.unread_count ?? 0,
     online: chat.group ? false : Boolean(peer?.is_alive),
+    presence: chat.group ? undefined : presence,
     verified: Boolean(peer?.verified),
     official: Boolean(peer?.official),
     operator: Boolean(peer?.operator),
@@ -234,6 +236,7 @@ function normalizeSyncItems(
 
 export function GlobalMessageSync() {
   const { session } = useAuth();
+  const { scope: preferenceScope, preferences: { presence_mode: presenceMode } } = useInterfacePreferences();
   const location = useLocation();
   const navigate = useNavigate();
   const features = useSpaceFeatures();
@@ -259,6 +262,15 @@ export function GlobalMessageSync() {
     const matched = matchPath("/app/chats/:chatId", location.pathname);
     return matched?.params.chatId ? Number(matched.params.chatId) : null;
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (!preferenceScope || !pageActive || presenceMode !== "auto") return;
+    const controller = new AbortController();
+    const refresh = () => void api.refreshAutomaticPresence(preferenceScope, controller.signal).catch(() => undefined);
+    refresh();
+    const timer = window.setInterval(refresh, 60_000);
+    return () => { controller.abort(); window.clearInterval(timer); };
+  }, [pageActive, preferenceScope, presenceMode]);
 
   useEffect(() => {
     installWebReminderAudioUnlock();

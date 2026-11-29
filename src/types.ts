@@ -68,12 +68,16 @@ export interface TinyUserDTO {
   group_chat_mute?: ChatMuteState;
 }
 
+export type PublicPresence = "online" | "offline" | "busy";
+
 export interface UserDTO extends TinyUserDTO {
   joined_at?: number;
   submission_role?: SubmissionRole | null;
   is_alive: boolean;
   verified: boolean;
   last_heartbeat: number;
+  last_active_bucket?: "day";
+  presence_status?: PublicPresence;
   plaza_greeting?: string;
   growth_level?: number;
   growth_level_name?: string;
@@ -1816,6 +1820,7 @@ export interface Chat {
   lastActivity: number;
   unread: number;
   online: boolean;
+  presence?: PublicPresence;
   verified: boolean;
   official: boolean;
   operator: boolean;

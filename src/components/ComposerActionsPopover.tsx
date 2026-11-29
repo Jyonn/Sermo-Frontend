@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef, useState, type RefObject, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 
-export function ComposerActionsPopover({ open, anchor, onClose, children, label, centered = false, fitViewport = false, className = "", id }: {
+export function ComposerActionsPopover({ open, anchor, onClose, children, label, centered = false, fitViewport = false, preferBelow = false, className = "", id }: {
   open: boolean; anchor: RefObject<HTMLButtonElement | null>; onClose: () => void; children: ReactNode; label: string;
-  centered?: boolean; fitViewport?: boolean; className?: string; id?: string;
+  centered?: boolean; fitViewport?: boolean; preferBelow?: boolean; className?: string; id?: string;
 }) {
   const panel = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
@@ -21,7 +21,9 @@ export function ComposerActionsPopover({ open, anchor, onClose, children, label,
         const gap = fitViewport ? 6 : 12;
         const above = rect.top - gap - 12;
         const below = window.innerHeight - rect.bottom - gap - 12;
-        const aboveFits = !fitViewport || element.scrollHeight <= above || above >= below;
+        const aboveFits = preferBelow
+          ? fitViewport && element.scrollHeight > below && above > below
+          : !fitViewport || element.scrollHeight <= above || above >= below;
         const bottom = aboveFits ? window.innerHeight - rect.top + gap : undefined;
         const top = aboveFits ? undefined : rect.bottom + gap;
         const maxHeight = fitViewport ? Math.max(0, aboveFits ? above : below) : undefined;
@@ -53,6 +55,6 @@ export function ComposerActionsPopover({ open, anchor, onClose, children, label,
       document.removeEventListener("pointerdown", outside);
       document.removeEventListener("keydown", escape);
     };
-  }, [open, anchor, centered, fitViewport]);
+  }, [open, anchor, centered, fitViewport, preferBelow]);
   return open ? createPortal(<div className={`composer-actions-popover${centered ? " is-centered" : ""} ${className}`.trim()} id={id} role="dialog" aria-label={label} ref={panel} style={position}>{children}</div>, document.body) : null;
 }
