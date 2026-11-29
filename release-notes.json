@@ -1,17 +1,19 @@
 {
-  "id": "2026.11.29.11",
-  "publishedAt": "2026-11-29",
+  "id": "2026.11.30.1",
+  "publishedAt": "2026-11-30",
   "locales": {
     "zh-CN": {
-      "title": "隐身时长与次数",
+      "title": "聊天状态更新",
       "items": [
-        "每周可开启隐身两次，单次最多持续 12 小时。聊天页的状态菜单会显示剩余次数或结束时间。"
+        "自动状态按时序日程直接显示忙碌或在线。",
+        "开启隐身前会确认消耗次数，聊天页顶部会显示隐身剩余时间。"
       ]
     },
     "en": {
-      "title": "Invisible mode limits",
+      "title": "Chat status updates",
       "items": [
-        "Turn on Invisible mode twice a week for up to 12 hours each time. The chat status menu shows your remaining uses or when the current session ends."
+        "Automatic status shows Busy or Online based on your Chronelle calendar.",
+        "Confirm before using an Invisible session. The chat header shows how much time is left."
       ]
     }
   }

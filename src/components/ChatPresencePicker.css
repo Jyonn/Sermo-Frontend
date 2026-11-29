@@ -34,6 +34,33 @@ html[data-theme="dark"] .chat-presence-dot.is-online { background: #46cc92; }
 
 .chat-presence-calendar { width: 16px; height: 16px; border-radius: 4px; }
 
+.chat-presence-countdown {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  font-size: .75rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.chat-presence-countdown.is-standalone {
+  min-height: 28px;
+  padding: 2px 7px;
+  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  border-radius: 999px;
+}
+
+.chat-presence-countdown .material-symbols-outlined { font-size: 14px; }
+.chat-presence-confirm-error { margin: 0; color: var(--danger); font-size: .875rem; }
+
+@media (max-width: 480px) {
+  html[data-site-theme="christmas-2026"] .topbar.conversation-topbar:has(.chat-presence-countdown.is-standalone) .chat-topbar-meta {
+    margin-inline-end: 0;
+  }
+}
+
 .composer-actions-popover.chat-presence-popover {
   width: min(186px, calc(100vw - 24px));
   padding: 5px;

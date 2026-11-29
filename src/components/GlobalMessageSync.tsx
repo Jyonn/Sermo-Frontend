@@ -236,7 +236,7 @@ function normalizeSyncItems(
 
 export function GlobalMessageSync() {
   const { session } = useAuth();
-  const { scope: preferenceScope, preferences: { presence_mode: presenceMode } } = useInterfacePreferences();
+  const { scope: preferenceScope, preferences: { presence_mode: presenceMode }, refreshAutomaticPresence } = useInterfacePreferences();
   const location = useLocation();
   const navigate = useNavigate();
   const features = useSpaceFeatures();
@@ -266,11 +266,11 @@ export function GlobalMessageSync() {
   useEffect(() => {
     if (!preferenceScope || !pageActive || presenceMode !== "auto") return;
     const controller = new AbortController();
-    const refresh = () => void api.refreshAutomaticPresence(preferenceScope, controller.signal).catch(() => undefined);
+    const refresh = () => void refreshAutomaticPresence(controller.signal).catch(() => undefined);
     refresh();
     const timer = window.setInterval(refresh, 60_000);
     return () => { controller.abort(); window.clearInterval(timer); };
-  }, [pageActive, preferenceScope, presenceMode]);
+  }, [pageActive, preferenceScope, presenceMode, refreshAutomaticPresence]);
 
   useEffect(() => {
     installWebReminderAudioUnlock();

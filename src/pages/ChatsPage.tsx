@@ -41,7 +41,7 @@ import { BottomSheet } from "../components/BottomSheet";
 import { ChatTargetPicker } from "../components/ChatTargetPicker";
 import { ChatCalendarAvailability, useChatCalendarAvailability } from "../components/ChatCalendarAvailability";
 import { ChronelleChatInviteCard } from "../components/ChronelleChatInviteCard";
-import { ChatPresencePicker } from "../components/ChatPresencePicker";
+import { ChatPresencePicker, InvisiblePresenceCountdown } from "../components/ChatPresencePicker";
 import { ChronelleChatFriendSharing } from "../components/ChronelleFriendSharing";
 import { BgmAudioPill, BgmChatEntrance } from "../components/BgmChatEntrance";
 import { DesktopChatComposerDesk } from "../components/DesktopChatComposerDesk";
@@ -7693,6 +7693,7 @@ function LiveChatsPage({
           </button>
         ) : displayedChat && !messageSelectionMode ? (
           <div className="button-row message-actions">
+            {!submissionMode && !embeddedChat && <InvisiblePresenceCountdown standalone />}
             {quickActionsHeaderButton}
             <ChatDetailsButton label={displayedChat.purpose === "submission" ? t("submission.detailsTitle") : t("chat.details")} onClick={() => setDetailsSheetOpen(true)} />
           </div>
@@ -7766,6 +7767,7 @@ function LiveChatsPage({
                 </div>}
                 {messageSelectionMode && submissionPublishSelection ? <button aria-label={t("common.next")} className="icon-button submission-next-button" disabled={!selectedMessageClientIds.length} onClick={composeSubmissionForSquare} type="button"><span className="material-symbols-outlined">arrow_forward</span></button>
                   : !messageSelectionMode ? <div className="conversation-header-actions">
+                    {!submissionMode && !embeddedChat && <InvisiblePresenceCountdown standalone />}
                     {quickActionsHeaderButton}
                     <ChatDetailsButton label={displayedChat.purpose === "submission" ? t("submission.detailsTitle") : t("chat.details")} onClick={() => setDetailsSheetOpen(true)} /><button aria-label={t("common.close")} className="chat-back-button native-panel-close" onClick={closeChatView} type="button"><span className="material-symbols-outlined">close</span></button></div> : null}
                 </div>

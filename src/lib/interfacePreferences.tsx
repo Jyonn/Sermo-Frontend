@@ -30,6 +30,7 @@ export interface InterfacePreferences {
 export interface InterfacePreferencesSnapshot {
   values: InterfacePreferences;
   revision: number;
+  automatic_busy_until?: number | null;
   invisible?: {
     remaining: number;
     resets_at: number;
@@ -43,8 +44,10 @@ const context = createContext<{
   loaded: boolean;
   loading: boolean;
   preferences: InterfacePreferences;
+  automaticBusyUntil?: number | null;
   invisible?: InterfacePreferencesSnapshot["invisible"];
   refresh: (signal?: AbortSignal) => Promise<void>;
+  refreshAutomaticPresence: (signal?: AbortSignal) => Promise<void>;
   save: (values: InterfacePreferences) => Promise<void>;
 } | null>(null);
 
@@ -100,6 +103,7 @@ export function InterfacePreferencesProvider({children}: {children: ReactNode}) 
       if (previous?.scope === account) {
         const quota = previous.data.invisible;
         if (data.revision < previous.data.revision || (data.revision === previous.data.revision &&
+          previous.data.automatic_busy_until === data.automatic_busy_until &&
           quota?.remaining === data.invisible?.remaining && quota?.resets_at === data.invisible?.resets_at &&
           quota?.expires_at === data.invisible?.expires_at)) return previous;
       }
@@ -111,6 +115,12 @@ export function InterfacePreferencesProvider({children}: {children: ReactNode}) 
     if (!scope) return;
     const data = await api.getInterfacePreferences(scope, signal);
     if (!signal?.aborted) accept(scope, data);
+  }, [scope, accept]);
+
+  const refreshAutomaticPresence = useCallback(async (signal?: AbortSignal) => {
+    if (!scope) return;
+    const { preferences } = await api.refreshAutomaticPresence(scope, signal);
+    if (preferences && !signal?.aborted) accept(scope, preferences);
   }, [scope, accept]);
 
   useEffect(() => {
@@ -160,7 +170,7 @@ export function InterfacePreferencesProvider({children}: {children: ReactNode}) 
   return <context.Provider value={{
     scope, preferences: current?.values ?? empty, loaded: Boolean(current),
     loading: Boolean(scope && !current && failedScope !== scope),
-    invisible: current?.invisible, refresh, save,
+    invisible: current?.invisible, automaticBusyUntil: current?.automatic_busy_until, refresh, refreshAutomaticPresence, save,
   }}>{children}</context.Provider>;
 }
 

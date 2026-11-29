@@ -3,15 +3,43 @@ import chronelleIcon from "../assets/chronelle-icon.png";
 import { ApiError, api } from "../lib/api";
 import { useInterfacePreferences, type PresenceMode } from "../lib/interfacePreferences";
 import { getActiveLocale, useI18n } from "../lib/language";
+import { usePageActive } from "../lib/pageActivity";
 import { ComposerActionsPopover } from "./ComposerActionsPopover";
+import { ConfirmDialog } from "./ConfirmDialog";
 import "./ChatPresencePicker.css";
 
 const modes = ["online", "invisible", "busy", "auto"] as const;
 
+export function InvisiblePresenceCountdown({ standalone = false }: { standalone?: boolean }) {
+  const { t } = useI18n();
+  const { invisible, preferences } = useInterfacePreferences();
+  const pageActive = usePageActive();
+  const [now, setNow] = useState(() => Date.now() / 1000);
+  const remaining = preferences.presence_mode === "invisible"
+    ? Math.ceil((invisible?.expires_at ?? 0) - Math.max(now, Date.now() / 1000))
+    : 0;
+  const running = pageActive && remaining > 0;
+
+  useEffect(() => {
+    if (!running) return;
+    const timer = window.setInterval(() => setNow(Date.now() / 1000), 1000);
+    return () => window.clearInterval(timer);
+  }, [running]);
+
+  if (remaining <= 0) return null;
+  const time = [Math.floor(remaining / 3600), Math.floor(remaining / 60) % 60, remaining % 60]
+    .map(value => String(value).padStart(2, "0")).join(":");
+  return <span className={`chat-presence-countdown${standalone ? " is-standalone" : ""}`}>
+    {standalone && <span className="material-symbols-outlined" aria-hidden="true">visibility_off</span>}
+    <time role="timer" aria-label={t("presence.invisibleCountdown", { time })} dateTime={`PT${remaining}S`}>{time}</time>
+  </span>;
+}
+
 export function ChatPresencePicker({ health }: { health: "healthy" | "warning" | "offline" }) {
   const { t } = useI18n();
-  const { scope, preferences, invisible, loaded, refresh, save } = useInterfacePreferences();
+  const { scope, preferences, invisible, automaticBusyUntil, loaded, refresh, save } = useInterfacePreferences();
   const [open, setOpen] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [autoAvailable, setAutoAvailable] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<"quota" | "save" | null>(null);
@@ -24,12 +52,14 @@ export function ChatPresencePicker({ health }: { health: "healthy" | "warning" |
     ? "online" : preferences.presence_mode ?? "online";
   const remaining = resetsAt > now ? invisible?.remaining : undefined;
   const quotaExhausted = remaining === 0 && mode !== "invisible";
-  const nextBoundary = Math.min(expiresAt > now ? expiresAt : Infinity, resetsAt > now ? resetsAt : Infinity);
+  const busyUntil = automaticBusyUntil ?? 0;
+  const displayMode = mode === "auto" ? (busyUntil > now ? "busy" : "online") : mode;
+  const nextBoundary = Math.min(...[expiresAt, resetsAt, busyUntil].filter(boundary => boundary > now));
 
   useEffect(() => {
     if (!Number.isFinite(nextBoundary)) return;
     const timer = window.setTimeout(() => {
-      setNow(Date.now() / 1000);
+      setNow(Math.max(nextBoundary, Date.now() / 1000));
       void refresh().catch(() => undefined);
     }, Math.max(0, Math.ceil(nextBoundary * 1000 - Date.now())));
     return () => window.clearTimeout(timer);
@@ -54,6 +84,7 @@ export function ChatPresencePicker({ health }: { health: "healthy" | "warning" |
     try {
       if (next !== mode) await save({ presence_mode: next });
       setOpen(false);
+      setConfirming(false);
       anchor.current?.focus({ preventScroll: true });
     } catch (err) {
       const quotaError = err instanceof ApiError && err.identifier === "PRESENCE@WEEKLY_LIMIT";
@@ -64,13 +95,26 @@ export function ChatPresencePicker({ health }: { health: "healthy" | "warning" |
     }
   }
 
+  function selectOption(next: PresenceMode) {
+    if (next === "invisible" && mode !== "invisible") {
+      setError(null);
+      setOpen(false);
+      setConfirming(true);
+      return;
+    }
+    void choose(next);
+  }
+
   function marker(value: PresenceMode) {
     return value === "auto"
       ? <img className="chat-presence-calendar" src={chronelleIcon} alt="" />
       : <span className={`chat-presence-dot is-${value}`} aria-hidden="true" />;
   }
 
-  const currentLabel = t(`presence.${mode}`);
+  const currentLabel = t(`presence.${displayMode}`);
+  const controlLabel = mode === "auto"
+    ? t("presence.automaticState", { state: currentLabel })
+    : currentLabel;
   const connectionLabel = health === "offline" ? t("chat.connectionOffline")
     : health === "warning" ? t("chat.connectionWarning") : undefined;
   const options = autoAvailable || mode === "auto" ? modes : modes.slice(0, 3);
@@ -82,10 +126,12 @@ export function ChatPresencePicker({ health }: { health: "healthy" | "warning" |
     : remaining === undefined ? undefined : t("presence.invisibleRemaining", { count: remaining });
   return <>
     <button type="button" className="chat-presence-trigger" ref={anchor} disabled={!loaded}
-      aria-label={`${t("presence.settings")}, ${currentLabel}`} title={connectionLabel}
+      aria-label={`${t("presence.settings")}, ${controlLabel}`} title={connectionLabel}
       aria-haspopup="dialog" aria-controls={open ? panelId : undefined} aria-expanded={open}
       onClick={() => { setError(null); setNow(Date.now() / 1000); setOpen(value => !value); }}>
-      {currentLabel}{marker(mode)}
+      {currentLabel}{marker(displayMode)}
+      {mode === "auto" && marker("auto")}
+      {mode === "invisible" && <InvisiblePresenceCountdown />}
     </button>
     <ComposerActionsPopover open={open} anchor={anchor} label={t("presence.settings")} id={panelId}
       className="chat-presence-popover" onClose={() => setOpen(false)} centered fitViewport preferBelow>
@@ -94,7 +140,7 @@ export function ChatPresencePicker({ health }: { health: "healthy" | "warning" |
           aria-label={t(`presence.${option}`)}
           aria-describedby={option === "invisible" && invisibleHint ? `${panelId}-invisible` : undefined}
           disabled={saving || (option === "auto" && !autoAvailable) || (option === "invisible" && quotaExhausted)}
-          onClick={() => void choose(option)}>
+          onClick={() => selectOption(option)}>
           {marker(option)}
           <span>{t(`presence.${option}`)}
             {option === "invisible" && invisibleHint && <small id={`${panelId}-invisible`}>{invisibleHint}</small>}
@@ -104,5 +150,14 @@ export function ChatPresencePicker({ health }: { health: "healthy" | "warning" |
       </div>
       {error && <p role="alert">{t(error === "quota" ? "presence.invisibleLimit" : "patterns.actionFailed")}</p>}
     </ComposerActionsPopover>
+    <ConfirmDialog open={confirming} title={t("presence.enableInvisible")} description={t("presence.confirmInvisible")}
+      confirmLabel={t("presence.enableInvisible")} busy={saving} confirmDisabled={quotaExhausted || error === "quota"}
+      onClose={() => {
+        setConfirming(false);
+        anchor.current?.focus({ preventScroll: true });
+      }}
+      onConfirm={() => void choose("invisible")}>
+      {error && <p className="chat-presence-confirm-error" role="alert">{t(error === "quota" ? "presence.invisibleLimit" : "patterns.actionFailed")}</p>}
+    </ConfirmDialog>
   </>;
 }

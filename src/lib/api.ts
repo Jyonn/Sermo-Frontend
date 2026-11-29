@@ -1208,7 +1208,10 @@ export const api = {
     });
   },
   refreshAutomaticPresence(scope: string, signal?: AbortSignal) {
-    return request<{presence_status: import('../types').PublicPresence}>('/users/me/presence/refresh', {
+    return request<{
+      presence_status: import('../types').PublicPresence;
+      preferences?: import('./interfacePreferences').InterfacePreferencesSnapshot;
+    }>('/users/me/presence/refresh', {
       auth: true, expectedScope: scope, method: 'POST', signal,
     });
   },
