@@ -1,19 +1,17 @@
 {
-  "id": "2026.11.29.9",
+  "id": "2026.11.29.10",
   "publishedAt": "2026-11-29",
   "locales": {
     "zh-CN": {
-      "title": "离线展示与在线状态",
+      "title": "隐私设置更简洁",
       "items": [
-        "在账号与安全里选择精确或模糊展示离线时间。",
-        "在聊天页顶部切换在线、隐身或忙碌。绑定时序后可按日程自动切换。"
+        "广场发言评论模式和离线展示归到同一组，点开选项即可查看说明。"
       ]
     },
     "en": {
-      "title": "Last seen and activity status",
+      "title": "Simpler privacy settings",
       "items": [
-        "Choose exact or approximate last-seen times in Account and Security.",
-        "Set yourself to Online, Invisible, or Busy from the Chats header. Connect Chronelle for automatic status."
+        "Square comment visibility and last seen are grouped together. Each option explains what viewers can see."
       ]
     }
   }

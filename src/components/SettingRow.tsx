@@ -72,7 +72,7 @@ export function SelectControl<T extends string>({ disabled = false, label, label
   labelAdornment?: ReactNode;
   description?: ReactNode;
   onChange: (value: T) => void | Promise<void>;
-  options: Array<{ label: string; value: T }>;
+  options: Array<{ label: string; value: T; description?: string }>;
   value: T;
   compact?: boolean;
   onOpen?: () => void;
@@ -127,7 +127,19 @@ export function SelectControl<T extends string>({ disabled = false, label, label
           const index = items.indexOf(document.activeElement as HTMLButtonElement);
           const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : (index + (event.key === 'ArrowUp' ? -1 : 1) + items.length) % items.length;
           items[next]?.focus();
-        }}>{visible.map(option => <button type="button" key={option.value} role="option" aria-selected={option.value === value} disabled={busy || disabled} onClick={() => void choose(option.value)}><span>{option.label}</span><span className="material-symbols-outlined" aria-hidden="true">{option.value === value ? 'check' : ''}</span></button>)}
+        }}>
+          {visible.map(option => {
+            const descriptionId = option.description ? `${titleId}-description-${option.value}` : undefined;
+            return <button type="button" key={option.value} role="option" aria-selected={option.value === value}
+              aria-label={option.label} aria-describedby={descriptionId} disabled={busy || disabled}
+              onClick={() => void choose(option.value)}>
+              <span>
+                {option.label}
+                {option.description && <small id={descriptionId} className="option-picker-description">{option.description}</small>}
+              </span>
+              <span className="material-symbols-outlined" aria-hidden="true">{option.value === value ? 'check' : ''}</span>
+            </button>;
+          })}
           {!visible.length && <p>{t('select.empty')}</p>}
         </div>
         {error && <p className="option-picker-error" role="alert">{t('patterns.actionFailed')}</p>}

@@ -3039,13 +3039,14 @@ export default function MenuPage() {
               title={t("account.private")}
               trailing={<SettingSwitch checked={Boolean(me?.is_private_account)} disabled={privateAccountSaving || !phoneVerified} label={t("account.togglePrivate")} onChange={() => void togglePrivateAccount()} />}
             />
+          </SettingGroup>
+          <SettingGroup>
             <SettingSelect<SquareCommentMode>
               key={webPushAccountRef.current}
               label={t("account.squareCommentMode")}
-              description={t(squareCommentMode === "friends" ? "account.squareCommentFriendsHint" : "account.squareCommentPublicHint")}
               options={[
-                { value: "public", label: t("account.squareCommentPublic") },
-                { value: "friends", label: t("account.squareCommentFriends") },
+                { value: "public", label: t("account.squareCommentPublic"), description: t("account.squareCommentPublicHint") },
+                { value: "friends", label: t("account.squareCommentFriends"), description: t("account.squareCommentFriendsHint") },
               ]}
               value={squareCommentMode}
               disabled={!me || syncing}
@@ -3054,10 +3055,9 @@ export default function MenuPage() {
             <SettingSelect<OfflineDisplay>
               label={t("presence.offlineDisplay")}
               labelAdornment={offlineDisplayDot}
-              description={t("presence.approximateHint")}
               options={[
-                { value: "exact", label: t("presence.exact") },
-                { value: "approximate", label: t("presence.approximate") },
+                { value: "exact", label: t("presence.exact"), description: t("presence.exactHint") },
+                { value: "approximate", label: t("presence.approximate"), description: t("presence.approximateHint") },
               ]}
               value={offlineDisplay}
               disabled={!interfacePreferencesLoaded}
