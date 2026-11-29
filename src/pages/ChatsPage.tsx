@@ -45,6 +45,7 @@ import { ChronelleChatFriendSharing } from "../components/ChronelleFriendSharing
 import { BgmAudioPill, BgmChatEntrance } from "../components/BgmChatEntrance";
 import { DesktopChatComposerDesk } from "../components/DesktopChatComposerDesk";
 import { AnonymousPersonaBadge, anonymousPersonaName, anonymousPersonaStyle } from "../components/AnonymousPersonaBadge";
+import { AnonymousChatIdentityDialog } from "../components/AnonymousChatIdentityDialog";
 import { useAnonymousPersona } from "../lib/useAnonymousPersona";
 import { MobileChatComposer, useMobileComposerLayout } from "../components/ChatComposerLayout";
 import { useShortViewport } from "../lib/compactViewport";
@@ -114,6 +115,7 @@ import { ChatInvitationSheet, ResearchChatProjectLink, ResearchInvitationCard, r
 import { resolveTravelMapCandidates, TravelMapDrawer } from "../components/TravelMapDrawer";
 import {SystemMessageText} from '../components/SystemMessageText';
 import type {SystemMessageContext} from '../lib/systemMessage';
+import type { AnonymousPersonaLease } from "../types";
 import { InputDialog } from "../components/InputDialog";
 import { SideDrawer, drawerPathFromSearch } from "../components/SideDrawer";
 import { OverlayIconButton } from "../components/OverlayIconButton";
@@ -2596,6 +2598,9 @@ function LiveChatsPage({
   const [groupMuteBusy, setGroupMuteBusy] = useState(false);
   const [chatMemberPickerOpen, setChatMemberPickerOpen] = useState(false);
   const [composerMoreOpen, setComposerMoreOpen] = useState(false);
+  const [anonymousIdentityOpen, setAnonymousIdentityOpen] = useState(false);
+  const [anonymousIdentityActive, setAnonymousIdentityActive] = useState(false);
+  const [anonymousIdentityError, setAnonymousIdentityError] = useState("");
   const composerMoreAnchor = useRef<HTMLButtonElement>(null);
   const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
   const [mobileEmojiPanelMounted, setMobileEmojiPanelMounted] = useState(false);
@@ -2661,7 +2666,7 @@ function LiveChatsPage({
   const [chatTravelMapGrantConfirmOpen, setChatTravelMapGrantConfirmOpen] = useState(false);
   const [desktopComposerTool, setDesktopComposerTool] = useState<"voice" | null>(null);
   const [clipboardUpload, setClipboardUpload] = useState<ClipboardUploadCandidate | null>(null);
-  const [photoEditor, setPhotoEditor] = useState<{files: File[]; others: File[]; chatId: number; scope: string} | null>(null);
+  const [photoEditor, setPhotoEditor] = useState<{files: File[]; others: File[]; chatId: number; scope: string; identity: AnonymousPersonaLease | null} | null>(null);
   const [flashPermission, setFlashPermission] = useState<boolean>(false);
   useEffect(() => {
     if (!photoEditor) return;
@@ -3370,8 +3375,15 @@ function LiveChatsPage({
     return chats.find((chat) => chat.id === numericChatId) ?? null;
   }, [activeChatRouteValue, chats, provisionalSubmissionChat]);
   const canSendAnonymously = selectedChat?.type === "group" && selectedChat.purpose === "normal";
-  const groupPersona = useAnonymousPersona(baseCacheScope, "chat", canSendAnonymously && !isClosingChatView ? selectedChat.id : null);
-  const anonymousChat = Boolean(groupPersona.lease);
+  const anonymousChatId = canSendAnonymously && !isClosingChatView ? selectedChat.id : null;
+  const groupPersona = useAnonymousPersona(baseCacheScope, "chat", anonymousChatId);
+  const anonymousLease = anonymousIdentityActive ? groupPersona.lease : null;
+  const anonymousChat = Boolean(anonymousLease);
+  useEffect(() => {
+    setAnonymousIdentityOpen(false);
+    setAnonymousIdentityActive(false);
+    setAnonymousIdentityError("");
+  }, [anonymousChatId, baseCacheScope]);
   const canInviteGroupMember = selectedChat?.purpose !== "research" && growthCapability("chat.group.invite", 4).available;
   const canRenameGroup = selectedChat?.purpose !== "research" && growthCapability("chat.group.rename", 5).available;
   const pendingMessageAppearance: PendingMessageAppearance = {
@@ -3380,6 +3392,28 @@ function LiveChatsPage({
     avatarFrameStyle: currentUserMe?.avatar_frame_style ?? session?.user.avatar_frame_style,
     submissionRound: selectedChat?.purpose === "submission" ? selectedChat.submission?.current_round : undefined,
     submissionVisible: selectedChat?.purpose === "submission" ? false : undefined,
+  };
+  const composerAuthor = (identity: AnonymousPersonaLease | null) => identity
+    ? { userId: 0, name: t("square.anonymousUser"), anonymous: true, anonymousPersona: identity.persona }
+    : { userId: currentUserId, name: currentUserName, ...pendingMessageAppearance };
+
+  const sendComposerMessage = async (chatId: number, type: number, content: string, clientId: string, {
+    identity, replyTo, mentions, resource, receipt, scope = baseCacheScope ?? undefined,
+  }: {
+    identity: AnonymousPersonaLease | null;
+    replyTo?: number;
+    mentions?: number[];
+    resource?: number;
+    receipt?: string;
+    scope?: string;
+  }) => {
+    let lease = identity;
+    if (lease && lease.expires_at <= Date.now() / 1000) {
+      const refreshed = await groupPersona.create();
+      if (!refreshed || refreshed.persona.id !== lease.persona.id) throw new Error(t("composer.anonymousUnavailable"));
+      lease = refreshed;
+    }
+    return api.sendMessage(chatId, type, content, replyTo, clientId, mentions, resource, receipt, scope, Boolean(lease), lease?.token);
   };
   const canManageGroupMutes = Boolean(selectedChat?.type === "group" && selectedChat.purpose !== "submission" && (selectedChat.isOwner || currentUserIsOperator));
   const submissionStatus = selectedChat?.submission?.status;
@@ -4571,19 +4605,17 @@ function LiveChatsPage({
   };
 
   const sendSticker = async (sticker: StickerAssetDTO | StickerDTO) => {
-    if (!selectedChat || stickerSaving) return;
+    if (!selectedChat || stickerSaving || groupPersona.pending) return;
     if (!await moveToLatestMessageWindow()) return;
     const clientId = `temp:sticker:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
     const createdAt = Math.floor(Date.now() / 1000);
     const optimisticMessage: ChatMessage = {
       id: clientId,
       clientId,
-      userId: currentUserId,
+      ...composerAuthor(anonymousLease),
       from: "self",
       type: MESSAGE_TYPE_STICKER,
       kind: "sticker",
-      name: currentUserName,
-      ...pendingMessageAppearance,
       time: formatTime(createdAt),
       createdAt,
       text: t("sticker.messagePlaceholder"),
@@ -4608,14 +4640,14 @@ function LiveChatsPage({
     stickToBottomRef.current = true;
     updateSendTask(clientId, 0.2);
     try {
-      const created = await api.sendMessage(
+      const created = await sendComposerMessage(
         selectedChat.id,
         MESSAGE_TYPE_STICKER,
         JSON.stringify("sticker_id" in sticker
           ? { sticker_id: sticker.sticker_id }
           : { asset_id: sticker.sticker_asset_id }),
-        undefined,
         clientId,
+        { identity: anonymousLease },
       );
       updateSendTask(clientId, 0.9);
       const delivered = mapChatMessage(created, currentUserId);
@@ -5492,9 +5524,9 @@ function LiveChatsPage({
       optimisticMentions,
       reply,
     );
-    if (groupPersona.lease) {
+    if (anonymousLease) {
       optimisticMessage.anonymous = true;
-      optimisticMessage.anonymousPersona = groupPersona.lease.persona;
+      optimisticMessage.anonymousPersona = anonymousLease.persona;
     }
     const readableMessage = readableMentionText(message, optimisticMentions);
 
@@ -5553,7 +5585,9 @@ function LiveChatsPage({
         navigate(`/app/submissions/${createdChat.id}?view=author`, { replace: true, state: null });
         return;
       }
-      const created = await api.sendMessage(selectedChat.id, MESSAGE_TYPE_TEXT, message, reply?.message_id, optimisticMessage.clientId, mentionUserIds, undefined, undefined, baseCacheScope ?? undefined, anonymousChat, groupPersona.lease?.token);
+      const created = await sendComposerMessage(selectedChat.id, MESSAGE_TYPE_TEXT, message, optimisticMessage.clientId, {
+        identity: anonymousLease, replyTo: reply?.message_id, mentions: mentionUserIds,
+      });
       updateSendTask(optimisticMessage.clientId, 0.9);
       const deliveredMessage = mapChatMessage(created, currentUserId);
       if (DEBUG_CHAT_SEND) {
@@ -5613,7 +5647,11 @@ function LiveChatsPage({
   };
 
   const retryFailedMessage = async (message: ChatMessage) => {
-    if (!selectedChat || message.status !== "failed" || !["text", "image", "video", "audio", "file"].includes(message.kind)) return;
+    if (!selectedChat || groupPersona.pending || message.status !== "failed" || !["text", "image", "video", "audio", "file"].includes(message.kind)) return;
+    if (Boolean(message.anonymous) !== anonymousChat || (message.anonymous && message.anonymousPersona?.id !== anonymousLease?.persona.id)) {
+      showToast(t("composer.anonymousRetryIdentity"), "info");
+      return;
+    }
     if (message.kind === "text" && !message.anonymous && !anonymousChat && !pockloShareToken(message.text) && !stillfolioShareUrl(message.text) && !dropShareUrl(message.text)) {
       setMessages((current) => ({
         ...current,
@@ -5668,21 +5706,19 @@ function LiveChatsPage({
         const mediaKind = retryMessage.kind as MessageMediaKind;
         const upload = await uploadMessageMedia(file, mediaKind, (progress) => {
           updateSendTask(retryMessage.clientId, 0.12 + progress * 0.76);
-        }, retryMessage.payload?.duration_seconds);
-        created = await api.sendMessage(
+        }, retryMessage.payload?.duration_seconds, baseCacheScope ?? undefined);
+        created = await sendComposerMessage(
           selectedChat.id,
           messageTypeFromKind(mediaKind),
           "",
-          undefined,
           retryMessage.clientId,
-          [],
-          upload.resource?.resource_id,
-          pendingLiveReceipts.current.get(retryMessage.clientId),
+          { identity: anonymousLease, resource: upload.resource?.resource_id, receipt: pendingLiveReceipts.current.get(retryMessage.clientId) },
         );
       } else {
         recordOptimisticEmojiUsage(retryMessage.text);
-        const token = retryMessage.anonymousPersona?.id === groupPersona.lease?.persona.id ? groupPersona.lease?.token : undefined;
-        created = await api.sendMessage(selectedChat.id, MESSAGE_TYPE_TEXT, retryMessage.text, retryMessage.replyTo?.message_id, retryMessage.clientId, mentionUserIdsForText(retryMessage.text), undefined, undefined, baseCacheScope ?? undefined, retryMessage.anonymous, token);
+        created = await sendComposerMessage(selectedChat.id, MESSAGE_TYPE_TEXT, retryMessage.text, retryMessage.clientId, {
+          identity: anonymousLease, replyTo: retryMessage.replyTo?.message_id, mentions: mentionUserIdsForText(retryMessage.text),
+        });
       }
       const deliveredMessage = mapChatMessage(created, currentUserId);
       setMessages((current) => ({
@@ -5736,7 +5772,11 @@ function LiveChatsPage({
     extraPayload: Partial<ChatMessagePayloadDTO> = {},
     liveReceipt?:string
   ) => {
-    if (!selectedChat) return;
+    if (!selectedChat || groupPersona.pending) return false;
+    if (anonymousChat && kind !== "image" && kind !== "file") {
+      showToast(t("chat.anonymousSupportedMessages"), "info");
+      return false;
+    }
     if (!await moveToLatestMessageWindow()) return false;
     const createdAt = Math.floor(Date.now() / 1000);
     const objectUrl = URL.createObjectURL(file);
@@ -5745,12 +5785,10 @@ function LiveChatsPage({
     const pendingMessage: ChatMessage = {
       id: clientId,
       clientId,
-      userId: currentUserId,
+      ...composerAuthor(anonymousLease),
       from: "self",
       type: messageTypeFromKind(kind),
       kind,
-      name: currentUserName,
-      ...pendingMessageAppearance,
       time: formatTime(createdAt),
       createdAt,
       text: previewFromKind(kind, ""),
@@ -5790,18 +5828,15 @@ function LiveChatsPage({
     try {
       const upload = await uploadMessageMedia(file, kind, (progress) => {
         updateSendTask(pendingMessage.clientId, 0.05 + progress * 0.84);
-      }, extraPayload.duration_seconds);
+      }, extraPayload.duration_seconds, baseCacheScope ?? undefined);
       if (cancelledSendIdsRef.current.has(pendingMessage.clientId)) return false;
       updateSendTask(pendingMessage.clientId, 0.92);
-      const created = await api.sendMessage(
+      const created = await sendComposerMessage(
         selectedChat.id,
         messageTypeFromKind(kind),
         "",
-        undefined,
         pendingMessage.clientId,
-        [],
-        upload.resource?.resource_id,
-        liveReceipt,
+        { identity: anonymousLease, resource: upload.resource?.resource_id, receipt: liveReceipt },
       );
       pendingLiveReceipts.current.delete(pendingMessage.clientId);
       const deliveredMessage = mapChatMessage(created, currentUserId);
@@ -5839,19 +5874,17 @@ function LiveChatsPage({
   };
 
   const sendCloudFileMessage = async (asset: CloudResourceDTO) => {
-    if (!selectedChat) return;
+    if (!selectedChat || groupPersona.pending) return;
     if (!await moveToLatestMessageWindow()) return;
     const createdAt = Math.floor(Date.now() / 1000);
     const clientId = `temp:cloud-file:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
     const pendingMessage: ChatMessage = {
       id: clientId,
       clientId,
-      userId: currentUserId,
+      ...composerAuthor(anonymousLease),
       from: "self",
       type: MESSAGE_TYPE_FILE,
       kind: "file",
-      name: currentUserName,
-      ...pendingMessageAppearance,
       time: formatTime(createdAt),
       createdAt,
       text: previewFromKind("file", ""),
@@ -5877,14 +5910,12 @@ function LiveChatsPage({
     updateSendTask(clientId, 0.4);
 
     try {
-      const created = await api.sendMessage(
+      const created = await sendComposerMessage(
         selectedChat.id,
         MESSAGE_TYPE_FILE,
         "",
-        undefined,
         clientId,
-        [],
-        asset.resource_id,
+        { identity: anonymousLease, resource: asset.resource_id },
       );
       updateSendTask(clientId, 0.9);
       const deliveredMessage = mapChatMessage(created, currentUserId);
@@ -5922,7 +5953,7 @@ function LiveChatsPage({
   };
 
   const sendLocationMessage = async (location: SelectedLocation) => {
-    if (!selectedChat) return;
+    if (!selectedChat || groupPersona.pending) return;
     if (!await moveToLatestMessageWindow()) return;
     const { latitude, longitude, address, geocoding_provider: geocodingProvider } = location;
     const accuracy = 100;
@@ -5931,12 +5962,10 @@ function LiveChatsPage({
     const pendingMessage: ChatMessage = {
       id: clientId,
       clientId,
-      userId: currentUserId,
+      ...composerAuthor(anonymousLease),
       from: "self",
       type: MESSAGE_TYPE_LOCATION,
       kind: "location",
-      name: currentUserName,
-      ...pendingMessageAppearance,
       time: formatTime(createdAt),
       createdAt,
       text: t("message.locationPlaceholder"),
@@ -5963,12 +5992,12 @@ function LiveChatsPage({
     updateSendTask(clientId, 0.15);
 
     try {
-      const created = await api.sendMessage(
+      const created = await sendComposerMessage(
         selectedChat.id,
         MESSAGE_TYPE_LOCATION,
         JSON.stringify({ latitude, longitude, address, geocoding_provider: geocodingProvider }),
-        undefined,
         clientId,
+        { identity: anonymousLease },
       );
       const deliveredMessage = mapChatMessage(created, currentUserId);
       updateSendTask(clientId, 0.9);
@@ -5979,6 +6008,7 @@ function LiveChatsPage({
       setChats((current) => sortChats(current.map((chat) => (
         chat.id === selectedChat.id ? updateChatSummary(chat, t("message.locationPlaceholder"), deliveredMessage.createdAt) : chat
       ))));
+      if (anonymousLease) return;
       try {
         const candidates = await resolveTravelMapCandidates({ latitude, longitude, accuracy }, getActiveLocale());
         const candidate = candidates[0];
@@ -6229,6 +6259,7 @@ function LiveChatsPage({
       others: files.filter(file => resolveMediaKind(file) !== "image"),
       chatId: selectedChat.id,
       scope: `${session.user.space_id}:${session.user.user_id}`,
+      identity: anonymousLease,
     });
     return true;
   };
@@ -6237,13 +6268,13 @@ function LiveChatsPage({
     if (!photoEditor || !selectedChat || selectedChat.id !== photoEditor.chatId || !await moveToLatestMessageWindow()) {
       throw new Error("Photo conversation is unavailable");
     }
-    const {chatId, scope} = photoEditor;
+    const {chatId, scope, identity} = photoEditor;
     let created: ChatMessageDTO;
-    if (flash) {
+    if (flash && !identity) {
       created = await api.sendFlashImage(chatId, file, clientId, scope);
     } else {
       const upload = await uploadMessageMedia(file, "image", undefined, undefined, scope);
-      created = await api.sendMessage(chatId, MESSAGE_TYPE_IMAGE, "", undefined, clientId, [], upload.resource?.resource_id, undefined, scope);
+      created = await sendComposerMessage(chatId, MESSAGE_TYPE_IMAGE, "", clientId, { identity, resource: upload.resource?.resource_id, scope });
     }
     const delivered = mapChatMessage(created, currentUserId);
     setMessages(current => ({
@@ -6265,10 +6296,6 @@ function LiveChatsPage({
     if (!files.length) return;
 
     event.preventDefault();
-    if (anonymousChat) {
-      showToast(t("chat.anonymousTextOnly"), "info");
-      return;
-    }
     openUploadCandidate(files, "clipboard");
   };
 
@@ -6307,10 +6334,6 @@ function LiveChatsPage({
     const files = Array.from(event.dataTransfer.files);
     fileDropDepthRef.current = 0;
     setFileDropActive(false);
-    if (anonymousChat) {
-      showToast(t("chat.anonymousTextOnly"), "info");
-      return;
-    }
     if (files.length) openUploadCandidate(files, "drop");
   };
 
@@ -7584,7 +7607,7 @@ function LiveChatsPage({
     </div>
   ) : null;
 
-  const composerMoreButton = <button ref={composerMoreAnchor} type="button" className={`composer-more-trigger${composerMoreOpen ? " is-active" : ""}`} aria-label={t("composer.moreActions")} title={t("composer.moreActions")} aria-expanded={composerMoreOpen} aria-controls="chat-composer-more" disabled={composerBusy} onClick={() => {
+  const composerMoreButton = <button ref={composerMoreAnchor} type="button" className={`composer-more-trigger${composerMoreOpen ? " is-active" : ""}`} aria-label={t("composer.moreActions")} title={composerMoreOpen ? undefined : t("composer.moreActions")} aria-expanded={composerMoreOpen} aria-controls="chat-composer-more" disabled={composerBusy || groupPersona.pending} onClick={() => {
     if (mobileComposerLayout) suspendMobileComposerInput();
     setEmojiPickerOpen(false); setDesktopComposerTool(null); setMobileVoiceReady(false); setComposerActionSheet(null);
     setComposerMoreOpen((open) => !open);
@@ -7596,29 +7619,43 @@ function LiveChatsPage({
   const canVoiceCall = voiceCallsEnabled && Boolean(displayedChat)
     && (!displayedChat?.purpose || displayedChat.purpose === 'normal');
   const startVoiceCall=()=>{if(!canVoiceCall||!displayedChat)return;setComposerMoreOpen(false);setDesktopComposerTool(null);setQuickActionsExpanded(false);openVoiceCall(displayedChat.id)};
-  const toggleAnonymousChat = async () => {
-    if (groupPersona.pending || voiceComposer.open) return;
-    if (anonymousChat) {
-      groupPersona.discard();
-    } else {
-      try {
-        if (!await groupPersona.create()) return;
-      } catch (error) {
-        showToast(error instanceof ApiError ? error.message : t("composer.anonymousUnavailable"), "error");
-        return;
-      }
+  const loadAnonymousIdentity = async (rotate = false) => {
+    setAnonymousIdentityError("");
+    try {
+      return await groupPersona.create(rotate);
+    } catch (error) {
+      setAnonymousIdentityError(error instanceof ApiError ? error.message : t("composer.anonymousUnavailable"));
+      return null;
     }
+  };
+  const openAnonymousIdentity = () => {
+    if (!anonymousChatId || composerBusy || groupPersona.pending || voiceComposer.open) return;
     setComposerMoreOpen(false);
+    if (mobileComposerLayout) suspendMobileComposerInput();
+    setAnonymousIdentityOpen(true);
+    if (!groupPersona.lease) void loadAnonymousIdentity();
+  };
+  const enterAnonymousIdentity = async () => {
+    if (!await loadAnonymousIdentity()) return;
+    setAnonymousIdentityActive(true);
+    setAnonymousIdentityOpen(false);
+    setMobileVoiceReady(false);
+    setDesktopComposerTool(null);
+  };
+  const exitAnonymousIdentity = () => {
+    groupPersona.discard();
+    setAnonymousIdentityActive(false);
+    setAnonymousIdentityOpen(false);
   };
   const composerMoreActions = <ComposerMoreActions open={composerMoreOpen} disabled={composerBusy || groupPersona.pending}
     footprintEnabled={!submissionMode && !anonymousChat} footprintBusy={travelMapSaving}
-    onFile={anonymousChat ? undefined : () => setComposerActionSheet("file")}
+    onFile={() => { setComposerMoreOpen(false); setComposerActionSheet("file"); }}
     onStillfolio={anonymousChat ? undefined : chooseStillfolio}
     onDrop={!anonymousChat && !submissionMode && !embeddedChat && selectedChatId ? () => { setComposerMoreOpen(false); setDropPicker(pockloPickerKey); } : undefined}
     onCall={!anonymousChat && canVoiceCall ? startVoiceCall : undefined}
     onFootprint={() => void openComposerFootprintActions()} compact={mobileComposerLayout}
-    anonymous={anonymousChat} onAnonymous={canSendAnonymously ? () => void toggleAnonymousChat() : undefined}
-    onToggleLayout={narrowComposerLayout || anonymousChat ? undefined : () => { setCompactComposerOverride(!mobileComposerLayout); setComposerMoreOpen(false); setDesktopComposerTool(null); setMobileVoiceReady(false); setEmojiPickerOpen(false); }} />;
+    anonymous={anonymousChat} onAnonymous={canSendAnonymously ? openAnonymousIdentity : undefined}
+    onToggleLayout={narrowComposerLayout ? undefined : () => { setCompactComposerOverride(!mobileComposerLayout); setComposerMoreOpen(false); setDesktopComposerTool(null); setMobileVoiceReady(false); setEmojiPickerOpen(false); }} />;
 
   const openMessageSearch = () => {
     setMessageSearchKeyword("");
@@ -7694,12 +7731,17 @@ function LiveChatsPage({
         ) : undefined
       }
     >
-      {!mobileComposerLayout ? <ComposerActionsPopover open={composerMoreOpen} anchor={composerMoreAnchor} onClose={() => setComposerMoreOpen(false)} label={t("composer.moreActions")}>
+      {!mobileComposerLayout ? <ComposerActionsPopover open={composerMoreOpen} anchor={composerMoreAnchor} onClose={() => setComposerMoreOpen(false)} label={t("composer.moreActions")} centered>
         {composerMoreActions}
       </ComposerActionsPopover> : null}
+      <AnonymousChatIdentityDialog open={anonymousIdentityOpen && Boolean(anonymousChatId)} persona={groupPersona.lease?.persona}
+        active={anonymousChat} busy={groupPersona.pending} error={anonymousIdentityError}
+        onClose={() => { if (!groupPersona.pending) setAnonymousIdentityOpen(false); }}
+        onRotate={() => void loadAnonymousIdentity(Boolean(groupPersona.lease))}
+        onEnter={() => void enterAnonymousIdentity()} onExit={exitAnonymousIdentity} />
       <ActionSheet open={composerActionSheet !== null} onClose={() => setComposerActionSheet(null)} title={t("cloudResources.fileSourceTitle")} actions={[
         { key: "cloud", label: t("cloudResources.chooseCloud"), description: t("composer.cloudFileHint"), icon: <span className="material-symbols-outlined">cloud</span>, disabled: composerBusy, onSelect: () => { setComposerMoreOpen(false); setCloudFilePickerOpen(true); } },
-        ...(!submissionMode && !embeddedChat ? [
+        ...(!anonymousChat && !submissionMode && !embeddedChat ? [
           { key: "pocklo", label: t("pocklo.choose"), description: t("pocklo.selectHint"), icon: <img src={pockloMark} alt="" width={26} height={26} />, disabled: composerBusy, onSelect: () => { setComposerMoreOpen(false); setPockloPicker(pockloPickerKey); } },
         ] : []),
         { key: "local", label: t("cloudResources.chooseLocal"), description: t("composer.localFileHint"), icon: <span className="material-symbols-outlined">upload_file</span>, disabled: composerBusy, onSelect: () => { setComposerMoreOpen(false); fileInputRef.current?.click(); } },
@@ -7950,15 +7992,16 @@ function LiveChatsPage({
               ) : (
               <form
                 ref={composerRef}
-                className={`composer${mobileComposerLayout ? " is-mobile-quiet" : " is-desktop-writing-desk"}`}
+                className={`composer${mobileComposerLayout ? " is-mobile-quiet" : " is-desktop-writing-desk"}${anonymousChat ? " has-chat-anonymous-identity" : ""}`}
                 onSubmit={submit}
                 style={{ "--mention-selection-accent": mentionSelectionAccent(pendingMessageAppearance.chatBubbleStyle) } as CSSProperties}
               >
-                {groupPersona.lease ? (
-                  <div className="chat-composer-identity">
-                    <AnonymousPersonaBadge persona={groupPersona.lease.persona} />
-                    <small>{t("chat.anonymousTextOnly")}</small>
-                  </div>
+                {anonymousLease ? (
+                  <button className="chat-composer-identity" type="button" aria-haspopup="dialog" disabled={composerBusy || groupPersona.pending}
+                    aria-label={`${t("composer.anonymousAccount")} · ${anonymousPersonaName(anonymousLease.persona, i18n.language)}`}
+                    onClick={openAnonymousIdentity}>
+                    <AnonymousPersonaBadge persona={anonymousLease.persona} />
+                  </button>
                 ) : null}
                 {mobileComposerLayout && replyingTo && !voiceComposer.open ? (
                   <div className="composer-reply-preview">
@@ -7973,7 +8016,7 @@ function LiveChatsPage({
                 ) : null}
                 {mobileComposerLayout ? (
                   <MobileChatComposer
-                    toolCount={anonymousChat ? 3 : selectedChat?.type === "group" ? 6 : 5}
+                    toolCount={selectedChat?.type === "group" ? 6 : 5}
                     more={composerMoreActions}
                     input={mobileVoiceReady ? (
                         <HoldToTalkInput key={selectedChat?.id} disabled={sendState === "sending"} onBusyChange={setMobileHoldBusy} onText={text=>{if(text)updateDraft(draft?`${draft}\n${text}`:text);setMobileVoiceReady(false);}} onSend={(file,duration,receipt)=>sendUploadedMediaMessage("audio",file,{duration_seconds:duration},receipt)}/>
@@ -8012,12 +8055,9 @@ function LiveChatsPage({
                           ) : null}
                         </div>
                       )}
-                    tools={anonymousChat ? <>
-                      <button aria-label={t("chat.mentionMembers")} aria-pressed={mentionSearch !== null} onMouseDown={(event) => event.preventDefault()} onClick={() => mentionEditorRef.current?.openMentionPicker()} type="button"><span className="material-symbols-outlined" aria-hidden="true">alternate_email</span></button>
-                      <button aria-label={t("common.send")} disabled={composerBusy || !draft.trim()} type="submit"><span className="material-symbols-outlined" aria-hidden="true">arrow_upward</span></button>
-                      {composerMoreButton}
-                    </> : <>
-                      <button aria-pressed={mobileVoiceReady} className={mobileVoiceReady ? "is-active" : ""} disabled={composerBusy || mobileMicrophoneBusy} onClick={() => void prepareMobileVoice()} title={t("audio.record")} type="button"><ComposerSvgIcon kind="mic" /></button>
+                    tools={<>
+                      {anonymousChat ? <button aria-label={t("common.send")} disabled={composerBusy || groupPersona.pending || !draft.trim()} type="submit"><span className="material-symbols-outlined" aria-hidden="true">arrow_upward</span></button> :
+                        <button aria-pressed={mobileVoiceReady} className={mobileVoiceReady ? "is-active" : ""} disabled={composerBusy || mobileMicrophoneBusy} onClick={() => void prepareMobileVoice()} title={t("audio.record")} type="button"><ComposerSvgIcon kind="mic" /></button>}
                       {selectedChat?.type === "group" ? <button aria-label={t("chat.mentionMembers")} aria-pressed={mentionSearch !== null} className={mentionSearch !== null ? "is-active" : ""} disabled={composerBusy} onMouseDown={(event) => event.preventDefault()} onClick={() => { setMobileVoiceReady(false); mentionEditorRef.current?.openMentionPicker(); }} title={t("chat.mentionMembers")} type="button"><span className="material-symbols-outlined" aria-hidden="true">alternate_email</span></button> : null}
                       <button aria-pressed={emojiPickerOpen} className={emojiPickerOpen ? "is-active" : ""} disabled={composerBusy} onClick={toggleMobileEmojiPanel} title={t("emoji.choose")} type="button"><ComposerSvgIcon kind="emoji" /></button>
                       <button disabled={composerBusy} onClick={() => { suspendMobileComposerInput(); setEmojiPickerOpen(false); setComposerActionSheet(null); setMobileVoiceReady(false); openGalleryPicker(); }} title={t("media.gallery")} type="button"><ComposerSvgIcon kind="album" /></button>
@@ -8040,16 +8080,13 @@ function LiveChatsPage({
                         </button>
                       </div>
                     ) : undefined}
-                    tools={anonymousChat ? <>
-                      <button aria-label={t("chat.mentionMembers")} onMouseDown={(event) => event.preventDefault()} onClick={() => mentionEditorRef.current?.openMentionPicker()} type="button"><span className="material-symbols-outlined" aria-hidden="true">alternate_email</span></button>
-                      {composerMoreButton}
-                    </> : <>
-                      <span className="desktop-tool-anchor">
+                    tools={<>
+                      {!anonymousChat ? <span className="desktop-tool-anchor">
                         <button aria-expanded={desktopComposerTool === "voice"} className={`desktop-tool-trigger${desktopComposerTool === "voice" || voiceComposer.open ? " is-active" : ""}`} disabled={composerBusy || voiceComposer.phase === "sending"} onClick={() => { if (requireComposerCapability("chat.message.send.audio", 3, t("message.sendAudio"))) toggleDesktopComposerTool("voice"); }} title={t("audio.record")} type="button"><ComposerSvgIcon kind="mic" /></button>
                         {desktopComposerTool === "voice" ? <DesktopVoiceStudio key={selectedChat?.id} transcript={desktopTranscript} onText={convertDesktopVoiceToText} onClose={()=>{cancelVoiceRecording();setDesktopComposerTool(null)}} phase={voiceComposer.phase} open={voiceComposer.open} bars={voiceComposer.bars} analyser={voiceComposer.analyser ?? null} duration={voiceComposer.durationSeconds} previewPlaying={voicePreviewPlaying} onStart={()=>void startVoiceRecording()} onStop={stopVoiceRecording} onCancel={cancelVoiceRecording} onPreview={()=>void toggleVoicePreview()} onSend={()=>void sendRecordedVoiceMessage()}>
                             <audio ref={voicePreviewAudioRef} hidden onEnded={() => setVoicePreviewPlaying(false)} onPause={() => setVoicePreviewPlaying(false)} onPlay={() => setVoicePreviewPlaying(true)} preload="metadata" src={voicePreviewUri} />
                         </DesktopVoiceStudio> : null}
-                      </span>
+                      </span> : null}
                       {selectedChat?.type === "group" ? <button aria-label={t("chat.mentionMembers")} aria-pressed={mentionSearch !== null} className={mentionSearch !== null ? "is-active" : ""} disabled={composerBusy} onMouseDown={(event) => event.preventDefault()} onClick={() => { setDesktopComposerTool(null); setEmojiPickerOpen(false); mentionEditorRef.current?.openMentionPicker(); }} title={t("chat.mentionMembers")} type="button"><span className="material-symbols-outlined" aria-hidden="true">alternate_email</span></button> : null}
                       <button aria-expanded={emojiPickerOpen} aria-pressed={emojiPickerOpen} className={`desktop-emoji-trigger${emojiPickerOpen ? " is-active" : ""}`} disabled={composerBusy} onClick={() => { setDesktopComposerTool(null); setComposerMoreOpen(false); setEmojiPickerOpen((current) => !current); }} title={t("emoji.choose")} type="button"><ComposerSvgIcon kind="emoji" /></button>
                       <button disabled={composerBusy} onClick={openGalleryPicker} title={t("media.gallery")} type="button"><ComposerSvgIcon kind="album" /></button>
@@ -8090,7 +8127,7 @@ function LiveChatsPage({
                     </>}
                   />
                 )}
-                {!anonymousChat && !voiceComposer.open && (emojiPickerOpen || (mobileComposerLayout && mobileEmojiPanelMounted)) ? (
+                {!voiceComposer.open && (emojiPickerOpen || (mobileComposerLayout && mobileEmojiPanelMounted)) ? (
                   <div className={mobileComposerLayout ? `mobile-composer-reveal mobile-emoji-reveal${emojiPickerOpen ? " is-open" : ""}` : "desktop-emoji-reveal"}>
                     <div className={mobileComposerLayout ? "mobile-composer-reveal-inner" : undefined}>
                   <ChatEmojiPickerPanel emojiPage={emojiPage} setEmojiPage={setEmojiPage} visibleEmojis={visibleEmojis} stickers={stickers} exploreStickers={exploreStickers} frequentExploreStickerIds={frequentExploreStickerIds} stickerSaving={stickerSaving} mineStickersLoading={mineStickersLoading} exploreStickersLoading={exploreStickersLoading} sendSticker={sendSticker} collectExploredSticker={collectExploredSticker} openStickerManager={openStickerManager} onStickerLibraryChanged={()=>{void api.getStickers(0,STICKER_PAGE_SIZE).then(page=>{setStickers(page.items);setMineStickersHasMore(page.has_more);mineStickerOffsetRef.current=page.next_offset;persistMineStickerCache(page.items)}).catch(()=>undefined)}} handleStickerGridScroll={handleStickerGridScroll} insertEmoji={insertEmoji}/>
@@ -9276,7 +9313,7 @@ function LiveChatsPage({
       </BottomSheet>
       <input
         ref={galleryInputRef}
-        accept="image/*,video/*"
+        accept={anonymousChat ? "image/*" : "image/*,video/*"}
         hidden
         multiple
         onChange={(event) => void handleMediaSelection(event, "gallery")}
@@ -9284,7 +9321,8 @@ function LiveChatsPage({
       />
       <CloudFilePickerSheet onClose={() => setCloudFilePickerOpen(false)} onSelect={sendCloudFileMessage} open={cloudFilePickerOpen} />
       {photoEditor && photoEditor.chatId === selectedChat?.id && photoEditor.scope === `${session?.user.space_id}:${session?.user.user_id}` ? (
-        <PhotoEditorDrawer files={photoEditor.files} allowFlash={flashPermission} onSend={sendEditedPhoto} onClose={() => setPhotoEditor(null)}
+        <PhotoEditorDrawer files={photoEditor.files} allowFlash={flashPermission && !photoEditor.identity} omitMetadataByDefault={Boolean(photoEditor.identity)}
+          onSend={sendEditedPhoto} onClose={() => setPhotoEditor(null)}
           onComplete={() => {
             setPhotoEditor(null);
             if (photoEditor.others.length) openUploadCandidate(photoEditor.others, "drop");

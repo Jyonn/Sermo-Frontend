@@ -35,16 +35,20 @@ function Check({checked, onChange, children, disabled}: {checked: boolean; onCha
   return <label className="photo-editor-check"><input type="checkbox" checked={checked} disabled={disabled} onChange={event => onChange(event.target.checked)}/>{children}</label>;
 }
 
-export function PhotoEditorDrawer({files, onClose, onComplete, onSend, allowFlash = true, submitLabel}: {
+export function PhotoEditorDrawer({files, onClose, onComplete, onSend, allowFlash = true, omitMetadataByDefault = false, submitLabel}: {
   files: File[];
   onClose: () => void;
   onComplete?: () => void;
   onSend: (file: File, flash: boolean, id: string) => Promise<void>;
   allowFlash?: boolean;
+  omitMetadataByDefault?: boolean;
   submitLabel?: string;
 }) {
   const {t} = useI18n();
-  const [drafts, setDrafts] = useState<Draft[]>(() => files.map(file => ({file, id: `photo:${crypto.randomUUID()}`, edit: initialPhotoEdit(), history: [], sent: false})));
+  const [drafts, setDrafts] = useState<Draft[]>(() => files.map(file => ({
+    file, id: `photo:${crypto.randomUUID()}`, history: [], sent: false,
+    edit: { ...initialPhotoEdit(), keepLocation: !omitMetadataByDefault, keepDescription: !omitMetadataByDefault },
+  })));
   const [uris, setUris] = useState<string[]>([]);
   const [index, setIndex] = useState(0);
   const [tool, setTool] = useState<Tool>('crop');

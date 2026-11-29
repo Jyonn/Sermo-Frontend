@@ -467,7 +467,7 @@ function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
 }
 
 export const api = {
-  issueAnonymousPersona(target: { chat_id: number } | { statement_id: number }, expectedScope: string) {
+  issueAnonymousPersona(target: { chat_id: number; rotate?: 1 } | { statement_id: number }, expectedScope: string) {
     return request<import("../types").AnonymousPersonaLease>("/users/me/anonymous-identity", {
       method: "POST", auth: true, expectedScope, body: target,
     });

@@ -6,8 +6,11 @@
   container: composer-more / inline-size;
 }
 .composer-more-actions {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  --composer-max-columns: 4;
+  --composer-more-columns: min(var(--composer-action-count), var(--composer-max-columns));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 10px 4px;
   padding: 10px 6px;
 }
@@ -17,6 +20,8 @@
   justify-items: center;
   align-content: start;
   gap: 5px;
+  flex: 0 0 calc((100% + 4px) / var(--composer-more-columns) - 4px);
+  box-sizing: border-box;
   min-width: 0;
   padding: 0 2px;
   border: 0;
@@ -36,20 +41,24 @@
 .composer-more-actions svg { display: block; width: 24px; height: 24px; }
 .composer-more-actions img { display: block; max-width: 100%; object-fit: contain; }
 .composer-more-actions strong { min-height: 1.25em; font-size: 11px; font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; }
-@container composer-more (min-width: 350px) {
-  .composer-more-actions { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@container composer-more (max-width: 290px) {
+  .composer-more-actions { --composer-max-columns: 3; }
 }
-@container composer-more (min-width: 420px) {
-  .composer-more-actions { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+@container composer-more (min-width: 460px) {
+  .composer-more-actions { --composer-max-columns: 5; }
 }
-@container composer-more (min-width: 490px) {
-  .composer-more-actions { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+@container composer-more (min-width: 540px) {
+  .composer-more-actions { --composer-max-columns: 6; }
 }
-@container composer-more (min-width: 560px) {
-  .composer-more-actions { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+@container composer-more (min-width: 620px) {
+  .composer-more-actions { --composer-max-columns: 7; }
+}
+@container composer-more (min-width: 700px) {
+  .composer-more-actions { --composer-max-columns: 8; }
 }
 .composer-more-actions > button:disabled { opacity:.4; }
 .composer-more-actions > button:not(:disabled):hover > span { color:var(--brand-primary); border-color:var(--brand-primary); }
+.composer-more-actions > button:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -1px; border-radius: 12px; }
 .composer-more-trigger svg { transition:transform 200ms ease; }
 .composer-more-trigger[aria-expanded="true"] svg { transform:rotate(45deg); }
 @media (min-width:720px) {
@@ -64,6 +73,12 @@
 }
 .composer-actions-popover { position:fixed; z-index:240; width:min(460px,calc(100vw - 24px)); max-height:calc(100dvh - 80px); overflow:auto; padding:12px; border:1px solid var(--line-soft); border-radius:22px; background:var(--bg-surface); color:var(--text-primary); box-shadow:0 16px 48px #0003; animation:composer-popover-in 160ms ease-out; }
 .composer-actions-popover .composer-more-actions { padding: 4px 0; }
+.composer-actions-popover.is-centered { box-sizing: border-box; width: max-content; max-width: calc(100vw - 24px); }
+.composer-actions-popover.is-centered .composer-more-reveal-inner { container-type: normal; }
+.composer-actions-popover.is-centered .composer-more-actions {
+  --composer-more-columns: var(--composer-desktop-columns);
+  width: min(calc(76px * var(--composer-desktop-columns)), calc(100vw - 50px));
+}
 .composer-insert-newline { position:absolute; right:16px; bottom:12px; display:grid; place-items:center; width:34px; height:34px; padding:0; border:1px solid var(--line-soft); border-radius:11px; background:transparent; color:var(--text-secondary); z-index:2; transition:color 160ms ease,background 160ms ease; }
 .composer-insert-newline svg { width:19px; height:19px; }
 .composer-insert-newline:hover { color:var(--brand-primary); background:color-mix(in srgb,var(--brand-primary) 8%,var(--bg-elevated)); }

@@ -45,16 +45,20 @@ test('the call entry is opt-in and obeys composer visibility and busy state',()=
   assert.equal((render({onCall(){},disabled:true}).match(/disabled=""/g)??[]).length,3);
 });
 
-test("more actions use the startup stylesheet and reserve a responsive four-to-eight-column grid", () => {
+test("more actions use the startup stylesheet and balance the seven-action desktop menu", () => {
   const entry = readFileSync(new URL("../src/main.tsx", import.meta.url), "utf8");
   assert.match(entry, /import ".\/components\/ComposerMoreActions\.css"/);
   assert.doesNotMatch(source, /import ".\/ComposerMoreActions\.css"/);
   assert.doesNotMatch(render({onToggleLayout() {}}), /material-symbols-outlined/);
 
   const css = readFileSync(new URL("../src/components/ComposerMoreActions.css", import.meta.url), "utf8");
-  for (const columns of [4, 5, 6, 7, 8]) {
-    assert.ok(css.includes(`grid-template-columns: repeat(${columns}, minmax(0, 1fr))`));
-  }
+  assert.match(css, /--composer-max-columns: 4/);
+  assert.match(css, /min-width: 460px[\s\S]*?--composer-max-columns: 5/);
+  const sevenActions = render({ onDrop() {}, onCall() {}, onStillfolio() {}, onAnonymous() {}, onToggleLayout() {} });
+  assert.match(sevenActions, /--composer-action-count:7;--composer-desktop-columns:4/);
+  const anonymousActions = render({ anonymous: true, footprintEnabled: false, onAnonymous() {}, onToggleLayout() {} });
+  assert.match(anonymousActions, /--composer-action-count:3;--composer-desktop-columns:3/);
+  assert.match(anonymousActions, /composer.anonymousIdentity/);
 });
 
 test("the StillFolio shortcut uses a localized short name", () => {

@@ -34,14 +34,19 @@ export function useAnonymousPersona(account: string | null, scope: "chat" | "squ
     void api.discardAnonymousPersona(old.lease.token, old.account).catch(() => undefined);
   };
 
-  const create = async () => {
-    if (!context || !targetId || !account || issuing.current?.context === context) return null;
-    if (active.current?.context === context) return active.current.lease;
+  const create = async (rotate = false) => {
+    if (!context || contextRef.current !== context || !targetId || !account || issuing.current?.context === context) return null;
+    const current = active.current;
+    if (!rotate && current?.context === context && (scope !== "chat" || current.lease.expires_at > Date.now() / 1000)) {
+      return current.lease;
+    }
     const request = { context };
     issuing.current = request;
     setPendingContext(context);
     try {
-      const lease = await api.issueAnonymousPersona(scope === "chat" ? { chat_id: targetId } : { statement_id: targetId }, account);
+      const lease = await api.issueAnonymousPersona(scope === "chat"
+        ? { chat_id: targetId, ...(rotate ? { rotate: 1 } : {}) }
+        : { statement_id: targetId }, account);
       if (contextRef.current !== context || issuing.current !== request) {
         void api.discardAnonymousPersona(lease.token, account).catch(() => undefined);
         return null;
