@@ -5378,6 +5378,7 @@
 ,"mediaDrawer.filter.cool": "冷调"
 ,"mediaDrawer.filter.mono": "黑白"
 ,"mediaDrawer.filter.soft": "柔和"
+,"photo.anonymousPrivacy": "匿名发送时，默认移除照片中的位置和说明。"
 ,"photo.flashPrivacy": "闪图会移除照片的附加信息。"
 ,"photo.enableFlash": "作为闪图发送"
 ,"photo.flashHelp": "每位收件人可查看一次，展示 3 秒。发送者可重复查看和转发。"

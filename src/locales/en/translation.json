@@ -5380,6 +5380,7 @@
 ,"mediaDrawer.filter.cool": "Cool"
 ,"mediaDrawer.filter.mono": "Monochrome"
 ,"mediaDrawer.filter.soft": "Soft"
+,"photo.anonymousPrivacy": "Anonymous photos omit location and captions by default."
 ,"photo.flashPrivacy": "Flash photos omit embedded photo information."
 ,"photo.enableFlash": "Send as a flash photo"
 ,"photo.flashHelp": "Each recipient can view it once for 3 seconds. The sender can reopen and forward it."

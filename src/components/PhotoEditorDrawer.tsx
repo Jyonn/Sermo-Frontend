@@ -445,7 +445,7 @@ export function PhotoEditorDrawer({files, onClose, onComplete, onSend, allowFlas
       {allowFlash && <Check checked={edit.flash} disabled={disabled} onChange={value => update(edit => ({...edit, flash: value}))}>
         <span><strong>{t('photo.enableFlash')}</strong><small>{t('photo.flashHelp')}</small></span>
       </Check>}
-      <p>{t(edit.flash ? 'photo.flashPrivacy' : 'photo.privacyHelp')}</p>
+      <p>{t(edit.flash ? 'photo.flashPrivacy' : omitMetadataByDefault ? 'photo.anonymousPrivacy' : 'photo.privacyHelp')}</p>
     </div>;
   };
   const activeUri = changedPixels ? rendered?.edit === edit ? rendered.uri : '' : uris[index] ?? '';
