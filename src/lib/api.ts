@@ -2332,8 +2332,8 @@ export const api = {
   deletePlatformDebugReport(reportId: number) {
     return request<{ deleted: boolean }>(`/platform-admin/debug-reports/${reportId}`, { method: "DELETE", platformAdminAuth: true });
   },
-  loginPlatformAdmin(payload: { email: string; code: string; mfa_code?: string }) {
-    return request<{ auth: string; data: Record<string, unknown>; mfa_enabled: boolean }>("/platform-admin/login", {
+  loginPlatformAdmin(payload: { email: string; method: "password" | "enroll" | "totp" | "recovery"; password?: string; email_code?: string; code?: string; factor_method?: "totp" | "recovery"; challenge?: string }) {
+    return request<{ auth: string; mfa_enabled: boolean } | { mfa_required: true; challenge: string }>("/platform-admin/login", {
       method: "POST", body: payload,
     });
   },
@@ -2418,7 +2418,7 @@ export const api = {
     return request<{ secret: string; otpauth_uri: string }>("/platform-admin/mfa/setup", { method: "POST", platformAdminAuth: true });
   },
   verifyPlatformMfa(code: string) {
-    return request<{ recovery_codes: string[] }>("/platform-admin/mfa/verify", { method: "POST", platformAdminAuth: true, body: { code } });
+    return request<{ recovery_codes: string[]; auth: string }>("/platform-admin/mfa/verify", { method: "POST", platformAdminAuth: true, body: { code } });
   },
   disablePlatformMfa(code: string) {
     return request<Record<string, never>>("/platform-admin/mfa/disable", { method: "POST", platformAdminAuth: true, body: { code } });

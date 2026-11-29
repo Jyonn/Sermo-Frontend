@@ -48,56 +48,71 @@ function time(value?: number | null) {
 function PlatformAdminLogin() {
   const { setSession } = usePlatformAdminAuth();
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [mfa, setMfa] = useState("");
   const [useRecoveryCode, setUseRecoveryCode] = useState(false);
-  const [step, setStep] = useState<"email" | "code" | "mfa">("email");
-  const [masked, setMasked] = useState("");
+  const [enrolling, setEnrolling] = useState(false);
+  const [challenge, setChallenge] = useState("");
   const [busy, setBusy] = useState(false);
+  const factorMethod = useRecoveryCode ? "recovery" : "totp";
 
   const submit = async () => {
     setBusy(true);
     try {
-      if (step === "email") {
-        const result = await api.sendPlatformAdminCode(email);
-        setMasked(result.masked_email);
-        if (result.mfa_required) {
-          setStep("mfa");
-        } else {
-          setStep("code");
-          showToast("验证码已发送");
-        }
+      const payload: Parameters<typeof api.loginPlatformAdmin>[0] = challenge
+        ? { email, method: factorMethod, code: mfa, challenge }
+        : enrolling ? { email, method: "enroll", password, email_code: code, factor_method: factorMethod, code: mfa }
+        : { email, method: "password", password };
+      const result = await api.loginPlatformAdmin(payload);
+      if ("challenge" in result) {
+        setPassword("");
+        setChallenge(result.challenge);
       } else {
-        const result = await api.loginPlatformAdmin({ email, code, mfa_code: mfa || undefined });
         setSession({ accessToken: result.auth, email, mfaEnabled: result.mfa_enabled });
       }
     } catch (cause) {
-      if (cause instanceof ApiError && cause.identifier.includes("MFA_REQUIRED")) {
-        setStep("mfa");
-      } else {
-        showToast(cause instanceof Error ? cause.message : "操作未完成", "error");
-      }
+      const failed = cause instanceof ApiError && cause.identifier.includes("CODE_INVALID");
+      showToast(failed ? "登录信息无效，请检查后重试。" : cause instanceof Error ? cause.message : "操作未完成", "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const sendEnrollmentCode = async () => {
+    setBusy(true);
+    try {
+      const { masked_email } = await api.sendPlatformAdminCode(email);
+      showToast(`如果该账号尚未设密，验证码将发送至 ${masked_email}。`);
+    } catch (cause) {
+      showToast(cause instanceof Error ? cause.message : "暂时无法发送验证码", "error");
     } finally {
       setBusy(false);
     }
   };
 
   return <main className="platform-login">
-    <section className="platform-login-card">
+    <form className="platform-login-card" onSubmit={event => { event.preventDefault(); if (!busy) void submit(); }}>
       <div className="platform-brand"><img alt="" className="platform-brand-mark" src="/icons/frienden-512.png?v=2"/><div><small>FRIENDEN CONTROL</small><strong>平台审计台</strong></div></div>
-      <div className="platform-login-copy"><span>受保护入口</span><h1>先确认是你</h1><p>{step === "email" ? "使用平台管理员邮箱继续。" : step === "code" ? `验证码已发送至 ${masked}` : `输入 ${masked} 绑定的验证器动态口令。`}</p></div>
-      {step === "email" ? <input autoComplete="email" className="platform-field" onChange={(event) => setEmail(event.target.value)} placeholder="管理员邮箱" type="email" value={email} /> : null}
-      {step === "code" ? <VerificationCodeInput ariaLabel="邮箱验证码" autoFocus value={code} onChange={setCode} /> : null}
-      {step === "mfa" ? <div className="platform-mfa-login-field">
+      <div className="platform-login-copy"><h1>{challenge ? "二次验证" : enrolling ? "设置管理密码" : "管理员登录"}</h1><p>{challenge ? email : enrolling ? "通过邮件验证首次设密。已绑定验证器时也需填写动态口令或恢复码。" : "使用管理员邮箱和密码继续。"}</p></div>
+      {!challenge ? <>
+        <input aria-label="管理员邮箱" autoComplete="username" className="platform-field" onChange={event => setEmail(event.target.value)} placeholder="管理员邮箱" type="email" required value={email} />
+        <input aria-label={enrolling ? "新密码" : "密码"} autoComplete={enrolling ? "new-password" : "current-password"} className="platform-field" onChange={event => setPassword(event.target.value)} placeholder={enrolling ? "新密码（至少 12 个字符）" : "密码"} type="password" required maxLength={256} minLength={enrolling ? 12 : undefined} value={password} />
+      </> : null}
+      {enrolling ? <div className="platform-mfa-login-field">
+        <VerificationCodeInput ariaLabel="邮箱验证码" value={code} onChange={setCode} />
+        <button className="platform-text-button" disabled={busy || !email} onClick={() => void sendEnrollmentCode()} type="button">发送邮箱验证码</button>
+      </div> : null}
+      {challenge || enrolling ? <div className="platform-mfa-login-field">
         {useRecoveryCode
           ? <input autoComplete="off" className="platform-field is-code" onChange={(event) => setMfa(event.target.value)} placeholder="输入恢复码" value={mfa} />
-          : <VerificationCodeInput ariaLabel="动态口令" autoFocus value={mfa} onChange={setMfa} />}
+          : <VerificationCodeInput ariaLabel={enrolling ? "已绑定的动态口令（如有）" : "动态口令"} autoFocus={Boolean(challenge)} value={mfa} onChange={setMfa} />}
         <button className="platform-text-button" onClick={() => { setUseRecoveryCode((current) => !current); setMfa(""); }} type="button">{useRecoveryCode ? "使用动态口令" : "使用恢复码"}</button>
       </div> : null}
-      <button className="platform-primary" disabled={busy || (step === "email" ? !email : step === "code" ? code.length !== 6 : useRecoveryCode ? !mfa.trim() : mfa.length !== 6)} onClick={() => void submit()} type="button">{busy ? "正在验证" : step === "email" ? "发送验证码" : "进入审计台"}<span className="material-symbols-outlined">arrow_forward</span></button>
-      {step !== "email" ? <button className="platform-text-button" onClick={() => { setStep("email"); setCode(""); setMfa(""); setUseRecoveryCode(false); }} type="button">更换邮箱</button> : null}
+      <button className="platform-primary" disabled={busy || (challenge ? (useRecoveryCode ? !mfa.trim() : mfa.length !== 6) : !email || !password || enrolling && (password.length < 12 || code.length !== 6))} type="submit">{busy ? "正在验证" : challenge ? "验证并登录" : enrolling ? "设置密码并登录" : "继续"}<span className="material-symbols-outlined">arrow_forward</span></button>
+      <button className="platform-text-button" disabled={busy} onClick={() => { setEnrolling(!challenge && !enrolling); setChallenge(""); setPassword(""); setCode(""); setMfa(""); setUseRecoveryCode(false); }} type="button">{challenge || enrolling ? "返回登录" : "首次设置管理密码"}</button>
       <footer><span className="material-symbols-outlined">lock</span>所有敏感访问均记录审计日志</footer>
-    </section>
+    </form>
   </main>;
 }
 
@@ -418,7 +433,7 @@ function PlatformAdminConsole() {
   const openEmailReview = async (record: PlatformEmailReviewRecordDTO) => { setSelectedEmailReview(record); setEmailReviewDetail(null); try { setEmailReviewDetail(await api.getPlatformEmailReviewDetail(record.record_id)); } catch (cause) { setSelectedEmailReview(null); showToast(cause instanceof Error ? cause.message : "邮件正文读取失败", "error"); } };
   const review = async () => { if (!reviewTarget || (!reviewTarget.approved && !reviewNote.trim())) return; try { await api.reviewPlatformIdentity(reviewTarget.space.space_id, reviewTarget.approved, reviewNote.trim()); showToast(reviewTarget.approved ? "实名认证已通过" : "申请已驳回"); setReviewTarget(null); setReviewNote(""); void load(); } catch (cause) { showToast(cause instanceof Error ? cause.message : "审核失败", "error"); } };
   const setupMfa = async () => { try { const result = await api.beginPlatformMfa(); setMfaSecret(result.secret); setMfaQr(await QRCode.toDataURL(result.otpauth_uri, { width: 320, margin: 1 })); } catch (cause) { showToast(cause instanceof Error ? cause.message : "MFA 配置失败", "error"); } };
-  const verifyMfa = async () => { try { const result = await api.verifyPlatformMfa(mfaCode); setRecoveryCodes(result.recovery_codes); setSession(session ? { ...session, mfaEnabled: true } : null); setDashboard((value) => value ? { ...value, mfa_enabled: true } : value); } catch (cause) { showToast(cause instanceof Error ? cause.message : "动态口令无效", "error"); } };
+  const verifyMfa = async () => { try { const result = await api.verifyPlatformMfa(mfaCode); setRecoveryCodes(result.recovery_codes); setSession(session ? { ...session, accessToken: result.auth, mfaEnabled: true } : null); setDashboard((value) => value ? { ...value, mfa_enabled: true } : value); } catch (cause) { showToast(cause instanceof Error ? cause.message : "动态口令无效", "error"); } };
 
   const sectionFailed = platformErrors.includes(section);
   const retry = <button className="ghost-button" onClick={() => void load()} type="button">{t("common.retry")}</button>;
