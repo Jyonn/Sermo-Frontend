@@ -30,6 +30,11 @@ export interface InterfacePreferences {
 export interface InterfacePreferencesSnapshot {
   values: InterfacePreferences;
   revision: number;
+  invisible?: {
+    remaining: number;
+    resets_at: number;
+    expires_at: number | null;
+  };
 }
 
 const empty: InterfacePreferences = {};
@@ -38,6 +43,8 @@ const context = createContext<{
   loaded: boolean;
   loading: boolean;
   preferences: InterfacePreferences;
+  invisible?: InterfacePreferencesSnapshot["invisible"];
+  refresh: (signal?: AbortSignal) => Promise<void>;
   save: (values: InterfacePreferences) => Promise<void>;
 } | null>(null);
 
@@ -88,9 +95,23 @@ export function InterfacePreferencesProvider({children}: {children: ReactNode}) 
   const [failedScope, setFailedScope] = useState<string>();
   const current = snapshot?.scope === scope ? snapshot.data : undefined;
   const accept = useCallback((account: string, data: InterfacePreferencesSnapshot) => {
-    setSnapshot(previous => activeScope.current !== account || (previous?.scope === account && data.revision <= previous.data.revision)
-      ? previous : {scope: account, data});
+    setSnapshot(previous => {
+      if (activeScope.current !== account) return previous;
+      if (previous?.scope === account) {
+        const quota = previous.data.invisible;
+        if (data.revision < previous.data.revision || (data.revision === previous.data.revision &&
+          quota?.remaining === data.invisible?.remaining && quota?.resets_at === data.invisible?.resets_at &&
+          quota?.expires_at === data.invisible?.expires_at)) return previous;
+      }
+      return {scope: account, data};
+    });
   }, []);
+
+  const refresh = useCallback(async (signal?: AbortSignal) => {
+    if (!scope) return;
+    const data = await api.getInterfacePreferences(scope, signal);
+    if (!signal?.aborted) accept(scope, data);
+  }, [scope, accept]);
 
   useEffect(() => {
     if (!scope) return;
@@ -138,7 +159,8 @@ export function InterfacePreferencesProvider({children}: {children: ReactNode}) 
 
   return <context.Provider value={{
     scope, preferences: current?.values ?? empty, loaded: Boolean(current),
-    loading: Boolean(scope && !current && failedScope !== scope), save,
+    loading: Boolean(scope && !current && failedScope !== scope),
+    invisible: current?.invisible, refresh, save,
   }}>{children}</context.Provider>;
 }
 

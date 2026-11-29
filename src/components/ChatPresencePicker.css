@@ -35,7 +35,7 @@ html[data-theme="dark"] .chat-presence-dot.is-online { background: #46cc92; }
 .chat-presence-calendar { width: 16px; height: 16px; border-radius: 4px; }
 
 .composer-actions-popover.chat-presence-popover {
-  width: min(164px, calc(100vw - 24px));
+  width: min(186px, calc(100vw - 24px));
   padding: 5px;
   border-radius: 15px;
 }
@@ -62,5 +62,7 @@ html[data-theme="dark"] .chat-presence-dot.is-online { background: #46cc92; }
 }
 
 .chat-presence-options > button > :first-child { justify-self: center; }
+.chat-presence-options small { display: block; color: var(--text-muted); font-size: .72rem; line-height: 1.35; }
+.chat-presence-options > button:disabled { opacity: .63; }
 .chat-presence-options .material-symbols-outlined { font-size: 17px; }
 .chat-presence-popover > p { margin: 5px 8px; color: var(--text-muted); font-size: .75rem; }

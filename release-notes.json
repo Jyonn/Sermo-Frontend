@@ -1,17 +1,17 @@
 {
-  "id": "2026.11.29.10",
+  "id": "2026.11.29.11",
   "publishedAt": "2026-11-29",
   "locales": {
     "zh-CN": {
-      "title": "隐私设置更简洁",
+      "title": "隐身时长与次数",
       "items": [
-        "广场发言评论模式和离线展示归到同一组，点开选项即可查看说明。"
+        "每周可开启隐身两次，单次最多持续 12 小时。聊天页的状态菜单会显示剩余次数或结束时间。"
       ]
     },
     "en": {
-      "title": "Simpler privacy settings",
+      "title": "Invisible mode limits",
       "items": [
-        "Square comment visibility and last seen are grouped together. Each option explains what viewers can see."
+        "Turn on Invisible mode twice a week for up to 12 hours each time. The chat status menu shows your remaining uses or when the current session ends."
       ]
     }
   }
