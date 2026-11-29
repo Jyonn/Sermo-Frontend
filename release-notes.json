@@ -1,17 +1,17 @@
 {
-  "id": "2026.11.29.7",
+  "id": "2026.11.29.8",
   "publishedAt": "2026-11-29",
   "locales": {
     "zh-CN": {
-      "title": "广场发言与外部分享",
+      "title": "即时提醒更新",
       "items": [
-        "发言选项会在广场右上角的发言按钮旁展开。外部分享支持预览剪贴板里的链接和分享文案，并可一键填入。"
+        "网页前台每 5 秒更新一次近期活跃状态。Bark 和系统推送按消息发出时的活跃状态筛选。"
       ]
     },
     "en": {
-      "title": "Square publishing and external shares",
+      "title": "Instant notification update",
       "items": [
-        "Publishing options open next to the Square publish button. When available, clipboard links and share text can be previewed and inserted with a tap."
+        "The web app checks in every five seconds in the foreground. Bark and system push notifications use your activity around the time each message was sent."
       ]
     }
   }

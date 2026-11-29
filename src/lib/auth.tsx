@@ -56,7 +56,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const pageActive = usePageActive();
   const [session, setSessionState] = useState<AuthSession | null>(() => authStorage.get());
   const [ready, setReady] = useState(false);
-  const heartbeatInFlightRef = useRef(false);
 
   configureApiAuth({
     getSession: () => authStorage.get(),
@@ -169,22 +168,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!ready || !session || !pageActive) return;
+    const controller = new AbortController();
+    let inFlight = false;
     const sendHeartbeat = () => {
-      if (heartbeatInFlightRef.current) return;
-      heartbeatInFlightRef.current = true;
+      if (inFlight || controller.signal.aborted) return;
+      inFlight = true;
       api
-        .heartbeat()
+        .heartbeat(controller.signal)
         .catch(() => undefined)
         .finally(() => {
-          heartbeatInFlightRef.current = false;
+          inFlight = false;
         });
     };
     sendHeartbeat();
     void reconcileWebPushSubscription().catch(() => undefined);
-    const timer = window.setInterval(sendHeartbeat, 30_000);
+    const timer = window.setInterval(sendHeartbeat, 5_000);
     return () => {
-      heartbeatInFlightRef.current = false;
       window.clearInterval(timer);
+      controller.abort();
     };
   }, [pageActive, ready, session?.accessToken]);
 

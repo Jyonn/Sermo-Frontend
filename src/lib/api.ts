@@ -935,8 +935,8 @@ export const api = {
     return request<UserDTO[]>("/spaces/users/online", { auth: true, query: params, signal });
   },
 
-  heartbeat() {
-    return request<Record<string, never>>("/users/heartbeat", { auth: true });
+  heartbeat(signal?: AbortSignal) {
+    return request<Record<string, never>>("/users/heartbeat", { auth: true, method: "POST", signal });
   },
 
   logout(refresh: string) {
