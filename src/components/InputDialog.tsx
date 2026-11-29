@@ -8,6 +8,7 @@ interface InputDialogProps {
   open: boolean;
   title: string;
   description?: ReactNode;
+  beforeInput?: ReactNode;
   value: string;
   placeholder?: string;
   type?: "text" | "password";
@@ -25,6 +26,7 @@ export function InputDialog({
   open,
   title,
   description,
+  beforeInput,
   value,
   placeholder,
   type = "text",
@@ -62,6 +64,7 @@ export function InputDialog({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.isComposing || event.keyCode === 229) return;
+      if (event.target instanceof HTMLButtonElement) return;
       if (event.key === "Enter") {
         event.preventDefault();
         if (confirmEnabledRef.current) confirmRef.current();
@@ -84,6 +87,7 @@ export function InputDialog({
           <h2>{title}</h2>
           {description ? <p>{description}</p> : null}
         </div>
+        {beforeInput}
         <input
           ref={inputRef}
           className="input input-dialog-field"

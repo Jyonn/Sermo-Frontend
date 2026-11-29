@@ -62,6 +62,7 @@ import '../components/SquareActivities.css';
 import {useSquareEntry, useSquareFeedLayout} from '../lib/useSquareFeedLayout';
 import {SquareEntryDialog} from '../components/SquareEntryDialog';
 import { ApiError, api } from "../lib/api";
+import { extractFirstMessageUrl } from "../lib/chatMessageText";
 import { audioFileExtension, createNoiseReducedAudioCapture, preferredAudioMimeType, type NoiseReducedAudioCapture } from "../lib/audioCapture";
 import { useAuth } from "../lib/auth";
 import { useI18n, type TranslationKey } from "../lib/language";
@@ -544,9 +545,12 @@ export default function SquarePage() {
   const [recordingStarting,setRecordingStarting]=useState(false);
   const [voiceError,setVoiceError]=useState('');
   const recordingRequestRef=useRef(0);
-  const [contentSheetOpen, setContentSheetOpen] = useState(false);
+  const [creationSurface, setCreationSurface] = useState<"feed" | "editor" | null>(null);
+  const publishAnchor = useRef<HTMLButtonElement>(null);
   const [externalMediaDialogOpen, setExternalMediaDialogOpen] = useState(false);
   const [externalMediaInput, setExternalMediaInput] = useState("");
+  const [externalClipboardText, setExternalClipboardText] = useState("");
+  const clipboardRead = useRef(0);
   const [externalMediaResolving, setExternalMediaResolving] = useState(false);
   const [externalMedia, setExternalMedia] = useState<LinkPreviewDTO | null>(null);
   const [statementLocation, setStatementLocation] = useState<SquareStatementDTO["location"]>(null);
@@ -1639,6 +1643,13 @@ export default function SquarePage() {
     else void sendComment();
   };
 
+  const closeExternalMediaDialog = () => {
+    clipboardRead.current += 1;
+    setExternalClipboardText("");
+    setExternalMediaInput("");
+    setExternalMediaDialogOpen(false);
+  };
+
   const resolveExternalMedia = async () => {
     const candidate = externalMediaInput.trim();
     if (!candidate || externalMediaResolving) return;
@@ -1656,8 +1667,7 @@ export default function SquarePage() {
       setVoiceDuration(0);
       setVideo((current) => { releaseSelectedMedia(current); return null; });
       setExternalMedia(preview);
-      setExternalMediaDialogOpen(false);
-      setExternalMediaInput("");
+      closeExternalMediaDialog();
       setComposerOpen(true);
     } catch (cause) {
       showToast(cause instanceof Error ? cause.message : t("square.externalMediaUnsupported"), "error");
@@ -1968,18 +1978,31 @@ export default function SquarePage() {
     if(features.squareEnabled&&features.squareFreePostEnabled)openComposer();
   },[location.search]);
   const quotaHint=quotaLoading?t('common.loading'):quota?quota.unlimited?t('square.quotaUnlimited'):t('square.quotaHero',{count:availableSquareQuota(quota.statements.daily_used,quota.statements.daily_limit,quota.statements.weekly_used,quota.statements.weekly_limit)??0}):undefined;
-  const openCreationMenu=()=>{
+  const openCreationMenu = (surface: "feed" | "editor") => {
     if(!canPublish){setPublishVerificationOpen(true);return}
-    setContentSheetOpen(true);setQuotaLoading(true);
+    if (creationSurface === surface) { setCreationSurface(null); return; }
+    setCreationSurface(surface);setQuotaLoading(true);
     void api.getSquareQuota().then(setQuota).catch(()=>setQuota(null)).finally(()=>setQuotaLoading(false));
   };
   const chooseCreationKind=(kind:SquareCreationKind)=>{
-    setContentSheetOpen(false);
+    setCreationSurface(null);
     if(kind==='text'){openComposer();return}
     if(kind==='photo'){photoInputRef.current?.click();return}
     if(kind==='video'&&canSendVideo){videoInputRef.current?.click();return}
     if(kind==='voice'&&canSendVoice){setVoiceError('');setVoiceSheetOpen(true);return}
-    if(kind==='external')setExternalMediaDialogOpen(true);
+    if (kind === "external") {
+      const read = ++clipboardRead.current;
+      setExternalClipboardText("");
+      setExternalMediaDialogOpen(true);
+      void navigator.clipboard?.readText?.().then(text => {
+        if (clipboardRead.current !== read) return;
+        const candidate = Array.from(text.trim()).slice(0, 2048).join("");
+        const url = extractFirstMessageUrl(candidate);
+        if (!url) return;
+        new URL(url);
+        setExternalClipboardText(candidate);
+      }).catch(() => undefined);
+    }
   };
 
   const continueToVerification = () => {
@@ -2305,7 +2328,8 @@ export default function SquarePage() {
       <main
         className="list-screen square-feed-screen is-square-workspace is-channel-pager"
       >
-        <SquareFeedHeader activeKey={currentChannel === "user" ? `user:${profileFeedUserId}` : currentChannel} syncing={syncing} search={<SquareHeaderTools variant="navigation" searchOpen={feedSearchOpen} filtered={hasFeedFilters} unread={notificationUnread} onSearch={() => {setSpecialChannel(null);setFeedSearchOpen(true)}} onQuota={openQuota} onNotifications={openNotificationDrawer}/>} publish={features.squareFreePostEnabled?openCreationMenu:undefined}>
+        <SquareFeedHeader activeKey={currentChannel === "user" ? `user:${profileFeedUserId}` : currentChannel} syncing={syncing} search={<SquareHeaderTools variant="navigation" searchOpen={feedSearchOpen} filtered={hasFeedFilters} unread={notificationUnread} onSearch={() => {setSpecialChannel(null);setFeedSearchOpen(true)}} onQuota={openQuota} onNotifications={openNotificationDrawer}/>}
+          publish={features.squareFreePostEnabled ? () => openCreationMenu("feed") : undefined} publishAnchor={publishAnchor} publishOpen={creationSurface === "feed"}>
           <div className="square-workspace-tabs is-square" role="tablist">
             <div className="square-workspace-tab-group is-square-channels">
               <button aria-selected={specialChannel === "medals"} className={specialChannel === "medals" ? "is-active" : ""} onClick={() => selectFeedTab("medals")} role="tab" type="button">{medalsTabLabel}</button>
@@ -2509,7 +2533,7 @@ export default function SquarePage() {
           voice={voiceFile && voicePreview ? { uri: voicePreview, duration: voiceDuration }
             : savedVoice ? { uri: savedVoice.uri, duration: savedVoice.duration_seconds ?? 0 } : null} external={externalMedia}
           onRemovePhoto={removePhoto} onRemoveVideo={()=>{releaseSelectedMedia(video);setVideo(null)}} onRemoveVoice={()=>{setVoiceFile(null);setSavedVoice(null);setVoiceDuration(0)}} onRemoveExternal={()=>setExternalMedia(null)}
-          onAdd={openCreationMenu} onBack={closeComposer} onPublish={()=>void publish()} audienceLabel={anonymousStatement?t("square.publishAnonymously"):visibility==="friends"?t("square.friendsOnly"):t("square.audiencePublic")}
+          onAdd={() => openCreationMenu("editor")} onBack={closeComposer} onPublish={()=>void publish()} audienceLabel={anonymousStatement?t("square.publishAnonymously"):visibility==="friends"?t("square.friendsOnly"):t("square.audiencePublic")}
           onAudience={editingStatement?.is_anonymous ? undefined : () => setVisibilitySheetOpen(true)}
           locationLabel={statementLocation?.address||t("square.location")} onLocation={locateStatement} onRemoveLocation={statementLocation?()=>setStatementLocation(null):undefined}
           publishing={publishing || loadingEditVersion} publishable={publishable} progress={uploadProgress} error={composerError || undefined}
@@ -2548,15 +2572,23 @@ export default function SquarePage() {
         submitLabel={t("common.add")} onClose={() => setSquarePhotoEdits([])} onSend={addEditedPhoto} />}
       <input accept="video/*" hidden onChange={event=>chooseVideo(event.target.files)} ref={videoInputRef} type="file"/>
       <NearbyLocationPicker open={locationPickerOpen} onClose={() => setLocationPickerOpen(false)} onSelect={setStatementLocation} />
-      <SquareCreationSheet open={contentSheetOpen} onClose={()=>setContentSheetOpen(false)} onChoose={chooseCreationKind} voiceAllowed={canSendVoice} videoAllowed={canSendVideo}
-        editing={Boolean(editingStatement)} description={quotaHint} onQuota={editingStatement ? undefined : ()=>{setContentSheetOpen(false);openQuota()}}/>
+      <SquareCreationSheet open={creationSurface === "editor" || creationSurface === "feed" && features.squareFreePostEnabled}
+        anchor={creationSurface === "feed" ? publishAnchor : undefined} onClose={() => setCreationSurface(null)}
+        onChoose={chooseCreationKind} voiceAllowed={canSendVoice} videoAllowed={canSendVideo}
+        editing={creationSurface === "editor" && Boolean(editingStatement)} description={quotaHint}
+        onQuota={editingStatement ? undefined : () => { setCreationSurface(null); openQuota(); }} />
       <InputDialog
         busy={externalMediaResolving}
+        confirmDisabled={!externalMediaInput.trim()}
         confirmLabel={t("square.insertExternalMedia")}
-        description={t("square.externalMediaDescription")}
+        beforeInput={externalClipboardText && <button className="square-clipboard-preview" type="button" disabled={externalMediaResolving}
+          onClick={() => { setExternalMediaInput(externalClipboardText); setExternalClipboardText(""); }}>
+          <span className="material-symbols-outlined" aria-hidden="true">content_paste</span>
+          <span><strong>{t("square.useClipboardShare")}</strong><small>{externalClipboardText}</small></span>
+        </button>}
         maxLength={2048}
         onChange={setExternalMediaInput}
-        onClose={() => { if (!externalMediaResolving) { setExternalMediaDialogOpen(false); setExternalMediaInput(""); } }}
+        onClose={() => { if (!externalMediaResolving) closeExternalMediaDialog(); }}
         onConfirm={() => void resolveExternalMedia()}
         open={externalMediaDialogOpen}
         placeholder={t("square.externalMediaPlaceholder")}

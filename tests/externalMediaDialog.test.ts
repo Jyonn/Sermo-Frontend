@@ -4,14 +4,17 @@ import { readFileSync } from 'node:fs';
 
 const read = (path: string) => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 
-test('external media opens its input dialog without requesting clipboard access', () => {
+test('external share offers available clipboard links after choosing external share', () => {
   const source = read('src/pages/SquarePage.tsx');
-  assert.doesNotMatch(source, /navigator\.clipboard\??\.readText/);
-  assert.match(source, /setContentSheetOpen\(false\); setExternalMediaDialogOpen\(true\);/);
+  const selection = source.slice(source.indexOf('const chooseCreationKind'), source.indexOf('const continueToVerification'));
+  assert.match(selection, /kind === "external"[\s\S]*navigator\.clipboard\?\.readText/);
+  assert.match(selection, /extractFirstMessageUrl\(candidate\)/);
+  assert.match(source, /beforeInput=\{externalClipboardText &&/);
+  assert.doesNotMatch(source, /description=\{t\("square\.externalMediaDescription"\)\}/);
   assert.match(source, /open=\{externalMediaDialogOpen\}/);
 });
 
-test('external media hint is concise in Chinese and English', () => {
-  assert.equal(JSON.parse(read('src/locales/zh-CN/translation.json'))['square.externalMediaHint'], '网易云、Apple Music等');
-  assert.equal(JSON.parse(read('src/locales/en/translation.json'))['square.externalMediaHint'], 'NetEase, Apple Music, and more');
+test('clipboard suggestion has a localized action label', () => {
+  assert.equal(JSON.parse(read('src/locales/zh-CN/translation.json'))['square.useClipboardShare'], '使用剪贴板内容');
+  assert.equal(JSON.parse(read('src/locales/en/translation.json'))['square.useClipboardShare'], 'Use clipboard content');
 });

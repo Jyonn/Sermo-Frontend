@@ -1,9 +1,9 @@
-import {useLayoutEffect,useRef,type ReactNode} from 'react';
+import {useLayoutEffect,useRef,type ReactNode,type RefObject} from 'react';
 import {useI18n} from '../lib/language';
 import './SquareFeedHeader.css';
 import {useTabHeaderSurface} from '../lib/useTabHeaderSurface';
 
-export function SquareFeedHeader({children,search,publish,syncing,activeKey}:{children:ReactNode;search:ReactNode;publish?:()=>void;syncing:boolean;activeKey:string}){
+export function SquareFeedHeader({children,search,publish,publishAnchor,publishOpen,syncing,activeKey}:{children:ReactNode;search:ReactNode;publish?:()=>void;publishAnchor?:RefObject<HTMLButtonElement>;publishOpen?:boolean;syncing:boolean;activeKey:string}){
   const {t}=useI18n();
   const root=useRef<HTMLElement>(null);
   useTabHeaderSurface(root,activeKey);
@@ -11,6 +11,8 @@ export function SquareFeedHeader({children,search,publish,syncing,activeKey}:{ch
   return <><header ref={root} className="square-feed-header tab-header-surface" aria-busy={syncing}>
     <div className="square-feed-header-side">{search}</div>
     <nav className="square-feed-header-channels" aria-label={t('square.title')}>{children}</nav>
-    <div className="square-feed-header-side">{publish?<button className="square-feed-publish" aria-label={t('square.publish')} title={t('square.publish')} onClick={publish} type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 5.5 18.5 10.5M4 20l5-1 11-11a3.54 3.54 0 0 0-5-5L4 14zM4 20h16"/></svg></button>:null}</div>
+    <div className="square-feed-header-side">{publish?<button ref={publishAnchor} className="square-feed-publish" aria-label={t('square.publish')}
+      aria-haspopup="dialog" aria-expanded={publishOpen} aria-controls={publishOpen ? 'square-creation-popover' : undefined}
+      title={publishOpen ? undefined : t('square.publish')} onClick={publish} type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 5.5 18.5 10.5M4 20l5-1 11-11a3.54 3.54 0 0 0-5-5L4 14zM4 20h16"/></svg></button>:null}</div>
   </header></>;
 }

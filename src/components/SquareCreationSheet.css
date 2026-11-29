@@ -1,0 +1,89 @@
+.composer-actions-popover.square-creation-popover {
+  box-sizing: border-box;
+  width: min(230px, calc(100vw - 24px));
+  padding: 5px;
+  border-radius: 16px;
+  overscroll-behavior: contain;
+}
+
+.square-creation-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  padding: 6px 9px;
+  border: 0;
+  border-radius: 10px;
+  color: var(--text-primary);
+  background: transparent;
+  text-align: start;
+}
+
+.square-creation-option > .material-symbols-outlined {
+  color: var(--text-secondary);
+  font-size: 19px;
+}
+
+.square-creation-option small {
+  display: block;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+
+.square-creation-option:enabled:hover,
+.square-creation-popover .square-creation-quota:hover {
+  background: var(--bg-elevated);
+}
+
+.square-creation-popover .square-creation-quota {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 7px 4px;
+  border: 0;
+  border-top: 1px solid var(--line-soft);
+  color: var(--text-muted);
+  background: transparent;
+  font-size: 0.72rem;
+  text-align: start;
+}
+
+.square-creation-popover button:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: -2px;
+}
+
+.square-clipboard-preview {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  color: var(--text-secondary);
+  background: var(--bg-elevated);
+  font-size: 0.78rem;
+  text-align: start;
+}
+
+.square-clipboard-preview > .material-symbols-outlined {
+  font-size: 17px;
+}
+
+.square-clipboard-preview > span:last-child {
+  min-width: 0;
+}
+
+.square-clipboard-preview small {
+  display: block;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -1,17 +1,17 @@
 {
-  "id": "2026.11.29.6",
+  "id": "2026.11.29.7",
   "publishedAt": "2026-11-29",
   "locales": {
     "zh-CN": {
-      "title": "聊天列表消息预览",
+      "title": "广场发言与外部分享",
       "items": [
-        "聊天列表用简洁的方括号标出非文字消息，并展示可用的转写、邀约主题、地点、文件名和分享标题。"
+        "发言选项会在广场右上角的发言按钮旁展开。外部分享支持预览剪贴板里的链接和分享文案，并可一键填入。"
       ]
     },
     "en": {
-      "title": "Chat list previews",
+      "title": "Square publishing and external shares",
       "items": [
-        "Bracketed chat previews show available transcripts, invitation titles, locations, filenames and shared media titles."
+        "Publishing options open next to the Square publish button. When available, clipboard links and share text can be previewed and inserted with a tap."
       ]
     }
   }

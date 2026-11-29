@@ -2351,6 +2351,7 @@
   "square.externalMediaHint": "音乐、日记、文件或网页",
   "square.externalMediaDescription": "粘贴分享文案或链接，其他文字会被自动忽略",
   "square.externalMediaPlaceholder": "粘贴分享文案或网页链接",
+  "square.useClipboardShare": "使用剪贴板内容",
   "square.externalMediaUnsupported": "未找到可分享的链接",
   "square.externalMediaReady": "外部媒体已添加",
   "square.insertExternalMedia": "解析并插入",
