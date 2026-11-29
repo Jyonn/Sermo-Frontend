@@ -1809,6 +1809,7 @@ export interface Chat {
   avatarFrameStyle?: AvatarFrameStyle;
   subtitle: string;
   preview: string;
+  previewBadge?: { label: string; icon: string; showText: boolean } | null;
   time: string;
   lastActivity: number;
   unread: number;

@@ -5,6 +5,7 @@ import {refreshChatShortcuts} from '../lib/chatQuickActionSync';
 import { useAuth } from "../lib/auth";
 import { buildChatCacheScope, chatCache } from "../lib/chatCache";
 import { preserveStableMediaUri } from "../lib/chatMessageReconciliation";
+import { chatListPreview, chatListPreviewFromDto } from "../lib/chatListPreview";
 import { emitChatSync, newestChatActivity, type SyncedChatMessageItem } from "../lib/chatSync";
 import { recordChatHealth } from "../lib/chatHealth";
 import { getGestureLockScope, isGestureAccessSuppressed } from "../lib/gestureLock";
@@ -121,9 +122,7 @@ function mapChat(chat: ChatDTO, currentUserId: number): Chat {
     title,
     avatarUri: peer?.avatar_uri,
     subtitle: chat.group ? i18n.t("chat.memberCount", { count: chat.members.length }) : presence,
-    preview: chat.last_message
-      ? formatMentionTokens(chat.last_message.content, chat.last_message.mentions ?? [], true).replace(/\s{2,}/g, " ").trimEnd()
-      : i18n.t("chat.noMessages"),
+    ...chatListPreviewFromDto(chat.last_message),
     time: formatChatListTime(lastActivity),
     lastActivity,
     unread: chat.unread_count ?? 0,
@@ -497,7 +496,7 @@ export function GlobalMessageSync() {
           return {
             ...chat,
             ...(newest ? {
-              preview: previewFromMessage(newest),
+              ...chatListPreview(newest),
               time: formatChatListTime(newest.createdAt),
               lastActivity: newest.createdAt,
             } : {}),

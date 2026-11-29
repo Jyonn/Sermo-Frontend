@@ -1,19 +1,17 @@
 {
-  "id": "2026.11.29.4",
+  "id": "2026.11.29.5",
   "publishedAt": "2026-11-29",
   "locales": {
     "zh-CN": {
-      "title": "群聊匿名与更多操作",
+      "title": "聊天列表消息预览",
       "items": [
-        "群聊可匿名发送文字、表情包、图片、定位和文件。点击输入框上方的昵称可切换或退出匿名，下次进入会沿用昵称。",
-        "更多操作根据可用宽度排布。桌面菜单对准加号，按钮较少时会收窄。"
+        "聊天列表用带边框和图标的标签标明表情包、媒体、日程邀约等消息类型。抖音和小红书卡片显示平台及内容类型。"
       ]
     },
     "en": {
-      "title": "Group chat aliases and more actions",
+      "title": "Chat list previews",
       "items": [
-        "Share text, stickers, photos, locations and files anonymously. Tap your alias above the composer to change it or exit. Your group remembers your alias.",
-        "More actions adapt to the available width. On desktop, the menu is centered over the plus button and shrinks when it has fewer actions."
+        "Chat previews use outlined labels with icons for stickers, media and calendar invitations. Douyin and Xiaohongshu cards show their platform and content type."
       ]
     }
   }

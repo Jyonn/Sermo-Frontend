@@ -145,6 +145,8 @@ import {
   shouldFollowLatestWindow,
 } from "../lib/messageWindow";
 import { formatMentionTokens } from "../lib/mentions";
+import { chatListPreview, chatListPreviewFromDto } from "../lib/chatListPreview";
+import { extractFirstMessageUrl, hasMeaningfulTextOutsidePreviewUrl, normalizeMessageUrl, TEXT_URL_RE } from "../lib/chatMessageText";
 import { copyText, formatRelativeTime } from "../lib/presentation";
 import { normalizeStableResourceUri, resolveStableResourceUri } from "../lib/stableResource";
 import { useGroupSquareEnabled } from "../lib/spaceFeatures";
@@ -244,8 +246,6 @@ export { EMOJI_PAGES } from "../lib/composerEmojis";
 const EMOJI_SEQUENCE_RE = /(?:[\u{1F1E6}-\u{1F1FF}]{2}|\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?)*)/gu;
 const STICKER_MY_PAGE = -2;
 const STICKER_EXPLORE_PAGE = -1;
-const TEXT_URL_RE = /https?:\/\/[^\s<>"'，。！？、；：）】》]+/gi;
-const LINK_TRAILING_PUNCTUATION = ".,;:!?)]}，。！？、；：）】》";
 
 type ChatRouteState = {
   chatAccessError?: string;
@@ -491,25 +491,6 @@ function formatDuration(seconds: number) {
   const minutes = Math.floor(total / 60);
   const rest = total % 60;
   return `${minutes}:${String(rest).padStart(2, "0")}`;
-}
-
-function normalizeMessageUrl(rawUrl: string) {
-  const escaped = LINK_TRAILING_PUNCTUATION.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return rawUrl.replace(new RegExp(`[${escaped}]+$`), "");
-}
-
-function hasMeaningfulTextOutsidePreviewUrl(text: string, previewUrl?: string) {
-  if (!previewUrl) return text.trim().length > 0;
-  const escaped = LINK_TRAILING_PUNCTUATION.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const remaining = text.replace(previewUrl, "").trim();
-  return remaining.replace(new RegExp(`^[${escaped}\\s]+$`), "").length > 0;
-}
-
-function extractFirstMessageUrl(text: string) {
-  TEXT_URL_RE.lastIndex = 0;
-  const match = TEXT_URL_RE.exec(text);
-  TEXT_URL_RE.lastIndex = 0;
-  return match ? normalizeMessageUrl(match[0]) : null;
 }
 
 const AUDIO_WAVE_PATTERN = [0.34, 0.58, 0.44, 0.76, 0.41, 0.66, 0.52, 0.84, 0.49, 0.7, 0.39, 0.62, 0.47, 0.8];
@@ -820,12 +801,12 @@ function confirmPendingMessage(messages: ChatMessage[], clientId: string, delive
   return sortMessages([...remaining, preserveStableMediaUri(pending, delivered)]);
 }
 
-function updateChatSummary(chat: Chat, preview: string, lastActivity: number) {
+function updateChatSummary(chat: Chat, message: ChatMessage) {
   return {
     ...chat,
-    preview,
+    ...chatListPreview(message),
     time: i18n.t("time.justNow"),
-    lastActivity,
+    lastActivity: message.createdAt,
     unread: 0,
   };
 }
@@ -851,21 +832,13 @@ function previewFromKind(kind: MessageKind, text: string) {
 }
 
 function previewFromMessage(message: Pick<ChatMessage, "kind" | "text" | "mentions" | "payload">) {
+  const researchPreview = researchInvitationPreview(message.payload?.invitation);
+  if (researchPreview) return researchPreview;
   if (message.kind === "chronelle_invite" && message.payload?.calendar_invitation?.response_to) {
     return i18n.t("chronelle.friendInvite.responseCard");
   }
   const text = message.kind === "text" ? chatPreviewMentionText(message.text, message.mentions ?? []) : message.text;
   return previewFromKind(message.kind, text);
-}
-
-function previewFromDto(message: ChatMessageDTO | null) {
-  if (!message) return i18n.t("chat.noMessages");
-  const researchPreview = researchInvitationPreview(message.payload?.invitation);
-  if (researchPreview) return researchPreview;
-  const kind = message.payload?.kind ?? messageKindFromType(message.type);
-  const rawText = message.payload?.text || message.content;
-  const text = kind === "text" ? chatPreviewMentionText(rawText, message.mentions ?? []) : rawText;
-  return previewFromKind(kind, text);
 }
 
 function clearChatUnread(chat: Chat) {
@@ -2283,7 +2256,7 @@ function mapChat(chat: ChatDTO, currentUserId: number): Chat {
     avatarFrameStyle: submissionCounterpart?.avatar_frame_style ?? peer?.avatar_frame_style,
     subtitle: chat.group ? i18n.t("chat.memberCount", { count: chat.members.length }) : presence,
     signature: chat.group ? '' : peer?.signature || '',
-    preview: previewFromDto(chat.last_message),
+    ...chatListPreviewFromDto(chat.last_message),
     time: formatChatListTime(lastActivity),
     lastActivity,
     unread: chat.unread_count ?? 0,
@@ -4634,7 +4607,7 @@ function LiveChatsPage({
       [selectedChat.id]: sortMessages([...(current[selectedChat.id] ?? []), optimisticMessage]),
     }));
     setChats((current) => sortChats(current.map((chat) => chat.id === selectedChat.id
-      ? updateChatSummary(chat, t("sticker.messagePlaceholder"), createdAt)
+      ? updateChatSummary(chat, optimisticMessage)
       : chat)));
     triggerMessageEntrance(clientId);
     stickToBottomRef.current = true;
@@ -4931,7 +4904,7 @@ function LiveChatsPage({
             return {
               ...chat,
               ...(newest ? {
-                preview: previewFromMessage(newest),
+                ...chatListPreview(newest),
                 time: formatChatListTime(newest.createdAt),
                 lastActivity: newest.createdAt,
               } : {}),
@@ -5549,7 +5522,7 @@ function LiveChatsPage({
         setChats((currentChats) =>
           sortChats(
             currentChats.map((chat) =>
-              chat.id === selectedChat.id ? updateChatSummary(chat, readableMessage, optimisticMessage.createdAt) : chat
+              chat.id === selectedChat.id ? updateChatSummary(chat, optimisticMessage) : chat
             )
           )
         );
@@ -5606,7 +5579,7 @@ function LiveChatsPage({
       setChats((currentChats) =>
         sortChats(
           currentChats.map((chat) =>
-            chat.id === selectedChat.id ? updateChatSummary(chat, deliveredMessage.text, deliveredMessage.createdAt) : chat
+            chat.id === selectedChat.id ? updateChatSummary(chat, deliveredMessage) : chat
           )
         )
       );
@@ -5729,13 +5702,7 @@ function LiveChatsPage({
         sortChats(
           currentChats.map((chat) =>
             chat.id === selectedChat.id
-              ? {
-                  ...chat,
-                  preview: previewFromMessage(deliveredMessage),
-                  time: t("time.justNow"),
-                  lastActivity: deliveredMessage.createdAt,
-                  unread: 0,
-                }
+              ? updateChatSummary(chat, deliveredMessage)
               : chat
           )
         )
@@ -5759,7 +5726,7 @@ function LiveChatsPage({
     }));
     setChats((currentChats) =>
       sortChats(
-        currentChats.map((chat) => (chat.id === chatId ? updateChatSummary(chat, previewFromMessage(deliveredMessage), deliveredMessage.createdAt) : chat))
+        currentChats.map((chat) => (chat.id === chatId ? updateChatSummary(chat, deliveredMessage) : chat))
       )
     );
     stickToBottomRef.current = true;
@@ -5810,7 +5777,7 @@ function LiveChatsPage({
     }));
     setChats((currentChats) =>
       sortChats(
-        currentChats.map((chat) => (chat.id === selectedChat.id ? updateChatSummary(chat, previewFromMessage(pendingMessage), pendingMessage.createdAt) : chat))
+        currentChats.map((chat) => (chat.id === selectedChat.id ? updateChatSummary(chat, pendingMessage) : chat))
       )
     );
     stickToBottomRef.current = true;
@@ -5847,7 +5814,7 @@ function LiveChatsPage({
       setChats((currentChats) =>
         sortChats(
           currentChats.map((chat) =>
-            chat.id === selectedChat.id ? updateChatSummary(chat, previewFromMessage(deliveredMessage), deliveredMessage.createdAt) : chat
+            chat.id === selectedChat.id ? updateChatSummary(chat, deliveredMessage) : chat
           )
         )
       );
@@ -5903,7 +5870,7 @@ function LiveChatsPage({
       [selectedChat.id]: sortMessages([...(current[selectedChat.id] ?? []), pendingMessage]),
     }));
     setChats((currentChats) => sortChats(currentChats.map((chat) => (
-      chat.id === selectedChat.id ? updateChatSummary(chat, previewFromMessage(pendingMessage), createdAt) : chat
+      chat.id === selectedChat.id ? updateChatSummary(chat, pendingMessage) : chat
     ))));
     stickToBottomRef.current = true;
     triggerMessageEntrance(clientId);
@@ -5924,7 +5891,7 @@ function LiveChatsPage({
         [selectedChat.id]: confirmPendingMessage(current[selectedChat.id] ?? [], clientId, deliveredMessage),
       }));
       setChats((currentChats) => sortChats(currentChats.map((chat) => (
-        chat.id === selectedChat.id ? updateChatSummary(chat, previewFromMessage(deliveredMessage), deliveredMessage.createdAt) : chat
+        chat.id === selectedChat.id ? updateChatSummary(chat, deliveredMessage) : chat
       ))));
     } catch {
       setMessages((current) => ({
@@ -5985,7 +5952,7 @@ function LiveChatsPage({
       [selectedChat.id]: sortMessages([...(current[selectedChat.id] ?? []), pendingMessage]),
     }));
     setChats((current) => sortChats(current.map((chat) => (
-      chat.id === selectedChat.id ? updateChatSummary(chat, t("message.locationPlaceholder"), createdAt) : chat
+      chat.id === selectedChat.id ? updateChatSummary(chat, pendingMessage) : chat
     ))));
     stickToBottomRef.current = true;
     triggerMessageEntrance(clientId);
@@ -6006,7 +5973,7 @@ function LiveChatsPage({
         [selectedChat.id]: confirmPendingMessage(current[selectedChat.id] ?? [], clientId, deliveredMessage),
       }));
       setChats((current) => sortChats(current.map((chat) => (
-        chat.id === selectedChat.id ? updateChatSummary(chat, t("message.locationPlaceholder"), deliveredMessage.createdAt) : chat
+        chat.id === selectedChat.id ? updateChatSummary(chat, deliveredMessage) : chat
       ))));
       if (anonymousLease) return;
       try {
@@ -6282,7 +6249,7 @@ function LiveChatsPage({
       [chatId]: confirmPendingMessage(current[chatId] ?? [], clientId, delivered),
     }));
     setChats(current => sortChats(current.map(chat => chat.id === chatId
-      ? updateChatSummary(chat, previewFromMessage(delivered), delivered.createdAt) : chat)));
+      ? updateChatSummary(chat, delivered) : chat)));
     stickToBottomRef.current = true;
     triggerMessageEntrance(delivered.clientId);
   };
@@ -7467,6 +7434,8 @@ function LiveChatsPage({
   const renderChatItem = (chat: Chat, active: boolean) => {
     const counterparts = chat.submissionCounterparts ?? [];
     const counterpartNames = counterparts.map((member) => member.name).join(t("common.nameSeparator"));
+    const badge = chat.previewBadge;
+    const previewText = [chat.submission && counterpartNames, (!badge || badge.showText) && chat.preview].filter(Boolean).join(" · ");
     const avatarGroupMembers = chat.submission && counterparts.length > 1
       ? counterparts.map((member) => ({ name: member.name, uri: member.avatar_uri, cacheKey: member.avatar_cache_key }))
       : chat.type === "group" && chat.purpose !== "submission"
@@ -7496,7 +7465,14 @@ function LiveChatsPage({
           {!chat.submission && chat.official ? <AccountRoleBadge kind="official" /> : null}
           {!chat.submission && chat.operator ? <AccountRoleBadge kind="operator" /> : null}
         </p>
-        <div className="chat-preview">{chat.hasUnreadMention ? <span className="chat-mention-label">{t("chat.mentioned")}</span> : null}<span>{chat.submission && counterpartNames ? `${counterpartNames} · ` : ""}{chat.preview}</span></div>
+        <div className="chat-preview">
+          {chat.hasUnreadMention && <span className="chat-mention-label">{t("chat.mentioned")}</span>}
+          {badge && <span className="chat-preview-badge">
+            <span className="material-symbols-outlined" aria-hidden="true">{badge.icon}</span>
+            <span>{badge.label}</span>
+          </span>}
+          {previewText && <span className="chat-preview-text">{previewText}</span>}
+        </div>
       </div>
       <div className="chat-meta">
         <div className="chat-time">{chat.time}</div>

@@ -1,13 +1,20 @@
 import type {LinkPreviewDTO} from '../types';
 
-const socialHosts = new Set([
-  'douyin.com', 'www.douyin.com', 'v.douyin.com', 'iesdouyin.com', 'www.iesdouyin.com',
-  'xiaohongshu.com', 'www.xiaohongshu.com', 'xhslink.com', 'www.xhslink.com', 'xhslink.cn', 'www.xhslink.cn',
+const socialDomains = new Map<string, 'douyin' | 'xiaohongshu'>([
+  ['douyin.com', 'douyin'], ['www.douyin.com', 'douyin'], ['v.douyin.com', 'douyin'],
+  ['iesdouyin.com', 'douyin'], ['www.iesdouyin.com', 'douyin'],
+  ['xiaohongshu.com', 'xiaohongshu'], ['www.xiaohongshu.com', 'xiaohongshu'],
+  ['xhslink.com', 'xiaohongshu'], ['www.xhslink.com', 'xiaohongshu'],
+  ['xhslink.cn', 'xiaohongshu'], ['www.xhslink.cn', 'xiaohongshu'],
 ]);
 const socialProviders = new Set(['douyin_video', 'douyin_gallery', 'xiaohongshu_video', 'xiaohongshu_gallery']);
 
+export function socialSharePlatform(url: URL) {
+  return socialDomains.get(url.hostname);
+}
+
 export function isSocialUrl(url: string) {
-  try {return socialHosts.has(new URL(url).hostname);} catch {return false;}
+  try {return Boolean(socialSharePlatform(new URL(url)));} catch {return false;}
 }
 
 export function socialShareTitle(preview?: LinkPreviewDTO | null) {

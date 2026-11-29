@@ -3793,11 +3793,40 @@ html[data-theme="dark"] .pwa-other-login input { color: var(--entry-ink); }
   font-weight: 850;
 }
 
-.chat-preview > span:last-child {
+.chat-preview-text,
+.chat-preview-badge > span:last-child {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.chat-preview-badge {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
+  gap: 0.28rem;
+  padding: 0 0.38rem;
+  border: 1px solid color-mix(in srgb, var(--text-secondary) 24%, transparent);
+  border-radius: 5px;
+  color: var(--text-secondary);
+  background: color-mix(in srgb, var(--text-secondary) 7%, transparent);
+  font-size: 0.72rem;
+  font-weight: 650;
+  line-height: 1.45;
+}
+
+.chat-preview-badge > .material-symbols-outlined {
+  flex: 0 0 0.84rem;
+  width: 0.84rem;
+  overflow: hidden;
+  font-size: 0.84rem;
+  line-height: 1;
+}
+
+.chat-preview-badge + .chat-preview-text {
+  margin-inline-start: 0.35rem;
 }
 
 .title-row,
