@@ -1,17 +1,21 @@
 {
-  "id": "2026.12.01.1",
+  "id": "2026.12.01.2",
   "publishedAt": "2026-12-01",
   "locales": {
     "zh-CN": {
-      "title": "液态玻璃全屏滚动",
+      "title": "液态玻璃界面细化",
       "items": [
-        "在液态玻璃主题下，页面内容会从页头和手机底栏下方自然滚过，玻璃边缘渐隐过渡。"
+        "聊天内容可以从会话页头下方滚过，输入框和底栏在复杂背景上更容易看清。",
+        "科研切换栏、广场评论排序和音乐播放器采用统一的整组操作样式。",
+        "通讯分组、菜单、弹窗和媒体预览的文字与控件更清晰。"
       ]
     },
     "en": {
-      "title": "Full-height scrolling with Liquid Glass",
+      "title": "Liquid Glass refinements",
       "items": [
-        "With Liquid Glass, page content scrolls behind tab headers and the mobile navigation bar with a soft blur at the edges."
+        "Conversations scroll behind the header. Message fields and navigation are easier to see over textured backgrounds.",
+        "Research tabs, Square comment sorting, and music controls use shared glass groups.",
+        "Improved readability in Contacts, Menu, dialogs, and the media viewer."
       ]
     }
   }
