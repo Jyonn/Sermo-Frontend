@@ -3,19 +3,27 @@ const filterProperty = "--liquid-glass-lens";
 const marker = "[data-liquid-glass]";
 const staticSurfaces = ".option-picker-dialog, .confirm-dialog, .input-dialog, .bottom-sheet, .side-drawer";
 const themeRoles = {
-  bar: ".app-mobile-nav, .tab-header-surface, .desktop-conversation-header, .conversation-topbar, .chat-detail-active .composer",
-  overlay: ".option-picker-dialog, .confirm-dialog:not(.is-danger), .input-dialog, .bottom-sheet, .composer-actions-popover, .message-context-actions, .composer-more-reveal.is-open .composer-more-actions, .side-drawer:not(.activity-drawer,.media-drawer,.is-fullscreen)",
-  panel: ".simple-list:has(> .menu-link-row), .setting-group, .menu-profile-card, .square-statement-card.is-clickable",
-  control: ".overlay-icon-button, .tab-header-action, .square-header-tool, .square-feed-publish, .chat-presence-trigger, .composer-more-trigger, .setting-select-trigger.is-compact, .personal-theme-option, .square-compose-fab",
+  overlay: `.option-picker-dialog, .confirm-dialog:not(.is-danger), .input-dialog, .bottom-sheet,
+    .side-drawer:not(.activity-drawer,.media-drawer,.chat-personalization-drawer,.is-fullscreen),
+    .composer-actions-popover, .message-context-actions, .submission-recipient-dropdown, .desktop-tool-popover,
+    .composer-more-reveal.is-open .composer-more-actions, .mobile-emoji-reveal.is-open .composer-emoji-panel,
+    .desktop-emoji-reveal .composer-emoji-panel`,
+  field: `.square-feed-header-channels, .mobile-quiet-input-row, .mobile-quiet-tool-row,
+    .desktop-writing-desk-tools, .desktop-writing-desk-input`,
+  control: `.tab-header-surface .panel-title, .tab-header-action, .square-header-tool, .square-feed-publish,
+    .menu-header-account-switch, .research-project-header > h1, .research-project-switch,
+    .chat-presence-trigger, .chat-presence-countdown.is-standalone, .chat-topbar-meta,
+    .message-selection-topbar > strong, .chat-back-button, .chat-details-button,
+    .app-mobile-nav .nav-button, .desktop-nav-brand, .desktop-nav-toggle, .desktop-nav-user,
+    .setting-select-trigger.is-compact, .overlay-icon-button, .square-compose-fab`,
 };
 const bubbleGroup = ".message-group.bubble-style-liquid-glass";
 const bubbleSelector = `${bubbleGroup} :is(.message-bubble:not(.is-media,.is-sticker,.is-link-preview,.is-audio,.is-activity,.is-statement,.is-forward-bundle):not(:has(> .message-file-card)), .message-bubble.has-reply, .message-audio-card, .message-file-card, .message-location-card, .message-audio-transcript-reveal.is-open .message-audio-transcript):not(.has-reply > *)`;
 const swatchSelector = ".theme-liquid-glass .personal-theme-swatch > span, .preview-liquid-glass > i > span";
 type GlassRole = keyof typeof themeRoles | "bubble" | "swatch";
-type LensRole = Exclude<GlassRole, "panel">;
 
-const lensProfiles: Record<LensRole, { bevel: number; bend: number; magnify: number }> = {
-  bar: { bevel: .20, bend: .14, magnify: .5 },
+const lensProfiles: Record<GlassRole, { bevel: number; bend: number; magnify: number }> = {
+  field: { bevel: .22, bend: .16, magnify: .5 },
   overlay: { bevel: .17, bend: .17, magnify: 1.2 },
   control: { bevel: .31, bend: .23, magnify: .8 },
   bubble: { bevel: .27, bend: .26, magnify: .8 },
@@ -32,7 +40,7 @@ function cornerRadius(value: string, width: number, height: number) {
   return Math.round(Math.min(horizontalPixels, verticalPixels, width / 2, height / 2));
 }
 
-function displacementMap(canvas: HTMLCanvasElement, width: number, height: number, corners: number[], role: LensRole) {
+function displacementMap(canvas: HTMLCanvasElement, width: number, height: number, corners: number[], role: GlassRole) {
   const profile = lensProfiles[role];
   const shortestSide = Math.min(width, height);
   const bevel = Math.min(56, shortestSide * profile.bevel);
@@ -120,7 +128,7 @@ export function mountLiquidGlass(themeEnabled: boolean) {
   function attach(element: HTMLElement, surface: Surface) {
     const { offsetWidth: width, offsetHeight: height } = element;
     // Full-height panes and large readers only use the neutral CSS edge.
-    if (surface.role === "panel" || width < 16 || height < 16 || height > 440 || width * height > 245_000) {
+    if (width < 16 || height < 16 || height > 440 || width * height > 245_000) {
       return release(element, surface);
     }
     const style = getComputedStyle(element);
@@ -208,24 +216,32 @@ export function mountLiquidGlass(themeEnabled: boolean) {
 
   function synchronize() {
     scan = 0;
-    const current = new Set<HTMLElement>();
+    const candidates = new Map<HTMLElement, GlassRole>();
     for (const [role, selector] of selectors) {
       for (const element of document.querySelectorAll<HTMLElement>(selector)) {
-        if (current.has(element)) continue;
-        current.add(element);
-        const previous = surfaces.get(element);
-        if (previous?.role === role) {
-          if (previous.visible) queue(element);
-          continue;
-        }
-        if (previous) removeSurface(element, previous);
-        element.dataset.liquidGlass = role;
-        surfaces.set(element, { role, visible: false });
-        if (role !== "panel" && !element.matches(staticSurfaces)) intersection?.observe(element);
+        if (!candidates.has(element)) candidates.set(element, role);
       }
     }
+    for (const [element, role] of candidates) {
+      // The outer surface owns the material. Its children are drawn on the same plane.
+      let parent = element.parentElement;
+      while (parent && !candidates.has(parent)) parent = parent.parentElement;
+      if (parent) {
+        candidates.delete(element);
+        continue;
+      }
+      const previous = surfaces.get(element);
+      if (previous?.role === role) {
+        if (previous.visible) queue(element);
+        continue;
+      }
+      if (previous) removeSurface(element, previous);
+      element.dataset.liquidGlass = role;
+      surfaces.set(element, { role, visible: false });
+      if (!element.matches(staticSurfaces)) intersection?.observe(element);
+    }
     for (const [element, surface] of surfaces) {
-      if (!current.has(element)) removeSurface(element, surface);
+      if (!candidates.has(element)) removeSurface(element, surface);
     }
   }
 

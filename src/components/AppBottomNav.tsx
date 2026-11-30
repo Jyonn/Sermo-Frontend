@@ -283,6 +283,7 @@ export function AppBottomNav() {
         {visibleRoutes.map((route) => (
           <Link
             key={route.key}
+            aria-current={current === route.key ? "page" : undefined}
             aria-label={route.key === "square" && (squareUnread > 0 || squareHasFreshContent) ? `${t(route.labelKey as TranslationKey)} · ${squareUnread > 0 ? t("square.unreadCount", { count: squareUnread }) : t("square.freshContent")}` : t(route.labelKey as TranslationKey)}
             className={`nav-button ${current === route.key ? "active" : ""}`}
             onFocus={() => preloadRouteForPath(route.href)}

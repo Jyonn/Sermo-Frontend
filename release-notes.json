@@ -1,19 +1,19 @@
 {
-  "id": "2026.11.30.6",
+  "id": "2026.11.30.7",
   "publishedAt": "2026-11-30",
   "locales": {
     "zh-CN": {
-      "title": "液态玻璃界面修复",
+      "title": "液态玻璃界面更新",
       "items": [
-        "重做液态玻璃主题的页头、底栏和浮层，使用透明材质与银色轮廓。",
-        "修复聊天列表的底色断层与对齐问题，滚动主页面时内容不会遮挡导航。"
+        "页头标题、在线状态、操作按钮和底栏入口各用独立的玻璃控件。",
+        "聊天输入区与浮层采用单层玻璃，减少叠色和重影。"
       ]
     },
     "en": {
-      "title": "Liquid Glass interface fixes",
+      "title": "Liquid Glass interface update",
       "items": [
-        "Liquid Glass headers, navigation and overlays now use clear surfaces with silver edges.",
-        "Fixed chat list seams and alignment, and kept scrolling content clear of the main navigation."
+        "Header titles, presence, actions, and navigation items now have separate glass surfaces.",
+        "Chat composers and overlays use a single layer of glass to keep controls clear."
       ]
     }
   }
