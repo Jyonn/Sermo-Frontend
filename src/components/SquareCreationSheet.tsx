@@ -31,7 +31,7 @@ export function SquareCreationSheet({ open, anchor, onClose, onChoose, voiceAllo
     <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
   </button>;
 
-  if (anchor) return <ComposerActionsPopover open={open} anchor={anchor} onClose={onClose} label={title} fitViewport
+  if (anchor) return <ComposerActionsPopover open={open} anchor={anchor} onClose={onClose} label={title} fitViewport autoFocusFirst={false}
     id="square-creation-popover" className="square-creation-popover">
     {actions.map(action => <button key={action.key} className="square-creation-option" type="button" disabled={action.disabled} onClick={action.onSelect}>
       {action.icon}<span>{action.label}{action.description && <small>{action.description}</small>}</span>

@@ -20,7 +20,7 @@ export function TabPageHeader({ title, syncing = false, status, actions, seconda
     <div ref={headerRef} className={`tab-sticky-header tab-header-surface${secondary ? " has-secondary" : ""}`}>
       <div className="page-toolbar">
         <div className="page-toolbar-title-status">
-          <h2 className="panel-title">{title}</h2>
+          <h2 className="panel-title"><span className="tab-header-title">{title}</span></h2>
           <span className="christmas-title-sleigh" aria-hidden="true" />
           <HeaderSyncIndicator syncing={syncing} />
           {status}

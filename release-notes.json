@@ -1,21 +1,23 @@
 {
-  "id": "2026.11.30.9",
+  "id": "2026.11.30.10",
   "publishedAt": "2026-11-30",
   "locales": {
     "zh-CN": {
       "title": "液态玻璃界面更新",
       "items": [
-        "深色液态玻璃换成轻快的青绿色，加入柔和暖色。",
-        "手机会话壁纸延伸到顶部，桌面会话标题与快捷操作对齐。",
-        "广场频道采用和底栏一致的独立玻璃胶囊，桌面频道栏随内容收紧。"
+        "液态玻璃主题换成更鲜明的橙红与暖黄。",
+        "调整页头文字、会话按钮和桌面侧栏的尺寸与对齐，修复广场控件重叠。",
+        "手机底栏和广场频道共用整组玻璃样式，窄屏可横滑切换频道。",
+        "二维码、评论和播放器按钮采用玻璃样式，媒体预览的控件更统一。"
       ]
     },
     "en": {
       "title": "Liquid Glass interface update",
       "items": [
-        "Dark Liquid Glass now uses a fresher green backdrop with subtle warm accents.",
-        "Mobile chat wallpapers extend to the top edge. Desktop conversation titles align with quick actions.",
-        "Square channels share the bottom navigation's individual glass pills and size to their content on desktop."
+        "Liquid Glass now uses a brighter orange, red, and gold palette.",
+        "Aligned header titles, chat controls, and desktop navigation, and fixed overlapping Square tabs.",
+        "Grouped mobile navigation and Square tabs into shared glass bars. Square tabs scroll on narrow screens.",
+        "QR, comment, and playback controls now use glass, with a more consistent treatment in the media viewer."
       ]
     }
   }

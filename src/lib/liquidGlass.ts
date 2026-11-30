@@ -1,22 +1,24 @@
 const svgNamespace = "http://www.w3.org/2000/svg";
 const filterProperty = "--liquid-glass-lens";
 const marker = "[data-liquid-glass]";
+const mobileDockSelector = ".app-mobile-nav .app-nav-routes";
 const staticSurfaces = ".option-picker-dialog, .confirm-dialog, .input-dialog, .bottom-sheet, .side-drawer";
 const themeRoles = {
   overlay: `.option-picker-dialog, .confirm-dialog:not(.is-danger), .input-dialog, .bottom-sheet,
-    .side-drawer:not(.activity-drawer,.media-drawer,.chat-personalization-drawer,.is-fullscreen),
+    .side-drawer:not(.activity-drawer,.media-drawer,.chat-personalization-drawer,.netease-music-drawer,.square-statement-detail-drawer,.is-fullscreen),
     .composer-actions-popover, .message-context-actions, .submission-recipient-dropdown, .desktop-tool-popover,
     .composer-more-reveal.is-open .composer-more-actions, .mobile-emoji-reveal.is-open .composer-emoji-panel,
-    .desktop-emoji-reveal .composer-emoji-panel`,
-  field: `.mobile-quiet-input-row, .mobile-quiet-tool-row,
-    .desktop-writing-desk-tools, .desktop-writing-desk-input`,
+    .desktop-emoji-reveal .composer-emoji-panel, .media-drawer-share-menu`,
+  field: `.square-feed-header-channels, .mobile-quiet-input-row, .mobile-quiet-tool-row,
+    .desktop-writing-desk-tools, .desktop-writing-desk-input, .media-drawer-transport, .media-drawer-zoom`,
   control: `.tab-header-surface .panel-title, .tab-header-action, .square-header-tool, .square-feed-publish,
     .menu-header-account-switch, .research-project-header > h1, .research-project-switch,
     .chat-presence-trigger, .chat-presence-countdown.is-standalone, .chat-topbar-meta,
     .message-selection-topbar > strong, .chat-back-button, .chat-details-button,
     .chat-quick-actions.is-open > :is(.chat-quick-button, .chat-quick-calendar),
-    .square-feed-header .square-workspace-tab-group > :is(button, .square-feed-user-tab),
     .app-mobile-nav .nav-button, .desktop-nav-brand, .desktop-nav-toggle, .desktop-nav-user,
+    .menu-share-qr-button, .square-statement-footer > button, .square-comments-sort > button,
+    .square-comment-actions > button, .music-player-buttons > button, .media-drawer-identity, .media-drawer-done,
     .setting-select-trigger.is-compact, .overlay-icon-button, .square-compose-fab`,
 };
 const bubbleGroup = ".message-group.bubble-style-liquid-glass";
@@ -92,11 +94,13 @@ function svgElement<K extends keyof SVGElementTagNameMap>(tag: K, attributes: Re
 }
 
 export function mountLiquidGlass(themeEnabled: boolean) {
+  const mobileDock = themeEnabled ? matchMedia("(max-width: 719px)") : null;
   const selectors: Array<[GlassRole, string]> = [
     ...(themeEnabled ? Object.entries(themeRoles) as Array<[GlassRole, string]> : []),
     ["bubble", bubbleSelector],
     ["swatch", swatchSelector],
   ];
+  if (mobileDock) selectors.push(["field", mobileDockSelector]);
   const candidateSelector = selectors.map(([, selector]) => selector).join(", ");
   const canRefract = /Chrome\//.test(navigator.userAgent) && CSS.supports("backdrop-filter", "url(#liquid-glass-test)");
   const transparency = matchMedia("(prefers-reduced-transparency: reduce)");
@@ -220,6 +224,7 @@ export function mountLiquidGlass(themeEnabled: boolean) {
     scan = 0;
     const candidates = new Map<HTMLElement, GlassRole>();
     for (const [role, selector] of selectors) {
+      if (selector === mobileDockSelector && !mobileDock?.matches) continue;
       for (const element of document.querySelectorAll<HTMLElement>(selector)) {
         if (!candidates.has(element)) candidates.set(element, role);
       }
@@ -252,12 +257,16 @@ export function mountLiquidGlass(themeEnabled: boolean) {
     return node.matches(`${candidateSelector}, ${marker}, .message-group`) || Boolean(node.querySelector(`${candidateSelector}, ${marker}`));
   }
 
+  function scheduleSynchronize() {
+    if (!scan) scan = requestAnimationFrame(synchronize);
+  }
+
   const mutations = new MutationObserver(records => {
     // Reconcile portals, virtualization and live appearance changes without observing filter updates.
     if (scan || !records.some(record => record.type === "attributes"
       ? affectsSurface(record.target)
       : [...record.addedNodes, ...record.removedNodes].some(affectsSurface))) return;
-    scan = requestAnimationFrame(synchronize);
+    scheduleSynchronize();
   });
 
   function applyTransparencyPreference() {
@@ -269,11 +278,13 @@ export function mountLiquidGlass(themeEnabled: boolean) {
 
   synchronize();
   mutations.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+  mobileDock?.addEventListener("change", scheduleSynchronize);
   transparency.addEventListener("change", applyTransparencyPreference);
   return () => {
     mutations.disconnect();
     intersection?.disconnect();
     resize?.disconnect();
+    mobileDock?.removeEventListener("change", scheduleSynchronize);
     transparency.removeEventListener("change", applyTransparencyPreference);
     cancelAnimationFrame(frame);
     cancelAnimationFrame(scan);

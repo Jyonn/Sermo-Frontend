@@ -14,6 +14,6 @@ export function applySiteTheme(value: unknown) {
 export function updateBrowserThemeColor() {
   const {siteTheme, theme} = document.documentElement.dataset;
   const dark = theme === 'dark';
-  const palette = siteTheme === 'liquid-glass' ? ['#f1f5fa', '#2e4541'] : ['#f7f4ec', '#111713'];
+  const palette = siteTheme === 'liquid-glass' ? ['#fff0df', '#512e28'] : ['#f7f4ec', '#111713'];
   document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute('content', palette[Number(dark)]);
 }
