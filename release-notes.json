@@ -1,19 +1,17 @@
 {
-  "id": "2026.11.30.12",
-  "publishedAt": "2026-11-30",
+  "id": "2026.12.01.1",
+  "publishedAt": "2026-12-01",
   "locales": {
     "zh-CN": {
-      "title": "液态玻璃新增底纹",
+      "title": "液态玻璃全屏滚动",
       "items": [
-        "液态玻璃默认使用「彩屑水磨石」，也可在主题的底纹设置里切换到「压印棉纸」或「四色洇墨」。",
-        "之前选了经纬交织的账号会自动切换到彩屑水磨石。三款底纹都支持浅色和深色，选择随账号同步。"
+        "在液态玻璃主题下，页面内容会从页头和手机底栏下方自然滚过，玻璃边缘渐隐过渡。"
       ]
     },
     "en": {
-      "title": "New Liquid Glass backgrounds",
+      "title": "Full-height scrolling with Liquid Glass",
       "items": [
-        "Liquid Glass now defaults to Color-Fleck Terrazzo. Choose Embossed Cotton Paper or Four-Color Ink Wash from the theme's background settings.",
-        "Accounts that used Woven Strips now use Color-Fleck Terrazzo. All three backgrounds support light and dark modes and sync across devices."
+        "With Liquid Glass, page content scrolls behind tab headers and the mobile navigation bar with a soft blur at the edges."
       ]
     }
   }

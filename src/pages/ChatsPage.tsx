@@ -4,7 +4,7 @@ import {gameRoomReturnState} from '../lib/gameNavigation';
 import {MessageLockAttribution} from '../components/MessageLockAttribution';
 import { HistoryPagingIntent } from "../lib/historyPagingIntent";
 import { CompactMessageContent } from "../components/CompactMessageContent";
-import { useChristmasBackgroundOverride } from '../lib/personalTheme';
+import { usePersonalTheme } from '../lib/personalTheme';
 import { ExplorerAiExpression } from "../components/ExplorerAiExpression";
 import {RecordShopDecorationView} from '../components/RecordShopAlbum';
 import { RecordShopBubbleArt } from "../components/RecordShopBubbleArt";
@@ -2415,7 +2415,8 @@ function LiveChatsPage({
   embeddedChat?: {id:number;onClose:()=>void;onProjectDetails?:()=>void};
 }) {
   const openActivity=useActivityOverlay();
-  const christmasOverridesBackground=useChristmasBackgroundOverride();
+  const {theme: personalTheme, christmasBackgroundOverride}=usePersonalTheme();
+  const christmasOverridesBackground=personalTheme==='christmas-2026'&&christmasBackgroundOverride;
   const { t } = useI18n();
   const pageActive = usePageActive();
   const { discover: discoverFeature } = useFeatureDiscovery();
@@ -7483,6 +7484,7 @@ function LiveChatsPage({
     </button>;
   };
 
+  const chatListNotices = !submissionMode ? <div className="chat-list-notices"><VerificationBanner hasPassword={Boolean(session?.user?.has_password)} verified={Boolean(session?.user?.verified)} /><BirthdayReminder /></div> : null;
   const renderChatList = (hideHeader = false) => (
     <>
       {!hideHeader ? <TabPageHeader
@@ -7499,9 +7501,10 @@ function LiveChatsPage({
         status={!submissionMode && baseCacheScope ? <ChatPresencePicker key={baseCacheScope} health={chatHealth} /> : undefined}
       /> : null}
       {!submissionMode ? <AddFriendDrawer onRouteOpen={() => setAddFriendOpen(true)} onClose={() => setAddFriendOpen(false)} open={addFriendOpen} /> : null}
-      {!submissionMode ? <div className="chat-list-notices"><VerificationBanner hasPassword={Boolean(session?.user?.has_password)} verified={Boolean(session?.user?.verified)} /><BirthdayReminder /></div> : null}
+      {personalTheme!=='liquid-glass' ? chatListNotices : null}
 
       <div className="chat-list-screen-body">
+        {personalTheme==='liquid-glass' ? chatListNotices : null}
         <div className="chat-list">
           {filteredChats.map((chat) => renderChatItem(chat, chat.id === selectedChat?.id))}
         </div>
