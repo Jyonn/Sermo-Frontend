@@ -1,21 +1,22 @@
 const svgNamespace = "http://www.w3.org/2000/svg";
 const filterProperty = "--liquid-glass-lens";
 const marker = "[data-liquid-glass]";
+const staticSurfaces = ".option-picker-dialog, .confirm-dialog, .input-dialog, .bottom-sheet, .side-drawer";
 const themeRoles = {
   bar: ".app-mobile-nav, .tab-header-surface, .desktop-conversation-header, .conversation-topbar, .chat-detail-active .composer",
   overlay: ".option-picker-dialog, .confirm-dialog:not(.is-danger), .input-dialog, .bottom-sheet, .composer-actions-popover, .message-context-actions, .composer-more-reveal.is-open .composer-more-actions, .side-drawer:not(.activity-drawer,.media-drawer,.is-fullscreen)",
   panel: ".simple-list:has(> .menu-link-row), .setting-group, .menu-profile-card, .square-statement-card.is-clickable",
-  control: ".overlay-icon-button, .chat-presence-trigger, .composer-more-trigger, .setting-select-trigger.is-compact, .personal-theme-option, .square-compose-fab",
+  control: ".overlay-icon-button, .tab-header-action, .square-header-tool, .square-feed-publish, .chat-presence-trigger, .composer-more-trigger, .setting-select-trigger.is-compact, .personal-theme-option, .square-compose-fab",
 };
 const bubbleGroup = ".message-group.bubble-style-liquid-glass";
 const bubbleSelector = `${bubbleGroup} :is(.message-bubble:not(.is-media,.is-sticker,.is-link-preview,.is-audio,.is-activity,.is-statement,.is-forward-bundle):not(:has(> .message-file-card)), .message-bubble.has-reply, .message-audio-card, .message-file-card, .message-location-card, .message-audio-transcript-reveal.is-open .message-audio-transcript):not(.has-reply > *)`;
 const swatchSelector = ".theme-liquid-glass .personal-theme-swatch > span, .preview-liquid-glass > i > span";
 type GlassRole = keyof typeof themeRoles | "bubble" | "swatch";
+type LensRole = Exclude<GlassRole, "panel">;
 
-const lensProfiles: Record<GlassRole, { bevel: number; bend: number; magnify: number }> = {
-  bar: { bevel: .29, bend: .30, magnify: 1.3 },
-  overlay: { bevel: .18, bend: .23, magnify: 2.3 },
-  panel: { bevel: .19, bend: .18, magnify: 1.4 },
+const lensProfiles: Record<LensRole, { bevel: number; bend: number; magnify: number }> = {
+  bar: { bevel: .20, bend: .14, magnify: .5 },
+  overlay: { bevel: .17, bend: .17, magnify: 1.2 },
   control: { bevel: .31, bend: .23, magnify: .8 },
   bubble: { bevel: .27, bend: .26, magnify: .8 },
   swatch: { bevel: .31, bend: .26, magnify: .8 },
@@ -31,7 +32,7 @@ function cornerRadius(value: string, width: number, height: number) {
   return Math.round(Math.min(horizontalPixels, verticalPixels, width / 2, height / 2));
 }
 
-function displacementMap(canvas: HTMLCanvasElement, width: number, height: number, corners: number[], role: GlassRole) {
+function displacementMap(canvas: HTMLCanvasElement, width: number, height: number, corners: number[], role: LensRole) {
   const profile = lensProfiles[role];
   const shortestSide = Math.min(width, height);
   const bevel = Math.min(56, shortestSide * profile.bevel);
@@ -118,7 +119,10 @@ export function mountLiquidGlass(themeEnabled: boolean) {
 
   function attach(element: HTMLElement, surface: Surface) {
     const { offsetWidth: width, offsetHeight: height } = element;
-    if (width < 16 || height < 16) return release(element, surface);
+    // Full-height panes and large readers only use the neutral CSS edge.
+    if (surface.role === "panel" || width < 16 || height < 16 || height > 440 || width * height > 245_000) {
+      return release(element, surface);
+    }
     const style = getComputedStyle(element);
     const corners = [
       style.borderTopLeftRadius,
@@ -217,7 +221,7 @@ export function mountLiquidGlass(themeEnabled: boolean) {
         if (previous) removeSurface(element, previous);
         element.dataset.liquidGlass = role;
         surfaces.set(element, { role, visible: false });
-        intersection?.observe(element);
+        if (role !== "panel" && !element.matches(staticSurfaces)) intersection?.observe(element);
       }
     }
     for (const [element, surface] of surfaces) {

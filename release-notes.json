@@ -1,19 +1,19 @@
 {
-  "id": "2026.11.30.4",
+  "id": "2026.11.30.5",
   "publishedAt": "2026-11-30",
   "locales": {
     "zh-CN": {
-      "title": "液态玻璃折射",
+      "title": "液态玻璃界面修复",
       "items": [
-        "液态玻璃主题将玻璃材质扩展到页头、抽屉、菜单、设置卡片和聊天输入区。",
-        "液态玻璃史诗气泡使用透明底。在支持折射的浏览器里，背后的内容会沿气泡边缘弯折。"
+        "重做液态玻璃主题的页头、底栏和浮层，使用透明材质与银色轮廓。",
+        "修复聊天列表滚动时的背景断层、边缘漏色和对齐问题。"
       ]
     },
     "en": {
-      "title": "Liquid Glass refraction",
+      "title": "Liquid Glass interface fixes",
       "items": [
-        "The Liquid Glass theme now extends to headers, drawers, menus, settings cards and the chat composer.",
-        "Epic Liquid Glass bubbles have a clear background and refract what’s behind them in supported browsers."
+        "Liquid Glass headers, navigation and overlays now use clear surfaces with silver edges.",
+        "Fixed background seams, edge discoloration and alignment when scrolling the chat list."
       ]
     }
   }
