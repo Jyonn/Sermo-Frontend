@@ -1,4 +1,8 @@
 {
+  "menu.styleLiquidGlass": "液態玻璃",
+  "menu.themeLiquidGlass": "液態玻璃",
+  "growth.reward.bubble.liquid-glass.title": "液態玻璃氣泡",
+  "growth.reward.bubble.liquid-glass.description": "透過磨砂玻璃看見背景，邊緣泛起細微的虹彩。",
   "composer.startAnonymous": "匿名",
   "composer.endAnonymous": "退出匿名",
   "composer.anonymousUnavailable": "暫時無法分配匿名暱稱",

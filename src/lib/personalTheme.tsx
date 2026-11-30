@@ -2,7 +2,7 @@ import {createContext,useContext,useEffect,useState,type ReactNode} from 'react'
 import {useAuth} from './auth';
 import {useBirthday} from './birthday';
 import {useI18n} from './language';
-import {availablePersonalThemes,selectedPersonalTheme,christmasBackgroundOverride,type PersonalTheme} from './personalThemePolicy';
+import {availablePersonalThemes,selectedPersonalTheme,personalThemePeriod,christmasBackgroundOverride,type PersonalTheme} from './personalThemePolicy';
 import {useSpaceFeatures} from './spaceFeatures';
 import {useInterfacePreferences, type InterfacePreferences} from './interfacePreferences';
 import {showToast} from './toast';
@@ -46,7 +46,7 @@ function useThemeState(){
     christmasBackgroundOverride:overrideBackground,
     setChristmasBackgroundOverride:(value:boolean)=>persist({christmas_background_override:value}),
     select:(next:PersonalTheme)=>{
-      if(unlocks.some(item=>item.theme===next)) persist({personal_theme:{period:unlocks.map(item=>item.token).join('|'),theme:next}});
+      if(unlocks.some(item=>item.theme===next)) persist({personal_theme:{period:personalThemePeriod(unlocks),theme:next}});
     },
     acknowledge:()=>{
       if(pending) void save({seen_theme_tokens:unseen.map(item=>item.token)}).catch(()=>undefined);

@@ -1,4 +1,8 @@
 {
+  "menu.styleLiquidGlass": "Cristal líquido",
+  "menu.themeLiquidGlass": "Cristal líquido",
+  "growth.reward.bubble.liquid-glass.title": "Burbuja de cristal líquido",
+  "growth.reward.bubble.liquid-glass.description": "Una burbuja de cristal esmerilado con bordes iridiscentes.",
   "game.quickVoice.title": "Voz rápida",
   "game.leaveRoom": "Salir de la sala",
   "game.leaveAction": "Salir",

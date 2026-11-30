@@ -164,6 +164,7 @@ const personalizationOptions = {
     ["bauhaus", "menu.styleBauhaus"],
     ["mosaic", "menu.styleMosaic"],
     ["typewriter", "menu.styleTypewriter"], ["newspaper", "menu.styleNewspaper"], ["receipt", "menu.styleReceipt"],
+    ["liquid-glass", "menu.styleLiquidGlass"],
     ["niko", "menu.styleNiko"], ["fufu", "menu.styleFufu"],
     ["baxian-lv", "menu.styleBaxianLv"], ["baxian-zhongli", "menu.styleBaxianZhongli"], ["baxian-he", "menu.styleBaxianHe"],
     ["city-jdz", "menu.styleCityJingdezhen"], ["city-shanghai", "menu.styleCityShanghai"], ["city-nyc", "menu.styleCityNewYork"], ["city-beijing", "menu.styleCityBeijing"],
@@ -235,6 +236,7 @@ const bubbleRarityOverrides: Partial<Record<ChatBubbleStyle, GrowthRewardDTO["ra
   "baxian-lv": "epic",
   "baxian-zhongli": "epic",
   "baxian-he": "epic",
+  "liquid-glass": "epic",
 };
 function visibleBubbleStyle(style?: string) {
   return personalizationOptions.chat_bubble_style.some(([value]) => value === style) ? style as ChatBubbleStyle : "default";
@@ -654,7 +656,8 @@ export default function MenuPage() {
   };
   const newFrame = singerAvatarFrameStyles.map(value => `frame.${value}`).find(id => discoveryFeature(id)?.is_new);
   const newProfile = Object.keys(musicProfileCards).map(value => `profile.${value}`).find(id => discoveryFeature(id)?.is_new);
-  const newAppearance = newFrame ?? newProfile;
+  const newBubble = discoveryFeature("bubble.liquid-glass")?.is_new ? "bubble.liquid-glass" : undefined;
+  const newAppearance = newFrame ?? newProfile ?? newBubble;
   const growthLevel = me?.growth?.level ?? 1;
   const permanentVip = Boolean(me?.is_permanent_vip ?? session?.user.is_permanent_vip);
   const ownsInventoryResource = (
@@ -770,7 +773,9 @@ export default function MenuPage() {
   const recordShopStage = recordShopStageArtist ? recordShopPreviews[recordShopStageArtist] : undefined;
   const chatBubbleChanged = recordShopPreviewArtist !== savedRecordShopSinger
     || (!recordShopPreviewArtist && personalizationDraft.chat_bubble_style !== (me?.chat_bubble_style ?? "default"));
-  const openCollectorBubbles = new URLSearchParams(location.search).get("rarity") === "legendary";
+  const requestedBubbleRarity = new URLSearchParams(location.search).get("rarity");
+  const initialBubbleRarity = requestedBubbleRarity === "epic" || requestedBubbleRarity === "legendary"
+    ? requestedBubbleRarity : newBubble ? "epic" : savedRecordShopSinger ? "legendary" : null;
   const bubbleUnlockLabel = (style: ChatBubbleStyle) => {
     if (style === "vip") return t("menu.permanentVipOnly");
     if (activityBubbleStyles.has(style)) return t("menu.activityUnlock");
@@ -901,7 +906,8 @@ export default function MenuPage() {
     const currentBubble = visibleBubbleStyle(me.chat_bubble_style);
     setChatBackgroundDraft(currentBackground);
     setChatBackgroundRarity(currentBackground === "custom" ? "custom" : rewardRarity("background", currentBackground));
-    setChatBubbleRarity(savedRecordShopSinger || openCollectorBubbles ? "legendary" : rewardRarity("bubble", currentBubble));
+    setChatBubbleRarity(requestedBubbleRarity === "epic" || requestedBubbleRarity === "legendary"
+      ? requestedBubbleRarity : savedRecordShopSinger ? "legendary" : rewardRarity("bubble", currentBubble));
     setRecordShopPreviewArtist(savedRecordShopSinger);
     setPersonalizationDraft({
       chat_bubble_style: currentBubble,
@@ -909,7 +915,7 @@ export default function MenuPage() {
       show_self_avatar: me.show_self_avatar ?? true,
       profile_card_theme: me.profile_card_theme ?? "default",
     });
-  }, [chatPageDrawerOpen, me?.chat_background_theme, me?.chat_bubble_style, me?.avatar_frame_style, me?.show_self_avatar, openCollectorBubbles, savedRecordShopSinger]);
+  }, [chatPageDrawerOpen, me?.chat_background_theme, me?.chat_bubble_style, me?.avatar_frame_style, me?.show_self_avatar, requestedBubbleRarity, savedRecordShopSinger]);
 
   useEffect(() => {
     if (!chatPageDrawerOpen || !cacheScope) return;
@@ -2626,7 +2632,7 @@ export default function MenuPage() {
             type="button"
           >
             <ChatPageThumbnail theme={me?.chat_background_theme??'default'} bubbleStyle={visibleBubbleStyle(me?.chat_bubble_style)}/>
-            <span><strong>{t("menu.chatPage")}</strong><small>{t("menu.chatPageHint")}</small></span>
+            <span><strong className="menu-update-label">{t("menu.chatPage")}{newBubble && <FeatureDiscoveryMarker rewardId={newBubble}/>}</strong><small>{t("menu.chatPageHint")}</small></span>
             <span className="menu-feature-trailing"><FeatureDiscoveryMarker rewardId="capability.custom_background" /><span className="material-symbols-outlined">chevron_right</span></span>
           </button>
           <button className={`personalization-background-entry personalization-feature-entry rarity-${rewardRarity("frame", me?.avatar_frame_style ?? "none")}`} onClick={() => setAvatarFrameDrawerOpen(true)} type="button">
@@ -2818,12 +2824,15 @@ export default function MenuPage() {
                     aria-selected={chatPersonalizationPanel === panel}
                     className={chatPersonalizationPanel === panel ? "is-active" : ""}
                     key={panel}
-                    onClick={() => setChatPersonalizationPanel((current) => current === panel ? null : panel)}
+                    onClick={() => {
+                      if (panel === "bubble" && initialBubbleRarity) setChatBubbleRarity(initialBubbleRarity);
+                      setChatPersonalizationPanel((current) => current === panel ? null : panel);
+                    }}
                     role="tab"
                     type="button"
                   >
                     <span className="material-symbols-outlined" aria-hidden="true">{panel === "background" ? "wallpaper" : "chat_bubble"}</span>
-                    <span>{t(panel === "background" ? "menu.chatBackground" : "menu.chatBubble")}</span>
+                    <span className="menu-update-label">{t(panel === "background" ? "menu.chatBackground" : "menu.chatBubble")}{panel === "bubble" && newBubble && <FeatureDiscoveryMarker rewardId={newBubble}/>}</span>
                   </button>
                 ))}
               </div>
@@ -2914,13 +2923,14 @@ export default function MenuPage() {
                           disabled={personalizationSaving}
                           key={value}
                           onClick={() => {
+                            if (value === "liquid-glass" && newBubble) void discoverFeature(newBubble);
                             setRecordShopPreviewArtist(null);
                             setPersonalizationDraft((current) => ({ ...current, chat_bubble_style: style }));
                           }}
                           type="button"
                         >
                           <i aria-hidden="true"><span /></i>
-                          <div className="chat-personalization-card-copy"><strong>{t(label)}</strong>{!owned ? <small>{bubbleUnlockLabel(style)}</small> : null}</div>
+                          <div className="chat-personalization-card-copy"><strong className={value === "liquid-glass" && newBubble ? "menu-update-label" : undefined}>{t(label)}{value === "liquid-glass" && newBubble && <FeatureDiscoveryMarker rewardId={newBubble}/>}</strong>{!owned ? <small>{bubbleUnlockLabel(style)}</small> : null}</div>
                         </button>
                       );
                     })}

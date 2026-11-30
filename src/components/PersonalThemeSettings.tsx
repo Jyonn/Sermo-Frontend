@@ -6,8 +6,8 @@ import './PersonalThemeSettings.css';
 import {SettingsDialog} from './SettingsDialog';
 import {SettingGroup,SettingRow,SettingSwitch} from './SettingRow';
 
-export const personalThemeLabels:Record<PersonalTheme,TranslationKey>={default:'menu.themeDefault','christmas-2026':'menu.themeChristmas','birthday-botanical':'menu.themeBirthday'};
-const icons:Record<PersonalTheme,string>={default:'palette','christmas-2026':'forest','birthday-botanical':'cake'};
+export const personalThemeLabels:Record<PersonalTheme,TranslationKey>={default:'menu.themeDefault','christmas-2026':'menu.themeChristmas','birthday-botanical':'menu.themeBirthday','liquid-glass':'menu.themeLiquidGlass'};
+const icons:Record<PersonalTheme,string>={default:'palette','christmas-2026':'forest','birthday-botanical':'cake','liquid-glass':'water_drop'};
 export function PersonalThemeSettings(){
   const {scope,theme,unlocks,select,acknowledge,loaded,christmasBackgroundOverride,setChristmasBackgroundOverride}=usePersonalTheme();
   const {t}=useI18n();

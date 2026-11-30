@@ -392,7 +392,7 @@ function avatarLabel(name: string) {
 function visibleBubbleStyle(style?: string) {
   return [
     "comic", "vip", "zen", "hero", "dragon", "bauhaus", "mosaic",
-    "typewriter", "newspaper", "receipt", "niko", "fufu",
+    "typewriter", "newspaper", "receipt", "liquid-glass", "niko", "fufu",
     "baxian-lv", "baxian-zhongli", "baxian-he",
     "city-jdz", "city-shanghai", "city-nyc", "city-beijing", "explorer-ai",
   ].includes(style ?? "") ? style as ChatBubbleStyle : "default";
@@ -416,6 +416,7 @@ const MENTION_SELECTION_ACCENTS: Record<ChatBubbleStyle, string> = {
   typewriter: "#9c3f35",
   newspaper: "#a62f2f",
   receipt: "#28775b",
+  "liquid-glass": "#477b99",
   "city-jdz": "#b54b3f",
   "city-shanghai": "#f2bd55",
   "city-nyc": "#c59a47",

@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import {useInterfacePreferences, type AppearancePreference} from './interfacePreferences';
 import {authStorage} from './storage';
 import {i18n} from './i18n';
+import {updateBrowserThemeColor} from './siteTheme';
 import {showToast} from './toast';
 
 export type ThemePreference = AppearancePreference;
@@ -58,10 +59,7 @@ function resolveTheme(preference: ThemePreference): ResolvedTheme {
 function applyTheme(theme: ResolvedTheme) {
   document.documentElement.dataset.theme = theme;
   document.documentElement.style.colorScheme = theme;
-  document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute(
-    "content",
-    theme === "dark" ? "#111713" : "#f7f4ec",
-  );
+  updateBrowserThemeColor();
 }
 
 export function initializeTheme() {

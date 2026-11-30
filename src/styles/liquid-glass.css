@@ -1,0 +1,263 @@
+/* The site and the collectible share optical highlights, with separate palettes. */
+html[data-site-theme="liquid-glass"] {
+  --bg-canvas: #edf3fa;
+  --bg-surface: #f9fbfe;
+  --bg-elevated: #f4f8fd;
+  --bg-panel: #edf4fbcc;
+  --bg-panel-strong: #f3f8fdeb;
+  --text-primary: #182940;
+  --text-secondary: #405a73;
+  --text-muted: #556b83;
+  --brand-primary: #28608b;
+  --brand-primary-press: #194c74;
+  --brand-accent: #286d9b;
+  --line-soft: #cfdbe8;
+  --line-strong: #a7bdd3;
+  --control-surface: #f9fcffb8;
+  --control-hover: #e4effb;
+  --control-highlight: #ffffffc9;
+  --field-tint: #284e7310;
+  --chat-self: #264f76;
+  --chat-self-text: #f4f8fe;
+  --chat-other: #f7fbff;
+  --chat-other-text: #182940;
+  --avatar-bg: #dae5f1;
+  --message-self-surface: linear-gradient(145deg, #355f8a, #254a71);
+  --message-other-surface: #f7fbff;
+  --message-card-border: #b9cadc;
+  --glass-action-ink: #f8fbff;
+  --glass-pane: #f4f8fdd9;
+  --glass-sheen: linear-gradient(154deg, #fff9, transparent 42%, #bed6f119 94%);
+  --glass-edge: inset 0 1px 0 #fff, inset 1px 0 0 #fff8;
+  --glass-ambient:
+    radial-gradient(ellipse at 6% 0%, #d0e7fc 0%, transparent 53%),
+    radial-gradient(ellipse at 84% 2%, #f8e9e9 0%, transparent 36%),
+    radial-gradient(ellipse at 100% 99%, #d8e0f8 0%, transparent 52%),
+    linear-gradient(150deg, #f5f9fe, #e7eff8);
+}
+
+html[data-site-theme="liquid-glass"][data-theme="dark"] {
+  --bg-canvas: #111a29;
+  --bg-surface: #182337;
+  --bg-elevated: #1e2b3e;
+  --bg-panel: #1b283ce0;
+  --bg-panel-strong: #192536ef;
+  --text-primary: #eaf2ff;
+  --text-secondary: #bfcee0;
+  --text-muted: #a2b5cd;
+  --brand-primary: #a5cef8;
+  --brand-primary-press: #c5e0ff;
+  --brand-accent: #90c8f6;
+  --line-soft: #394a60;
+  --line-strong: #536a84;
+  --control-surface: #293b54d9;
+  --control-hover: #344964;
+  --control-highlight: #dceaff14;
+  --field-placeholder: #acbed4;
+  --chat-self: #2b4260;
+  --chat-self-text: #eef5ff;
+  --chat-other: #202d41;
+  --chat-other-text: #eaf2ff;
+  --avatar-bg: #30435e;
+  --message-self-surface: #2b4260;
+  --message-other-surface: #202d41;
+  --message-card-border: #455976;
+  --glass-action-ink: #15253a;
+  --glass-pane: #192536e6;
+  --glass-sheen: linear-gradient(154deg, #c4dbff13, transparent 45%, #a2bef10c);
+  --glass-edge: inset 0 1px 0 #d6e7ff21, inset 1px 0 0 #d6e7ff11;
+  --glass-ambient:
+    radial-gradient(ellipse at 4% 0%, #243f61 0%, transparent 51%),
+    radial-gradient(ellipse at 92% 0%, #342e4a 0%, transparent 38%),
+    radial-gradient(ellipse at 100% 99%, #29334f 0%, transparent 52%),
+    linear-gradient(150deg, #18283d, #111a29 65%);
+}
+
+html[data-site-theme="liquid-glass"] body {
+  background: var(--glass-ambient);
+}
+
+html[data-site-theme="liquid-glass"] .shell-authenticated {
+  --tab-header-paint: var(--glass-sheen), var(--glass-pane);
+  --tab-panel-paint: var(--glass-sheen), var(--bg-panel-strong);
+}
+
+html[data-site-theme="liquid-glass"] body :is(.app-mobile-nav, .settings-dialog, .confirm-dialog:not(.is-danger), .bottom-sheet),
+html[data-site-theme="liquid-glass"] body .side-drawer:not(.activity-drawer, .media-drawer, .is-fullscreen) {
+  --drawer-surface: var(--glass-pane);
+  background: var(--glass-sheen), var(--glass-pane);
+  border-color: var(--line-soft);
+  box-shadow: var(--glass-edge), var(--shadow-md);
+  -webkit-backdrop-filter: blur(22px) saturate(1.35);
+  backdrop-filter: blur(22px) saturate(1.35);
+}
+
+html[data-site-theme="liquid-glass"] body .app-mobile-nav .nav-button.active {
+  color: var(--brand-primary);
+  background: var(--glass-sheen), var(--control-hover);
+  box-shadow: var(--glass-edge), 0 0 0 1px var(--line-soft);
+}
+
+html[data-site-theme="liquid-glass"] body .app-mobile-nav .nav-button.active .nav-button-icon {
+  color: inherit;
+}
+
+html[data-site-theme="liquid-glass"] .button {
+  color: var(--glass-action-ink);
+}
+
+html[data-site-theme="liquid-glass"] .chat-background-default {
+  --chat-chrome-surface: var(--glass-pane);
+  --chat-chrome-border: var(--line-soft);
+  --chat-input-surface: var(--control-surface);
+}
+
+html[data-site-theme="liquid-glass"] .chat-detail-scene.chat-background-default {
+  background: var(--glass-ambient);
+}
+
+html[data-site-theme="liquid-glass"] .chat-detail-scene.chat-background-default::before,
+html[data-site-theme="liquid-glass"] .chat-detail-scene.chat-background-default > .message-scroll {
+  background: transparent;
+}
+
+html[data-site-theme="liquid-glass"][data-theme="dark"] body :is(.drawer-body, .sheet-body, .page-stack) :is(.simple-list, .chat-detail-settings-list, .user-profile-groups, .user-profile-empty, .menu-pref-list),
+html[data-site-theme="liquid-glass"] :is(.chat-personalization-drawer .drawer-topbar, .chat-personalization-dock, .chat-personalization-demo-panel) {
+  border-color: var(--line-soft);
+  background: var(--bg-panel);
+}
+
+html[data-site-theme="liquid-glass"][data-theme="dark"] :is(.chat-personalization-tabs, .chat-personalization-rarity-tabs, .chat-personalization-demo-kinds button, .chat-personalization-card) {
+  background: var(--control-highlight);
+}
+
+html[data-site-theme="liquid-glass"][data-theme="dark"] :is(.chat-personalization-tabs button.is-active, .chat-personalization-rarity-tabs button.is-active, .chat-personalization-card.is-selected) {
+  background: color-mix(in srgb, var(--rarity-color, var(--brand-primary)) 16%, var(--bg-elevated));
+}
+
+/* The frosted upper rim and denser lower edge remain visible on plain wallpapers. */
+.bubble-style-liquid-glass {
+  --glass-bubble-rim: #fffffff2;
+  --glass-bubble-edge: #9fb9d586;
+  --glass-bubble-other: #f6fbfff0;
+  --glass-bubble-self: #dbeafdde;
+  --glass-bubble-light: #ffffffd9;
+  --glass-bubble-prism: #d5d7fabd;
+  --glass-bubble-accent: #285b86;
+  --glass-bubble-ink: #152d4a;
+  --glass-bubble-muted: #39536e;
+  --glass-bubble-control: #e5eef9;
+  --glass-bubble-shadow: inset 0 1.5px 0 var(--glass-bubble-rim), inset 0 -2px 4px var(--glass-bubble-edge), 0 3px 8px #11345c16;
+  --glass-bubble-optics:
+    radial-gradient(ellipse at 17% -12%, var(--glass-bubble-light) 0%, transparent 63%),
+    radial-gradient(ellipse at 94% 114%, var(--glass-bubble-prism) 0%, transparent 59%);
+  --bubble-skin-other-bg: var(--glass-bubble-optics), var(--glass-bubble-other);
+  --bubble-skin-self-bg: var(--glass-bubble-optics), var(--glass-bubble-self);
+  --bubble-skin-other-color: var(--glass-bubble-ink);
+  --bubble-skin-self-color: var(--glass-bubble-ink);
+  --bubble-skin-other-border: var(--glass-bubble-edge);
+  --bubble-skin-self-border: var(--glass-bubble-edge);
+  --bubble-skin-other-shadow: var(--glass-bubble-shadow);
+  --bubble-skin-self-shadow: var(--glass-bubble-shadow);
+  --bubble-skin-other-radius: 18px;
+  --bubble-skin-self-radius: 18px;
+  --bubble-skin-border-width: 1px;
+}
+
+html[data-theme="dark"] .bubble-style-liquid-glass {
+  --glass-bubble-rim: #dcecff60;
+  --glass-bubble-edge: #91b3d858;
+  --glass-bubble-other: #1c2b40eb;
+  --glass-bubble-self: #293f60ed;
+  --glass-bubble-light: #a3c4ee2e;
+  --glass-bubble-prism: #9f98df2d;
+  --glass-bubble-accent: #bbe1ff;
+  --glass-bubble-ink: #f0f6ff;
+  --glass-bubble-muted: #ceddef;
+  --glass-bubble-control: #314766;
+}
+
+.message-group.bubble-style-liquid-glass {
+  --glass-bubble-paint: var(--bubble-skin-other-bg);
+  --bubble-theme-muted: var(--glass-bubble-muted);
+  --bubble-theme-icon: var(--glass-bubble-control);
+}
+
+.message-group.bubble-style-liquid-glass.self {
+  --glass-bubble-paint: var(--bubble-skin-self-bg);
+}
+
+.message-group.bubble-style-liquid-glass .message-bubble {
+  --reply-preview-accent: var(--glass-bubble-accent);
+  --reply-preview-bg: color-mix(in srgb, var(--glass-bubble-ink) 8%, transparent);
+  --reply-preview-border: color-mix(in srgb, var(--glass-bubble-accent) 28%, transparent);
+  --reply-preview-color: var(--glass-bubble-ink);
+}
+
+.message-group.bubble-style-liquid-glass :is(.message-bubble:not(.is-media, .is-sticker, .is-link-preview), .message-audio-card, .message-file-card, .message-location-card) {
+  -webkit-backdrop-filter: blur(9px) saturate(1.38);
+  backdrop-filter: blur(9px) saturate(1.38);
+}
+
+.message-group.bubble-style-liquid-glass :is(.message-audio-card, .message-file-card, .message-location-card) {
+  background: var(--glass-bubble-paint);
+  color: var(--glass-bubble-ink);
+}
+
+.message-group.bubble-style-liquid-glass .message-bubble.has-reply > :is(.message-audio-card, .message-file-card, .message-location-card) {
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.message-group.bubble-style-liquid-glass :is(.message-audio-card .message-audio-play, .message-file-icon, .message-location-mark) {
+  background: color-mix(in srgb, var(--glass-bubble-ink) 12%, transparent);
+  color: var(--glass-bubble-accent);
+  box-shadow: none;
+}
+
+.message-group.bubble-style-liquid-glass :is(.message-audio-card .message-audio-progress, .message-file-card .message-file-copy small, .message-file-card .message-file-open, .message-location-copy small, .message-location-open) {
+  color: var(--glass-bubble-muted);
+}
+
+.message-group.bubble-style-liquid-glass .message-audio-card .message-audio-wave-bar {
+  background: color-mix(in srgb, var(--glass-bubble-ink) 26%, transparent);
+}
+
+.message-group.bubble-style-liquid-glass .message-audio-card .message-audio-wave-bar.is-active {
+  background: var(--glass-bubble-accent);
+}
+
+.personalization-option.preview-liquid-glass > i:not(.feature-discovery-dot),
+.theme-liquid-glass .personal-theme-swatch {
+  color: #224b76;
+  background: radial-gradient(ellipse at 92% 90%, #e4d6f2, transparent 61%), linear-gradient(134deg, #a8c5e7, #eef6ff 70%);
+  border: 1px solid #acc2da;
+  box-shadow: inset 0 1px 0 #f5faff;
+}
+
+.personalization-option.preview-liquid-glass > i > span,
+.theme-liquid-glass .personal-theme-swatch > .material-symbols-outlined {
+  border: 1px solid #a6beda8f;
+  border-radius: 999px;
+  background: linear-gradient(130deg, #ffffffe8, #deecf78c 52%, #cdd4f1bd);
+  box-shadow: inset 0 1px 1px #fff, inset 0 -2px 4px #a1b6d17a, 0 3px 9px #2b50794d;
+}
+
+.theme-liquid-glass .personal-theme-swatch > .material-symbols-outlined {
+  display: grid;
+  width: 37px;
+  height: 37px;
+  place-items: center;
+  font-size: 22px;
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .message-group.bubble-style-liquid-glass .message-bubble:not(.is-media, .is-sticker, .is-link-preview) {
+    transition: box-shadow 180ms ease;
+  }
+  .message-group.bubble-style-liquid-glass .message-bubble:not(.is-media, .is-sticker, .is-link-preview):is(:hover, :focus-within) {
+    --glass-bubble-shadow: inset 0 2px 0 var(--glass-bubble-rim), inset 0 -3px 5px var(--glass-bubble-edge), 0 4px 10px #35598233;
+  }
+}

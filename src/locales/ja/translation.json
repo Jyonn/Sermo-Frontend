@@ -1,4 +1,8 @@
 {
+  "menu.styleLiquidGlass": "リキッドガラス",
+  "menu.themeLiquidGlass": "リキッドガラス",
+  "growth.reward.bubble.liquid-glass.title": "リキッドガラスの吹き出し",
+  "growth.reward.bubble.liquid-glass.description": "すりガラスの吹き出しに、ほのかな虹色の輪郭。",
   "game.quickVoice.title": "クイックボイス",
   "game.leaveRoom": "部屋から退出",
   "game.leaveAction": "退出",
