@@ -1,19 +1,19 @@
 {
-  "id": "2026.11.30.2",
+  "id": "2026.11.30.3",
   "publishedAt": "2026-11-30",
   "locales": {
     "zh-CN": {
-      "title": "液态玻璃",
+      "title": "液态玻璃外观调整",
       "items": [
-        "个性化新增液态玻璃主题，适配浅色与深色模式。",
-        "14 级自动解锁液态玻璃史诗气泡，可在聊天页的气泡设置中预览和使用。"
+        "液态玻璃主题把半透明材质集中在导航和浮层，页面内容用了更安静的底色。",
+        "液态玻璃气泡换成低反光的半透明颜色，浅色和深色模式下都更易读。"
       ]
     },
     "en": {
-      "title": "Liquid Glass",
+      "title": "Liquid Glass refinements",
       "items": [
-        "Liquid Glass is now available as a site theme in light and dark modes.",
-        "Reach level 14 to unlock the epic Liquid Glass bubble. Preview and use it in your chat customization settings."
+        "The Liquid Glass theme uses translucency for navigation and overlays, with quieter surfaces for content.",
+        "Liquid Glass chat bubbles now use a soft translucent tint for easier reading in light and dark modes."
       ]
     }
   }
