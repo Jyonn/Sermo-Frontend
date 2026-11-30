@@ -32,7 +32,9 @@ export default function DeveloperPage() {
   return <AppChrome title={t("nav.developer")} hideTopbar shellClassName="desktop-tab-shell developer-tab-shell">
     <section className="page-stack">
       <TabPageHeader title={t("nav.developer")} />
+      <div className="tab-page-body">
       {current?.space ? <OAuthApplicationWorkspace key={spaceId} /> : current?.error ? <FeedbackState tone="error" title={t("apps.authorizeFailed")} description={current.error} action={<button className="ghost-button" type="button" onClick={() => setRetry((value) => value + 1)}>{t("common.retry")}</button>} /> : <FeedbackState tone="loading" title={t("common.loading")} />}
+      </div>
     </section>
   </AppChrome>;
 }

@@ -90,6 +90,10 @@ html[data-site-theme="liquid-glass"][data-theme] body .shell.shell-authenticated
   pointer-events: none;
 }
 
+.tab-page-body {
+  display: contents;
+}
+
 [data-liquid-glass] {
   --liquid-glass-lens: initial;
   --liquid-glass-backdrop: var(--liquid-glass-lens, blur(0px)) blur(14px);
@@ -222,6 +226,7 @@ html[data-site-theme="liquid-glass"] .mobile-chat-list-screen .chat-item .chat-m
 @media (max-width: 719px) {
   html[data-site-theme="liquid-glass"] {
     --glass-dock-bottom: max(8px, env(safe-area-inset-bottom));
+    --glass-content-height: calc(100dvh - var(--glass-dock-bottom) - 68px);
   }
 
   html[data-site-theme="liquid-glass"] body .app-mobile-nav {
@@ -242,14 +247,33 @@ html[data-site-theme="liquid-glass"] .mobile-chat-list-screen .chat-item .chat-m
     border-radius: 24px;
   }
 
-  html[data-site-theme="liquid-glass"] .shell-authenticated .chat-list-active .mobile-chat-list-screen {
-    height: calc(100dvh - var(--glass-dock-bottom) - 68px);
+  html[data-site-theme="liquid-glass"] .shell-authenticated .chat-list-active .mobile-chat-list-screen,
+  html[data-site-theme="liquid-glass"] body .shell-authenticated.square-community-shell.shell-no-topbar {
+    height: var(--glass-content-height);
+    max-height: var(--glass-content-height);
+    min-height: 0;
   }
 
   html[data-site-theme="liquid-glass"] .shell-authenticated .chat-list-active .chat-list-screen-body {
     flex: 1;
     padding-bottom: 0;
     overflow-y: auto;
+  }
+
+  html[data-site-theme="liquid-glass"] .shell-authenticated.desktop-tab-shell > .page-stack:has(> .tab-page-body) {
+    height: var(--glass-content-height);
+    min-height: 0;
+    grid-template-rows: auto minmax(0, 1fr);
+    padding-bottom: 0;
+  }
+
+  html[data-site-theme="liquid-glass"] .tab-page-body {
+    display: grid;
+    align-content: start;
+    grid-auto-rows: max-content;
+    gap: inherit;
+    overflow: auto;
+    scrollbar-width: none;
   }
 }
 

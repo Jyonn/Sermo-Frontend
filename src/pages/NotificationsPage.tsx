@@ -274,6 +274,7 @@ export default function NotificationsPage() {
     <AppChrome title={t("contacts.title")} hideTopbar shellClassName="desktop-tab-shell">
       <section className="page-stack">
         <TabPageHeader title={t("contacts.title")} syncing={syncing} actions={<button aria-label={t("friendSearch.title")} className="tab-header-action" onClick={() => setAddFriendOpen(true)} type="button"><span className="material-symbols-outlined">person_add</span></button>} />
+        <div className="tab-page-body">
         <VerificationBanner hasPassword={Boolean(session?.user?.has_password)} verified={Boolean(session?.user?.verified)} />
 
         <section className="list-section">
@@ -362,6 +363,7 @@ export default function NotificationsPage() {
         {!filteredFriends.length && viewState === "ready" ? (
           <QuietState icon="person_add" title={t("contacts.noFriends")} description={t("contacts.noFriendsHint")} />
         ) : null}
+        </div>
       </section>
 
       <SideDrawer

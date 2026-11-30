@@ -2236,6 +2236,7 @@ export default function MenuPage() {
             </button>
           ) : null}
         />
+        <div className="tab-page-body">
         {spaceFeatures.annualRecapAvailable && session && (
           <>
             <button className="simple-row menu-link-row" onClick={() => setAnnualRecapOpen(true)} type="button">
@@ -2393,6 +2394,7 @@ export default function MenuPage() {
           </div>
         </section>
 
+        </div>
       </section>
 
       <PwaInstallSheet
