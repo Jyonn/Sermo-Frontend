@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {availablePersonalThemes,selectedPersonalTheme,personalThemePeriod,christmasBackgroundOverride} from '../src/lib/personalThemePolicy.ts';
+import {availablePersonalThemes,selectedPersonalTheme,personalThemePeriod,christmasBackgroundOverride,resolveLiquidGlassMaterial} from '../src/lib/personalThemePolicy.ts';
 const at=(date:string)=>Date.parse(date+'+08:00');
 const auto=(date:string,birthday=false)=>selectedPersonalTheme(availablePersonalThemes(at(date),birthday),null);
+test('Liquid Glass uses Woven Strips when an account has no valid material preference',()=>{
+  for(const saved of [undefined,null,'glaze','weave']) assert.equal(resolveLiquidGlassMaterial(saved),'weave');
+  assert.equal(resolveLiquidGlassMaterial('paper'),'paper');
+});
 test('Christmas covers personal backgrounds unless explicitly switched off',()=>{
   for(const saved of [undefined,null,{}, {christmasBackgroundOverride:true}, {christmasBackgroundOverride:'false'}])assert.equal(christmasBackgroundOverride(saved),true);
   assert.equal(christmasBackgroundOverride({christmasBackgroundOverride:false}),false);

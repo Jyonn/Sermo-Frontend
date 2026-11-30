@@ -1,6 +1,9 @@
 {
   "menu.styleLiquidGlass": "리퀴드 글래스",
   "menu.themeLiquidGlass": "리퀴드 글래스",
+  "menu.liquidGlassMaterialSettings": "리퀴드 글래스 배경",
+  "menu.liquidGlassMaterialWeave": "직조 무늬",
+  "menu.liquidGlassMaterialPaper": "엠보싱 면종이",
   "growth.reward.bubble.liquid-glass.title": "리퀴드 글래스 말풍선",
   "growth.reward.bubble.liquid-glass.description": "곡면 테두리에서 배경이 굴절되는 투명 말풍선.",
   "game.quickVoice.title": "빠른 음성",

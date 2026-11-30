@@ -1,89 +1,96 @@
-/* The continuous canvas lends color to otherwise clear, silver-edged surfaces. */
+:root {
+  --liquid-glass-weave: url("/themes/liquid-glass/weave-light.webp");
+  --liquid-glass-paper: url("/themes/liquid-glass/paper-light.webp");
+}
+
+:root[data-theme="dark"] {
+  --liquid-glass-weave: url("/themes/liquid-glass/weave-dark.webp");
+  --liquid-glass-paper: url("/themes/liquid-glass/paper-dark.webp");
+}
+
+/* The shared, patterned canvas shows through the glass controls. */
 html[data-site-theme="liquid-glass"] {
-  --bg-canvas: #fff0df;
-  --glass-scene: radial-gradient(ellipse at 8% 4%, #ffe4a0, transparent 60%),
-    radial-gradient(ellipse at 100% 12%, #ffaf95, transparent 64%),
-    radial-gradient(ellipse at 60% 105%, #ffd3a3, transparent 64%);
-  --bg-surface: #fff6e9;
-  --bg-elevated: #fff1e1;
-  --bg-panel: #fbe5d2;
-  --bg-panel-strong: #fff3e5;
-  --text-primary: #39231e;
-  --text-secondary: #55352b;
-  --text-muted: #654338;
-  --brand-primary: #923721;
-  --brand-primary-press: #752916;
-  --brand-accent: #833823;
-  --line-soft: #6a37251f;
-  --line-strong: #6a37254a;
-  --control-surface: #ffffff25;
-  --control-hover: #a6452312;
-  --control-highlight: #a645231a;
-  --field-tint: #a645230e;
-  --chat-self: #80422d;
-  --chat-self-text: #fafafa;
-  --chat-other: #fff7ec;
-  --chat-other-text: #39231e;
-  --avatar-bg: #f4d3bb;
-  --message-self-surface: #80422d;
-  --message-other-surface: #fff7ec;
-  --message-card-border: #6a372520;
-  --glass-action-ink: #fafafa;
-  --glass-rim: #ffffffe0;
-  --glass-edge: #743b262a;
-  --glass-bevel: #743b261a;
-  --glass-shadow: #71321b17;
-  --glass-scrim: #55251924;
-  --glass-fill: transparent;
-  --glass-active: #b5492417;
+  --glass-scene: var(--liquid-glass-weave);
+  --glass-background-width: 560px;
+  --bg-canvas: #f3efe7;
+  --bg-panel: #e9e5dc;
+  --bg-panel-strong: #f6f2e9;
+  --bg-surface: #f6f2e9;
+  --bg-elevated: #f0ede4;
+  --text-primary: #292c30;
+  --text-secondary: #363d45;
+  --text-muted: #383e47;
+  --brand-primary: #284c86;
+  --brand-primary-press: #20365d;
+  --brand-accent: #284c86;
+  --line-soft: #33364025;
+  --line-strong: #33364055;
+  --control-surface: #fff9ed21;
+  --control-hover: #273c6413;
+  --control-highlight: #273c6421;
+  --field-tint: #e9e4dc39;
+  --field-placeholder: #383e47;
+  --chat-self: #435a84;
+  --chat-self-text: #fbfaf5;
+  --chat-other: #f8f4ea;
+  --chat-other-text: #292c30;
+  --avatar-bg: #dddde6;
+  --message-self-surface: #435a84;
+  --message-other-surface: #f8f4ea;
+  --message-card-border: #33364025;
+  --glass-action-ink: #fbfaf5;
+  --glass-rim: #fffdf0e0;
+  --glass-edge: #363b4939;
+  --glass-bevel: #55515529;
+  --glass-shadow: #35394025;
+  --glass-scrim: #3d3e502a;
+  --glass-active: #32496b25;
   --glass-chrome: inset 0 1px 2px var(--glass-rim), inset 0 -3px 7px var(--glass-bevel), 0 4px 12px var(--glass-shadow);
   --glass-radius-soft: 24px;
   --glass-action-size: 46px;
 }
 
-html[data-site-theme="liquid-glass"][data-theme="dark"] {
-  --bg-canvas: #512e28;
-  --glass-scene: radial-gradient(ellipse at 8% 5%, #80502c, transparent 62%),
-    radial-gradient(ellipse at 100% 18%, #803b30, transparent 60%),
-    radial-gradient(ellipse at 69% 105%, #6c2937, transparent 72%);
-  --bg-surface: #5a352e;
-  --bg-elevated: #673d34;
-  --bg-panel: #5e352e;
-  --bg-panel-strong: #56312a;
-  --text-primary: #fff4e8;
-  --text-secondary: #f9e3d2;
-  --text-muted: #f0d6c0;
-  --brand-primary: #ffca9f;
-  --brand-primary-press: #ffdfb9;
-  --brand-accent: #ffc39e;
-  --line-soft: #ffe0c92b;
-  --line-strong: #ffe0c94e;
-  --control-surface: #ffe9d311;
-  --control-hover: #ffe9d31c;
-  --control-highlight: #ffe9d328;
-  --field-tint: #ffe9d312;
-  --field-placeholder: #f0d6c0;
-  --chat-self: #744431;
-  --chat-self-text: #f5f5f7;
-  --chat-other: #4c302a;
-  --chat-other-text: #fff4e8;
-  --avatar-bg: #6a4135;
-  --message-self-surface: #744431;
-  --message-other-surface: #4c302a;
-  --message-card-border: #ffe0c92b;
-  --glass-action-ink: #3e2119;
-  --glass-rim: #fff0e071;
-  --glass-edge: #ffe4ce40;
-  --glass-bevel: #30120c50;
-  --glass-shadow: #32140e44;
-  --glass-scrim: #240e0a4d;
-  --glass-active: #ffc79927;
+html[data-site-theme="liquid-glass"][data-liquid-glass-material="paper"] {
+  --glass-scene: var(--liquid-glass-paper);
+  --glass-background-width: 575px;
 }
-
+html[data-site-theme="liquid-glass"][data-theme="dark"] {
+  --bg-canvas: #353638;
+  --bg-panel: #373a3e;
+  --bg-panel-strong: #3c3e42;
+  --bg-surface: #3b3d40;
+  --bg-elevated: #42454b;
+  --text-primary: #fcf8ef;
+  --text-secondary: #f8f3e9;
+  --text-muted: #f5efe6;
+  --brand-primary: #c1d7fc;
+  --brand-primary-press: #e0ebff;
+  --brand-accent: #c1d7fc;
+  --line-soft: #e6ecf333;
+  --line-strong: #e6ecf35a;
+  --control-surface: #eff4fb20;
+  --control-hover: #e2e9ff24;
+  --control-highlight: #e2e9ff32;
+  --field-tint: #141a2337;
+  --field-placeholder: #f5efe6;
+  --chat-self: #394f71;
+  --chat-self-text: #f7f5f0;
+  --chat-other: #3d4046;
+  --chat-other-text: #fcf8ef;
+  --avatar-bg: #4a505b;
+  --message-self-surface: #394f71;
+  --message-other-surface: #3d4046;
+  --message-card-border: #e6ecf333;
+  --glass-action-ink: #232936;
+  --glass-rim: #f7faff7c;
+  --glass-edge: #e4eaf057;
+  --glass-bevel: #1214178c;
+  --glass-shadow: #10121855;
+  --glass-scrim: #15171d68;
+  --glass-active: #c8d6f134;
+}
 html[data-site-theme="liquid-glass"] body {
-  background: var(--bg-canvas);
-  background-image: var(--glass-scene);
-  background-attachment: fixed;
+  background: var(--bg-canvas) var(--glass-scene) center top / var(--glass-background-width) auto repeat fixed;
 }
 
 html[data-site-theme="liquid-glass"] .shell-authenticated {
@@ -674,13 +681,13 @@ html[data-site-theme="liquid-glass"] .side-drawer.media-drawer {
 }
 
 html[data-site-theme="liquid-glass"] .side-drawer.media-drawer.is-dark-media {
-  --drawer-surface: #1d1412;
-  --bg-elevated: #382721;
-  --media-ink: #fff4e8;
-  --media-muted: #eed1be;
-  --glass-rim: #fff2e36b;
-  --glass-edge: #fff2e33b;
-  --glass-active: #ffe0c927;
+  --drawer-surface: #191a1e;
+  --bg-elevated: #2f3137;
+  --media-ink: #f8f3e9;
+  --media-muted: #d8d9df;
+  --glass-rim: #f7faff76;
+  --glass-edge: #f7faff43;
+  --glass-active: #c8d6f134;
 }
 
 html[data-site-theme="liquid-glass"] .media-drawer-top {
@@ -706,7 +713,7 @@ html[data-site-theme="liquid-glass"][data-theme] body .settings-dialog .personal
   box-shadow: none;
 }
 
-html[data-site-theme="liquid-glass"][data-theme] body .settings-dialog .personal-theme-option[aria-checked="true"] {
+html[data-site-theme="liquid-glass"][data-theme] body .settings-dialog .personal-theme-option:is([aria-checked="true"], :has(> .personal-theme-radio:checked)) {
   border-color: var(--line-strong);
   background: var(--glass-active);
 }
@@ -834,8 +841,7 @@ html[data-site-theme="liquid-glass"] .chat-personalization-dock {
   background: var(--glass-bubble-accent);
 }
 
-.personalization-option.preview-liquid-glass > i:not(.feature-discovery-dot),
-.theme-liquid-glass .personal-theme-swatch {
+.personalization-option.preview-liquid-glass > i:not(.feature-discovery-dot) {
   color: #244f3e;
   background:
     radial-gradient(ellipse at 23% 75%, #94b8ad, transparent 59%),
@@ -843,8 +849,7 @@ html[data-site-theme="liquid-glass"] .chat-personalization-dock {
   border: 1px solid #a9bcad;
 }
 
-.personalization-option.preview-liquid-glass > i > span,
-.theme-liquid-glass .personal-theme-swatch > .material-symbols-outlined {
+.personalization-option.preview-liquid-glass > i > span {
   border: 1px solid #687d6a42;
   border-radius: 999px;
   background: #f9fbf46e;
@@ -867,14 +872,20 @@ html[data-site-theme="liquid-glass"] .chat-personalization-dock {
   place-items: center;
   font-size: 22px;
   background: transparent;
-  border-color: #ad563840;
-  box-shadow: inset 0 1px 1px #fffffff1, inset 0 -3px 7px #6e3c292b, 0 2px 6px #6e3c2920;
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  box-shadow: inset 0 1px 1px #ffffffa8, inset 0 -3px 7px #32374129, 0 2px 6px #32374120;
 }
 
-.theme-liquid-glass .personal-theme-swatch {
-  color: #733b26;
-  border-color: #e4a881;
-  background: linear-gradient(130deg, #ffe9a7, #ffc69a 55%, #f8a78f);
+.personal-theme-swatch[data-material] {
+  color: var(--text-primary);
+  border-color: var(--line-soft);
+  background: var(--bg-canvas) var(--liquid-glass-weave) center / 212px auto;
+}
+
+.personal-theme-swatch[data-material="paper"] {
+  background-image: var(--liquid-glass-paper);
+  background-size: 176px auto;
 }
 
 @media (prefers-reduced-transparency: reduce) {

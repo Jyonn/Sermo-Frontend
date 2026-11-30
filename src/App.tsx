@@ -117,7 +117,7 @@ export default function App() {
   const location = useLocation();
   const { ready, session } = useAuth();
   const features = useSpaceFeatures();
-  const {theme:personalTheme}=usePersonalTheme();
+  const {theme:personalTheme,liquidGlassMaterial}=usePersonalTheme();
   const birthday=useBirthday();
   const inApp = location.pathname.startsWith('/app/');
   const birthdayActive=Boolean(birthday.status?.active&&inApp);
@@ -125,9 +125,9 @@ export default function App() {
   const siteTheme = !spaceId || !inApp ? 'default'
     : personalTheme === 'default' && features.siteTheme === 'qixi-2026' ? features.siteTheme : personalTheme;
   useLayoutEffect(() => {
-    applySiteTheme(siteTheme);
+    applySiteTheme(siteTheme, liquidGlassMaterial);
     return () => applySiteTheme('default');
-  }, [siteTheme]);
+  }, [siteTheme, liquidGlassMaterial]);
   useEffect(() => {
     if (spaceId && inApp) return mountLiquidGlass(siteTheme === 'liquid-glass');
   }, [spaceId, inApp, siteTheme]);

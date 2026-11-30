@@ -2,7 +2,7 @@ import {createContext,useContext,useEffect,useState,type ReactNode} from 'react'
 import {useAuth} from './auth';
 import {useBirthday} from './birthday';
 import {useI18n} from './language';
-import {availablePersonalThemes,selectedPersonalTheme,personalThemePeriod,christmasBackgroundOverride,type PersonalTheme} from './personalThemePolicy';
+import {availablePersonalThemes,selectedPersonalTheme,personalThemePeriod,christmasBackgroundOverride,resolveLiquidGlassMaterial,type LiquidGlassMaterial,type PersonalTheme} from './personalThemePolicy';
 import {useSpaceFeatures} from './spaceFeatures';
 import {useInterfacePreferences, type InterfacePreferences} from './interfacePreferences';
 import {showToast} from './toast';
@@ -28,6 +28,7 @@ function useThemeState(){
   const birthdayActive=Boolean(status?.active&&(!status.ends_at||now<status.ends_at*1000));
   const unlocks=availablePersonalThemes(now,birthdayActive,status?.celebration_id,session?{id:session.user.space_id,theme:features.siteTheme}:undefined);
   const theme=session?selectedPersonalTheme(unlocks,preferences.personal_theme??null):'default';
+  const liquidGlassMaterial=resolveLiquidGlassMaterial(preferences.liquid_glass_material);
   const overrideBackground=christmasBackgroundOverride({christmasBackgroundOverride:preferences.christmas_background_override});
   useEffect(()=>{
     if(scope) document.documentElement.dataset.christmasBackground=overrideBackground?'override':'personal';
@@ -43,6 +44,8 @@ function useThemeState(){
   }
   return {
     scope,theme,unlocks,pending,loaded,
+    liquidGlassMaterial,
+    setLiquidGlassMaterial:(material:LiquidGlassMaterial)=>persist({liquid_glass_material:material}),
     christmasBackgroundOverride:overrideBackground,
     setChristmasBackgroundOverride:(value:boolean)=>persist({christmas_background_override:value}),
     select:(next:PersonalTheme)=>{

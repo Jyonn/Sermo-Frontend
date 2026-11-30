@@ -1,6 +1,9 @@
 {
   "menu.styleLiquidGlass": "Cristal líquido",
   "menu.themeLiquidGlass": "Cristal líquido",
+  "menu.liquidGlassMaterialSettings": "Fondo de cristal líquido",
+  "menu.liquidGlassMaterialWeave": "Trama entrelazada",
+  "menu.liquidGlassMaterialPaper": "Papel de algodón en relieve",
   "growth.reward.bubble.liquid-glass.title": "Burbuja de cristal líquido",
   "growth.reward.bubble.liquid-glass.description": "Una burbuja transparente con bordes curvos que refractan el fondo.",
   "game.quickVoice.title": "Voz rápida",

@@ -1,6 +1,9 @@
 {
   "menu.styleLiquidGlass": "液态玻璃",
   "menu.themeLiquidGlass": "液态玻璃",
+  "menu.liquidGlassMaterialSettings": "液态玻璃 · 底纹",
+  "menu.liquidGlassMaterialWeave": "经纬交织",
+  "menu.liquidGlassMaterialPaper": "压印棉纸",
   "growth.reward.bubble.liquid-glass.title": "液态玻璃气泡",
   "growth.reward.bubble.liquid-glass.description": "透明的玻璃气泡，背景沿凸面边缘弯折。",
   "chat.preview.douyinVideo": "抖音视频",

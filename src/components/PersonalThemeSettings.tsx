@@ -1,29 +1,89 @@
-import {useEffect,useState} from 'react';
+import {useEffect,useId,useState} from 'react';
 import {usePersonalTheme} from '../lib/personalTheme';
 import {useI18n,type TranslationKey} from '../lib/language';
-import type {PersonalTheme,ThemeUnlock} from '../lib/personalThemePolicy';
+import type {LiquidGlassMaterial,PersonalTheme,ThemeUnlock} from '../lib/personalThemePolicy';
 import './PersonalThemeSettings.css';
 import {SettingsDialog} from './SettingsDialog';
 import {SettingGroup,SettingRow,SettingSwitch} from './SettingRow';
 
 export const personalThemeLabels:Record<PersonalTheme,TranslationKey>={default:'menu.themeDefault','christmas-2026':'menu.themeChristmas','birthday-botanical':'menu.themeBirthday','liquid-glass':'menu.themeLiquidGlass'};
 const icons:Record<PersonalTheme,string>={default:'palette','christmas-2026':'forest','birthday-botanical':'cake','liquid-glass':'water_drop'};
+const themeSettingsTitles = {
+  'christmas-2026': 'menu.christmasMoreSettings',
+  'liquid-glass': 'menu.liquidGlassMaterialSettings',
+} as const;
+type ConfigurableTheme = keyof typeof themeSettingsTitles;
+const materials: Record<LiquidGlassMaterial, TranslationKey> = {
+  weave: 'menu.liquidGlassMaterialWeave',
+  paper: 'menu.liquidGlassMaterialPaper',
+};
+
+function isConfigurable(theme: PersonalTheme): theme is ConfigurableTheme {
+  return theme === 'christmas-2026' || theme === 'liquid-glass';
+}
+
+function ThemeSelectionMark({selected}: {selected: boolean}) {
+  return <span className="material-symbols-outlined personal-theme-check" aria-hidden="true">
+    {selected ? 'check_circle' : 'radio_button_unchecked'}
+  </span>;
+}
+
 export function PersonalThemeSettings(){
-  const {scope,theme,unlocks,select,acknowledge,loaded,christmasBackgroundOverride,setChristmasBackgroundOverride}=usePersonalTheme();
+  const {
+    scope,theme,unlocks,select,acknowledge,loaded,christmasBackgroundOverride,setChristmasBackgroundOverride,
+    liquidGlassMaterial,setLiquidGlassMaterial,
+  }=usePersonalTheme();
   const {t}=useI18n();
-  const [moreScope,setMoreScope]=useState<string|null>(null);
-  const christmasUnlocked=unlocks.some(item=>item.theme==='christmas-2026');
+  const [more,setMore]=useState<{scope:string;theme:ConfigurableTheme}|null>(null);
+  const groupName = useId();
+  const activeSettings = more && more.scope === scope && unlocks.some(item=>item.theme===more.theme) ? more.theme : null;
   const period=unlocks.map(item=>item.token).join('|');
   useEffect(()=>{acknowledge()},[scope,period,loaded]);
-  return <><PersonalThemeChoices theme={theme} unlocks={unlocks} select={select} onChristmasMore={()=>setMoreScope(scope)}/>
-    <SettingsDialog open={Boolean(scope)&&christmasUnlocked&&moreScope===scope} title={t('menu.christmasMoreSettings')} onClose={()=>setMoreScope(null)}>
-      <SettingGroup><SettingRow title={t('menu.christmasBackgroundOverride')} description={t('menu.christmasBackgroundOverrideHint')} trailing={<SettingSwitch label={t('menu.christmasBackgroundOverride')} checked={christmasBackgroundOverride} onChange={setChristmasBackgroundOverride}/>}/></SettingGroup>
+  return <>
+    <PersonalThemeChoices theme={theme} unlocks={unlocks} select={select} material={liquidGlassMaterial}
+      onMore={next=>{if (scope) setMore({scope,theme:next});}}/>
+    <SettingsDialog open={activeSettings!==null} title={activeSettings ? t(themeSettingsTitles[activeSettings]) : ''}
+      onClose={()=>setMore(null)}>
+      {activeSettings==='christmas-2026' && <SettingGroup>
+        <SettingRow title={t('menu.christmasBackgroundOverride')} description={t('menu.christmasBackgroundOverrideHint')}
+          trailing={<SettingSwitch label={t('menu.christmasBackgroundOverride')} checked={christmasBackgroundOverride}
+            onChange={setChristmasBackgroundOverride}/>}/>
+      </SettingGroup>}
+      {activeSettings==='liquid-glass' && <div className="personal-theme-options" role="radiogroup" aria-label={t(themeSettingsTitles['liquid-glass'])}>
+        {(Object.entries(materials) as [LiquidGlassMaterial,TranslationKey][]).map(([material,label])=>
+          <label className="personal-theme-option" key={material}>
+            <input className="personal-theme-radio" type="radio" name={groupName} value={material}
+              checked={liquidGlassMaterial===material} onChange={()=>setLiquidGlassMaterial(material)}/>
+            <span className="personal-theme-swatch" data-material={material} aria-hidden="true"/>
+            <strong>{t(label)}</strong>
+            <ThemeSelectionMark selected={liquidGlassMaterial===material}/>
+          </label>)}
+      </div>}
     </SettingsDialog>
   </>;
 }
-export function PersonalThemeChoices({theme,unlocks,select,onChristmasMore}:{theme:PersonalTheme;unlocks:ThemeUnlock[];select:(theme:PersonalTheme)=>void;onChristmasMore?:()=>void}){
+function PersonalThemeChoices({theme,unlocks,select,material,onMore}: {
+  theme:PersonalTheme; unlocks:ThemeUnlock[]; select:(theme:PersonalTheme)=>void;
+  material:LiquidGlassMaterial; onMore:(theme:ConfigurableTheme)=>void;
+}){
   const {t}=useI18n();
   return <div className="personal-theme-options" role="radiogroup" aria-label={t('menu.siteTheme')}>
-    {unlocks.map(item=><div className={`personal-theme-option-row${item.theme==='christmas-2026'&&onChristmasMore?' has-more':''}`} key={item.theme} role="presentation"><button type="button" role="radio" aria-checked={theme===item.theme} className={`personal-theme-option theme-${item.theme}`} onClick={()=>select(item.theme)}><span className="personal-theme-swatch" aria-hidden="true"><span className="material-symbols-outlined">{icons[item.theme]}</span></span><strong>{t(personalThemeLabels[item.theme])}</strong><span className="material-symbols-outlined personal-theme-check" aria-hidden="true">{theme===item.theme?'check_circle':'radio_button_unchecked'}</span></button>{item.theme==='christmas-2026'&&onChristmasMore?<button type="button" className="personal-theme-more" aria-label={t('menu.christmasMoreSettings')} title={t('menu.christmasMoreSettings')} onClick={onChristmasMore}><span className="material-symbols-outlined" aria-hidden="true">more_horiz</span></button>:null}</div>)}
+    {unlocks.map(({theme:choice})=>{
+      const moreTheme=isConfigurable(choice)?choice:null;
+      const moreLabel=moreTheme?t(themeSettingsTitles[moreTheme]):null;
+      return <div className={`personal-theme-option-row${moreTheme?' has-more':''}`} key={choice} role="presentation">
+        <button type="button" role="radio" aria-checked={theme===choice} className={`personal-theme-option theme-${choice}`} onClick={()=>select(choice)}>
+          <span className="personal-theme-swatch" data-material={choice==='liquid-glass'?material:undefined} aria-hidden="true">
+            <span className="material-symbols-outlined">{icons[choice]}</span>
+          </span>
+          <strong>{t(personalThemeLabels[choice])}</strong>
+          <ThemeSelectionMark selected={theme===choice}/>
+        </button>
+        {moreTheme && moreLabel && <button type="button" className="personal-theme-more" aria-haspopup="dialog"
+          aria-label={moreLabel} title={moreLabel} onClick={()=>onMore(moreTheme)}>
+          <span className="material-symbols-outlined" aria-hidden="true">more_horiz</span>
+        </button>}
+      </div>;
+    })}
   </div>;
 }

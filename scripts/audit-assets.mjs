@@ -34,7 +34,7 @@ export function auditAssets(root, built = false) {
   ];
   for (const file of sourceFiles) {
     const text = fs.readFileSync(file, "utf8");
-    for (const match of text.matchAll(/["'`](\/(?:assets|icons|activity|fonts|miniprogram-assets|labs|maps)\/[^"'`\s)]+)["'`]/g)) {
+    for (const match of text.matchAll(/["'`](\/(?:assets|icons|activity|fonts|miniprogram-assets|labs|maps|themes)\/[^"'`\s)]+)["'`]/g)) {
       const resource = match[1].split(/[?#]/)[0];
       if (resource.includes("${") || !/\.(?:png|jpe?g|webp|svg|gif|ico|avif|woff2?|ttf|glb|json|mp3|ogg|wav)$/i.test(resource)) continue;
       const candidate = path.join(root, built ? "dist" : "public", resource.slice(1));
