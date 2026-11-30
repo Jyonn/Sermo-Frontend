@@ -14,8 +14,9 @@ const themeSettingsTitles = {
 } as const;
 type ConfigurableTheme = keyof typeof themeSettingsTitles;
 const materials: Record<LiquidGlassMaterial, TranslationKey> = {
-  weave: 'menu.liquidGlassMaterialWeave',
+  terrazzo: 'menu.liquidGlassMaterialTerrazzo',
   paper: 'menu.liquidGlassMaterialPaper',
+  ink: 'menu.liquidGlassMaterialInk',
 };
 
 function isConfigurable(theme: PersonalTheme): theme is ConfigurableTheme {
@@ -42,7 +43,7 @@ export function PersonalThemeSettings(){
   return <>
     <PersonalThemeChoices theme={theme} unlocks={unlocks} select={select} material={liquidGlassMaterial}
       onMore={next=>{if (scope) setMore({scope,theme:next});}}/>
-    <SettingsDialog open={activeSettings!==null} title={activeSettings ? t(themeSettingsTitles[activeSettings]) : ''}
+    <SettingsDialog className="personal-theme-dialog" open={activeSettings!==null} title={activeSettings ? t(themeSettingsTitles[activeSettings]) : ''}
       onClose={()=>setMore(null)}>
       {activeSettings==='christmas-2026' && <SettingGroup>
         <SettingRow title={t('menu.christmasBackgroundOverride')} description={t('menu.christmasBackgroundOverrideHint')}

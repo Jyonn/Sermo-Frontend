@@ -1,17 +1,19 @@
 :root {
-  --liquid-glass-weave: url("/themes/liquid-glass/weave-light.webp");
+  --liquid-glass-terrazzo: url("/themes/liquid-glass/terrazzo-light.webp");
   --liquid-glass-paper: url("/themes/liquid-glass/paper-light.webp");
+  --liquid-glass-ink: url("/themes/liquid-glass/ink-light.webp");
 }
 
 :root[data-theme="dark"] {
-  --liquid-glass-weave: url("/themes/liquid-glass/weave-dark.webp");
+  --liquid-glass-terrazzo: url("/themes/liquid-glass/terrazzo-dark.webp");
   --liquid-glass-paper: url("/themes/liquid-glass/paper-dark.webp");
+  --liquid-glass-ink: url("/themes/liquid-glass/ink-dark.webp");
 }
 
 /* The shared, patterned canvas shows through the glass controls. */
 html[data-site-theme="liquid-glass"] {
-  --glass-scene: var(--liquid-glass-weave);
-  --glass-background-width: 560px;
+  --glass-scene: var(--liquid-glass-terrazzo);
+  --glass-background-width: 555px;
   --bg-canvas: #f3efe7;
   --bg-panel: #e9e5dc;
   --bg-panel-strong: #f6f2e9;
@@ -54,6 +56,12 @@ html[data-site-theme="liquid-glass"][data-liquid-glass-material="paper"] {
   --glass-scene: var(--liquid-glass-paper);
   --glass-background-width: 575px;
 }
+
+html[data-site-theme="liquid-glass"][data-liquid-glass-material="ink"] {
+  --glass-scene: var(--liquid-glass-ink);
+  --glass-background-width: 610px;
+}
+
 html[data-site-theme="liquid-glass"][data-theme="dark"] {
   --bg-canvas: #353638;
   --bg-panel: #373a3e;
@@ -708,6 +716,10 @@ html[data-site-theme="liquid-glass"] :is(.media-drawer-zoom, .media-drawer-trans
   backdrop-filter: none;
 }
 
+html[data-site-theme="liquid-glass"][data-theme] body .personal-theme-dialog[data-liquid-glass="overlay"] {
+  background: var(--bg-panel-strong);
+}
+
 html[data-site-theme="liquid-glass"][data-theme] body .settings-dialog .personal-theme-option {
   --liquid-glass-backdrop: none;
   box-shadow: none;
@@ -880,12 +892,19 @@ html[data-site-theme="liquid-glass"] .chat-personalization-dock {
 .personal-theme-swatch[data-material] {
   color: var(--text-primary);
   border-color: var(--line-soft);
-  background: var(--bg-canvas) var(--liquid-glass-weave) center / 212px auto;
+  background: var(--bg-canvas) var(--liquid-glass-terrazzo) center 22% / 150px auto;
 }
 
 .personal-theme-swatch[data-material="paper"] {
   background-image: var(--liquid-glass-paper);
+  background-position: center;
   background-size: 176px auto;
+}
+
+.personal-theme-swatch[data-material="ink"] {
+  background-image: var(--liquid-glass-ink);
+  background-position: 55% 8%;
+  background-size: 115px auto;
 }
 
 @media (prefers-reduced-transparency: reduce) {

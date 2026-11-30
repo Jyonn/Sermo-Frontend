@@ -6,7 +6,7 @@ export function resolveSiteTheme(value: unknown): SiteTheme {
   return value === 'qixi-2026' || value === 'birthday-botanical' || value === 'christmas-2026' || value === 'liquid-glass' ? value : 'default';
 }
 
-export function applySiteTheme(value: unknown, material: LiquidGlassMaterial = 'weave') {
+export function applySiteTheme(value: unknown, material: LiquidGlassMaterial = 'terrazzo') {
   const theme = resolveSiteTheme(value);
   const { dataset } = document.documentElement;
   if (theme === 'default') delete dataset.siteTheme;

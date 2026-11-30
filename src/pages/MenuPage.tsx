@@ -2590,7 +2590,7 @@ export default function MenuPage() {
         {bgmCollection?.scope === `${session?.user.space_id}:${session?.user.user_id}` ? <BgmEntranceSettings key={bgmCollection.scope + bgmCollection.key} activity={bgmCollection.activity} onUpdate={(activity) => setBgmCollection((current) => current?.scope === bgmCollection.scope ? { ...current, activity } : current)} /> : null}
       </SideDrawer> : null}
       <SideDrawer historyKey="chat-actions" onRouteOpen={() => setQuickActionsSettingsOpen(true)} open={quickActionsSettingsOpen} onClose={() => {acknowledgeCallShortcut();setQuickActionsSettingsOpen(false)}} title={t("quickActions.title")} showTitle><ChatQuickActionSettings /></SideDrawer>
-      <SettingsDialog open={themeDialogOpen} onClose={()=>setThemeDialogOpen(false)} title={t('menu.siteTheme')}>{themeDialogOpen?<PersonalThemeSettings/>:null}</SettingsDialog>
+      <SettingsDialog className="personal-theme-dialog" open={themeDialogOpen} onClose={()=>setThemeDialogOpen(false)} title={t('menu.siteTheme')}>{themeDialogOpen?<PersonalThemeSettings/>:null}</SettingsDialog>
       <SideDrawer historyKey="personalization" onRouteOpen={() => setPersonalizationDrawerOpen(true)} open={personalizationDrawerOpen} onClose={() => setPersonalizationDrawerOpen(false)} title={t("menu.personalization")}>
         <div className="personalization-drawer">
           <SettingGroup>
