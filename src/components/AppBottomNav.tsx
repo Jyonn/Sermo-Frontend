@@ -6,7 +6,6 @@ import { buildChatCacheScope, chatCache, CHAT_LIST_UPDATED_EVENT } from "../lib/
 import { FRIEND_REQUESTS_UPDATED_EVENT } from "../lib/friendRequestBadge";
 import { announceSquareStatus, SQUARE_NOTIFICATIONS_UPDATED_EVENT, type SquareBadgeStatus } from "../lib/squareNotifications";
 import { UnreadIndicator } from "./UnreadIndicator";
-import { NavigationGlassLens } from "./NavigationGlassLens";
 import {UpdateAvailableDot} from './UpdateAvailableDot';
 import {useCallShortcutDiscovery} from '../lib/callShortcutDiscovery';
 import {usePersonalTheme} from '../lib/personalTheme';
@@ -43,8 +42,7 @@ function activeKey(pathname: string) {
 
 export function AppBottomNav() {
   const {pending:callShortcutNew}=useCallShortcutDiscovery();
-  const {pending:themeNew,theme:personalTheme}=usePersonalTheme();
-  const navigationRef = useRef<HTMLElement>(null);
+  const {pending:themeNew}=usePersonalTheme();
   const {loaded: preferencesLoaded, preferences} = useInterfacePreferences();
   const offlineDisplayNew = preferencesLoaded && !preferences.offline_display_seen;
   const shortViewport = useShortViewport();
@@ -254,8 +252,7 @@ export function AppBottomNav() {
   });
 
   return (
-    <nav ref={navigationRef} aria-label={t("nav.main")} className={`mobile-nav app-mobile-nav${isChatDetail ? " is-chat-detail" : ""}${desktopCollapsed ? " is-collapsed" : ""}`}>
-      {personalTheme === "liquid-glass" && <NavigationGlassLens surface={navigationRef} />}
+    <nav aria-label={t("nav.main")} className={`mobile-nav app-mobile-nav${isChatDetail ? " is-chat-detail" : ""}${desktopCollapsed ? " is-collapsed" : ""}`}>
       <div className="desktop-nav-head">
         <Link aria-label={t("brand.fullName")} className="desktop-nav-brand" to={!features.ready ? "/app" : features.chatEnabled ? "/app/chats" : "/app/square"}>
           <img alt="" aria-hidden="true" className="desktop-nav-logo" src="/icons/frienden-512.png?v=2" />

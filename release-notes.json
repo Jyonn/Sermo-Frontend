@@ -1,19 +1,19 @@
 {
-  "id": "2026.11.30.3",
+  "id": "2026.11.30.4",
   "publishedAt": "2026-11-30",
   "locales": {
     "zh-CN": {
-      "title": "液态玻璃外观调整",
+      "title": "液态玻璃折射",
       "items": [
-        "液态玻璃主题把半透明材质集中在导航和浮层，页面内容用了更安静的底色。",
-        "液态玻璃气泡换成低反光的半透明颜色，浅色和深色模式下都更易读。"
+        "液态玻璃主题将玻璃材质扩展到页头、抽屉、菜单、设置卡片和聊天输入区。",
+        "液态玻璃史诗气泡使用透明底。在支持折射的浏览器里，背后的内容会沿气泡边缘弯折。"
       ]
     },
     "en": {
-      "title": "Liquid Glass refinements",
+      "title": "Liquid Glass refraction",
       "items": [
-        "The Liquid Glass theme uses translucency for navigation and overlays, with quieter surfaces for content.",
-        "Liquid Glass chat bubbles now use a soft translucent tint for easier reading in light and dark modes."
+        "The Liquid Glass theme now extends to headers, drawers, menus, settings cards and the chat composer.",
+        "Epic Liquid Glass bubbles have a clear background and refract what’s behind them in supported browsers."
       ]
     }
   }

@@ -34,6 +34,7 @@ import PwaAccountEntryPage from "./pages/PwaAccountEntryPage";
 import { getDetectedSpaceSlug } from "./lib/spaceEntry";
 import { refreshSpaceFeatures, useSpaceFeatures } from "./lib/spaceFeatures";
 import { applySiteTheme } from './lib/siteTheme';
+import { mountLiquidGlass } from './lib/liquidGlass';
 import {usePersonalTheme} from './lib/personalTheme';
 import {useBirthday} from './lib/birthday';
 import {BirthdayExperience} from './components/BirthdayExperience';
@@ -127,6 +128,9 @@ export default function App() {
     applySiteTheme(siteTheme);
     return () => applySiteTheme('default');
   }, [siteTheme]);
+  useEffect(() => {
+    if (spaceId && inApp) return mountLiquidGlass(siteTheme === 'liquid-glass');
+  }, [spaceId, inApp, siteTheme]);
   useLayoutEffect(() => {
     for(const [key,value] of Object.entries(birthdayAssets))document.documentElement.style.setProperty(`--birthday-${key}`,`url("${value}")`);
     return () => {for(const key of Object.keys(birthdayAssets))document.documentElement.style.removeProperty(`--birthday-${key}`);};

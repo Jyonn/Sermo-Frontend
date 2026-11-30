@@ -9880,7 +9880,7 @@ function PreviewChatConversation({ config }: { config: ChatsPagePreviewConfig })
         }}
         onContextMenu={(event) => event.preventDefault()}
       >
-        <div className={`chat-detail-scene is-preview-scene chat-background-${config.backgroundTheme ?? "default"}`} style={previewBackgroundStyle}>
+        <div className={`chat-detail-scene is-preview-scene chat-background-${config.backgroundTheme ?? "default"}${config.backgroundTheme && DARK_CHAT_BACKGROUND_THEMES.has(config.backgroundTheme) ? " is-dark-wallpaper" : ""}`} style={previewBackgroundStyle}>
           <FriendenLivingWallpaper theme={config.backgroundTheme} />
           <div className="message-scroll">
             {groups.map((group) => <MessageGroupBlock enteringMessageIds={[]} group={group} key={group.key} onOpenActions={noop} onOpenImage={noop} onOpenVideo={noop} onRetry={noop} onToggleGroupSelection={noop} onToggleSelection={noop} selectedClientIds={[]} selectionMode={false} showAuthor={false} />)}
@@ -10077,7 +10077,7 @@ export function ChatPreview({
     <section
       className={`chat-conversation-panel chat-conversation-preview chat-preview-shared ${className}`.trim()}
     >
-      <div className={`chat-detail-scene is-preview-scene chat-background-${backgroundTheme}`} style={backgroundStyle}>
+      <div className={`chat-detail-scene is-preview-scene chat-background-${backgroundTheme}${DARK_CHAT_BACKGROUND_THEMES.has(backgroundTheme) ? " is-dark-wallpaper" : ""}`} style={backgroundStyle}>
         <FriendenLivingWallpaper theme={backgroundTheme} />
         {messageList}
       </div>
