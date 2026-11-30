@@ -11,7 +11,7 @@ const themeRoles = {
     .desktop-emoji-reveal .composer-emoji-panel, .media-drawer-share-menu`,
   field: `.square-feed-header-channels, .mobile-quiet-input-row, .mobile-quiet-tool-row,
     .desktop-writing-desk-tools, .desktop-writing-desk-input, .media-drawer-transport, .media-drawer-zoom,
-    .square-comments-sort, .music-player-buttons, .research-project-navigation .app-page-tabs-items`,
+    .square-comments-sort, .music-player-buttons, .friend-directory-index, .research-project-navigation .app-page-tabs-items`,
   control: `.tab-header-surface .panel-title, .tab-header-action, .square-header-tool, .square-feed-publish,
     .menu-header-account-switch, .research-project-header > h1, .research-project-switch, .research-header-chat,
     .chat-presence-trigger, .chat-presence-countdown.is-standalone, .chat-topbar-meta,

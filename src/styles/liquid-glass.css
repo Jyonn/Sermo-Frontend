@@ -682,10 +682,24 @@ html[data-site-theme="liquid-glass"][data-theme] body [data-liquid-glass="overla
   background: var(--glass-active);
 }
 
-html[data-site-theme="liquid-glass"] :is(.simple-list:has(> :is(.menu-link-row, .communication-entry-row, .person-row)), .setting-group, .menu-profile-card, .square-statement-card.is-clickable) {
+html[data-site-theme="liquid-glass"][data-theme] body .simple-list:has(> :is(.menu-link-row, .communication-entry-row, .person-row)),
+html[data-site-theme="liquid-glass"] :is(.setting-group, .menu-profile-card, .square-statement-card.is-clickable) {
   background: transparent;
   border-color: var(--line-soft);
   box-shadow: none;
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body :is(.drawer-body, .sheet-body) :is(.menu-pref-list, .chat-detail-settings-list) {
+  background: color-mix(in srgb, var(--bg-canvas) 52%, transparent);
+}
+
+html[data-site-theme="liquid-glass"] .friend-directory-index[data-liquid-glass="field"] {
+  padding: 5px;
+  border-radius: 999px;
+}
+
+html[data-site-theme="liquid-glass"] .friend-directory-index-button:hover {
+  background: var(--glass-active);
 }
 
 html[data-site-theme="liquid-glass"] .friend-directory-section {
