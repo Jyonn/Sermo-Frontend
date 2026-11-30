@@ -1,19 +1,19 @@
 {
-  "id": "2026.11.30.7",
+  "id": "2026.11.30.8",
   "publishedAt": "2026-11-30",
   "locales": {
     "zh-CN": {
       "title": "液态玻璃界面更新",
       "items": [
-        "页头标题、在线状态、操作按钮和底栏入口各用独立的玻璃控件。",
-        "聊天输入区与浮层采用单层玻璃，减少叠色和重影。"
+        "液态玻璃主题加入轻盈的银蓝背景，控件圆角更饱满，内边距更宽松。",
+        "页头、底栏和聊天输入区使用独立的透明控件，浮层内保持单层材质。"
       ]
     },
     "en": {
       "title": "Liquid Glass interface update",
       "items": [
-        "Header titles, presence, actions, and navigation items now have separate glass surfaces.",
-        "Chat composers and overlays use a single layer of glass to keep controls clear."
+        "Liquid Glass now has light silver-blue backdrops, rounder controls, and more generous padding.",
+        "Headers, navigation, and composers use separate clear controls, with a single layer of glass in each overlay."
       ]
     }
   }

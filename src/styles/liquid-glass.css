@@ -1,10 +1,13 @@
-/* Clear surfaces share a silver rim. The canvas only establishes light or dark appearance. */
+/* The continuous canvas lends color to otherwise clear, silver-edged surfaces. */
 html[data-site-theme="liquid-glass"] {
-  --bg-canvas: #f4f4f5;
-  --bg-surface: #fbfbfc;
-  --bg-elevated: #f8f8f9;
-  --bg-panel: #f0f0f2;
-  --bg-panel-strong: #f7f7f8;
+  --bg-canvas: #f1f5fa;
+  --glass-scene: radial-gradient(ellipse at 11% 4%, #fffcf5, transparent 59%),
+    radial-gradient(ellipse at 100% 19%, #dceaf8, transparent 66%),
+    radial-gradient(ellipse at 62% 101%, #dfe7f5, transparent 55%);
+  --bg-surface: #f9fbfe;
+  --bg-elevated: #f5f8fc;
+  --bg-panel: #edf2f8;
+  --bg-panel-strong: #f5f8fc;
   --text-primary: #202125;
   --text-secondary: #494a51;
   --text-muted: #595b62;
@@ -33,18 +36,23 @@ html[data-site-theme="liquid-glass"] {
   --glass-scrim: #292b3b18;
   --glass-fill: transparent;
   --glass-active: #33374412;
-  --glass-chrome: inset 0 1px 1px var(--glass-rim), inset 0 -2px 6px var(--glass-bevel), 0 3px 10px var(--glass-shadow);
+  --glass-chrome: inset 0 1px 2px var(--glass-rim), inset 0 -3px 7px var(--glass-bevel), 0 4px 12px var(--glass-shadow);
+  --glass-radius-soft: 24px;
+  --glass-action-size: 46px;
 }
 
 html[data-site-theme="liquid-glass"][data-theme="dark"] {
-  --bg-canvas: #1b1b1e;
-  --bg-surface: #222226;
-  --bg-elevated: #28282d;
-  --bg-panel: #29292d;
-  --bg-panel-strong: #222226;
+  --bg-canvas: #2a3443;
+  --glass-scene: radial-gradient(ellipse at 17% 0%, #41576c, transparent 64%),
+    radial-gradient(ellipse at 98% 28%, #3e4a61, transparent 59%),
+    radial-gradient(ellipse at 47% 106%, #313e50, transparent 70%);
+  --bg-surface: #2d3747;
+  --bg-elevated: #344153;
+  --bg-panel: #303c4d;
+  --bg-panel-strong: #2d3747;
   --text-primary: #f1f1f3;
-  --text-secondary: #ccccd2;
-  --text-muted: #b2b3bb;
+  --text-secondary: #d6dce6;
+  --text-muted: #c1cad6;
   --brand-primary: #dedee4;
   --brand-primary-press: #f0f0f4;
   --brand-accent: #c2c4cf;
@@ -54,7 +62,7 @@ html[data-site-theme="liquid-glass"][data-theme="dark"] {
   --control-hover: #eceefa18;
   --control-highlight: #eceefa21;
   --field-tint: #eceefa0e;
-  --field-placeholder: #afb0b9;
+  --field-placeholder: #c1cad6;
   --chat-self: #414249;
   --chat-self-text: #f5f5f7;
   --chat-other: #292a2e;
@@ -64,16 +72,18 @@ html[data-site-theme="liquid-glass"][data-theme="dark"] {
   --message-other-surface: #292a2e;
   --message-card-border: #e7e8f129;
   --glass-action-ink: #23242a;
-  --glass-rim: #f1f1f64d;
-  --glass-edge: #e7e8f12f;
-  --glass-bevel: #07070968;
-  --glass-shadow: #0505074d;
+  --glass-rim: #f1f6ff6b;
+  --glass-edge: #e7effd35;
+  --glass-bevel: #18243252;
+  --glass-shadow: #131a283b;
   --glass-scrim: #08080c3d;
   --glass-active: #e5e6f01b;
 }
 
 html[data-site-theme="liquid-glass"] body {
   background: var(--bg-canvas);
+  background-image: var(--glass-scene);
+  background-attachment: fixed;
 }
 
 html[data-site-theme="liquid-glass"] .shell-authenticated {
@@ -127,21 +137,21 @@ html[data-site-theme="liquid-glass"][data-theme] body .shell.shell-authenticated
 }
 
 html[data-site-theme="liquid-glass"] .tab-sticky-header .page-toolbar {
-  min-height: 52px;
+  min-height: 56px;
   gap: 8px;
 }
 
 html[data-site-theme="liquid-glass"] .tab-header-surface .page-toolbar-title-status {
-  gap: 8px;
+  gap: 9px;
 }
 
 html[data-site-theme="liquid-glass"] .tab-header-surface .panel-title {
   display: block;
   min-width: 0;
   margin: 0;
-  padding: 7px 12px;
+  padding: 9px 16px;
   overflow: hidden;
-  border-radius: 16px;
+  border-radius: 999px;
   font-size: clamp(1.02rem, 4.2vw, 1.25rem);
   line-height: 1.35;
   text-overflow: ellipsis;
@@ -153,12 +163,13 @@ html[data-site-theme="liquid-glass"] .tab-header-surface .page-toolbar-actions {
 }
 
 html[data-site-theme="liquid-glass"] .tab-header-surface :is(.chat-presence-trigger, .menu-header-account-switch) {
-  min-height: 36px;
+  min-height: 42px;
+  padding-inline: 14px;
   border-radius: 999px;
 }
 
 html[data-site-theme="liquid-glass"] .square-feed-header .square-feed-header-channels {
-  padding: 0 2px;
+  padding: 1px 4px;
   border-radius: 999px;
   mask-image: none;
 }
@@ -168,7 +179,7 @@ html[data-site-theme="liquid-glass"] .square-feed-header .square-header-square-t
 }
 
 html[data-site-theme="liquid-glass"] .square-feed-header .square-workspace-tab-group > button {
-  padding-block: 9px 11px;
+  padding-block: 10px 12px;
 }
 
 html[data-site-theme="liquid-glass"] .square-feed-header .square-workspace-tab-group > button::after {
@@ -179,13 +190,13 @@ html[data-site-theme="liquid-glass"] .square-feed-header .square-workspace-tab-g
 html[data-site-theme="liquid-glass"] .research-project-header > h1 {
   justify-self: start;
   max-width: 100%;
-  padding: 7px 12px;
-  border-radius: 16px;
+  padding: 8px 14px;
+  border-radius: 999px;
 }
 
 html[data-site-theme="liquid-glass"] .research-project-header .research-project-switch {
   justify-content: center;
-  min-width: 38px;
+  min-width: 42px;
   border-radius: 999px;
 }
 
@@ -197,8 +208,8 @@ html[data-site-theme="liquid-glass"] .chat-conversation-topbar .chat-topbar-meta
   width: fit-content;
   max-width: 100%;
   flex: 0 1 auto;
-  padding: 5px 10px;
-  border-radius: 14px;
+  padding: 7px 14px;
+  border-radius: 999px;
 }
 
 html[data-site-theme="liquid-glass"] :is(.chat-back-button, .chat-details-button, .desktop-nav-toggle) {
@@ -206,7 +217,7 @@ html[data-site-theme="liquid-glass"] :is(.chat-back-button, .chat-details-button
 }
 
 html[data-site-theme="liquid-glass"] .desktop-nav-brand {
-  border-radius: 14px;
+  border-radius: 999px;
 }
 
 html[data-site-theme="liquid-glass"] .desktop-nav-brand .desktop-nav-space-logo {
@@ -215,7 +226,11 @@ html[data-site-theme="liquid-glass"] .desktop-nav-brand .desktop-nav-space-logo 
 }
 
 html[data-site-theme="liquid-glass"] :is(.desktop-nav-user, .app-mobile-nav .nav-button) {
-  border-radius: 18px;
+  border-radius: 999px;
+}
+
+html[data-site-theme="liquid-glass"] .app-mobile-nav .nav-button {
+  min-height: 50px;
 }
 
 html[data-site-theme="liquid-glass"][data-theme] body .app-mobile-nav .nav-button.active,
@@ -261,8 +276,8 @@ html[data-site-theme="liquid-glass"] .mobile-chat-list-screen .chat-item .chat-m
 
 @media (max-width: 719px) {
   html[data-site-theme="liquid-glass"] {
-    --glass-dock-bottom: max(8px, env(safe-area-inset-bottom));
-    --glass-content-height: calc(100dvh - var(--glass-dock-bottom) - 68px);
+    --glass-dock-bottom: max(9px, env(safe-area-inset-bottom));
+    --glass-content-height: calc(100dvh - var(--glass-dock-bottom) - 69px);
   }
 
   html[data-site-theme="liquid-glass"] body .app-mobile-nav {
@@ -276,10 +291,9 @@ html[data-site-theme="liquid-glass"] .mobile-chat-list-screen .chat-item .chat-m
   html[data-site-theme="liquid-glass"][data-theme] body .app-mobile-nav .nav-button {
     flex: 1 1 0;
     min-width: 0;
-    min-height: 49px;
-    padding: 5px 2px;
-    gap: 2px;
-    border-radius: 19px;
+    min-height: 54px;
+    padding: 6px 4px;
+    gap: 3px;
   }
 
   html[data-site-theme="liquid-glass"] .shell-authenticated .chat-list-active .mobile-chat-list-screen,
@@ -318,6 +332,10 @@ html[data-site-theme="liquid-glass"][data-theme] body [data-liquid-glass="overla
   background: var(--glass-fill);
   border-color: var(--glass-edge);
   box-shadow: var(--glass-chrome), 0 16px 42px var(--glass-shadow);
+}
+
+html[data-site-theme="liquid-glass"] :is(.option-picker-dialog, .input-dialog, .confirm-dialog, .composer-actions-popover)[data-liquid-glass="overlay"] {
+  border-radius: var(--glass-radius-soft);
 }
 
 html[data-site-theme="liquid-glass"][data-theme] :is(.dialog-backdrop, .sheet-backdrop, .drawer-backdrop):has(> [data-liquid-glass="overlay"]) {
@@ -364,10 +382,14 @@ html[data-site-theme="liquid-glass"][data-theme] body :is([data-liquid-glass="co
 }
 
 html[data-site-theme="liquid-glass"][data-theme] body :is(.tab-header-action, .square-feed-publish, .square-header-tool)[data-liquid-glass="control"] {
-  inline-size: 40px;
-  block-size: 40px;
+  inline-size: var(--glass-action-size);
+  block-size: var(--glass-action-size);
   flex: none;
   border-radius: 50%;
+}
+
+html[data-site-theme="liquid-glass"] .square-feed-header {
+  --glass-action-size: clamp(40px, 11vw, 46px);
 }
 
 html[data-site-theme="liquid-glass"][data-theme] body [data-liquid-glass="control"]:is(button:hover, button:active, a:hover, a.active, [aria-expanded="true"]):not(:disabled) {
@@ -380,7 +402,15 @@ html[data-site-theme="liquid-glass"][data-theme] body [data-liquid-glass="field"
 }
 
 html[data-site-theme="liquid-glass"] :is(.mobile-quiet-input-row, .mobile-quiet-tool-row, .desktop-writing-desk-tools, .desktop-writing-desk-input) {
-  border-radius: 18px;
+  border-radius: var(--glass-radius-soft);
+}
+
+html[data-site-theme="liquid-glass"] :is(.mobile-quiet-input-row, .mobile-quiet-tool-row)[data-liquid-glass="field"] {
+  min-height: 48px;
+}
+
+html[data-site-theme="liquid-glass"] .mobile-quiet-input-row[data-liquid-glass="field"] {
+  display: flex;
 }
 
 html[data-site-theme="liquid-glass"][data-theme] body .mobile-quiet-input-row :is(.mobile-quiet-input-wrap, .mobile-voice-hold):not(.is-recording, .is-sliding, .is-cancel) {
@@ -397,7 +427,7 @@ html[data-site-theme="liquid-glass"][data-theme] body .mobile-quiet-input-row .m
 }
 
 html[data-site-theme="liquid-glass"] :is(.mobile-quiet-tool-row, .desktop-writing-desk-tools)[data-liquid-glass="field"] {
-  padding: 2px 5px;
+  padding: 4px 8px;
 }
 
 html[data-site-theme="liquid-glass"] .desktop-writing-desk-toolbar {
@@ -405,7 +435,7 @@ html[data-site-theme="liquid-glass"] .desktop-writing-desk-toolbar {
 }
 
 html[data-site-theme="liquid-glass"] .desktop-writing-desk-input[data-liquid-glass="field"] {
-  padding-inline: 13px;
+  padding-inline: 18px;
 }
 
 html[data-site-theme="liquid-glass"] .square-feed-header-channels .square-workspace-tabs .square-feed-user-close {
