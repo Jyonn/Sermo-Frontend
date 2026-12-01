@@ -49,7 +49,7 @@ import { AnonymousPersonaBadge, anonymousPersonaName, anonymousPersonaStyle } fr
 import { AnonymousChatIdentityDialog } from "../components/AnonymousChatIdentityDialog";
 import { useAnonymousPersona } from "../lib/useAnonymousPersona";
 import { MobileChatComposer, useMobileComposerLayout } from "../components/ChatComposerLayout";
-import { useShortViewport } from "../lib/compactViewport";
+import { usePortraitViewport, useShortViewport } from "../lib/compactViewport";
 import { useOverlayLayer } from "../lib/overlayLayer";
 import { ComposerMoreActions } from "../components/ComposerMoreActions";
 import { ComposerActionsPopover } from "../components/ComposerActionsPopover";
@@ -2608,6 +2608,8 @@ function LiveChatsPage({
   const [mobileHoldBusy, setMobileHoldBusy] = useState(false);
   const narrowComposerLayout = useMobileComposerLayout();
   const shortComposerLayout = useShortViewport();
+  const portraitViewport = usePortraitViewport();
+  const showChatWallpaper = narrowComposerLayout && portraitViewport;
   const [compactComposerOverride, setCompactComposerOverride] = useState<boolean | null>(null);
   const mobileComposerLayout = narrowComposerLayout || (compactComposerOverride ?? shortComposerLayout);
   useEffect(() => { setCompactComposerOverride(null); }, [shortComposerLayout]);
@@ -7551,7 +7553,7 @@ function LiveChatsPage({
     ? selectedChat.groupBackgroundTheme : null;
   const preferredChatBackgroundTheme = sharedGroupBackground && !isWeatherBackgroundStyle(sharedGroupBackground)
     ? sharedGroupBackground : personalChatBackgroundTheme;
-  const chatBackgroundTheme = (narrowComposerLayout || isWeatherBackgroundStyle(preferredChatBackgroundTheme)) && !christmasOverridesBackground
+  const chatBackgroundTheme = showChatWallpaper && !christmasOverridesBackground
     ? preferredChatBackgroundTheme : "default";
   const hasDecorativeChatBackground = chatBackgroundTheme !== "default";
   const chatWallpaperToneClass = hasDecorativeChatBackground
@@ -7806,7 +7808,7 @@ function LiveChatsPage({
                 ) : null}
               </header>
               <div
-                className={`chat-detail-scene chat-background-${chatBackgroundTheme}${showQuickActions ? " has-quick-actions" : ""} ${isClosingChatView ? "is-closing" : ""}`}
+                className={`chat-detail-scene chat-background-${chatBackgroundTheme}${showChatWallpaper ? "" : " is-chat-wallpaper-disabled"}${showQuickActions ? " has-quick-actions" : ""} ${isClosingChatView ? "is-closing" : ""}`}
                 onAnimationEnd={(event) => {
                 if (!isClosingChatView) return;
                 if (!(event.target instanceof HTMLElement) || !event.target.classList.contains("chat-detail-scene")) return;
@@ -7823,7 +7825,7 @@ function LiveChatsPage({
                   event.preventDefault();
                 }}
               >
-              {narrowComposerLayout || isWeatherBackgroundStyle(chatBackgroundTheme) || chatBackgroundTheme === "explorer-duality"
+              {hasDecorativeChatBackground
                 ? <FriendenLivingWallpaper theme={chatBackgroundTheme} weather={homeWeather} /> : null}
               <div className="christmas-composer-fir" aria-hidden="true" />
               {displayedChat ? <ChatQuickActions key={`${currentUserId}:${displayedChat.id}`} open={showQuickActions} loading={quickActionsLoading} actions={effectiveQuickActions} calendar={chatCalendar && displayedDirectPeer ? <ChatCalendarAvailability data={chatCalendar} friendName={displayedDirectPeer.name} quick /> : undefined} lockedCount={orderedPinnedMessages.length} lockedBy={orderedPinnedMessages[0] ? pinnedByLabel(orderedPinnedMessages[0]) : ""} lockedPreview={orderedPinnedMessages[0] ? pinnedMessagePreview(orderedPinnedMessages[0]) : ""} copyCount={copySuggestions.items.length} copyPreview={copySuggestions.items[0] ? `${copySuggestions.items[0].author} · ${copySuggestions.items[0].content}` : ""} members={displayedChat.detail.members} onSearch={openMessageSearch} onCall={startVoiceCall} onLocked={() => { setPinnedDrawerOpen(true); setQuickActionsExpanded(false); }} onCopy={() => { setGroupCopyOpen(true); setQuickActionsExpanded(false); }} onStatus={() => { setDetailsSheetOpen(true); setQuickActionsExpanded(false); }} /> : null}
