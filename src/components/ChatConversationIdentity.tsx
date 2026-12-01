@@ -1,6 +1,7 @@
 import type { Chat } from '../types';
 import { UserAvatar } from './UserAvatar';
 import { useI18n } from '../lib/language';
+import { avatarPresenceClass } from '../lib/chatPresence';
 import './ChatConversationIdentity.css';
 
 export function ChatConversationIdentity({chat,submissionStatus,inlineAvatar=false}:{chat:Chat;submissionStatus:string;inlineAvatar?:boolean}) {
@@ -12,7 +13,7 @@ export function ChatConversationIdentity({chat,submissionStatus,inlineAvatar=fal
   const presenceDot = direct && <span className={`chat-inline-presence is-${status}`} role="img" aria-label={presence} title={presence}/>;
   const avatar = <div className="avatar-wrap chat-identity-avatar">
     <UserAvatar userId={direct ? chat.detail.members.find(member => !member.isSelf)?.userId : undefined}
-      className={`avatar${!inlineAvatar && direct && chat.online ? ' status-online' : ''}`}
+      className={`avatar${!inlineAvatar && direct ? avatarPresenceClass(status) : ''}`}
       groupMembers={group ? chat.detail.members.map(member => ({name:member.name,uri:member.avatarUri})) : undefined}
       name={chat.title} uri={chat.avatarUri} cacheKey={chat.avatarCacheKey} frame={chat.avatarFrameStyle}/>
     {inlineAvatar && presenceDot}

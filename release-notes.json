@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.01.9",
+  "id": "2026.12.01.10",
   "publishedAt": "2026-12-01",
   "locales": {
     "zh-CN": {
-      "title": "液态玻璃浮层",
+      "title": "在线状态配色",
       "items": [
-        "液态玻璃主题延伸至模态框、底部面板和操作菜单，并优化了手机上的留边与选中状态。"
+        "忙碌状态统一使用红色，连接不稳定使用黄色。"
       ]
     },
     "en": {
-      "title": "Liquid Glass overlays",
+      "title": "Presence colors",
       "items": [
-        "Dialogs, sheets, and action menus now share the Liquid Glass treatment, with improved mobile spacing and selection states."
+        "Busy now uses red. Unstable connections use yellow."
       ]
     }
   }

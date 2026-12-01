@@ -414,10 +414,6 @@ html[data-site-theme="liquid-glass"] .chat-topbar-meta.has-inline-avatar .chat-i
   background: var(--success);
 }
 
-html[data-site-theme="liquid-glass"] .chat-topbar-meta.has-inline-avatar .chat-inline-presence.is-busy {
-  background: var(--danger);
-}
-
 html[data-site-theme="liquid-glass"] :is(.chat-back-button, .chat-details-button, .desktop-nav-toggle) {
   border-radius: 50%;
 }

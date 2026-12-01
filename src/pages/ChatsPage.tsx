@@ -134,7 +134,7 @@ import { createNoiseReducedAudioCapture, preferredAudioMimeType, readMicrophoneP
 import { AUDIO_SPECTRUM_WINDOW_SIZE } from "../lib/audioSpectrum";
 import { useAuth } from "../lib/auth";
 import { buildChatCacheScope, chatCache, CHAT_LIST_UPDATED_EVENT, type ChatListUpdatedDetail } from "../lib/chatCache";
-import { applyChatPresence } from "../lib/chatPresence";
+import { applyChatPresence, avatarPresenceClass } from "../lib/chatPresence";
 import { CHAT_SYNC_EVENT, type ChatSyncEventDetail } from "../lib/chatSync";
 import { CHAT_HEALTH_EVENT, getChatHealth, recordChatHealth, resolveChatHealth, type ChatHealthSnapshot } from "../lib/chatHealth";
 import { AUDIO_MIN_SIZE, resolveMediaKind, toMessageUploadError, uploadMessageMedia } from "../lib/messageUpload";
@@ -7470,7 +7470,7 @@ function LiveChatsPage({
     >
       <div className="avatar-wrap">
         <UserAvatar
-          className={`avatar${!chat.submission && chat.online ? " status-online" : ""}`}
+          className={`avatar${!chat.submission ? avatarPresenceClass(chat.presence, chat.online) : ""}`}
           userId={chat.type === "direct" && !chat.submission ? chat.detail.members.find(member => !member.isSelf)?.userId : undefined}
           groupMembers={avatarGroupMembers}
           name={chat.submission ? counterparts[0]?.name ?? chat.title : chat.title}

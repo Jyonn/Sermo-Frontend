@@ -20,6 +20,7 @@ interface UserProfileCardProps {
   explorerBadgeYears?: number[];
   growthHonor?: UserDTO["growth_honor"];
   isOnline?: boolean;
+  isBusy?: boolean;
   isPermanentVip?: boolean;
   name: string;
   official?: boolean;
@@ -40,6 +41,7 @@ export function UserProfileCard({
   explorerBadgeYears,
   growthHonor,
   isOnline,
+  isBusy,
   isPermanentVip,
   name,
   official,
@@ -78,7 +80,7 @@ export function UserProfileCard({
             {official ? <AccountRoleBadge kind="official" /> : null}
             {operator ? <AccountRoleBadge kind="operator" /> : null}
           </div>
-          <p className={isOnline ? "is-online" : ""}>{presence}</p>
+          <p className={isBusy ? "presence-status-busy" : isOnline ? "is-online" : ""}>{presence}</p>
         </div>
       </div>
       <div className="user-profile-facts">
