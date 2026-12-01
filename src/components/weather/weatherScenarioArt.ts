@@ -1,6 +1,6 @@
-import type { SkyPalette } from "../components/weatherPainting";
-import type { WeatherKind } from "../lib/cityWeather";
-import { disk, fill, line, mix, points, rgba, stroke, type WeatherPreviewStyle } from "./weatherPreviewPaint";
+import type { SkyPalette } from "../weatherPainting";
+import type { WeatherKind } from "../../lib/cityWeather";
+import { disk, fill, line, mix, points, rgba, stroke, type WeatherPreviewStyle } from "./weatherStylePaint";
 import type { Band, Particle, WeatherFigure, WeatherScenario } from "./weatherScenarios";
 
 type Paint = CanvasRenderingContext2D;

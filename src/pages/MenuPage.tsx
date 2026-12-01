@@ -55,8 +55,8 @@ import { AlertDialog } from "../components/AlertDialog";
 import type { ActivityCampaignDTO, SquareCommentMode } from "../types";
 import { UserProfileCard } from "../components/UserProfileCard";
 import { HomeCityDialog } from "../components/HomeCityDialog";
-import { WeatherArtwork } from "../components/WeatherArtwork";
-import { homeCityLabel, isWeatherStyle, weatherStyles } from "../lib/cityWeather";
+import { CityWeatherWallpaper } from "../components/weather/CityWeatherWallpaper";
+import { homeCityLabel, isWeatherBackgroundStyle, isWeatherStyle, weatherBackgroundStyles, weatherStyles } from "../lib/cityWeather";
 import { useHomeWeather } from "../lib/useHomeWeather";
 import { MusicProfileScene } from "../components/MusicProfileScene";
 import { MusicProfilePresentation } from "../components/MusicProfilePresentation";
@@ -201,7 +201,7 @@ const chatBackgroundSections: Array<{ label: TranslationKey; items: Array<[Exclu
   { label: "menu.collectionAtmosphere", items: [["aurora-sky", "menu.themeAuroraSky"], ["hologram", "menu.themeHologram"], ["frienden-night", "menu.themeFriendenNight"], ["frienden-garden", "menu.themeFriendenGarden"], ["starry-night", "menu.themeStarryNight"]] },
   { label: "menu.collectionFantasy", items: [["noir-film", "menu.themeNoirFilm"]] },
   { label: "menu.collectionIdentity", items: [["explorer-duality", "explorer.reward.3"]] },
-  { label: "growth.rarity.legendary", items: weatherStyles.map(style => [style, `weather.style.${style}`]) },
+  { label: "growth.rarity.legendary", items: weatherBackgroundStyles.map(style => [style, `weather.style.${style}`]) },
 ];
 
 const chatBubbleSections: Array<{ label: TranslationKey; items: Array<typeof personalizationOptions.chat_bubble_style[number]> }> = [
@@ -685,7 +685,7 @@ export default function MenuPage() {
   const rewardLevel = (category: "background" | "bubble" | "frame", assetKey: string) =>
     rewardFor(category, assetKey)?.level ?? 1;
   const rewardRarity = (category: "background" | "bubble" | "frame" | "profile", assetKey: string): GrowthRewardDTO["rarity"] => {
-    if (isWeatherStyle(assetKey)) return "legendary";
+    if (isWeatherBackgroundStyle(assetKey)) return "legendary";
     if (category === "profile") {
       if (isMusicProfileCard(assetKey)) return musicProfileCards[assetKey].rarity;
       if (assetKey === "explorer-romance") return "legendary";
@@ -708,7 +708,7 @@ export default function MenuPage() {
   };
   const currentLevelStage = growthStageForLevel(growthLevel);
   const canCustomizeChatBackground = hasGrowthCapability("menu.personalization.background.use.custom", 8);
-  const canUseBackgroundStyle = (theme: ChatBackgroundTheme) => isWeatherStyle(theme) ? Boolean(me?.home_city) : ownsInventoryResource(
+  const canUseBackgroundStyle = (theme: ChatBackgroundTheme) => isWeatherBackgroundStyle(theme) ? Boolean(me?.home_city) : ownsInventoryResource(
     "background",
     theme,
   );
@@ -768,8 +768,9 @@ export default function MenuPage() {
     ? personalizationDraft.chat_bubble_style
     : visibleBubbleCatalog[0]?.[0];
   const savedRecordShopSinger = me?.record_shop_bubbles?.equipped || null;
-  const homeWeather = useHomeWeather(me, (chatPageDrawerOpen && isWeatherStyle(chatBackgroundDraft))
-    || avatarFrameDrawerOpen || isWeatherStyle(me?.avatar_frame_style));
+  const homeWeather = useHomeWeather(me?.user_id === currentUserId ? me : null, (chatPageDrawerOpen && (isWeatherBackgroundStyle(chatBackgroundDraft)
+    || (chatPersonalizationPanel === "background" && chatBackgroundRarity === "legendary")))
+    || (avatarFrameDrawerOpen && isWeatherStyle(personalizationDraft.avatar_frame_style)));
   const ownsRecordShopBubble = (artist: (typeof recordShopArtists)[number]) =>
     me?.record_shop_bubbles?.claimed.includes(artist) ?? false;
   const recordShopSelectionLocked = Boolean(recordShopPreviewArtist && !ownsRecordShopBubble(recordShopPreviewArtist));
@@ -1760,7 +1761,7 @@ export default function MenuPage() {
     const backgroundChanged = chatBackgroundDraft !== (me.chat_background_theme ?? "default");
     const bubbleChanged = chatBubbleChanged;
     if (!backgroundChanged && !bubbleChanged) return;
-    if (backgroundChanged && isWeatherStyle(chatBackgroundDraft) && !me.home_city) {
+    if (backgroundChanged && isWeatherBackgroundStyle(chatBackgroundDraft) && !me.home_city) {
       setHomeCityDialog("weather");
       return;
     }
@@ -2591,7 +2592,7 @@ export default function MenuPage() {
         key={`home-city:${currentUserId}`}
         city={me?.home_city}
         forWeather={homeCityDialog === "weather"}
-        willResetWeather={isWeatherStyle(me?.avatar_frame_style) || isWeatherStyle(me?.chat_background_theme)}
+        willResetWeather={isWeatherStyle(me?.avatar_frame_style) || isWeatherBackgroundStyle(me?.chat_background_theme)}
         onClose={() => setHomeCityDialog(null)}
         onSave={next => {
           setMe(next);
@@ -2876,12 +2877,12 @@ export default function MenuPage() {
                           key={theme}
                           onClick={() => {
                             setChatBackgroundDraft(theme);
-                            if (isWeatherStyle(theme) && !me?.home_city) setHomeCityDialog("weather");
+                            if (isWeatherBackgroundStyle(theme) && !me?.home_city) setHomeCityDialog("weather");
                           }}
                           type="button"
                         >
-                          {isWeatherStyle(theme) ? <span className="weather-thumbnail"><WeatherArtwork style={theme} kind={homeWeather?.kind} daylight={homeWeather?.daylight} animate={false} /></span> : <span />}
-                          <div className="chat-personalization-card-copy"><strong>{t(label)}</strong>{!owned ? <small>{isWeatherStyle(theme) ? t("weather.chooseCity") : t("menu.levelUnlock", { level: rewardLevel("background", theme) })}</small> : null}</div>
+                          {isWeatherBackgroundStyle(theme) ? <span className="weather-thumbnail"><CityWeatherWallpaper theme={theme} weather={homeWeather} sample animate={false} /></span> : <span />}
+                          <div className="chat-personalization-card-copy"><strong>{t(label)}</strong>{!owned ? <small>{isWeatherBackgroundStyle(theme) ? t("weather.chooseCity") : t("menu.levelUnlock", { level: rewardLevel("background", theme) })}</small> : null}</div>
                         </button>
                       );
                     })}

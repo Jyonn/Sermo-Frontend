@@ -1,4 +1,4 @@
-import { disk, fill, line, mix, points, rgba, stroke, type WeatherPreviewStyle } from "./weatherPreviewPaint";
+import { disk, fill, line, mix, points, rgba, stroke, type WeatherPreviewStyle } from "./weatherStylePaint";
 
 type Painter = WeatherPreviewStyle["paint"];
 type Trim = WeatherPreviewStyle["trim"];
@@ -302,11 +302,11 @@ const miniatureTrim: Trim = (ctx, palette) => {
 };
 
 export const dunhuangWeatherStyle: WeatherPreviewStyle = {
-  id: "dunhuang", name: "敦煌壁画", detail: "矿物颜料 · 流云", position: [527, 221], frameScale: .10,
+  id: "weather-dunhuang", name: "敦煌壁画", detail: "矿物颜料 · 流云", position: [527, 221], frameScale: .10,
   paint: dunhuang, trim: muralTrim,
 };
 
 export const persianWeatherStyle: WeatherPreviewStyle = {
-  id: "persian-miniature", name: "波斯细密画", detail: "细描轮廓 · 云卷", position: [511, 226], frameScale: .105,
+  id: "weather-persian", name: "波斯细密画", detail: "细描轮廓 · 云卷", position: [511, 226], frameScale: .105,
   paint: persian, trim: miniatureTrim,
 };

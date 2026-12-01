@@ -90,7 +90,7 @@ import { ContentDatePicker } from "../components/ContentDatePicker";
 import { CloudFilePickerSheet } from "../components/CloudFilePickerSheet";
 import { FeedbackState } from "../components/FeedbackState";
 import { FriendenLivingWallpaper } from "../components/FriendenLivingWallpaper";
-import { isWeatherStyle, type WeatherCondition } from "../lib/cityWeather";
+import { isWeatherBackgroundStyle, type WeatherCondition } from "../lib/cityWeather";
 import { useHomeWeather } from "../lib/useHomeWeather";
 import { HeaderSyncIndicator } from "../components/HeaderSyncIndicator";
 import { AccountRoleBadge } from "../components/AccountRoleBadge";
@@ -2732,9 +2732,6 @@ function LiveChatsPage({
   const [groupManageState, setGroupManageState] = useState<"idle" | "saving" | "loading-candidates">("idle");
   const [currentUserVerified, setCurrentUserVerified] = useState<boolean | null>(null);
   const [currentUserMe, setCurrentUserMe] = useState<UserMeDTO | null>(null);
-  const homeWeather = useHomeWeather(currentUserMe, pageActive && (
-    isWeatherStyle(currentUserMe?.avatar_frame_style) || (!christmasOverridesBackground && isWeatherStyle(currentUserMe?.chat_background_theme))
-  ));
   const [paintedChatBackgroundUri, setPaintedChatBackgroundUri] = useState<string | null>(null);
   const [detailMemberLimit, setDetailMemberLimit] = useState(CHAT_DETAIL_MEMBER_PAGE_SIZE);
   const [groupDangerConfirmOpen, setGroupDangerConfirmOpen] = useState(false);
@@ -3416,6 +3413,8 @@ function LiveChatsPage({
   );
   const submissionStatusLabel = (status?: SubmissionStatus) => status ? t(`submission.status.${status}` as TranslationKey) : "";
   const selectedChatId = selectedChat && selectedChat.id > 0 ? selectedChat.id : null;
+  const homeWeather = useHomeWeather(currentUserMe?.user_id === currentUserId ? currentUserMe : null,
+    pageActive && !christmasOverridesBackground && isWeatherBackgroundStyle(currentUserMe?.chat_background_theme));
   const threadVoicePlayer = useThreadVoicePlayback(
     selectedChat && !isClosingChatView ? `${cacheScope}:${selectedChat.id}` : undefined,
     voicePreviewAudioRef,
@@ -7548,14 +7547,16 @@ function LiveChatsPage({
   );
 
   const personalChatBackgroundTheme = currentUserMe?.chat_background_theme ?? "default";
-  const preferredChatBackgroundTheme = selectedChat?.type === "group" && selectedChat.groupBackgroundTheme && !selectedChat.usePersonalBackground
-    ? selectedChat.groupBackgroundTheme
-    : personalChatBackgroundTheme;
-  const chatBackgroundTheme = (narrowComposerLayout || isWeatherStyle(preferredChatBackgroundTheme)) && !christmasOverridesBackground
+  const sharedGroupBackground = selectedChat?.type === "group" && !selectedChat.usePersonalBackground
+    ? selectedChat.groupBackgroundTheme : null;
+  const preferredChatBackgroundTheme = sharedGroupBackground && !isWeatherBackgroundStyle(sharedGroupBackground)
+    ? sharedGroupBackground : personalChatBackgroundTheme;
+  const chatBackgroundTheme = (narrowComposerLayout || isWeatherBackgroundStyle(preferredChatBackgroundTheme)) && !christmasOverridesBackground
     ? preferredChatBackgroundTheme : "default";
   const hasDecorativeChatBackground = chatBackgroundTheme !== "default";
   const chatWallpaperToneClass = hasDecorativeChatBackground
-    ? DARK_CHAT_BACKGROUND_THEMES.has(chatBackgroundTheme) ? " is-dark-wallpaper" : " is-light-wallpaper"
+    ? DARK_CHAT_BACKGROUND_THEMES.has(chatBackgroundTheme) || (isWeatherBackgroundStyle(chatBackgroundTheme) && homeWeather?.daylight === false)
+      ? " is-dark-wallpaper" : " is-light-wallpaper"
     : "";
   const usesPersonalCustomBackground = chatBackgroundTheme === "custom";
   const chatLayoutStyle = selectedChat
@@ -7822,7 +7823,7 @@ function LiveChatsPage({
                   event.preventDefault();
                 }}
               >
-              {narrowComposerLayout || isWeatherStyle(chatBackgroundTheme) || chatBackgroundTheme === "explorer-duality"
+              {narrowComposerLayout || isWeatherBackgroundStyle(chatBackgroundTheme) || chatBackgroundTheme === "explorer-duality"
                 ? <FriendenLivingWallpaper theme={chatBackgroundTheme} weather={homeWeather} /> : null}
               <div className="christmas-composer-fir" aria-hidden="true" />
               {displayedChat ? <ChatQuickActions key={`${currentUserId}:${displayedChat.id}`} open={showQuickActions} loading={quickActionsLoading} actions={effectiveQuickActions} calendar={chatCalendar && displayedDirectPeer ? <ChatCalendarAvailability data={chatCalendar} friendName={displayedDirectPeer.name} quick /> : undefined} lockedCount={orderedPinnedMessages.length} lockedBy={orderedPinnedMessages[0] ? pinnedByLabel(orderedPinnedMessages[0]) : ""} lockedPreview={orderedPinnedMessages[0] ? pinnedMessagePreview(orderedPinnedMessages[0]) : ""} copyCount={copySuggestions.items.length} copyPreview={copySuggestions.items[0] ? `${copySuggestions.items[0].author} · ${copySuggestions.items[0].content}` : ""} members={displayedChat.detail.members} onSearch={openMessageSearch} onCall={startVoiceCall} onLocked={() => { setPinnedDrawerOpen(true); setQuickActionsExpanded(false); }} onCopy={() => { setGroupCopyOpen(true); setQuickActionsExpanded(false); }} onStatus={() => { setDetailsSheetOpen(true); setQuickActionsExpanded(false); }} /> : null}

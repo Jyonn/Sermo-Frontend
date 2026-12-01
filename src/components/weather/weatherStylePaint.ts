@@ -1,6 +1,6 @@
-import type { WeatherArtRecipe } from "../components/weatherPainting";
+import type { WeatherArtRecipe } from "../weatherPainting";
 
-export { disk, fill, line, points, rgba, stroke } from "../components/weatherPainting";
+export { disk, fill, line, points, rgba, stroke } from "../weatherPainting";
 
 export type WeatherPreviewStyle = WeatherArtRecipe & { name: string; detail: string };
 

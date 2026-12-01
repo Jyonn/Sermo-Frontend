@@ -1,17 +1,12 @@
 import { useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { WeatherArtwork } from "../components/WeatherArtwork";
-import { dunhuangWeatherStyle, persianWeatherStyle } from "./weatherEastStyles";
-import { mosaicWeatherStyle } from "./weatherHistoricStyles";
-import { scenarioArtwork } from "./weatherScenarioArt";
-import { scenarioPalette, weatherGroups, weatherScenarios } from "./weatherScenarios";
+import { cityWeatherStyles } from "../components/weather/cityWeatherStyles";
+import { scenarioArtwork } from "../components/weather/weatherScenarioArt";
+import { scenarioPalette, weatherGroups, weatherScenarios } from "../components/weather/weatherScenarios";
 import "./weatherPreview.css";
 
-const styles = [
-  { style: dunhuangWeatherStyle, material: "mural" },
-  { style: persianWeatherStyle, material: "miniature" },
-  { style: mosaicWeatherStyle, material: "mosaic" },
-] as const;
+const styles = Object.values(cityWeatherStyles);
 
 const sources = [
   { name: "和风天气", href: "https://dev.qweather.com/docs/api/weather/weather-conditions/" },
@@ -86,7 +81,7 @@ function WeatherPreview() {
       <footer className="weather-studio-sources">
         <details>
           <summary>天气分类来源</summary>
-          <p>各平台的近义描述和强度区间合并为可对照的场景，昼夜使用同一场景的两套配色。现有城市实况由 Open-Meteo 提供，接口当前返回六类。预览可手动查看其余场景。</p>
+          <p>天气聊天背景按 Open-Meteo 的原始天气代码绘制，并使用你设置的城市。这里也可手动预览其他平台提供的天气现象。</p>
           <div>{sources.map(source => <a key={source.name} href={source.href} target="_blank" rel="noreferrer">{source.name}</a>)}</div>
         </details>
       </footer>

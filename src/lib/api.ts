@@ -2323,8 +2323,12 @@ export const api = {
     return request<UserMeDTO>("/users/me/home-city", { method: "DELETE", auth: true });
   },
 
-  getHomeWeather(signal?: AbortSignal) {
-    return request<WeatherCondition | null>("/users/me/home-city/weather", { auth: true, signal });
+  getHomeWeather(userId: number, signal?: AbortSignal) {
+    const current = authConfig.getSession();
+    if (!current || current.user.user_id !== userId) throw new DOMException("Account changed", "AbortError");
+    return request<WeatherCondition | null>("/users/me/home-city/weather", {
+      auth: true, signal, cache: "no-store", expectedScope: `${current.user.space_id}:${userId}`,
+    });
   },
 
   setPersonalization(payload: PersonalizationDTO) {

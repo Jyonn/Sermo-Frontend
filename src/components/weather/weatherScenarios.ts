@@ -1,5 +1,5 @@
-import { weatherPalette, type SkyPalette } from "../components/weatherPainting";
-import type { WeatherKind } from "../lib/cityWeather";
+import { weatherPalette, type SkyPalette } from "../weatherPainting";
+import type { WeatherCondition, WeatherKind } from "../../lib/cityWeather";
 
 export type Particle = "rain" | "drizzle" | "flake" | "snow-grain" | "ice" | "hail" | "dust" | "ash";
 export type Band = "mist" | "fog" | "haze" | "smoke" | "wind" | "heat";
@@ -125,6 +125,54 @@ export const weatherGroups: { id: string; label: string; choices: WeatherChoice[
 
 export type WeatherScenario = WeatherChoice;
 export const weatherScenarios = weatherGroups.flatMap(group => group.choices);
+const byId = new Map(weatherScenarios.map(scenario => [scenario.id, scenario]));
+const unavailable = byId.get("unavailable")!;
+
+function withAmount(id: string, amount: number): WeatherScenario {
+  const scenario = byId.get(id)!;
+  if (scenario.figure.type !== "fall") throw new Error(`Invalid precipitation scenario: ${id}`);
+  return { ...scenario, figure: { ...scenario.figure, amount } };
+}
+
+// Open-Meteo's WMO code table. Keep the source codes separate from the palette
+// family, including different strengths of otherwise similar weather.
+const providerScenarios: ReadonlyMap<number, WeatherScenario> = new Map([
+  [0, byId.get("clear")!],
+  [1, byId.get("few-clouds")!],
+  [2, byId.get("partly-cloudy")!],
+  [3, byId.get("overcast")!],
+  [45, byId.get("fog")!],
+  [48, byId.get("freezing-fog")!],
+  [51, withAmount("drizzle", .55)],
+  [53, byId.get("drizzle")!],
+  [55, withAmount("drizzle", 1.28)],
+  [56, byId.get("freezing-drizzle")!],
+  [57, withAmount("freezing-drizzle", 1.34)],
+  [61, byId.get("light-rain")!],
+  [63, byId.get("rain")!],
+  [65, byId.get("heavy-rain")!],
+  [66, withAmount("freezing-rain", .72)],
+  [67, withAmount("freezing-rain", 1.6)],
+  [71, byId.get("flurries")!],
+  [73, byId.get("snow")!],
+  [75, byId.get("heavy-snow")!],
+  [77, byId.get("snow-grains")!],
+  [80, withAmount("showers", .71)],
+  [81, byId.get("showers")!],
+  [82, byId.get("strong-showers")!],
+  [85, byId.get("snow-showers")!],
+  [86, withAmount("snow-showers", 1.78)],
+  [95, byId.get("storm")!],
+  [96, withAmount("thunder-hail", 1.06)],
+  [97, byId.get("severe-storm")!],
+  [99, withAmount("thunder-hail", 1.93)],
+]);
+
+export function cityWeatherScenario(weather: Pick<WeatherCondition, "code" | "kind"> | null | undefined, sample = false) {
+  if (weather?.code !== undefined) return providerScenarios.get(weather.code) ?? unavailable;
+  if (weather?.kind) return byId.get(weather.kind) ?? unavailable;
+  return sample ? byId.get("cloudy")! : unavailable;
+}
 
 const extraPalettes: Record<PaletteName, [SkyPalette, SkyPalette]> = {
   frozen: [

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { cachedAvatarFrame, cachedAvatarWeather, subscribeAvatarFrames } from "../lib/avatarFrameCache";
-import { currentWeather, isWeatherStyle, type WeatherCondition } from "../lib/cityWeather";
+import { cachedAvatarFrame, subscribeAvatarFrames } from "../lib/avatarFrameCache";
+import { isWeatherStyle, type WeatherCondition } from "../lib/cityWeather";
 import { WeatherArtwork } from "./WeatherArtwork";
+import { cityWeatherScenario } from "./weather/weatherScenarios";
 const spiderFrame = "https://api.sermo.jyonn.space/resources/assets/86/display/83de29044d1c4221b1a112452e9b61692a6e74fbc23fbe334ce736be7aaf9c3c";
 import { avatarResourceKey, loadAvatarSource, peekAvatarSource, preloadAvatar } from "../lib/avatarCache";
 import { forgetStableResourceUri, resolveStableResourceUri } from "../lib/stableResource";
@@ -115,7 +116,6 @@ function groupLayoutClass(count: number) {
 export function UserAvatar({ userId, name, uri, cacheKey, className, groupMembers, frame, weather, surface = "person" }: UserAvatarProps) {
   const birthday = usePublicBirthday(userId);
   const cachedFrame = useSyncExternalStore(subscribeAvatarFrames, () => cachedAvatarFrame(userId), () => undefined);
-  const cachedWeather = useSyncExternalStore(subscribeAvatarFrames, () => cachedAvatarWeather(userId), () => null);
   const normalizedGroupMembers = useMemo(() => normalizeGroupMembers(groupMembers), [groupMembers]);
   const canShowGroup = normalizedGroupMembers.length >= 2;
   const singleSource = normalizedGroupMembers.length === 1 ? normalizedGroupMembers[0] : null;
@@ -126,7 +126,6 @@ export function UserAvatar({ userId, name, uri, cacheKey, className, groupMember
   const canShowImage = Boolean(source) && !failed;
   const resolvedFrame = frame ?? cachedFrame ?? "none";
   const weatherFrame = !canShowGroup && isWeatherStyle(resolvedFrame) ? resolvedFrame : null;
-  const forecast = currentWeather(weather ?? cachedWeather);
   const normalizedFrame = supportedAvatarFrames.has(resolvedFrame) ? resolvedFrame : "none";
   const hasFrame = normalizedFrame !== "none";
   const frameArt = useFrameArt(normalizedFrame);
@@ -160,7 +159,7 @@ export function UserAvatar({ userId, name, uri, cacheKey, className, groupMember
         {normalizedFrame === 'explorer-conan' && frameArt ? <svg aria-hidden="true" className="avatar-frame-conan-art" viewBox="17 23 607 577" preserveAspectRatio="none" focusable="false"><image href={frameArt} width="640" height="640" /></svg> : null}
         {hasFrame ? <span aria-hidden="true" className="avatar-frame-ornament"><i /><i /><i /><i /></span> : null}
       </span>
-      {weatherFrame ? <WeatherArtwork style={weatherFrame} kind={forecast?.kind} daylight={forecast?.daylight} mode="frame" /> : null}
+      {weatherFrame ? <WeatherArtwork style={weatherFrame} kind={weather ? cityWeatherScenario(weather).family : "cloudy"} daylight={weather?.daylight} mode="frame" animate={Boolean(weather)} /> : null}
       {birthday && !canShowGroup && surface === 'person' ? <svg className="birthday-avatar-crown" aria-hidden="true" viewBox="0 0 64 32" fill="none"><path d="m15 25 12-22 20 24" fill="#eee3cc" stroke="#ae9570"/><path d="m22 12 12 7m-16 1 24 5" stroke="#b8847c" strokeWidth="4"/><circle cx="27" cy="4" r="4" fill="#e9c281"/><path d="m49 8 0 12m-6-9 12 6m-12 0 12-6" stroke="#b4cbd1" strokeWidth="1.5"/><path d="M12 27q19-5 38 2" stroke="#faf2e1" strokeWidth="5" strokeLinecap="round"/></svg> : null}
     </div>
   );

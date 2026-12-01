@@ -36,7 +36,6 @@ export interface AnonymousPersonaLease {
 }
 
 export interface TinyUserDTO {
-  avatar_weather?: import("./lib/cityWeather").WeatherCondition | null;
   birthday_until?: number | null;
   signature?: string;
   growth_honor?: GrowthHonorDTO | null;
@@ -330,7 +329,8 @@ export interface UserResourceInventoryDTO {
 }
 
 export type ChatBubbleStyle = "default" | "comic" | "vip" | "niko" | "fufu" | "baxian-lv" | "baxian-zhongli" | "baxian-he" | "zen" | "hero" | "dragon" | "bauhaus" | "mosaic" | "typewriter" | "newspaper" | "receipt" | "city-jdz" | "city-shanghai" | "city-nyc" | "city-beijing" | "explorer-ai" | "liquid-glass";
-export type ChatBackgroundTheme = "default" | "paper" | "mint" | "comic" | "bauhaus" | "dragon" | "zen" | "mosaic" | "newsprint" | "aurora-sky" | "hologram" | "frienden-night" | "frienden-garden" | "starry-night" | "noir-film" | "explorer-duality" | "custom" | import("./lib/cityWeather").WeatherStyle;
+export type ChatBackgroundTheme = "default" | "paper" | "mint" | "comic" | "bauhaus" | "dragon" | "zen" | "mosaic" | "newsprint" | "aurora-sky" | "hologram" | "frienden-night" | "frienden-garden" | "starry-night" | "noir-film" | "explorer-duality" | "custom"
+  | import("./lib/cityWeather").WeatherStyle | import("./lib/cityWeather").WeatherBackgroundStyle;
 export type AvatarFrameStyle = "none" | "orbit" | "aurora" | "polaroid" | "papercut" | "mechanical" | "niko-run" | "fufu-wave" | "spider-web" | "explorer-conan" | import("./lib/cityWeather").WeatherStyle;
 export type ProfileCardTheme = "default" | "level-12" | "vip" | "spider-city" | "explorer-romance" | MusicProfileCardTheme;
 export interface PersonalizationDTO {

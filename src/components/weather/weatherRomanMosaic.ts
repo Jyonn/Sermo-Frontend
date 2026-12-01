@@ -1,4 +1,4 @@
-import { disk, fill, mix, points, rgba, stroke, type WeatherPreviewStyle } from "./weatherPreviewPaint";
+import { disk, fill, mix, points, rgba, stroke, type WeatherPreviewStyle } from "./weatherStylePaint";
 
 type Paint = CanvasRenderingContext2D;
 type Palette = Parameters<WeatherPreviewStyle["paint"]>[4];
@@ -147,7 +147,7 @@ const ancientMosaic: WeatherPreviewStyle["paint"] = (ctx, kind, day, time, palet
 };
 
 export const mosaicWeatherStyle: WeatherPreviewStyle = {
-  id: "roman-mosaic",
+  id: "weather-mosaic",
   name: "古罗马马赛克",
   detail: "沿天气轮廓嵌排细碎石片",
   position: [526, 224],

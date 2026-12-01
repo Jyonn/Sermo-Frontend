@@ -4,8 +4,8 @@ import type { CSSProperties } from "react";
 import type { ChatBackgroundTheme } from "../types";
 import { ExplorerTransformationWallpaper } from "./ExplorerTransformationWallpaper";
 import {useChristmasBackgroundOverride} from '../lib/personalTheme';
-import { isWeatherStyle, type WeatherCondition } from "../lib/cityWeather";
-import { WeatherArtwork } from "./WeatherArtwork";
+import { isWeatherBackgroundStyle, type WeatherCondition } from "../lib/cityWeather";
+import { CityWeatherWallpaper } from "./weather/CityWeatherWallpaper";
 
 type LivingTheme = Extract<ChatBackgroundTheme, "frienden-night" | "frienden-garden">;
 type LayerKind = "back" | "actor" | "front";
@@ -112,7 +112,7 @@ export function FriendenLivingWallpaper({ compact = false, theme, weather }: { c
     };
   }, [theme,overridden]);
 
-  if (isWeatherStyle(theme)) return <WeatherArtwork style={theme} kind={weather?.kind} daylight={weather?.daylight} />;
+  if (isWeatherBackgroundStyle(theme)) return <CityWeatherWallpaper theme={theme} weather={weather} />;
   if(overridden)return null;
 
   if (theme === "explorer-duality") return <ExplorerTransformationWallpaper compact={compact} />;

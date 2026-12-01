@@ -29,13 +29,15 @@ function weatherStill(style: WeatherArtRecipe, palette: SkyPalette, daylight: bo
   return canvas;
 }
 
-export function WeatherArtwork({ style, kind = "cloudy", daylight = true, mode = "wallpaper", animate = true, palette }: {
+export function WeatherArtwork({ style, kind = "cloudy", daylight = true, mode = "wallpaper", animate = true, palette, transparent = false, className }: {
   style: WeatherStyle | WeatherArtRecipe;
   kind?: WeatherKind;
   daylight?: boolean;
   mode?: "frame" | "wallpaper";
   animate?: boolean;
   palette?: SkyPalette;
+  transparent?: boolean;
+  className?: string;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const playhead = useRef(2);
@@ -46,13 +48,12 @@ export function WeatherArtwork({ style, kind = "cloudy", daylight = true, mode =
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
     const frame = mode === "frame";
-    const still = weatherStill(artwork, colors, daylight, frame);
-    if (!still) return;
-    canvas.width = still.width;
-    canvas.height = still.height;
+    const still = transparent ? null : weatherStill(artwork, colors, daylight, frame);
+    canvas.width = frame ? weatherFrameSize : weatherCanvasSize.width;
+    canvas.height = frame ? weatherFrameSize : weatherCanvasSize.height;
     const render = (seconds: number) => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      ctx.drawImage(still, 0, 0);
+      if (still) ctx.drawImage(still, 0, 0);
       paintWeatherMotion(ctx, artwork, kind, daylight, seconds, frame, colors);
     };
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -88,6 +89,6 @@ export function WeatherArtwork({ style, kind = "cloudy", daylight = true, mode =
       reduced.removeEventListener("change", sync);
       document.removeEventListener("visibilitychange", sync);
     };
-  }, [artwork, kind, daylight, mode, animate, colors]);
-  return <canvas aria-hidden="true" className={`weather-artwork weather-artwork-${mode}`} data-weather-style={artwork.id} data-weather-night={!daylight || undefined} ref={canvasRef} />;
+  }, [artwork, kind, daylight, mode, animate, colors, transparent]);
+  return <canvas aria-hidden="true" className={`weather-artwork weather-artwork-${mode}${className ? ` ${className}` : ""}`} data-weather-style={artwork.id} data-weather-night={!daylight || undefined} ref={canvasRef} />;
 }
