@@ -1,5 +1,5 @@
 import { createResearchApi } from "./researchApi";
-import type { HomeCity, WeatherCondition } from "./cityWeather";
+import type { ChatPeerWeather, HomeCity, WeatherCondition } from "./cityWeather";
 import { rememberAvatarFrames } from "./avatarFrameCache";
 import { mergeSessionUser } from "./sessionUser";
 import {applySquareSync,rememberSquareResponse,squareSyncRevision,type SquareSyncResult} from './squareSync';
@@ -2328,6 +2328,12 @@ export const api = {
     if (!current || current.user.user_id !== userId) throw new DOMException("Account changed", "AbortError");
     return request<WeatherCondition | null>("/users/me/home-city/weather", {
       auth: true, signal, cache: "no-store", expectedScope: `${current.user.space_id}:${userId}`,
+    });
+  },
+
+  getChatPeerWeather(chatId: number, expectedScope: string, signal: AbortSignal) {
+    return request<ChatPeerWeather | null>(`/chats/${chatId}/peer-weather`, {
+      auth: true, signal, cache: "no-store", expectedScope,
     });
   },
 

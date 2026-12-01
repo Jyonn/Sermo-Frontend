@@ -42,6 +42,28 @@
   background-image: none;
 }
 
+.city-weather-caption {
+  position: absolute;
+  z-index: 1;
+  inset-inline-end: 14px;
+  inset-block-end: calc(var(--chat-composer-height, 0px) + 12px);
+  display: flex;
+  max-inline-size: min(75%, 240px);
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgb(20 29 30 / 72%);
+  color: #fffaf1;
+  font-size: .68rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.city-weather-caption > .material-symbols-outlined { font-size: 14px; }
+.city-weather-caption > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.is-preview-scene .city-weather-caption { inset-block-end: 10px; }
+
 .chat-detail-scene .city-weather-wallpaper > .weather-artwork-wallpaper {
   inset: 50% auto auto 50%;
   width: min(90%, 680px);

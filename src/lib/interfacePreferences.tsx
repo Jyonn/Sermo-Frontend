@@ -10,6 +10,7 @@ export type SquareEntryChannel = 'friends' | 'explore';
 export type SquareLayoutChannel = 'explore' | 'friends' | 'user';
 export type OfflineDisplay = 'exact' | 'approximate';
 export type PresenceMode = 'online' | 'invisible' | 'busy' | 'auto';
+export type WeatherBackgroundSource = 'self' | 'peer';
 
 export interface InterfacePreferences {
   offline_display?: OfflineDisplay;
@@ -25,6 +26,8 @@ export interface InterfacePreferences {
   personal_theme?: {theme: PersonalTheme; period: string};
   liquid_glass_material?: LiquidGlassMaterial;
   christmas_background_override?: boolean;
+  weather_background_source?: WeatherBackgroundSource;
+  share_home_weather?: boolean;
   seen_theme_tokens?: string[];
 }
 

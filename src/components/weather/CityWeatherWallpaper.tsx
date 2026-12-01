@@ -54,9 +54,10 @@ function weatherScene(theme: Theme, code: number | undefined, kind: WeatherCondi
 
 type WeatherScene = ReturnType<typeof weatherScene>;
 
-export function CityWeatherWallpaper({ theme, weather, sample = false, animate = true, preview }: {
+export function CityWeatherWallpaper({ theme, weather, cityLabel, sample = false, animate = true, preview }: {
   theme: Theme;
   weather?: WeatherCondition | null;
+  cityLabel?: string;
   sample?: boolean;
   animate?: boolean;
   preview?: { scenario: WeatherScenario; daylight: boolean };
@@ -92,7 +93,7 @@ export function CityWeatherWallpaper({ theme, weather, sample = false, animate =
 
   return (
     <div
-      aria-hidden="true"
+      aria-hidden={!cityLabel || undefined}
       className={`city-weather-wallpaper${animate ? "" : " is-still"}`}
       data-weather-code={code}
       data-weather-night={!current.daylight || undefined}
@@ -110,6 +111,10 @@ export function CityWeatherWallpaper({ theme, weather, sample = false, animate =
           : <WeatherArtwork key={layer.key} style={layer.style} kind={layer.kind} daylight={layer.daylight}
             palette={layer.palette} animate={animate} transparent className={layerClass} />;
       })}
+      {cityLabel && <span className="city-weather-caption">
+        <span className="material-symbols-outlined" aria-hidden="true">location_on</span>
+        <span>{cityLabel}</span>
+      </span>}
     </div>
   );
 }

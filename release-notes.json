@@ -1,17 +1,19 @@
 {
-  "id": "2026.12.01.15",
+  "id": "2026.12.01.16",
   "publishedAt": "2026-12-01",
   "locales": {
     "zh-CN": {
-      "title": "横屏聊天背景",
+      "title": "聊天背景预览与天气设置",
       "items": [
-        "横屏和桌面聊天使用默认底色。转回手机竖屏时，自动恢复所选背景。"
+        "聊天外观采用悬浮工具栏，天气背景可以预览晴天、月夜、雨雪等画面。",
+        "天气背景会显示城市，私聊可以使用好友主动分享的实况天气。"
       ]
     },
     "en": {
-      "title": "Landscape chat wallpapers",
+      "title": "Chat wallpaper preview and weather",
       "items": [
-        "Landscape and desktop chats use the default background. Your selected wallpaper returns when you switch back to mobile portrait."
+        "Chat appearance has a floating toolbar and previews for sunny skies, clear nights, rain, snow, and more.",
+        "Weather wallpapers show the city and can use a friend’s shared forecast in direct chats."
       ]
     }
   }

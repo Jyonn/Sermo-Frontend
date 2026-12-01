@@ -18,6 +18,11 @@ export interface HomeCity {
   city?: string;
 }
 
+export interface ChatPeerWeather {
+  city: HomeCity;
+  weather: WeatherCondition;
+}
+
 export function isWeatherStyle(value: unknown): value is WeatherStyle {
   return weatherStyles.some(style => style === value);
 }

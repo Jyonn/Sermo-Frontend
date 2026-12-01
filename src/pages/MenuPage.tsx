@@ -28,6 +28,7 @@ import { ChronellePluginDialog } from "../components/ChronellePluginDialog";
 import { ChronelleFriendExceptions } from "../components/ChronelleFriendSharing";
 import { ExternalAppAction, ExternalAppActions, ExternalAppIdentity, type AppConnectionState } from "../components/ExternalAppPanel";
 import { OverlayIconButton } from "../components/OverlayIconButton";
+import { ChatWeatherOptions, chatWeatherSample, type ChatWeatherSample } from "../components/ChatWeatherOptions";
 import { PockloDrawer } from "../components/PockloDrawer";
 import {DropDrawer} from '../components/DropDrawer';
 import {DROP_ICON} from '../lib/dropPicker';
@@ -95,7 +96,7 @@ import { PwaInstallSheet } from "../components/PwaInstallSheet";
 import { UpdateCheckDialog } from "../components/UpdateCheckDialog";
 import {SquareEntryDialog} from '../components/SquareEntryDialog';
 import {useSquareEntry, useSquareLayoutUnified} from '../lib/useSquareFeedLayout';
-import {useInterfacePreferences, type OfflineDisplay} from '../lib/interfacePreferences';
+import {useInterfacePreferences, type OfflineDisplay, type WeatherBackgroundSource} from '../lib/interfacePreferences';
 import { buildTabCacheScope, readTabCache, writeTabCache } from "../lib/tabCache";
 import { isStandalonePwa } from "../lib/pwaInstall";
 import { useSpaceFeatures } from "../lib/spaceFeatures";
@@ -549,6 +550,11 @@ export default function MenuPage() {
   const [chatPageDrawerOpen, setChatPageDrawerOpen] = useState(false);
   const [chatPersonalizationPanel, setChatPersonalizationPanel] = useState<ChatPersonalizationPanel>(null);
   const [chatPreviewDemoOpen, setChatPreviewDemoOpen] = useState(false);
+  const [chatWeatherOptionsOpen, setChatWeatherOptionsOpen] = useState(false);
+  const [chatWeatherPreview, setChatWeatherPreview] = useState<ChatWeatherSample>("live");
+  const chatWeatherOptionsTrigger = useRef<HTMLButtonElement | null>(null);
+  const [chatWeatherSourceDraft, setChatWeatherSourceDraft] = useState<WeatherBackgroundSource | null>(null);
+  const [chatWeatherSharingDraft, setChatWeatherSharingDraft] = useState<boolean | null>(null);
   const [chatPreviewDemoKind, setChatPreviewDemoKind] = useState<ChatPreviewDemoKind>("text");
   const [chatBackgroundRarity, setChatBackgroundRarity] = useState<ChatPersonalizationRarity>("common");
   const [chatBubbleRarity, setChatBubbleRarity] = useState<GrowthRewardDTO["rarity"]>("common");
@@ -768,7 +774,18 @@ export default function MenuPage() {
     ? personalizationDraft.chat_bubble_style
     : visibleBubbleCatalog[0]?.[0];
   const savedRecordShopSinger = me?.record_shop_bubbles?.equipped || null;
-  const homeWeather = useHomeWeather(me?.user_id === currentUserId ? me : null, (chatPageDrawerOpen && (isWeatherBackgroundStyle(chatBackgroundDraft)
+  const weatherBackgroundSelected = isWeatherBackgroundStyle(chatBackgroundDraft);
+  const weatherSource = interfacePreferences.weather_background_source ?? "self";
+  const weatherSharing = interfacePreferences.share_home_weather ?? false;
+  const selectedWeatherSource = chatWeatherSourceDraft ?? weatherSource;
+  const selectedWeatherSharing = chatWeatherSharingDraft ?? weatherSharing;
+  const weatherSettingsChanged = weatherBackgroundSelected && (selectedWeatherSource !== weatherSource || selectedWeatherSharing !== weatherSharing);
+  useEffect(() => {
+    if (weatherBackgroundSelected) return;
+    setChatWeatherOptionsOpen(false);
+    setChatWeatherPreview("live");
+  }, [weatherBackgroundSelected]);
+  const homeWeather = useHomeWeather(me?.user_id === currentUserId ? me : null, (chatPageDrawerOpen && (weatherBackgroundSelected
     || (chatPersonalizationPanel === "background" && chatBackgroundRarity === "legendary")))
     || (avatarFrameDrawerOpen && isWeatherStyle(personalizationDraft.avatar_frame_style)));
   const ownsRecordShopBubble = (artist: (typeof recordShopArtists)[number]) =>
@@ -1760,7 +1777,7 @@ export default function MenuPage() {
     if (!me || personalizationSaving || chatBackgroundSaving) return;
     const backgroundChanged = chatBackgroundDraft !== (me.chat_background_theme ?? "default");
     const bubbleChanged = chatBubbleChanged;
-    if (!backgroundChanged && !bubbleChanged) return;
+    if (!backgroundChanged && !bubbleChanged && !weatherSettingsChanged) return;
     if (backgroundChanged && isWeatherBackgroundStyle(chatBackgroundDraft) && !me.home_city) {
       setHomeCityDialog("weather");
       return;
@@ -1807,11 +1824,16 @@ export default function MenuPage() {
           record_shop_singer: recordShopPreviewArtist ?? "",
         });
       }
+      if (weatherSettingsChanged) {
+        await saveInterfacePreferences({
+          ...(selectedWeatherSource !== weatherSource ? { weather_background_source: selectedWeatherSource } : {}),
+          ...(selectedWeatherSharing !== weatherSharing ? { share_home_weather: selectedWeatherSharing } : {}),
+        });
+      }
       setMe(nextMe);
       patchSessionUser(nextMe);
       showToast(t("personalization.updated"));
-      setChatPageDrawerOpen(false);
-      setChatPersonalizationPanel(null);
+      closeChatPagePersonalization();
     } catch (apiError) {
       setMe(nextMe);
       patchSessionUser(nextMe);
@@ -1820,6 +1842,16 @@ export default function MenuPage() {
       setChatBackgroundSaving(false);
       setPersonalizationSaving(false);
     }
+  };
+
+  const closeChatPagePersonalization = () => {
+    setChatPageDrawerOpen(false);
+    setChatPersonalizationPanel(null);
+    setChatPreviewDemoOpen(false);
+    setChatWeatherOptionsOpen(false);
+    setChatWeatherPreview("live");
+    setChatWeatherSourceDraft(null);
+    setChatWeatherSharingDraft(null);
   };
 
   const handleChatBackgroundChange = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -2577,6 +2609,17 @@ export default function MenuPage() {
             </button> : null}
             <button className="simple-row menu-link-row" onClick={()=>setSignatureOpen(true)} type="button"><div className="row-main menu-key-cell"><strong>{t('signature.title')}</strong></div><div className="menu-detail-value menu-detail-text menu-summary-clamp">{(me?.signature??session?.user.signature)||t('signature.unset')}</div><span className="material-symbols-outlined">chevron_right</span></button>
             <SettingRow title={t("weather.myCity")} value={me?.home_city ? homeCityLabel(me.home_city, language) : t("weather.unset")} onClick={() => setHomeCityDialog("profile")} />
+            {(me?.home_city || weatherSharing) && <SettingToggleSelect label={t("weather.shareWithFriends")}
+              checked={weatherSharing} disabled={!interfacePreferencesLoaded}
+              enabledDescription={t("weather.shareWithFriendsHint")}
+              disabledDescription={t("weather.shareDisabledHint")}
+              onChange={async (value) => {
+                try {
+                  await saveInterfacePreferences({ share_home_weather: value });
+                } catch (error) {
+                  showToast(error instanceof ApiError ? error.message : t("personalization.updateFailed"), "error");
+                }
+              }} />}
           </div>
           <section className="list-section" aria-label={t("profile.myCard")}>
             <div className="simple-list">
@@ -2759,38 +2802,40 @@ export default function MenuPage() {
       </SideDrawer>
 
       <SideDrawer
-        actionBusy={chatBackgroundSaving || personalizationSaving}
-        actionDisabled={
-          recordShopSelectionLocked || (chatBackgroundDraft === (me?.chat_background_theme ?? "default") && !chatBubbleChanged)
-        }
-        actionLabel={t("common.save")}
         className="chat-personalization-drawer"
+        contentUnderToolbar
         headerAction={(
-          <button
-            aria-expanded={chatPreviewDemoOpen}
-            className={`chat-personalization-demo-toggle${chatPreviewDemoOpen ? " is-active" : ""}`}
-            onClick={() => setChatPreviewDemoOpen((current) => !current)}
-            type="button"
-          >
-            <span className="material-symbols-outlined" aria-hidden="true">tune</span>
-            <span>{t("menu.previewScene")}</span>
-          </button>
+          <>
+            <OverlayIconButton icon="tune" aria-label={t("menu.previewScene")} title={t("menu.previewScene")}
+              aria-expanded={chatPreviewDemoOpen} onClick={() => {
+                setChatWeatherOptionsOpen(false);
+                setChatPreviewDemoOpen(current => !current);
+              }} />
+            {weatherBackgroundSelected && <OverlayIconButton icon="partly_cloudy_day"
+              aria-label={t("weather.options")} title={t("weather.options")} aria-expanded={chatWeatherOptionsOpen}
+              onClick={(event) => {
+                chatWeatherOptionsTrigger.current = event.currentTarget;
+                setChatPreviewDemoOpen(false);
+                setChatWeatherOptionsOpen(current => !current);
+              }} />}
+            <OverlayIconButton icon={chatBackgroundSaving || personalizationSaving ? "hourglass_top" : "check"}
+              aria-label={t("common.save")} title={t("common.save")}
+              disabled={chatBackgroundSaving || personalizationSaving || recordShopSelectionLocked || (
+                chatBackgroundDraft === (me?.chat_background_theme ?? "default") && !chatBubbleChanged && !weatherSettingsChanged
+              )}
+              onClick={() => void saveChatPagePersonalization()} />
+          </>
         )}
         historyKey="chat-page"
         onRouteOpen={() => setChatPageDrawerOpen(true)}
-        onAction={() => void saveChatPagePersonalization()}
         open={chatPageDrawerOpen}
-        onClose={() => {
-          setChatPageDrawerOpen(false);
-          setChatPersonalizationPanel(null);
-          setChatPreviewDemoOpen(false);
-        }}
+        onClose={closeChatPagePersonalization}
         title={space?.official_user?.name ?? t("brand.user")}
         titleLeading={<UserAvatar className="chat-personalization-header-avatar" name={space?.official_user?.name ?? t("brand.user")} uri={space?.official_user?.avatar_uri} />}
       >
-        <div className={`chat-personalization-workspace${chatPersonalizationPanel ? " is-editing" : " is-overview"}${chatPreviewDemoOpen ? " is-demo-open" : ""}`}>
-          <div className={`chat-personalization-demo-shell${chatPreviewDemoOpen ? " is-visible" : ""}`}>
-            <section aria-label={t("menu.previewScene")} className="chat-personalization-demo-panel">
+        <div className={`chat-personalization-workspace${chatPersonalizationPanel ? " is-editing" : " is-overview"}`}>
+          {chatPreviewDemoOpen && <div className="chat-personalization-options">
+            <section aria-label={t("menu.previewScene")}>
               <div className="chat-personalization-demo-kinds" role="listbox">
                 {chatPreviewDemoKinds.map((item) => (
                   <button
@@ -2807,7 +2852,16 @@ export default function MenuPage() {
                 ))}
               </div>
             </section>
-          </div>
+          </div>}
+          {weatherBackgroundSelected && chatWeatherOptionsOpen && <div className="chat-personalization-options">
+            <ChatWeatherOptions sample={chatWeatherPreview} source={selectedWeatherSource} sharing={selectedWeatherSharing}
+              onSource={setChatWeatherSourceDraft} onSharing={setChatWeatherSharingDraft}
+              onSample={(sample) => {
+                setChatWeatherPreview(sample);
+                setChatWeatherOptionsOpen(false);
+                chatWeatherOptionsTrigger.current?.focus();
+              }} />
+          </div>}
           <div className="chat-personalization-preview-viewport">
             <div className="chat-personalization-preview-scale">
               <ChatsPage key={`chat-preview-${chatPreviewDemoKind}`} preview={{
@@ -2815,7 +2869,8 @@ export default function MenuPage() {
                 avatarUri: space?.official_user?.avatar_uri,
                 backgroundTheme: chatBackgroundDraft,
                 backgroundUri: chatBackgroundDraft === "custom" ? me?.chat_background_uri : undefined,
-                weather: homeWeather,
+                weather: chatWeatherSample(chatWeatherPreview) ?? homeWeather,
+                weatherCity: weatherBackgroundSelected && chatWeatherPreview === "live" && me?.home_city ? homeCityLabel(me.home_city, language) : undefined,
                 bubbleStyle: visibleBubbleStyle(personalizationDraft.chat_bubble_style),
                 recordShop: recordShopStage,
                 demo: { kind: chatPreviewDemoKind },
