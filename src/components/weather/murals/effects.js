@@ -101,25 +101,13 @@ function solar(ctx,time,mode,cover) {
   ctx.globalCompositeOperation='source-over';
 }
 
-function moon(ctx,time,mode) {
-  const x=[743,676,672][mode];
-  const y=[220,222,254][mode];
-  const glow=ctx.createRadialGradient(x,y,24,x,y,132);
-  glow.addColorStop(0,'#e9ebed68');
-  glow.addColorStop(1,'#cdd9ff00');
-  ctx.globalAlpha=.7+.17*Math.sin(tau*time);
+function moon(ctx,time,mode,[x,y,r]) {
+  const glow=ctx.createRadialGradient(x-r*.16,y-r*.13,r*.19,x,y,r*2.65);
+  glow.addColorStop(0,mode===2?'#ffe2a45c':'#e0eef55c');
+  glow.addColorStop(1,'#e6d9ad00');
+  ctx.globalAlpha=.46+.29*Math.sin(tau*time);
   ctx.fillStyle=glow;
-  ctx.fillRect(x-136,y-136,272,272);
-  ctx.fillStyle=mode===2?'#f2e6bc':'#eee7d3';
-  ctx.beginPath();
-  ctx.moveTo(x+11,y-46);
-  ctx.bezierCurveTo(x-72,y-45,x-45,y+77,x+25,y+39);
-  ctx.bezierCurveTo(x-19,y+38,x-36,y-20,x+11,y-46);
-  ctx.fill();
-  for (const [dx,dy,phase] of [[-112,-24,.2],[-68,-64,.53],[87,7,.77],[94,-58,.41],[-33,58,.63]]) {
-    ctx.globalAlpha=.24+.54*(.5+.5*Math.sin(tau*(time+phase)))**3;
-    ctx.fillRect(x+dx-1.4,y+dy-1.4,2.8,2.8);
-  }
+  ctx.fillRect(x-r*3,y-r*3,r*6,r*6);
 }
 
 function air(ctx,time,mode,{kind,amount=1,frost=false}) {
@@ -259,11 +247,11 @@ export function createAtmosphere(canvas) {
   if (!ctx) return { setScene() {}, draw() {} };
   let current;
   return {
-    setScene(mode,spec,emitter) {
+    setScene(mode,spec,emitter,nightLight) {
       const bolt=spec.thunder&&emitter?.bolt ? stroke(emitter.bolt) : null;
       const amount=spec.fall?.amount??0;
       const count=spec.fall?.kinds.length ? Math.round(clamp((emitter?.count??24)*(.68+amount*.78),13,100)) : 0;
-      current={ mode,spec,emitter,bolt,seeds:particles(3317+mode*17,count) };
+      current={ mode,spec,emitter,bolt,nightLight,seeds:particles(3317+mode*17,count) };
     },
     draw(view,seconds,original=false) {
       ctx.setTransform(1,0,0,1,0,0);
@@ -272,11 +260,11 @@ export function createAtmosphere(canvas) {
       const [x,y,w,h]=view??[0,0,...IMAGE_SIZE];
       const sx=canvas.width/w, sy=canvas.height/h;
       const phase=wrap(seconds/CYCLE);
-      const {mode,spec,emitter,bolt,seeds}=current;
+      const {mode,spec,emitter,bolt,nightLight,seeds}=current;
       ctx.setTransform(sx,0,0,sy,-x*sx,-y*sy);
       ctx.lineCap='round';ctx.lineJoin='round';
       if(spec.sun) solar(ctx,phase,mode,spec.sun);
-      if(spec.moon) moon(ctx,phase,mode);
+      if(spec.moon && nightLight) moon(ctx,phase,mode,nightLight);
       if(spec.air) air(ctx,phase,mode,spec.air);
       if(spec.fall) fall(ctx,phase,mode,emitter,spec.fall,seeds);
       if(bolt) lightning(ctx,phase,bolt,mode);

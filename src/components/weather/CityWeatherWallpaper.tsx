@@ -15,9 +15,9 @@ type Theme = WeatherBackgroundStyle | WeatherStyle;
 const weatherTransitionMs = 1200;
 
 const muralPaper: Record<MuralTheme, Record<MuralArt, string>> = {
-  dunhuang: { fog: "#b5b696", rain: "#b2b395", snow: "#bdbac2", storm: "#3f3f51", sun: "#dfbc8d" },
-  mosaic: { fog: "#9b9c88", rain: "#94977c", snow: "#959a9b", storm: "#1f242a", sun: "#c8a481" },
-  persian: { fog: "#b9bb7b", rain: "#b7b984", snow: "#d1d8e1", storm: "#282f5b", sun: "#f5c984" },
+  dunhuang: { fog: "#b5b696", night: "#305e5d", rain: "#b2b395", snow: "#bdbac2", storm: "#3f3f51", sun: "#dfbc8d" },
+  mosaic: { fog: "#9b9c88", night: "#113e49", rain: "#94977c", snow: "#959a9b", storm: "#1f242a", sun: "#c8a481" },
+  persian: { fog: "#b9bb7b", night: "#024261", rain: "#b7b984", snow: "#d1d8e1", storm: "#282f5b", sun: "#f5c984" },
 };
 
 function weatherScene(theme: Theme, code: number | undefined, kind: WeatherCondition["kind"], daylight: boolean, sample: boolean, preview?: WeatherScenario) {
@@ -96,8 +96,9 @@ export function CityWeatherWallpaper({ theme, weather, sample = false, animate =
       className={`city-weather-wallpaper${animate ? "" : " is-still"}`}
       data-weather-code={code}
       data-weather-night={!current.daylight || undefined}
+      data-weather-mural={Boolean(current.mural) || undefined}
       style={{
-        "--weather-paper": current.mural?.night ? "#222a40" : current.mural?.paper ?? rgba(current.palette.paper, 1),
+        "--weather-paper": current.mural?.paper ?? rgba(current.palette.paper, 1),
         "--weather-transition": `${weatherTransitionMs}ms`,
       } as CSSProperties}
     >

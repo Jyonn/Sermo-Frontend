@@ -19,7 +19,7 @@ export function weatherMuralProfile({ figure, family }: WeatherScenario, dayligh
       return null;
     case "sky":
       return {
-        art: figure.cover < 4 && daylight ? "sun" : "fog",
+        art: figure.cover < 4 ? daylight ? "sun" : "night" : "fog",
         sun: daylight && figure.cover < 4 ? figure.cover === 1 ? .76 : .43 : undefined,
         moon: !daylight && figure.cover < 4,
         air: figure.cover > 1 ? { kind: "mist", amount: figure.cover === 4 ? .35 : .24 } : undefined,
@@ -53,10 +53,10 @@ export function weatherMuralProfile({ figure, family }: WeatherScenario, dayligh
     case "temperature":
       return figure.frozen
         ? { art: "fog", air: { kind: "mist", amount: .58, frost: true }, fall: { kinds: ["ice"], amount: .51 } }
-        : { art: daylight ? "sun" : "fog", sun: daylight ? 1.16 : undefined, moon: !daylight };
+        : { art: daylight ? "sun" : "night", sun: daylight ? 1.16 : undefined, moon: !daylight };
     case "original":
       switch (family) {
-        case "clear": return daylight ? { art: "sun", sun: 1 } : { art: "fog", moon: true };
+        case "clear": return daylight ? { art: "sun", sun: 1 } : { art: "night", moon: true };
         case "cloudy": return { art: "fog", air: { kind: "mist", amount: .32 } };
         case "rain": return { art: "rain", fall: { kinds: ["rain"], amount: 1 } };
         case "snow": return { art: "snow", fall: { kinds: ["flake"], amount: 1 } };

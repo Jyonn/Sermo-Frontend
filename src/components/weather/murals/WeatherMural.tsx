@@ -27,7 +27,7 @@ export function WeatherMural({ source, scene, profile, emitter, material, night,
     const weatherCanvas = weather.current;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const atmosphere = createAtmosphere(weatherCanvas);
-    atmosphere.setScene(material, profile, emitter);
+    atmosphere.setScene(material, profile, emitter, scene.moon);
     let renderer: ReturnType<typeof createRenderer> | undefined;
     let disposed = false;
     let visible = true;

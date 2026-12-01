@@ -37,6 +37,11 @@
   transition: background-color var(--weather-transition) ease-in-out;
 }
 
+.city-weather-wallpaper[data-weather-mural] {
+  container: weather-mural / inline-size;
+  background-image: none;
+}
+
 .chat-detail-scene .city-weather-wallpaper > .weather-artwork-wallpaper {
   inset: 50% auto auto 50%;
   width: min(90%, 680px);
@@ -55,8 +60,14 @@
   width: min(100%, 680px);
   aspect-ratio: 941 / 1672;
   margin-inline: auto;
-  mask-image: linear-gradient(#000 72%, transparent), linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
-  mask-composite: intersect;
+  mask-image: linear-gradient(#000 83%, transparent);
+}
+
+@container weather-mural (min-width: 681px) {
+  .city-weather-mural-stage {
+    mask-image: linear-gradient(#000 83%, transparent), linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+    mask-composite: intersect;
+  }
 }
 
 .city-weather-mural-stage > :is(img, canvas) {
@@ -75,15 +86,7 @@
   visibility: visible;
 }
 
-.city-weather-mural[data-mural-night] :is(.city-weather-mural-poster, .city-weather-mural-cloud) {
-  filter: brightness(.50) saturate(.55) hue-rotate(16deg);
-}
-
-html[data-theme="dark"] .chat-detail-scene .city-weather-mural:not([data-mural-night]):not([data-weather-art="storm"]) {
-  filter: brightness(.58) saturate(.88);
-}
-
-html[data-theme="dark"] .chat-detail-scene .city-weather-wallpaper:not([data-weather-night]) {
+html[data-theme="dark"] .chat-detail-scene .city-weather-wallpaper:not([data-weather-night], [data-weather-mural]) {
   background-color: color-mix(in srgb, var(--weather-paper) 25%, #1c2427);
 }
 

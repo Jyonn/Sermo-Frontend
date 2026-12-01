@@ -1,7 +1,7 @@
 import type { Particle } from "../weatherScenarios";
 
 export type MuralMaterial = 0 | 1 | 2;
-export type MuralArt = "sun" | "fog" | "rain" | "snow" | "storm";
+export type MuralArt = "sun" | "night" | "fog" | "rain" | "snow" | "storm";
 export type MuralTheme = "mosaic" | "dunhuang" | "persian";
 export type View = [number, number, number, number];
 export type Course = {
@@ -26,6 +26,7 @@ export type MuralScene = {
   view: View;
   courses: Course[];
   weather: MuralEmitter | null;
+  moon?: [number, number, number];
 };
 export type MuralProfile = {
   art: MuralArt;
