@@ -144,18 +144,7 @@ html[data-site-theme="liquid-glass"][data-theme] body :is(.topbar.conversation-t
 }
 
 html[data-site-theme="liquid-glass"][data-theme] body .shell.shell-authenticated .tab-header-surface::before {
-  content: "";
-  position: absolute;
-  z-index: 0;
-  inset: 0 0 -18px;
-  pointer-events: none;
-  border: 0;
-  box-shadow: none;
-  background: var(--glass-page-tint);
-  -webkit-backdrop-filter: blur(16px);
-  backdrop-filter: blur(16px);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 32px), transparent);
-  opacity: clamp(0, calc(3 * var(--tab-sticky-elevation, 0)), 1);
+  content: none;
 }
 
 html[data-site-theme="liquid-glass"][data-theme] body .shell.shell-authenticated .tab-header-surface {
@@ -651,23 +640,20 @@ html[data-site-theme="liquid-glass"] :is(.option-picker-dialog, .input-dialog, .
   border-radius: var(--glass-radius-soft);
 }
 
-html[data-site-theme="liquid-glass"][data-theme] :is(.dialog-backdrop, .sheet-backdrop, .drawer-backdrop):has(> [data-liquid-glass="overlay"]) {
+html[data-site-theme="liquid-glass"][data-theme] :is(.dialog-backdrop, .sheet-backdrop):has(> [data-liquid-glass="overlay"]) {
   background: var(--glass-scrim);
   -webkit-backdrop-filter: blur(20px);
   backdrop-filter: blur(20px);
 }
 
-html[data-site-theme="liquid-glass"][data-theme] body :is(.dialog-backdrop, .sheet-backdrop, .drawer-backdrop) > [data-liquid-glass="overlay"] {
+html[data-site-theme="liquid-glass"][data-theme] body :is(.dialog-backdrop, .sheet-backdrop) > [data-liquid-glass="overlay"] {
   --liquid-glass-backdrop: none;
   background: var(--bg-panel-strong);
 }
 
-html[data-site-theme="liquid-glass"][data-theme] body .side-drawer[data-liquid-glass="overlay"] {
+/* Drawer bodies sit on a readable base so floating controls can own the glass. */
+html[data-site-theme="liquid-glass"] .side-drawer:not(.activity-drawer, .media-drawer, .chat-personalization-drawer, .is-fullscreen) {
   --drawer-surface: var(--bg-panel-strong);
-}
-
-html[data-site-theme="liquid-glass"][data-theme] body .side-drawer[data-liquid-glass="overlay"] > .drawer-body {
-  background: transparent;
 }
 
 html[data-site-theme="liquid-glass"][data-theme] body [data-liquid-glass="overlay"] :is(.drawer-topbar, .square-comment-composer, .overlay-icon-button, .personal-theme-option, .setting-select-trigger.is-compact) {
@@ -756,6 +742,43 @@ html[data-site-theme="liquid-glass"][data-theme] body :is([data-liquid-glass="co
   background: var(--glass-fill);
   border: 1px solid var(--glass-edge);
   box-shadow: var(--glass-chrome);
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body .tab-header-surface [data-liquid-glass],
+html[data-site-theme="liquid-glass"][data-theme] body .side-drawer :where(
+  .drawer-dismiss-control,
+  .drawer-floating-actions > :is(button, a),
+  .drawer-floating-accessory > :is(.overlay-icon-button, .icon-button, .header-icon-button),
+  .profile-share-action,
+  .square-reader-header > .overlay-icon-button
+)[data-liquid-glass="control"] {
+  --liquid-glass-backdrop: var(--liquid-glass-lens, blur(0px)) blur(12px);
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body .side-drawer :where(
+  .drawer-dismiss-control,
+  .drawer-floating-actions > :is(button, a),
+  .drawer-floating-accessory > :is(.overlay-icon-button, .icon-button, .header-icon-button),
+  .profile-share-action,
+  .square-reader-header > .overlay-icon-button
+)[data-liquid-glass="control"] {
+  --glass-button-tint: var(--overlay-control-fill, var(--bg-panel-strong));
+  background: color-mix(in srgb, var(--glass-button-tint) var(--glass-button-tint-strength, 48%), var(--glass-fill));
+  box-shadow: var(--glass-chrome);
+}
+
+html[data-site-theme="liquid-glass"] :is(.side-drawer.activity-drawer .drawer-floating-toolbar, .side-drawer .profile-share-action) {
+  --glass-button-tint-strength: 82%;
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body .side-drawer :where(
+  .drawer-dismiss-control,
+  .drawer-floating-actions > :is(button, a),
+  .drawer-floating-accessory > :is(.overlay-icon-button, .icon-button, .header-icon-button),
+  .profile-share-action,
+  .square-reader-header > .overlay-icon-button
+)[data-liquid-glass="control"]:is(:hover, :focus-visible, [aria-expanded="true"]):not(:disabled) {
+  background: color-mix(in srgb, var(--glass-button-tint) 76%, var(--glass-active));
 }
 
 html[data-site-theme="liquid-glass"][data-theme] body :is(.tab-header-action, .square-feed-publish, .square-header-tool, .chat-back-button, .chat-details-button, .desktop-nav-toggle, .menu-share-qr-button)[data-liquid-glass="control"] {
@@ -1137,7 +1160,6 @@ html[data-site-theme="liquid-glass"] .chat-personalization-dock {
     --glass-fill: var(--bg-elevated);
   }
 
-  html[data-site-theme="liquid-glass"][data-theme] body .shell.shell-authenticated .tab-header-surface::before,
   html[data-site-theme="liquid-glass"] .app-mobile-nav:not(.is-chat-detail)::before,
   html[data-site-theme="liquid-glass"][data-theme] body[data-chat-detail="true"] .topbar.conversation-topbar::after {
     -webkit-backdrop-filter: none;
@@ -1147,11 +1169,13 @@ html[data-site-theme="liquid-glass"] .chat-personalization-dock {
 
   html [data-liquid-glass],
   html[data-site-theme="liquid-glass"][data-theme] body :is([data-liquid-glass="overlay"], [data-liquid-glass="control"], [data-liquid-glass="field"]),
+  html[data-site-theme="liquid-glass"][data-theme] body .tab-header-surface [data-liquid-glass],
+  html[data-site-theme="liquid-glass"][data-theme] body .side-drawer [data-liquid-glass="control"],
   .message-group.bubble-style-liquid-glass :is(.message-bubble, .message-audio-card, .message-file-card, .message-location-card, .message-audio-transcript)[data-liquid-glass="bubble"] {
     --liquid-glass-backdrop: none;
   }
 
-  html[data-site-theme="liquid-glass"][data-theme] :is(.dialog-backdrop, .sheet-backdrop, .drawer-backdrop):has(> [data-liquid-glass="overlay"]) {
+  html[data-site-theme="liquid-glass"][data-theme] :is(.dialog-backdrop, .sheet-backdrop):has(> [data-liquid-glass="overlay"]) {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
