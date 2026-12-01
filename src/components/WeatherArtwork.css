@@ -19,12 +19,6 @@
   height: 118%;
 }
 
-.user-avatar.is-weather-framed {
-  position: relative;
-  overflow: visible;
-  isolation: isolate;
-}
-
 .city-weather-wallpaper {
   position: absolute;
   inset: 0;

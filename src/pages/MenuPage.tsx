@@ -57,7 +57,7 @@ import type { ActivityCampaignDTO, SquareCommentMode } from "../types";
 import { UserProfileCard } from "../components/UserProfileCard";
 import { HomeCityDialog } from "../components/HomeCityDialog";
 import { CityWeatherWallpaper } from "../components/weather/CityWeatherWallpaper";
-import { homeCityLabel, isWeatherBackgroundStyle, isWeatherStyle, weatherBackgroundStyles, weatherStyles } from "../lib/cityWeather";
+import { homeCityLabel, isWeatherBackgroundStyle, weatherBackgroundStyles } from "../lib/cityWeather";
 import { useHomeWeather } from "../lib/useHomeWeather";
 import { MusicProfileScene } from "../components/MusicProfileScene";
 import { MusicProfilePresentation } from "../components/MusicProfilePresentation";
@@ -182,7 +182,6 @@ const personalizationOptions = {
     ["papercut", "menu.framePapercut"], ["mechanical", "menu.frameMechanical"], ["niko-run", "menu.frameNikoRun"], ["fufu-wave", "menu.frameFufuWave"],
     ["spider-web", "menu.frameSpiderWeb"],
     ["explorer-conan", "explorer.reward.1"],
-    ...weatherStyles.map(style => [style, `weather.style.${style}`] as const),
   ],
 } as const;
 
@@ -726,10 +725,7 @@ export default function MenuPage() {
         style,
       );
   const canUseAvatarFrame = (frame: PersonalizationDTO["avatar_frame_style"]) =>
-    isWeatherStyle(frame) ? Boolean(me?.home_city) : ownsInventoryResource(
-      "frame",
-      frame,
-    );
+    ownsInventoryResource("frame", frame);
   const buildPersonalizationSections = (
     items: readonly PersonalizationCatalogItem[],
     category: "background" | "bubble" | "frame" | "profile",
@@ -785,9 +781,8 @@ export default function MenuPage() {
     setChatWeatherOptionsOpen(false);
     setChatWeatherPreview("live");
   }, [weatherBackgroundSelected]);
-  const homeWeather = useHomeWeather(me?.user_id === currentUserId ? me : null, (chatPageDrawerOpen && (weatherBackgroundSelected
-    || (chatPersonalizationPanel === "background" && chatBackgroundRarity === "legendary")))
-    || (avatarFrameDrawerOpen && isWeatherStyle(personalizationDraft.avatar_frame_style)));
+  const homeWeather = useHomeWeather(me?.user_id === currentUserId ? me : null, chatPageDrawerOpen && (weatherBackgroundSelected
+    || (chatPersonalizationPanel === "background" && chatBackgroundRarity === "legendary")));
   const ownsRecordShopBubble = (artist: (typeof recordShopArtists)[number]) =>
     me?.record_shop_bubbles?.claimed.includes(artist) ?? false;
   const recordShopSelectionLocked = Boolean(recordShopPreviewArtist && !ownsRecordShopBubble(recordShopPreviewArtist));
@@ -1882,10 +1877,6 @@ export default function MenuPage() {
     const bubbleChanged = personalizationDraft.chat_bubble_style !== (me.chat_bubble_style ?? "default");
     const avatarFrameChanged = personalizationDraft.avatar_frame_style !== visibleAvatarFrame(me.avatar_frame_style);
     const profileCardChanged = personalizationDraft.profile_card_theme !== currentProfileTheme;
-    if (avatarFrameChanged && isWeatherStyle(personalizationDraft.avatar_frame_style) && !me.home_city) {
-      setHomeCityDialog("weather");
-      return;
-    }
     if (bubbleChanged && personalizationDraft.chat_bubble_style === "vip" && !me.is_permanent_vip) {
       showToast(t("menu.vipBubbleOnly"), "error");
       return;
@@ -2635,7 +2626,7 @@ export default function MenuPage() {
         key={`home-city:${currentUserId}`}
         city={me?.home_city}
         forWeather={homeCityDialog === "weather"}
-        willResetWeather={isWeatherStyle(me?.avatar_frame_style) || isWeatherBackgroundStyle(me?.chat_background_theme)}
+        willResetWeather={isWeatherBackgroundStyle(me?.chat_background_theme)}
         onClose={() => setHomeCityDialog(null)}
         onSave={next => {
           setMe(next);
@@ -3026,7 +3017,6 @@ export default function MenuPage() {
             <UserAvatar
               className="personalization-avatar-stage-image"
               frame={personalizationDraft.avatar_frame_style}
-              weather={homeWeather}
               name={session?.user.name ?? t("brand.user")}
               uri={me?.avatar_uri ?? session?.user.avatar_uri}
             />
@@ -3050,7 +3040,6 @@ export default function MenuPage() {
                       key={value}
                       onClick={() => discoverThen(`frame.${value}`, () => {
                         setPersonalizationDraft(current => ({ ...current, avatar_frame_style: value as PersonalizationDTO["avatar_frame_style"] }));
-                        if (isWeatherStyle(value) && !me?.home_city) setHomeCityDialog("weather");
                       })}
                       type="button"
                     >
@@ -3058,7 +3047,6 @@ export default function MenuPage() {
                         <UserAvatar
                           className="mini-avatar personalization-option-avatar"
                           frame={value as PersonalizationDTO["avatar_frame_style"]}
-                          weather={homeWeather}
                           name={session?.user.name ?? t("brand.user")}
                           uri={me?.avatar_uri ?? session?.user.avatar_uri}
                         />
@@ -3066,7 +3054,7 @@ export default function MenuPage() {
                       <div className="personalization-item-name"><RarityIcon rarity={rewardRarity("frame", value)} /><strong>{t(label)}</strong></div>
                       <FeatureDiscoveryMarker className="appearance-catalog-new" rewardId={`frame.${value}`} />
                       {!canUseAvatarFrame(value as PersonalizationDTO["avatar_frame_style"]) ? (
-                        <small>{isWeatherStyle(value) ? t("weather.chooseCity") : activityAvatarFrameStyles.has(value as PersonalizationDTO["avatar_frame_style"])
+                        <small>{activityAvatarFrameStyles.has(value as PersonalizationDTO["avatar_frame_style"])
                           ? t("menu.activityUnlock")
                           : t("menu.levelUnlock", { level: rewardLevel("frame", value) })}</small>
                       ) : null}

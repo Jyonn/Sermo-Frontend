@@ -1,19 +1,17 @@
 {
-  "id": "2026.12.01.16",
+  "id": "2026.12.01.17",
   "publishedAt": "2026-12-01",
   "locales": {
     "zh-CN": {
-      "title": "聊天背景预览与天气设置",
+      "title": "头像框调整",
       "items": [
-        "聊天外观采用悬浮工具栏，天气背景可以预览晴天、月夜、雨雪等画面。",
-        "天气背景会显示城市，私聊可以使用好友主动分享的实况天气。"
+        "天气头像框已下架，曾装备的天气头像框会恢复为无头像框。"
       ]
     },
     "en": {
-      "title": "Chat wallpaper preview and weather",
+      "title": "Avatar frame update",
       "items": [
-        "Chat appearance has a floating toolbar and previews for sunny skies, clear nights, rain, snow, and more.",
-        "Weather wallpapers show the city and can use a friend’s shared forecast in direct chats."
+        "Weather avatar frames have been retired. Equipped weather frames now reset to no frame."
       ]
     }
   }
