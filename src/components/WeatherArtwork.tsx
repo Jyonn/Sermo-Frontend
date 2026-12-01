@@ -6,7 +6,7 @@ import "./WeatherArtwork.css";
 const stills = new Map<string, HTMLCanvasElement>();
 
 function weatherStill(style: WeatherStyle, kind: WeatherKind, daylight: boolean, frame: boolean) {
-  const key = `${style}:${kind}:${daylight}:${frame}`;
+  const key = `${frame ? style : "paper"}:${kind}:${daylight}`;
   const warmed = stills.get(key);
   if (warmed) return warmed;
   const { width, height } = weatherCanvasSize;
@@ -16,8 +16,8 @@ function weatherStill(style: WeatherStyle, kind: WeatherKind, daylight: boolean,
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
   if (frame) paintWeatherFrame(ctx, style, kind, daylight);
-  else paintWeatherScene(ctx, style, kind, daylight);
-  if (stills.size >= 16) {
+  else paintWeatherScene(ctx, kind, daylight);
+  if (stills.size >= 20) {
     const oldest = stills.keys().next().value;
     if (oldest) stills.delete(oldest);
   }
