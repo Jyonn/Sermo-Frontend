@@ -8,10 +8,10 @@ const kinds: Record<WeatherKind, string> = {
   clear: "晴", cloudy: "多云", rain: "雨", snow: "雪", fog: "雾", storm: "雷雨",
 };
 const scenes: Record<WeatherStyle, { name: string; kind: WeatherKind; sample: string }> = {
-  "weather-ink": { name: "山水洇墨", kind: "clear", sample: "天放晴了，沿河走走？" },
-  "weather-print": { name: "丝网印刷", kind: "rain", sample: "我带了伞，等我一下。" },
-  "weather-paper": { name: "浮雕纸景", kind: "snow", sample: "你看窗外，下雪了。" },
-  "weather-pixel": { name: "像素街景", kind: "storm", sample: "到家了，刚好赶在雷雨前。" },
+  "weather-ink": { name: "云山 · 淡墨", kind: "clear", sample: "云开了，出去走走？" },
+  "weather-print": { name: "碧水 · 青绿", kind: "rain", sample: "舟刚过江心。" },
+  "weather-paper": { name: "风竹 · 白描", kind: "snow", sample: "竹叶上落了雪。" },
+  "weather-pixel": { name: "长瀑 · 飞白", kind: "fog", sample: "在这里能听见瀑声。" },
 };
 
 function WeatherPreview() {
@@ -19,12 +19,12 @@ function WeatherPreview() {
   const [daylight, setDaylight] = useState(true);
   const [animate, setAnimate] = useState(true);
   return (
-    <main className="weather-studio">
+    <main className="weather-studio" data-night={!daylight || undefined}>
       <header className="weather-studio-head">
         <div>
           <p className="weather-studio-brand">Frienden 友间</p>
-          <h1>天气外观</h1>
-          <p>同一场天气，四种画风。切换天气，对照头像框与聊天背景。</p>
+          <h1>山水天气</h1>
+          <p>聊天背景与头像框</p>
         </div>
         <div className="weather-studio-time">
           <button aria-pressed={!daylight} onClick={() => setDaylight(value => !value)} type="button">{daylight ? "切换夜间" : "切换白天"}</button>
@@ -40,10 +40,10 @@ function WeatherPreview() {
           const scene = scenes[style];
           const kind = weather === "mixed" ? scene.kind : weather;
           return (
-            <article className="weather-studio-scene" key={style}>
+            <article className="weather-studio-scene" data-weather-style={style} key={style}>
               <div className="weather-studio-illustration">
                 <WeatherArtwork style={style} kind={kind} daylight={daylight} animate={animate} />
-                <div className={`weather-studio-message ${style}`}>
+                <div className="weather-studio-message">
                   <div className="weather-studio-portrait">
                     <span aria-hidden="true">友</span>
                     <WeatherArtwork style={style} kind={kind} daylight={daylight} mode="frame" animate={animate} />

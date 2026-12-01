@@ -1,22 +1,22 @@
 import { useEffect, useRef } from "react";
 import type { WeatherKind, WeatherStyle } from "../lib/cityWeather";
-import { finishWeatherFrame, paintWeatherMotion, paintWeatherScene, weatherCanvasSize } from "./weatherPainting";
+import { paintWeatherFrame, paintWeatherMotion, paintWeatherScene, weatherCanvasSize, weatherFrameSize } from "./weatherPainting";
 import "./WeatherArtwork.css";
 
 const stills = new Map<string, HTMLCanvasElement>();
 
 function weatherStill(style: WeatherStyle, kind: WeatherKind, daylight: boolean, frame: boolean) {
-  const key = `${style}:${kind}:${daylight}:${frame}`;
+  const key = `${style}:${frame ? "frame" : kind}:${daylight}`;
   const warmed = stills.get(key);
   if (warmed) return warmed;
   const { width, height } = weatherCanvasSize;
   const canvas = document.createElement("canvas");
-  canvas.width = frame ? 160 : width;
-  canvas.height = frame ? 160 : height;
+  canvas.width = frame ? weatherFrameSize : width;
+  canvas.height = frame ? weatherFrameSize : height;
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
-  ctx.scale(canvas.width / width, canvas.height / height);
-  paintWeatherScene(ctx, style, kind, daylight);
+  if (frame) paintWeatherFrame(ctx, style, daylight);
+  else paintWeatherScene(ctx, style, kind, daylight);
   if (stills.size >= 16) {
     const oldest = stills.keys().next().value;
     if (oldest) stills.delete(oldest);
@@ -33,44 +33,40 @@ export function WeatherArtwork({ style, kind = "cloudy", daylight = true, mode =
   animate?: boolean;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const playhead = useRef(2);
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
     const frame = mode === "frame";
-    const { width, height } = weatherCanvasSize;
     const still = weatherStill(style, kind, daylight, frame);
     if (!still) return;
-    const scaleX = still.width / width;
-    const scaleY = still.height / height;
     canvas.width = still.width;
     canvas.height = still.height;
     const render = (seconds: number) => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(still, 0, 0);
-      ctx.save();
-      ctx.scale(scaleX, scaleY);
       paintWeatherMotion(ctx, style, kind, daylight, seconds, frame);
-      if (frame) finishWeatherFrame(ctx, style, kind, daylight);
-      ctx.restore();
     };
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let visible = false;
     let timer = 0;
-    let last = 0;
+    let last: number | null = null;
     const tick = (timestamp: number) => {
-      if (timestamp - last >= (frame ? 84 : 41)) {
+      if (last === null || timestamp - last >= (frame ? 84 : 41)) {
+        if (last !== null) playhead.current += Math.min(timestamp - last, 125) / 1000;
         last = timestamp;
-        render(timestamp / 1000);
+        render(playhead.current);
       }
       timer = requestAnimationFrame(tick);
     };
     const sync = () => {
       cancelAnimationFrame(timer);
+      last = null;
       if (animate && visible && !reduced.matches && !document.hidden) timer = requestAnimationFrame(tick);
-      else render(2);
+      else render(playhead.current);
     };
-    render(2);
+    render(playhead.current);
     if (!animate) return;
     const observer = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
@@ -86,5 +82,5 @@ export function WeatherArtwork({ style, kind = "cloudy", daylight = true, mode =
       document.removeEventListener("visibilitychange", sync);
     };
   }, [style, kind, daylight, mode, animate]);
-  return <canvas aria-hidden="true" className={`weather-artwork weather-artwork-${mode}`} ref={canvasRef} />;
+  return <canvas aria-hidden="true" className={`weather-artwork weather-artwork-${mode}`} data-weather-style={style} data-weather-night={!daylight || undefined} ref={canvasRef} />;
 }
