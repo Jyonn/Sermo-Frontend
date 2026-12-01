@@ -38,7 +38,10 @@
 }
 
 .chat-detail-scene .city-weather-wallpaper > .weather-artwork-wallpaper {
-  object-position: 64% center;
+  inset: 50% auto auto 50%;
+  width: min(90%, 680px);
+  height: auto;
+  transform: translate(-50%, -50%);
 }
 
 html[data-theme="dark"] .chat-detail-scene .city-weather-wallpaper:not([data-weather-night]) {

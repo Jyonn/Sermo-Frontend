@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.01.11",
+  "id": "2026.12.01.12",
   "publishedAt": "2026-12-01",
   "locales": {
     "zh-CN": {
       "title": "天气聊天背景",
       "items": [
-        "新增敦煌壁画、波斯细密画和古罗马马赛克三款天气背景，可随你设置的城市天气与昼夜变化。"
+        "缩小聊天里的天气动效。手机键盘弹出或收起时，动效保持原来的大小。"
       ]
     },
     "en": {
       "title": "Weather chat backgrounds",
       "items": [
-        "Choose Dunhuang Murals, Persian Miniatures, or Roman Mosaic for a chat background that follows your city's weather and daylight."
+        "Made chat weather artwork smaller and kept it the same size when the mobile keyboard opens or closes."
       ]
     }
   }
