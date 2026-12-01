@@ -1,4 +1,5 @@
 import { createResearchApi } from "./researchApi";
+import type { HomeCity, WeatherCondition } from "./cityWeather";
 import { rememberAvatarFrames } from "./avatarFrameCache";
 import { mergeSessionUser } from "./sessionUser";
 import {applySquareSync,rememberSquareResponse,squareSyncRevision,type SquareSyncResult} from './squareSync';
@@ -2304,6 +2305,26 @@ export const api = {
       auth: true,
       body: { theme, key },
     });
+  },
+
+  findHomeCities(query: string, signal?: AbortSignal) {
+    return request<HomeCity[]>(`/users/me/home-city?${new URLSearchParams({ q: query })}`, { auth: true, signal });
+  },
+
+  locateHomeCity(latitude: number, longitude: number, signal?: AbortSignal) {
+    return request<HomeCity | null>("/users/me/home-city/location", { method: "POST", auth: true, signal, body: { latitude, longitude } });
+  },
+
+  setHomeCity(id: string) {
+    return request<UserMeDTO>("/users/me/home-city", { method: "POST", auth: true, body: { id } });
+  },
+
+  clearHomeCity() {
+    return request<UserMeDTO>("/users/me/home-city", { method: "DELETE", auth: true });
+  },
+
+  getHomeWeather(signal?: AbortSignal) {
+    return request<WeatherCondition | null>("/users/me/home-city/weather", { auth: true, signal });
   },
 
   setPersonalization(payload: PersonalizationDTO) {

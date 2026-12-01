@@ -1,11 +1,12 @@
 import type { AvatarFrameStyle } from '../types';
+import { currentWeather, weatherStyles, type WeatherCondition } from './cityWeather';
 import {rememberPublicBirthday} from './publicBirthday.ts';
 
 const KEY = 'sermo:user-avatar-frames:v1';
 const MAX_ENTRIES = 1200;
 const MAX_AGE = 30 * 24 * 60 * 60 * 1000;
-const styles = new Set<AvatarFrameStyle>(['none','orbit','aurora','polaroid','papercut','mechanical','niko-run','fufu-wave','spider-web','explorer-conan']);
-type Entry = { frame: AvatarFrameStyle; at: number };
+const styles = new Set<AvatarFrameStyle>(['none','orbit','aurora','polaroid','papercut','mechanical','niko-run','fufu-wave','spider-web','explorer-conan', ...weatherStyles]);
+type Entry = { frame: AvatarFrameStyle; at: number; weather?: WeatherCondition | null };
 let entries: Map<number, Entry> | undefined;
 const listeners = new Set<() => void>();
 let pending = false;
@@ -30,6 +31,10 @@ export function cachedAvatarFrame(userId?: number): AvatarFrameStyle | undefined
   return entry && Date.now() - entry.at < MAX_AGE ? entry.frame : undefined;
 }
 
+export function cachedAvatarWeather(userId?: number): WeatherCondition | null {
+  return userId ? read().get(userId)?.weather ?? null : null;
+}
+
 export const subscribeAvatarFrames = (listener: () => void) => {
   listeners.add(listener);
   return () => { listeners.delete(listener); };
@@ -48,9 +53,14 @@ export function rememberAvatarFrames<T>(payload: T): T {
     const id = row.user_id;
     const frame = row.avatar_frame_style as AvatarFrameStyle;
     if (typeof id === 'number' && Number.isSafeInteger(id) && id > 0 && styles.has(frame)) {
-      changed ||= cache.get(id)?.frame !== frame;
+      const previous = cache.get(id);
+      const supplied = "avatar_weather" in row;
+      const incoming = supplied ? currentWeather(row.avatar_weather) : previous?.weather;
+      const weather = previous?.weather?.expires_at === incoming?.expires_at && previous?.weather?.kind === incoming?.kind
+        && previous?.weather?.daylight === incoming?.daylight ? previous?.weather : incoming;
+      changed ||= previous?.frame !== frame || previous?.weather !== weather;
       cache.delete(id);
-      cache.set(id, { frame, at: Date.now() });
+      cache.set(id, { frame, at: Date.now(), weather });
       touched = true;
     }
     Object.values(row).forEach(visit);

@@ -90,6 +90,8 @@ import { ContentDatePicker } from "../components/ContentDatePicker";
 import { CloudFilePickerSheet } from "../components/CloudFilePickerSheet";
 import { FeedbackState } from "../components/FeedbackState";
 import { FriendenLivingWallpaper } from "../components/FriendenLivingWallpaper";
+import { isWeatherStyle, type WeatherCondition } from "../lib/cityWeather";
+import { useHomeWeather } from "../lib/useHomeWeather";
 import { HeaderSyncIndicator } from "../components/HeaderSyncIndicator";
 import { AccountRoleBadge } from "../components/AccountRoleBadge";
 import { MediaLightbox } from "../components/ImageLightbox";
@@ -2730,6 +2732,9 @@ function LiveChatsPage({
   const [groupManageState, setGroupManageState] = useState<"idle" | "saving" | "loading-candidates">("idle");
   const [currentUserVerified, setCurrentUserVerified] = useState<boolean | null>(null);
   const [currentUserMe, setCurrentUserMe] = useState<UserMeDTO | null>(null);
+  const homeWeather = useHomeWeather(currentUserMe, pageActive && (
+    isWeatherStyle(currentUserMe?.avatar_frame_style) || (!christmasOverridesBackground && isWeatherStyle(currentUserMe?.chat_background_theme))
+  ));
   const [paintedChatBackgroundUri, setPaintedChatBackgroundUri] = useState<string | null>(null);
   const [detailMemberLimit, setDetailMemberLimit] = useState(CHAT_DETAIL_MEMBER_PAGE_SIZE);
   const [groupDangerConfirmOpen, setGroupDangerConfirmOpen] = useState(false);
@@ -7546,7 +7551,8 @@ function LiveChatsPage({
   const preferredChatBackgroundTheme = selectedChat?.type === "group" && selectedChat.groupBackgroundTheme && !selectedChat.usePersonalBackground
     ? selectedChat.groupBackgroundTheme
     : personalChatBackgroundTheme;
-  const chatBackgroundTheme = narrowComposerLayout && !christmasOverridesBackground ? preferredChatBackgroundTheme : "default";
+  const chatBackgroundTheme = (narrowComposerLayout || isWeatherStyle(preferredChatBackgroundTheme)) && !christmasOverridesBackground
+    ? preferredChatBackgroundTheme : "default";
   const hasDecorativeChatBackground = chatBackgroundTheme !== "default";
   const chatWallpaperToneClass = hasDecorativeChatBackground
     ? DARK_CHAT_BACKGROUND_THEMES.has(chatBackgroundTheme) ? " is-dark-wallpaper" : " is-light-wallpaper"
@@ -7816,7 +7822,8 @@ function LiveChatsPage({
                   event.preventDefault();
                 }}
               >
-              {narrowComposerLayout || chatBackgroundTheme === "explorer-duality" ? <FriendenLivingWallpaper theme={chatBackgroundTheme} /> : null}
+              {narrowComposerLayout || isWeatherStyle(chatBackgroundTheme) || chatBackgroundTheme === "explorer-duality"
+                ? <FriendenLivingWallpaper theme={chatBackgroundTheme} weather={homeWeather} /> : null}
               <div className="christmas-composer-fir" aria-hidden="true" />
               {displayedChat ? <ChatQuickActions key={`${currentUserId}:${displayedChat.id}`} open={showQuickActions} loading={quickActionsLoading} actions={effectiveQuickActions} calendar={chatCalendar && displayedDirectPeer ? <ChatCalendarAvailability data={chatCalendar} friendName={displayedDirectPeer.name} quick /> : undefined} lockedCount={orderedPinnedMessages.length} lockedBy={orderedPinnedMessages[0] ? pinnedByLabel(orderedPinnedMessages[0]) : ""} lockedPreview={orderedPinnedMessages[0] ? pinnedMessagePreview(orderedPinnedMessages[0]) : ""} copyCount={copySuggestions.items.length} copyPreview={copySuggestions.items[0] ? `${copySuggestions.items[0].author} · ${copySuggestions.items[0].content}` : ""} members={displayedChat.detail.members} onSearch={openMessageSearch} onCall={startVoiceCall} onLocked={() => { setPinnedDrawerOpen(true); setQuickActionsExpanded(false); }} onCopy={() => { setGroupCopyOpen(true); setQuickActionsExpanded(false); }} onStatus={() => { setDetailsSheetOpen(true); setQuickActionsExpanded(false); }} /> : null}
               <div
@@ -8466,6 +8473,7 @@ function LiveChatsPage({
           <ChatPreview
             backgroundTheme={currentUserMe?.chat_background_theme ?? "default"}
             backgroundUri={paintedChatBackgroundUri}
+            weather={homeWeather}
             className="forward-bundle-chat-preview"
             firstPersonUserId={currentUserId || null}
             messages={forwardBundleItemsAsMessages(forwardBundlePreview?.items ?? [])}
@@ -8488,6 +8496,7 @@ function LiveChatsPage({
         <ChatPreview
           backgroundTheme={currentUserMe?.chat_background_theme ?? "default"}
           backgroundUri={paintedChatBackgroundUri}
+          weather={homeWeather}
           className="pinned-message-chat-preview"
           firstPersonUserId={currentUserId}
           initialScrollToEnd={pinnedDrawerOpen}
@@ -9665,6 +9674,7 @@ export interface ChatsPagePreviewConfig {
   recordShop?: ChatMessage["recordShop"];
   backgroundTheme?: ChatBackgroundTheme;
   backgroundUri?: string;
+  weather?: WeatherCondition | null;
   dialogue?: Array<{
     from: "self" | "other";
     text: string;
@@ -9900,7 +9910,7 @@ function PreviewChatConversation({ config }: { config: ChatsPagePreviewConfig })
         onContextMenu={(event) => event.preventDefault()}
       >
         <div className={`chat-detail-scene is-preview-scene chat-background-${config.backgroundTheme ?? "default"}${config.backgroundTheme && DARK_CHAT_BACKGROUND_THEMES.has(config.backgroundTheme) ? " is-dark-wallpaper" : ""}`} style={previewBackgroundStyle}>
-          <FriendenLivingWallpaper theme={config.backgroundTheme} />
+          <FriendenLivingWallpaper theme={config.backgroundTheme} weather={config.weather} />
           <div className="message-scroll">
             {groups.map((group) => <MessageGroupBlock enteringMessageIds={[]} group={group} key={group.key} onOpenActions={noop} onOpenImage={noop} onOpenVideo={noop} onRetry={noop} onToggleGroupSelection={noop} onToggleSelection={noop} selectedClientIds={[]} selectionMode={false} showAuthor={false} />)}
           </div>
@@ -9961,6 +9971,7 @@ export function ChatPreview({
   auditPreview = false,
   backgroundTheme = "default",
   backgroundUri,
+  weather,
   bare = false,
   className = "",
   firstPersonUserId,
@@ -9980,6 +9991,7 @@ export function ChatPreview({
   auditPreview?: boolean;
   backgroundTheme?: ChatBackgroundTheme;
   backgroundUri?: string | null;
+  weather?: WeatherCondition | null;
   bare?: boolean;
   className?: string;
   firstPersonUserId?: number | null;
@@ -10097,7 +10109,7 @@ export function ChatPreview({
       className={`chat-conversation-panel chat-conversation-preview chat-preview-shared ${className}`.trim()}
     >
       <div className={`chat-detail-scene is-preview-scene chat-background-${backgroundTheme}${DARK_CHAT_BACKGROUND_THEMES.has(backgroundTheme) ? " is-dark-wallpaper" : ""}`} style={backgroundStyle}>
-        <FriendenLivingWallpaper theme={backgroundTheme} />
+        <FriendenLivingWallpaper theme={backgroundTheme} weather={weather} />
         {messageList}
       </div>
     </section>

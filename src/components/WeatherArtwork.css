@@ -1,0 +1,53 @@
+.weather-artwork {
+  display: block;
+  pointer-events: none;
+}
+
+.weather-artwork-wallpaper {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.weather-artwork-frame {
+  position: absolute;
+  inset: -7%;
+  z-index: 2;
+  width: 114%;
+  height: 114%;
+  border-radius: 27%;
+  filter: drop-shadow(0 2px 3px rgb(30 37 52 / 24%));
+}
+
+.user-avatar.is-weather-framed {
+  position: relative;
+  overflow: visible;
+  isolation: isolate;
+}
+
+.user-avatar.is-weather-framed > .avatar-frame-clip {
+  clip-path: inset(7% round 24%);
+}
+
+.chat-detail-scene > .weather-artwork-wallpaper {
+  z-index: 0;
+}
+
+html[data-theme="dark"] .chat-detail-scene > .weather-artwork-wallpaper {
+  filter: brightness(.53) saturate(.83);
+}
+
+.chat-detail-scene.chat-background-weather-ink::before,
+.chat-detail-scene.chat-background-weather-print::before,
+.chat-detail-scene.chat-background-weather-paper::before,
+.chat-detail-scene.chat-background-weather-pixel::before {
+  background: var(--panel-background, #d3ded9);
+}
+
+.chat-personalization-card .weather-thumbnail {
+  position: relative;
+  overflow: hidden;
+  background: #9bb4b8;
+}
