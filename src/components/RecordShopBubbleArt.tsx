@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { appearanceAsset } from "../lib/appearanceAsset";
 import type { RecordShopDecoration } from "../types";
 import "./RecordShop.css";
 
 type Stroke = { path: string; delay: number; duration: number };
 
-const illustrations: Record<RecordShopDecoration["artist"], { resting: string; strokes: Stroke[] }> = {
+const illustrations: Record<Exclude<RecordShopDecoration["artist"], "jj">, { resting: string; strokes: Stroke[] }> = {
   jay: {
     resting: "M88 25l9 2-3 12-9-2z M91 30c-4 1-3 4-1 3l-1 2 3-1-2-1c3 1 4-2 1-3",
     strokes: [
@@ -33,15 +34,6 @@ const illustrations: Record<RecordShopDecoration["artist"], { resting: string; s
       { path: "M53 33l-3-4 5-4 5-9 12-6 8 3 5-1 3 5 1 4-6 3m-7 4-12 7m-8 2-3-4m8-7 16-8m-9-6 4 8 M64 35a3.5 3.5 0 1 0-7 0 3.5 3.5 0 1 0 7 0m19-11a3.5 3.5 0 1 0-7 0 3.5 3.5 0 1 0 7 0", delay: 345, duration: 1170 },
       { path: "M29 36l12-3m-9 7 12-3m0-32v8m-4-4h8m42-6v6m-3-3h6", delay: 320, duration: 1020 },
       { path: "M16 18a6 6 0 1 0 12 0 6 6 0 1 0-12 0m-3 5c-5 3 1 5 8 3 9-2 16-6 13-8l-4 1", delay: 780, duration: 970 },
-    ],
-  },
-  jj: {
-    resting: "M77 29h17v3c0 5-3 8-8 8s-9-3-9-8z M94 31h4a2 2 0 0 1 0 4h-5m-21 7h25 M85 25c4-3-3-5 0-8",
-    strokes: [
-      { path: "M85 29c-9-5 5-7-2-13-5-4-18-1-19-7-1-4 6-7 11-5", delay: 0, duration: 1470 },
-      { path: "M91 26c7-6-7-8-4-14 3-5-3-8-8-8", delay: 265, duration: 1390 },
-      { path: "M80 28c-5-4 4-6 0-10-6-5-13 2-22-1-9-3-11-9-24-8-7 0-10 2-11 6", delay: 515, duration: 1550 },
-      { path: "M67 30c-2-5-13-4-19-6-7-3-8-7-15-7", delay: 785, duration: 1200 },
     ],
   },
   jolin: {
@@ -88,7 +80,6 @@ export function RecordShopBubbleArt({ artist, animateOnView = false }: {
 }) {
   const root = useRef<SVGSVGElement>(null);
   const [revealed, setRevealed] = useState(false);
-  const { resting, strokes } = illustrations[artist];
   const animating = animateOnView && revealed;
 
   useEffect(() => {
@@ -107,6 +98,19 @@ export function RecordShopBubbleArt({ artist, animateOnView = false }: {
     return () => observer.disconnect();
   }, [animateOnView, revealed]);
 
+  if (artist === "jj") {
+    return (
+      <span className="record-shop-felt-art" aria-hidden="true">
+        <img src={appearanceAsset("/assets/activity/record-shop/felt/jj-seams.webp")} alt="" decoding="async" draggable={false} />
+        <svg className={`record-shop-felt-thread${animating ? " is-revealed" : ""}`} ref={root}
+          viewBox="0 0 95 22" focusable="false">
+          <path d="M3 16q11 1 21-6c12-7 13 3 22 3 10 0 11-10 22-10 11 1 13 11 24 7" pathLength={1} />
+        </svg>
+      </span>
+    );
+  }
+
+  const { resting, strokes } = illustrations[artist];
   return (
     <svg
       aria-hidden="true"

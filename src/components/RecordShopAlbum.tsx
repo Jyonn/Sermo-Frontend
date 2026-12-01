@@ -2,6 +2,7 @@ import {useEffect,useRef,useState,type CSSProperties,type MouseEvent} from 'reac
 import {createPortal} from 'react-dom';
 import {useI18n} from '../lib/language';
 import {safeActivityImage} from '../lib/activityPresentation';
+import {appearanceAsset} from '../lib/appearanceAsset';
 import {claimMediaPlayback,releaseMediaPlayback} from '../lib/mediaPlaybackFocus';
 import {musicTime} from '../lib/musicLyrics';
 import {useModalFocus} from '../lib/modalFocus';
@@ -13,6 +14,15 @@ import './RecordShopReveal.css';
 
 export function RecordShopTierMark({tier,label}:{tier:Album['tier'];label?:string}) {
   return <span className={`record-shop-tier-mark tier-${tier}`} role={label?'img':undefined} aria-label={label} aria-hidden={label?undefined:true}/>;
+}
+
+export function recordShopAlbumCover(album?: Pick<Album, "id" | "cover">, thumbnail = false) {
+  const original = safeActivityImage(album?.cover);
+  if (!album || !original || !album.id.startsWith("jj-")) return original;
+  const key = `/assets/activity/record-shop/felt/${album.id}.webp`;
+  const feltCover = appearanceAsset(key);
+  if (feltCover === key) return original;
+  return thumbnail ? feltCover.replace("/display/", "/thumbnail/") : feltCover;
 }
 
 function RecordShopDisc({cover,playing=false,animated=true}:{cover?:string;playing?:boolean;animated?:boolean}) {
@@ -30,7 +40,7 @@ export function RecordShopAlbumFace({album,animated=false,playing=false,tierLabe
   album:Album;animated?:boolean;playing?:boolean;tierLabel?:string;
 }) {
   return <span className={`record-shop-album-face tier-${album.tier}`}>
-    <RecordShopDisc cover={safeActivityImage(album.cover)} playing={playing} animated={animated}/>
+    <RecordShopDisc cover={recordShopAlbumCover(album, !animated)} playing={playing} animated={animated}/>
     <RecordShopTierMark tier={album.tier} label={tierLabel}/>
   </span>;
 }
@@ -177,7 +187,7 @@ export function RecordShopAlbum({album,onClose,discovery=false,spaceDiscovery}:{
 export function RecordShopDecorationView({decoration,interactive=true}:{decoration:RecordShopDecoration;interactive?:boolean}) {
   const {t}=useI18n();
   const album=decoration.album;
-  const cover=safeActivityImage(album?.cover);
+  const cover=recordShopAlbumCover(album, true);
   const clip=safeActivityImage(album?.clip);
   if(album&&cover)return clip
     ? <RecordShopClip key={clip} album={album} uri={clip} cover={cover} interactive={interactive}/>

@@ -42,13 +42,13 @@ export const recordShopPreviews: Record<RecordShopDecoration["artist"], RecordSh
   },
   jj: {
     artist: "jj",
-    portrait: appearanceAsset("/assets/activity/record-shop/preview-jj-portrait.webp"),
+    portrait: appearanceAsset("/assets/activity/record-shop/felt/jj-poster.webp"),
     album: {
       id: "jj-brave-new-world",
       name: "新地球",
       title: "可惜没如果",
       tier: "gold",
-      cover: appearanceAsset("/assets/activity/record-shop/preview-jj-album.jpg"),
+      cover: appearanceAsset("/assets/activity/record-shop/felt/jj-brave-new-world.webp"),
       clip: "https://api.sermo.jyonn.space/resources/assets/437/display/fa91f08e1a9dfe4f12a1dd447832f09301ce2264803d030ab769cea465468d5c",
     },
   },

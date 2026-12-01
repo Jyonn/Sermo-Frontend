@@ -2,8 +2,7 @@ import { useId, useState } from "react";
 import { localeForLanguage } from "../lib/i18n";
 import { useI18n } from "../lib/language";
 import type { SquareMedalDTO } from "../types";
-import { safeActivityImage } from "../lib/activityPresentation";
-import { RecordShopAlbum, RecordShopAlbumFace, RecordShopTierMark } from "./RecordShopAlbum";
+import { RecordShopAlbum, RecordShopAlbumFace, RecordShopTierMark, recordShopAlbumCover } from "./RecordShopAlbum";
 import { UserAvatar } from "./UserAvatar";
 import "./RecordShopMedalCard.css";
 
@@ -12,7 +11,7 @@ export function RecordShopMedalCard({ medal, onProfile }: { medal: SquareMedalDT
   const [open, setOpen] = useState(false);
   const detailsId = useId();
   const { album, artist, user, discovered_at } = medal;
-  const cover = safeActivityImage(album.cover);
+  const cover = recordShopAlbumCover(album);
   const date = new Date(discovered_at * 1000);
   const dateLabel = date.toLocaleDateString(localeForLanguage(language), {
     month: "short", day: "numeric", year: date.getFullYear() === new Date().getFullYear() ? undefined : "numeric",

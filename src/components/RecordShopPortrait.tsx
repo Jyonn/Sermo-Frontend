@@ -9,6 +9,12 @@ const animatedPortraits = new Set<Artist>(["jolin", "stefanie", "elva", "fish"])
 
 function portraitArtwork(artist: Artist, value: string) {
   const portrait = safeActivityImage(value);
+  if (artist === "jj") {
+    return {
+      portrait: appearanceAsset("/assets/activity/record-shop/felt/jj-portrait.webp"),
+      poster: appearanceAsset("/assets/activity/record-shop/felt/jj-poster.webp"),
+    };
+  }
   if (!portrait || !animatedPortraits.has(artist)) return { portrait };
   const base = `/assets/activity/record-shop/preview-${artist}-portrait`;
   const animation = appearanceAsset(`${base}.webp`);
