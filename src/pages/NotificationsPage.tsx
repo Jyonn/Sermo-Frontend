@@ -11,6 +11,7 @@ import { UserAvatar } from "../components/UserAvatar";
 import { UserProfilePanel } from "../components/UserProfilePanel";
 import { ApiError, api } from "../lib/api";
 import { useAuth } from "../lib/auth";
+import { avatarPresenceClass } from "../lib/chatPresence";
 import { emitFriendRequestsUpdated } from "../lib/friendRequestBadge";
 import { formatRelativeTime } from "../lib/presentation";
 import { VerificationBanner } from "../components/VerificationBanner";
@@ -324,7 +325,7 @@ export default function NotificationsPage() {
                         type="button"
                       >
                         <UserAvatar
-                          className={`mini-avatar friend-avatar-neutral ${presenceLoaded && friend.is_alive && friend.presence_status !== "busy" ? "status-online" : ""}`}
+                          className={`mini-avatar friend-avatar-neutral${presenceLoaded ? avatarPresenceClass(friend.presence_status, friend.is_alive) : ""}`}
                           name={friend.name}
                           uri={friend.avatar_uri}
                         />
@@ -334,7 +335,7 @@ export default function NotificationsPage() {
                             {friend.official ? <AccountRoleBadge kind="official" /> : null}
                             {friend.operator ? <AccountRoleBadge kind="operator" /> : null}
                           </div>
-                          <div className="row-subtle">{presenceLoaded ? formatLastSeen(friend) : t("presence.unavailable")}</div>
+                          <div className={`row-subtle${presenceLoaded && friend.presence_status === "busy" ? " presence-status-busy" : ""}`}>{presenceLoaded ? formatLastSeen(friend) : t("presence.unavailable")}</div>
                         </div>
                         <span className="material-symbols-outlined chevron-inline">chevron_right</span>
                       </button>

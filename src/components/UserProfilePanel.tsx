@@ -390,6 +390,7 @@ export function UserProfilePanel({ userId, initialUser, initialIsFriend, onSynci
         explorerBadgeYears={user.explorer_badge_years}
         growthHonor={user.growth_honor}
         isOnline={user.is_alive && user.presence_status !== "busy"}
+        isBusy={user.presence_status === "busy"}
         isPermanentVip={user.is_permanent_vip}
         name={user.name}
         official={user.official}

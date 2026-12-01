@@ -29,7 +29,7 @@
 }
 
 .chat-presence-dot.is-online { background: #24a46e; }
-.chat-presence-dot.is-busy, .chat-inline-presence.is-busy { background: #d58b2f; }
+.chat-presence-dot.is-busy { background: var(--presence-busy); }
 html[data-theme="dark"] .chat-presence-dot.is-online { background: #46cc92; }
 
 .chat-presence-calendar { width: 16px; height: 16px; border-radius: 4px; }

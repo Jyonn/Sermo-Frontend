@@ -421,6 +421,7 @@
 
   --success: #16c47f;
   --success-ink: #246347;
+  --presence-busy: #c62840;
   --warning: #ffb020;
   --danger: #ff4d6d;
   --info: #00a6ff;
@@ -447,6 +448,7 @@
 
 html[data-theme="dark"] {
   --success-ink: #a0e2bf;
+  --presence-busy: #ff6478;
   --chat-wallpaper-dark-surface: #151d19;
   --chat-wallpaper-dark-surface-secondary: #1b2520;
   --bg-canvas: #0e1411;
@@ -3728,9 +3730,7 @@ html[data-theme="dark"] .pwa-other-login input { color: var(--entry-ink); }
   font-size: 1.2rem;
 }
 
-.avatar.status-online::after,
-.avatar-large.status-online::after,
-.mini-avatar.status-online::after {
+:is(.avatar, .avatar-large, .mini-avatar):is(.status-online, .status-busy)::after {
   content: "";
   position: absolute;
   right: -2px;
@@ -3740,6 +3740,14 @@ html[data-theme="dark"] .pwa-other-login input { color: var(--entry-ink); }
   border-radius: 999px;
   background: var(--success);
   border: 3px solid var(--bg-surface);
+}
+
+:is(.avatar, .avatar-large, .mini-avatar).status-busy::after {
+  background: var(--presence-busy);
+}
+
+.row-subtle.presence-status-busy {
+  color: var(--presence-busy);
 }
 
 .avatar-wrap,

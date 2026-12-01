@@ -42,8 +42,8 @@
 
 .user-avatar .avatar-image { object-fit: contain; }
 
-.user-avatar.status-online { overflow: visible; }
-.user-avatar.status-online::after { z-index: 2; }
+.user-avatar:is(.status-online, .status-busy) { overflow: visible; }
+.user-avatar:is(.status-online, .status-busy)::after { z-index: 2; }
 
 .avatar-frame-clip {
   position: absolute;

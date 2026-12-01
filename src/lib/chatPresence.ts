@@ -1,4 +1,9 @@
-import type { Chat } from "../types";
+import type { Chat, PublicPresence } from "../types";
+
+export function avatarPresenceClass(status?: PublicPresence, online = false) {
+  if (status === "busy") return " status-busy";
+  return (status ?? (online ? "online" : "offline")) === "online" ? " status-online" : "";
+}
 
 export function applyChatPresence(chats: Chat[], snapshot: Chat[]): Chat[] {
   const byChat = new Map(snapshot.map((chat) => [chat.id, chat]));
