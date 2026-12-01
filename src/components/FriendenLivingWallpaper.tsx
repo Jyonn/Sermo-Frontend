@@ -4,6 +4,8 @@ import type { CSSProperties } from "react";
 import type { ChatBackgroundTheme } from "../types";
 import { ExplorerTransformationWallpaper } from "./ExplorerTransformationWallpaper";
 import {useChristmasBackgroundOverride} from '../lib/personalTheme';
+import { isWeatherBackgroundStyle, type WeatherCondition } from "../lib/cityWeather";
+import { CityWeatherWallpaper } from "./weather/CityWeatherWallpaper";
 
 type LivingTheme = Extract<ChatBackgroundTheme, "frienden-night" | "frienden-garden">;
 type LayerKind = "back" | "actor" | "front";
@@ -90,7 +92,7 @@ function SceneEffect({ item }: { item: SceneItem }) {
   return null;
 }
 
-export function FriendenLivingWallpaper({ compact = false, theme }: { compact?: boolean; theme?: ChatBackgroundTheme }) {
+export function FriendenLivingWallpaper({ compact = false, theme, weather }: { compact?: boolean; theme?: ChatBackgroundTheme; weather?: WeatherCondition | null }) {
   const overridden=useChristmasBackgroundOverride();
   const sceneRef = useRef<SVGSVGElement>(null);
 
@@ -110,6 +112,7 @@ export function FriendenLivingWallpaper({ compact = false, theme }: { compact?: 
     };
   }, [theme,overridden]);
 
+  if (isWeatherBackgroundStyle(theme)) return <CityWeatherWallpaper theme={theme} weather={weather} />;
   if(overridden)return null;
 
   if (theme === "explorer-duality") return <ExplorerTransformationWallpaper compact={compact} />;

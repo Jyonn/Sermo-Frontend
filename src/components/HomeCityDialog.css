@@ -1,0 +1,83 @@
+.home-city-form {
+  display: grid;
+  gap: 14px;
+  padding: 2px 4px;
+}
+
+.home-city-form p {
+  margin: 0;
+  color: var(--muted);
+  font-size: .875rem;
+  line-height: 1.5;
+}
+
+.home-city-locate,
+.home-city-selection {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+}
+
+.home-city-search {
+  display: grid;
+  gap: 7px;
+  font-size: .875rem;
+}
+
+.home-city-search input {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 12px;
+  border-radius: 12px;
+}
+
+.home-city-results {
+  display: grid;
+  max-height: 176px;
+  overflow-y: auto;
+  border-block: 1px solid var(--line-soft);
+  overscroll-behavior: contain;
+}
+
+.home-city-results small {
+  padding: 12px;
+  color: var(--muted);
+}
+
+.home-city-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 42px;
+  padding: 8px 10px;
+  text-align: start;
+}
+
+.home-city-result + .home-city-result {
+  border-top: 1px solid var(--line-soft);
+}
+
+.home-city-result:hover,
+.home-city-selection {
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+
+.home-city-selection {
+  min-width: 0;
+  padding: 10px;
+  border-radius: 12px;
+}
+
+.home-city-form .home-city-error {
+  color: var(--danger, #a03b3b);
+}
+
+.home-city-form footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}

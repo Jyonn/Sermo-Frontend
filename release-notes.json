@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.01.10",
+  "id": "2026.12.01.11",
   "publishedAt": "2026-12-01",
   "locales": {
     "zh-CN": {
-      "title": "在线状态配色",
+      "title": "天气聊天背景",
       "items": [
-        "忙碌状态统一使用红色，连接不稳定使用黄色。"
+        "新增敦煌壁画、波斯细密画和古罗马马赛克三款天气背景，可随你设置的城市天气与昼夜变化。"
       ]
     },
     "en": {
-      "title": "Presence colors",
+      "title": "Weather chat backgrounds",
       "items": [
-        "Busy now uses red. Unstable connections use yellow."
+        "Choose Dunhuang Murals, Persian Miniatures, or Roman Mosaic for a chat background that follows your city's weather and daylight."
       ]
     }
   }

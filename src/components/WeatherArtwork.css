@@ -1,0 +1,88 @@
+.weather-artwork {
+  display: block;
+  pointer-events: none;
+}
+
+.weather-artwork-wallpaper {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.weather-artwork-frame {
+  position: absolute;
+  inset: -9%;
+  z-index: 2;
+  width: 118%;
+  height: 118%;
+}
+
+.user-avatar.is-weather-framed {
+  position: relative;
+  overflow: visible;
+  isolation: isolate;
+}
+
+.city-weather-wallpaper {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background-color: var(--weather-paper);
+  background-image: radial-gradient(circle at 1px 1px, rgba(76, 62, 54, .07) .55px, transparent .9px);
+  background-size: 7px 9px;
+  transition: background-color var(--weather-transition) ease-in-out;
+}
+
+.chat-detail-scene .city-weather-wallpaper > .weather-artwork-wallpaper {
+  object-position: 64% center;
+}
+
+html[data-theme="dark"] .chat-detail-scene .city-weather-wallpaper:not([data-weather-night]) {
+  background-color: color-mix(in srgb, var(--weather-paper) 25%, #1c2427);
+}
+
+html[data-theme="dark"] .chat-detail-scene .city-weather-wallpaper > .weather-artwork-wallpaper:not([data-weather-night]) {
+  filter: brightness(.38) saturate(.72);
+}
+
+.city-weather-entering {
+  animation: city-weather-in var(--weather-transition) ease-out both;
+}
+
+.city-weather-exiting {
+  animation: city-weather-out var(--weather-transition) ease-in both;
+}
+
+@keyframes city-weather-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes city-weather-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.city-weather-wallpaper.is-still {
+  transition: none;
+}
+
+.city-weather-wallpaper.is-still .city-weather-entering {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .city-weather-wallpaper { transition: none; }
+  .city-weather-entering { animation: none; }
+  .city-weather-exiting { display: none; }
+}
+
+.chat-personalization-card .weather-thumbnail {
+  position: relative;
+  overflow: hidden;
+  background: #f4f0e4;
+}
