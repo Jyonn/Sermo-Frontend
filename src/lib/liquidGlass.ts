@@ -15,7 +15,7 @@ const themeRoles = {
     .menu-header-account-switch, .research-project-header > h1, .research-project-switch, .research-header-chat,
     .chat-presence-trigger, .chat-presence-countdown.is-standalone, .chat-topbar-meta,
     .message-selection-topbar > strong, .chat-back-button, .chat-details-button,
-    .chat-quick-actions.is-open > :is(.chat-quick-button, .chat-quick-calendar),
+    .chat-quick-actions.is-open > .chat-quick-button, .chat-quick-actions.is-open .chat-quick-calendar > .chat-quick-button,
     .app-mobile-nav .nav-button, .desktop-nav-brand, .desktop-nav-toggle, .desktop-nav-user,
     .menu-share-qr-button, .square-statement-footer > button,
     .square-comment-actions > button, .media-drawer-identity, .media-drawer-done,

@@ -6,6 +6,7 @@ import { buildChatCacheScope, chatCache, CHAT_LIST_UPDATED_EVENT } from "../lib/
 import { FRIEND_REQUESTS_UPDATED_EVENT } from "../lib/friendRequestBadge";
 import { announceSquareStatus, SQUARE_NOTIFICATIONS_UPDATED_EVENT, type SquareBadgeStatus } from "../lib/squareNotifications";
 import { UnreadIndicator } from "./UnreadIndicator";
+import { SlidingGlassSelection } from "./SlidingGlassSelection";
 import {UpdateAvailableDot} from './UpdateAvailableDot';
 import {useCallShortcutDiscovery} from '../lib/callShortcutDiscovery';
 import {usePersonalTheme} from '../lib/personalTheme';
@@ -280,6 +281,7 @@ export function AppBottomNav() {
         </button>
       </div>
       <div className="app-nav-routes">
+        <SlidingGlassSelection activeKey={visibleRoutes.some(route => route.key === current) ? current : null} />
         {visibleRoutes.map((route) => (
           <Link
             key={route.key}

@@ -2784,6 +2784,7 @@ function LiveChatsPage({
   const messageRevealRequestRef = useRef(0);
   const chatLayoutRef = useRef<HTMLElement | null>(null);
   const chatMainPaneRef = useRef<HTMLElement | null>(null);
+  const desktopChatHeaderRef = useRef<HTMLElement>(null);
   const initialScrollDoneRef = useRef<number | null>(null);
   const initialBottomAnchorRef = useRef<number | null>(null);
   const stickToBottomRef = useRef(true);
@@ -5239,19 +5240,34 @@ function LiveChatsPage({
     element.style.overflowY = element.scrollHeight > maxHeight ? "auto" : "hidden";
   }, [draft]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = composerRef.current;
     if (!element || typeof ResizeObserver === "undefined") return;
 
     const observer = new ResizeObserver(([entry]) => {
-      setComposerHeight(Math.ceil(entry.contentRect.height));
+      setComposerHeight(Math.ceil(entry.borderBoxSize?.[0]?.blockSize ?? element.offsetHeight));
     });
 
-    observer.observe(element);
-    setComposerHeight(Math.ceil(element.getBoundingClientRect().height));
+    observer.observe(element, { box: "border-box" });
+    setComposerHeight(element.offsetHeight);
 
     return () => observer.disconnect();
-  }, [selectedChat]);
+  }, [selectedChat, messageSelectionMode, submissionCanSend]);
+
+  useLayoutEffect(() => {
+    const pane = chatMainPaneRef.current;
+    const header = desktopChatHeaderRef.current;
+    if (personalTheme !== "liquid-glass" || !pane || !header) return;
+
+    const measure = () => pane.style.setProperty("--glass-desktop-header-height", `${header.offsetHeight}px`);
+    const observer = new ResizeObserver(measure);
+    measure();
+    observer.observe(header, { box: "border-box" });
+    return () => {
+      observer.disconnect();
+      pane.style.removeProperty("--glass-desktop-header-height");
+    };
+  }, [displayedChat?.id, personalTheme]);
 
   useEffect(() => {
     if (!selectedChat || typeof window === "undefined") {
@@ -7686,7 +7702,7 @@ function LiveChatsPage({
                 <span className="chat-back-unread" aria-hidden="true">{otherChatsUnreadCount > 99 ? "99+" : otherChatsUnreadCount}</span>
               ) : null}
             </button>
-            <ChatConversationIdentity chat={displayedChat} submissionStatus={submissionStatusLabel(displayedChat.submission?.status)}/>
+            <ChatConversationIdentity chat={displayedChat} submissionStatus={submissionStatusLabel(displayedChat.submission?.status)} inlineAvatar={personalTheme === "liquid-glass"}/>
           </div>
         ) : undefined
       }
@@ -7756,7 +7772,7 @@ function LiveChatsPage({
         >
           {displayedChat ? (
             <>
-              <header className={`desktop-conversation-header chat-background-${chatBackgroundTheme}${submissionWorkflowBar ? " has-submission-workflow" : ""}`}>
+              <header ref={desktopChatHeaderRef} className={`desktop-conversation-header chat-background-${chatBackgroundTheme}${submissionWorkflowBar ? " has-submission-workflow" : ""}`}>
                 <div className="conversation-header-primary">
                 {messageSelectionMode ? (
                   <div className="message-selection-topbar">
@@ -7767,7 +7783,7 @@ function LiveChatsPage({
                   </div>
                 ) : <div className="chat-conversation-topbar desktop-chat-conversation-topbar">
                   <button aria-label={t("common.back")} className="chat-back-button native-panel-back" onClick={closeChatView} type="button"><span className="material-symbols-outlined">arrow_back</span></button>
-                  <ChatConversationIdentity chat={displayedChat} submissionStatus={submissionStatusLabel(displayedChat.submission?.status)}/>
+                  <ChatConversationIdentity chat={displayedChat} submissionStatus={submissionStatusLabel(displayedChat.submission?.status)} inlineAvatar={personalTheme === "liquid-glass"}/>
                 </div>}
                 {messageSelectionMode && submissionPublishSelection ? <button aria-label={t("common.next")} className="icon-button submission-next-button" disabled={!selectedMessageClientIds.length} onClick={composeSubmissionForSquare} type="button"><span className="material-symbols-outlined">arrow_forward</span></button>
                   : !messageSelectionMode ? <div className="conversation-header-actions">

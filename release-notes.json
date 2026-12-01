@@ -1,19 +1,19 @@
 {
-  "id": "2026.12.01.5",
+  "id": "2026.12.01.6",
   "publishedAt": "2026-12-01",
   "locales": {
     "zh-CN": {
-      "title": "菜单设置更简洁",
+      "title": "液态玻璃聊天与导航",
       "items": [
-        "设置说明移入选项，私密账号可以在同一处查看并选择是否允许被发现。",
-        "聊天页、头像框和个人名片合并为一组个性化入口。"
+        "聊天消息可从透明页头和输入区后方滚过，头像和在线状态并入昵称栏。",
+        "导航和广场频道的选中玻璃会随切换滑动，广场工具与好友日历的边框更简洁。"
       ]
     },
     "en": {
-      "title": "Simpler menu settings",
+      "title": "Liquid Glass chat and navigation",
       "items": [
-        "Explanations now appear alongside setting choices, including account discoverability.",
-        "Chat appearance, avatar frames, and profile cards now share one section."
+        "Messages scroll behind the transparent chat header and composer. Avatars and presence appear beside the conversation name.",
+        "The selection moves between navigation tabs and Square channels. Square tools and the friend calendar use cleaner glass controls."
       ]
     }
   }

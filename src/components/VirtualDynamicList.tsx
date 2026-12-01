@@ -371,17 +371,20 @@ export const VirtualDynamicList = forwardRef(function VirtualDynamicList<T>(
     if (!scroller || !spacer || !item) return false;
 
     const viewportHeight = scroller.clientHeight;
+    const scrollStyle = getComputedStyle(scroller);
+    const topInset = Number.parseFloat(scrollStyle.scrollPaddingTop) || 0;
+    const bottomInset = Number.parseFloat(scrollStyle.scrollPaddingBottom) || 0;
     const spacerOffset = getElementScrollOffsetTop(scroller, spacer);
     const itemTop = spacerOffset + item.start;
     const itemBottom = spacerOffset + item.end;
-    let target = itemTop;
-    if (alignment === "center") target = itemTop - (viewportHeight - item.size) / 2;
-    if (alignment === "end") target = itemBottom - viewportHeight;
+    const startTarget = itemTop - topInset;
+    const endTarget = itemBottom - viewportHeight + bottomInset;
+    let target = startTarget;
+    if (alignment === "center") target = (startTarget + endTarget) / 2;
+    if (alignment === "end") target = endTarget;
     if (alignment === "nearest") {
-      const viewportTop = scroller.scrollTop;
-      const viewportBottom = viewportTop + viewportHeight;
-      if (itemTop >= viewportTop && itemBottom <= viewportBottom) return true;
-      target = itemTop < viewportTop ? itemTop : itemBottom - viewportHeight;
+      if (startTarget >= scroller.scrollTop && endTarget <= scroller.scrollTop) return true;
+      target = startTarget < scroller.scrollTop ? startTarget : endTarget;
     }
     const bounded = Math.max(0, Math.min(target, scroller.scrollHeight - viewportHeight));
     scroller.scrollTo({ top: bounded, behavior });

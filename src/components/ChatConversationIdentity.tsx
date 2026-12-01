@@ -3,18 +3,28 @@ import { UserAvatar } from './UserAvatar';
 import { useI18n } from '../lib/language';
 import './ChatConversationIdentity.css';
 
-export function ChatConversationIdentity({chat,submissionStatus}:{chat:Chat;submissionStatus:string}) {
+export function ChatConversationIdentity({chat,submissionStatus,inlineAvatar=false}:{chat:Chat;submissionStatus:string;inlineAvatar?:boolean}) {
   const {t}=useI18n();
   const direct=chat.type==='direct'&&chat.purpose!=='submission';
   const status = chat.presence ?? (chat.online ? 'online' : 'offline');
   const presence = t(`presence.${status}`);
+  const group = chat.type === 'group' && chat.purpose !== 'submission';
+  const presenceDot = direct && <span className={`chat-inline-presence is-${status}`} role="img" aria-label={presence} title={presence}/>;
+  const avatar = <div className="avatar-wrap chat-identity-avatar">
+    <UserAvatar userId={direct ? chat.detail.members.find(member => !member.isSelf)?.userId : undefined}
+      className={`avatar${!inlineAvatar && direct && chat.online ? ' status-online' : ''}`}
+      groupMembers={group ? chat.detail.members.map(member => ({name:member.name,uri:member.avatarUri})) : undefined}
+      name={chat.title} uri={chat.avatarUri} cacheKey={chat.avatarCacheKey} frame={chat.avatarFrameStyle}/>
+    {inlineAvatar && presenceDot}
+  </div>;
   return <>
-    <div className="avatar-wrap chat-identity-avatar"><UserAvatar userId={direct?chat.detail.members.find(member=>!member.isSelf)?.userId:undefined} className={`avatar ${direct&&chat.online?'status-online':''}`} groupMembers={chat.type==='group'&&chat.purpose!=='submission'?chat.detail.members.map(member=>({name:member.name,uri:member.avatarUri})):undefined} name={chat.title} uri={chat.avatarUri} cacheKey={chat.avatarCacheKey} frame={chat.avatarFrameStyle}/></div>
-    <div className="chat-topbar-meta">
+    {!inlineAvatar && avatar}
+    <div className={`chat-topbar-meta${inlineAvatar ? ' has-inline-avatar' : ''}`}>
+      {inlineAvatar && avatar}
       <strong className="chat-topbar-name">
-        {direct&&<span className={`chat-inline-presence is-${status}`} role="img" aria-label={presence} title={presence}/>}
+        {!inlineAvatar && presenceDot}
         <span className="chat-topbar-title-text">{chat.title}</span>
-        {chat.type==='group'&&chat.purpose!=='submission'&&<span className="chat-topbar-title-count">({chat.members})</span>}
+        {group && <span className="chat-topbar-title-count">({chat.members})</span>}
       </strong>
       {chat.purpose==='submission'?<div className="chat-topbar-status">{submissionStatus}</div>:direct&&chat.signature?<div className="chat-topbar-status chat-topbar-signature" title={chat.signature}>{chat.signature}</div>:null}
     </div>

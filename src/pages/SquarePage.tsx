@@ -38,6 +38,7 @@ import { ScrollToTopButton } from "../components/ScrollToTopButton";
 import { SideDrawer, drawerPathFromSearch } from "../components/SideDrawer";
 import { DrawerDismissButton } from "../components/OverlayIconButton";
 import {SquareFeedHeader} from "../components/SquareFeedHeader";
+import {SlidingGlassSelection} from "../components/SlidingGlassSelection";
 import {SquareActivityTile} from "../components/SquareActivityTile";
 import {SquareCreationSheet,type SquareCreationKind} from '../components/SquareCreationSheet';
 import {SquareComposerEditor} from '../components/SquareComposerEditor';
@@ -2332,6 +2333,7 @@ export default function SquarePage() {
           publish={features.squareFreePostEnabled ? () => openCreationMenu("feed") : undefined} publishAnchor={publishAnchor} publishOpen={creationSurface === "feed"}>
           <div className="square-workspace-tabs is-square" role="tablist">
             <div className="square-workspace-tab-group is-square-channels">
+              <SlidingGlassSelection activeKey={currentChannel === "user" ? `user:${profileFeedUserId}` : currentChannel} />
               <button aria-selected={specialChannel === "medals"} className={specialChannel === "medals" ? "is-active" : ""} onClick={() => selectFeedTab("medals")} role="tab" type="button">{medalsTabLabel}</button>
               <button aria-label={freshLabel(activityTabLabel, activitiesFresh)} aria-selected={activityTab} className={activityTab?"is-active":""} onClick={() => selectFeedTab("activities")} role="tab" type="button">{activityTabLabel}{activitiesFresh ? <span className="square-fresh-dot" aria-hidden="true" /> : null}</button>
               {features.squareExploreEnabled ? <button aria-label={freshLabel(exploreTabLabel, feedFresh.all)} aria-selected={isFeedTab && feedMode === "all"} className={isFeedTab && feedMode === "all" ? "is-active" : ""} onClick={() => selectFeedTab("all")} role="tab" type="button">{exploreTabLabel}{feedFresh.all ? <span className="square-fresh-dot" aria-hidden="true" /> : null}</button> : null}
