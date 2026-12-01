@@ -1,17 +1,19 @@
 {
-  "id": "2026.12.01.12",
+  "id": "2026.12.01.13",
   "publishedAt": "2026-12-01",
   "locales": {
     "zh-CN": {
       "title": "天气聊天背景",
       "items": [
-        "缩小聊天里的天气动效。手机键盘弹出或收起时，动效保持原来的大小。"
+        "三款实况天气背景加入沿纹路卷动的云、流动的日光、斜雨涟漪、飘雪和描金闪电。",
+        "冻雾、毛毛雨、冻雨、阵雪和伴冰雹的雷暴等天气有各自的动效。"
       ]
     },
     "en": {
       "title": "Weather chat backgrounds",
       "items": [
-        "Made chat weather artwork smaller and kept it the same size when the mobile keyboard opens or closes."
+        "See clouds curl along their painted contours, sunlight travel along rays, rain form ripples, and snow and gold lightning animate in all three live weather backgrounds.",
+        "Freezing fog, drizzle, freezing rain, snow showers and thunderstorms with hail now have distinct effects."
       ]
     }
   }

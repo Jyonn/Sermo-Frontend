@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { WeatherArtwork } from "../components/WeatherArtwork";
+import { CityWeatherWallpaper } from "../components/weather/CityWeatherWallpaper";
 import { cityWeatherStyles } from "../components/weather/cityWeatherStyles";
 import { scenarioArtwork } from "../components/weather/weatherScenarioArt";
 import { scenarioPalette, weatherGroups, weatherScenarios } from "../components/weather/weatherScenarios";
@@ -60,10 +61,11 @@ function WeatherPreview() {
         </label>
       </div>
       <div className="weather-studio-scenes">
-        {scenes.map(style => (
+        {scenes.map((style, index) => (
           <article className="weather-studio-scene" key={style.id}>
             <div className="weather-studio-illustration">
-              <WeatherArtwork style={style} kind={weather.family} palette={palette} daylight={daylight} animate={playWeather} />
+              <CityWeatherWallpaper theme={Object.keys(cityWeatherStyles)[index] as keyof typeof cityWeatherStyles}
+                preview={{ scenario: weather, daylight }} animate={playWeather} />
               <div className="weather-studio-message">
                 <div className="weather-studio-portrait">
                   <span aria-hidden="true">友</span>
