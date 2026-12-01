@@ -1,19 +1,17 @@
 {
-  "id": "2026.12.01.7",
+  "id": "2026.12.01.8",
   "publishedAt": "2026-12-01",
   "locales": {
     "zh-CN": {
-      "title": "广场评论与表情",
+      "title": "个性化外观调整",
       "items": [
-        "新评论统一署名，评论输入栏保留表情按钮。",
-        "广场和聊天共用表情选择器，瀑布流中的表情框会在可视区域内展开。"
+        "歌手头像框和 S.H.E 个人名片已下架。正在使用这些外观的账号会恢复对应的默认样式。"
       ]
     },
     "en": {
-      "title": "Square comments and stickers",
+      "title": "Appearance collection update",
       "items": [
-        "New Square comments show your name. The composer keeps its emoji button.",
-        "Square and chat share the same emoji picker, with the masonry feed picker staying in view."
+        "Singer avatar frames and the S.H.E profile card have been retired. Equipped styles return to the corresponding defaults."
       ]
     }
   }

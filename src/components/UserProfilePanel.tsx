@@ -12,6 +12,7 @@ import {ReferenceShareButton} from './ReferenceShareButton';
 import { UserAvatar } from "./UserAvatar";
 import { UserProfileCard } from "./UserProfileCard";
 import { MusicProfilePresentation } from "./MusicProfilePresentation";
+import { visibleProfileCardTheme } from "../lib/musicProfileCards";
 import { ChronelleCalendar } from "./ChronelleCalendar";
 import { useSpaceFeatures } from "../lib/spaceFeatures";
 import { ApiError, api } from "../lib/api";
@@ -376,7 +377,7 @@ export function UserProfilePanel({ userId, initialUser, initialIsFriend, onSynci
   if (!user || viewState === "error") return <FeedbackState tone="error" title={t("profile.unavailable")} description={error ?? t("profile.tryLater")} />;
 
   return (
-    <div className={`user-profile-panel profile-theme-${user.profile_card_theme ?? "default"}${isSelf ? " is-self" : ""}`}>
+    <div className={`user-profile-panel profile-theme-${visibleProfileCardTheme(user.profile_card_theme)}${isSelf ? " is-self" : ""}`}>
       <ReferenceShareButton key={userId} className="profile-share-action" reference={{kind:'profile',profile_user_id:userId}}/>
       <MusicProfilePresentation profileId={userId} theme={user.profile_card_theme}>
       <UserProfileCard

@@ -56,12 +56,6 @@
   --music-seam: #8c9a67;
   --music-duration: 3.8s;
 }
-.music-profile-she {
-  --music-bg: #b7a39f;
-  --music-shade: #f8e9d4b0;
-  --music-seam: #d79d9d;
-  --music-duration: 3.2s;
-}
 .music-profile-mayday {
   --music-bg: #12264c;
   --music-shade: #091528c4;
@@ -82,13 +76,6 @@
   --music-page-dark: #222c24;
   --music-ink-dark: #e8e8cd;
   --music-accent: #537144;
-}
-.user-profile-panel.profile-theme-she {
-  --music-page-light: #f7eeeb;
-  --music-ink-light: #503443;
-  --music-page-dark: #2b222b;
-  --music-ink-dark: #f5e4e9;
-  --music-accent: #a84c70;
 }
 .user-profile-panel.profile-theme-mayday {
   --music-page-light: #e9eff7;

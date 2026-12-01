@@ -56,8 +56,7 @@ import type { ActivityCampaignDTO, SquareCommentMode } from "../types";
 import { UserProfileCard } from "../components/UserProfileCard";
 import { MusicProfileScene } from "../components/MusicProfileScene";
 import { MusicProfilePresentation } from "../components/MusicProfilePresentation";
-import { isMusicProfileCard, musicProfileCards } from "../lib/musicProfileCards";
-import { isSingerAvatarFrame, singerAvatarFrames, singerAvatarFrameStyles } from "../lib/singerAvatarFrames";
+import { baseProfileCardThemes, isMusicProfileCard, musicProfileCards, visibleProfileCardTheme } from "../lib/musicProfileCards";
 import type { ProfileCardTheme } from "../types";
 import { WelcomeMessageEditor } from "../components/WelcomeMessageEditor";
 import { RarityIcon } from "../components/RarityIcon";
@@ -178,11 +177,10 @@ const personalizationOptions = {
     ["papercut", "menu.framePapercut"], ["mechanical", "menu.frameMechanical"], ["niko-run", "menu.frameNikoRun"], ["fufu-wave", "menu.frameFufuWave"],
     ["spider-web", "menu.frameSpiderWeb"],
     ["explorer-conan", "explorer.reward.1"],
-    ...singerAvatarFrameStyles.map(theme => [theme, `menu.singerFrame.${theme}`] as const),
   ],
 } as const;
 
-const profileThemeCatalog = (["default", "level-12", "vip", "spider-city", "explorer-romance", ...Object.keys(musicProfileCards)] as ProfileCardTheme[])
+const profileThemeCatalog = ([...baseProfileCardThemes, ...Object.keys(musicProfileCards)] as ProfileCardTheme[])
   .map(theme => [theme, `menu.profileCardTheme.${theme}` as TranslationKey] as const);
 
 const chatBackgroundSections: Array<{ label: TranslationKey; items: Array<[Exclude<ChatBackgroundTheme, "custom">, TranslationKey]> }> = [
@@ -653,10 +651,9 @@ export default function MenuPage() {
     if (discoveryFeature(rewardId)?.is_new) void discoverFeature(rewardId);
     action();
   };
-  const newFrame = singerAvatarFrameStyles.map(value => `frame.${value}`).find(id => discoveryFeature(id)?.is_new);
   const newProfile = Object.keys(musicProfileCards).map(value => `profile.${value}`).find(id => discoveryFeature(id)?.is_new);
   const newBubble = discoveryFeature("bubble.liquid-glass")?.is_new ? "bubble.liquid-glass" : undefined;
-  const newAppearance = newFrame ?? newProfile ?? newBubble;
+  const newAppearance = newProfile ?? newBubble;
   const growthLevel = me?.growth?.level ?? 1;
   const permanentVip = Boolean(me?.is_permanent_vip ?? session?.user.is_permanent_vip);
   const ownsInventoryResource = (
@@ -665,7 +662,7 @@ export default function MenuPage() {
   ) => me?.resource_inventory?.some(
     (item) => item.resource_type === resourceType && item.resource_key === resourceKey,
   ) ?? false;
-  const currentProfileTheme = me?.profile_card_theme ?? "default";
+  const currentProfileTheme = visibleProfileCardTheme(me?.profile_card_theme);
   const profileThemeLock = (theme?: ProfileCardTheme) => {
     if (isMusicProfileCard(theme)) {
       const { level } = musicProfileCards[theme];
@@ -679,7 +676,7 @@ export default function MenuPage() {
   const rewardFor = (category: "background" | "bubble" | "frame", assetKey: string) =>
     me?.growth?.levels?.flatMap((item) => item.rewards ?? []).find((reward) => reward.category === category && reward.asset_key === assetKey);
   const rewardLevel = (category: "background" | "bubble" | "frame", assetKey: string) =>
-    category === "frame" && isSingerAvatarFrame(assetKey) ? singerAvatarFrames[assetKey].level : rewardFor(category, assetKey)?.level ?? 1;
+    rewardFor(category, assetKey)?.level ?? 1;
   const rewardRarity = (category: "background" | "bubble" | "frame" | "profile", assetKey: string): GrowthRewardDTO["rarity"] => {
     if (category === "profile") {
       if (isMusicProfileCard(assetKey)) return musicProfileCards[assetKey].rarity;
@@ -687,7 +684,6 @@ export default function MenuPage() {
       if (assetKey === "vip" || assetKey === "spider-city") return "epic";
       return assetKey === "level-12" ? "rare" : "common";
     }
-    if (category === "frame" && isSingerAvatarFrame(assetKey)) return singerAvatarFrames[assetKey].rarity;
     if (category === "background" && assetKey === "starry-night") return "legendary";
     if (category === "background" && assetKey === "explorer-duality") return "epic";
     if (category === "frame" && assetKey === "explorer-conan") return "uncommon";
@@ -716,7 +712,7 @@ export default function MenuPage() {
         style,
       );
   const canUseAvatarFrame = (frame: PersonalizationDTO["avatar_frame_style"]) =>
-    isSingerAvatarFrame(frame) ? growthLevel >= singerAvatarFrames[frame].level : ownsInventoryResource(
+    ownsInventoryResource(
       "frame",
       frame,
     );
@@ -912,9 +908,9 @@ export default function MenuPage() {
       chat_bubble_style: currentBubble,
       avatar_frame_style: visibleAvatarFrame(me.avatar_frame_style),
       show_self_avatar: me.show_self_avatar ?? true,
-      profile_card_theme: me.profile_card_theme ?? "default",
+      profile_card_theme: currentProfileTheme,
     });
-  }, [chatPageDrawerOpen, me?.chat_background_theme, me?.chat_bubble_style, me?.avatar_frame_style, me?.show_self_avatar, requestedBubbleRarity, savedRecordShopSinger]);
+  }, [chatPageDrawerOpen, me?.chat_background_theme, me?.chat_bubble_style, me?.avatar_frame_style, me?.show_self_avatar, currentProfileTheme, requestedBubbleRarity, savedRecordShopSinger]);
 
   useEffect(() => {
     if (!chatPageDrawerOpen || !cacheScope) return;
@@ -933,7 +929,7 @@ export default function MenuPage() {
       chat_bubble_style: me.chat_bubble_style ?? "default",
       avatar_frame_style: visibleAvatarFrame(me.avatar_frame_style),
       show_self_avatar: me.show_self_avatar ?? true,
-      profile_card_theme: me.profile_card_theme ?? "default",
+      profile_card_theme: currentProfileTheme,
     });
   }, [
     avatarFrameDrawerOpen,
@@ -941,6 +937,7 @@ export default function MenuPage() {
     me?.avatar_frame_style,
     me?.chat_bubble_style,
     me?.show_self_avatar,
+    currentProfileTheme,
   ]);
 
   useEffect(() => {
@@ -1837,7 +1834,7 @@ export default function MenuPage() {
     if (!me || personalizationSaving) return;
     const bubbleChanged = personalizationDraft.chat_bubble_style !== (me.chat_bubble_style ?? "default");
     const avatarFrameChanged = personalizationDraft.avatar_frame_style !== visibleAvatarFrame(me.avatar_frame_style);
-    const profileCardChanged = personalizationDraft.profile_card_theme !== (me.profile_card_theme ?? "default");
+    const profileCardChanged = personalizationDraft.profile_card_theme !== currentProfileTheme;
     if (bubbleChanged && personalizationDraft.chat_bubble_style === "vip" && !me.is_permanent_vip) {
       showToast(t("menu.vipBubbleOnly"), "error");
       return;
@@ -1900,7 +1897,7 @@ export default function MenuPage() {
         chat_bubble_style: me.chat_bubble_style ?? "default",
         avatar_frame_style: visibleAvatarFrame(me.avatar_frame_style),
         show_self_avatar: next,
-        profile_card_theme: me.profile_card_theme ?? "default",
+        profile_card_theme: currentProfileTheme,
       });
       setMe(nextMe);
       patchSessionUser(nextMe);
@@ -2625,7 +2622,7 @@ export default function MenuPage() {
               })}
             />
             <SettingRow
-              title={<span className="menu-update-label">{t("menu.avatarFrame")}{newFrame && <FeatureDiscoveryMarker rewardId={newFrame} />}</span>}
+              title={t("menu.avatarFrame")}
               onClick={() => setAvatarFrameDrawerOpen(true)}
             />
             <SettingRow
@@ -2923,8 +2920,7 @@ export default function MenuPage() {
 
       <SideDrawer
         actionBusy={personalizationSaving}
-        actionDisabled={personalizationDraft.avatar_frame_style === visibleAvatarFrame(me?.avatar_frame_style)
-          || (isSingerAvatarFrame(personalizationDraft.avatar_frame_style) && !canUseAvatarFrame(personalizationDraft.avatar_frame_style))}
+        actionDisabled={personalizationDraft.avatar_frame_style === visibleAvatarFrame(me?.avatar_frame_style)}
         actionLabel={t("common.save")}
         onAction={() => void savePersonalization("frame")}
         historyKey="avatar-frames"
@@ -2966,7 +2962,6 @@ export default function MenuPage() {
                       <i aria-hidden="true">
                         <UserAvatar
                           className="mini-avatar personalization-option-avatar"
-                          animateFrame={false}
                           frame={value as PersonalizationDTO["avatar_frame_style"]}
                           name={session?.user.name ?? t("brand.user")}
                           uri={me?.avatar_uri ?? session?.user.avatar_uri}
