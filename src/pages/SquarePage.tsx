@@ -12,10 +12,9 @@ import { CommentComposer } from "../components/CommentComposer";
 import { BottomSheet } from "../components/BottomSheet";
 import { ChatTargetPicker } from "../components/ChatTargetPicker";
 import { ChatComposerTextRow } from "../components/ChatComposerTextRow";
-import { AnonymousPersonaBadge, anonymousPersonaName } from "../components/AnonymousPersonaBadge";
+import { anonymousPersonaName } from "../components/AnonymousPersonaBadge";
 import { ComposerActionsPopover } from "../components/ComposerActionsPopover";
-import { ComposerMoreActions } from "../components/ComposerMoreActions";
-import { useAnonymousPersona } from "../lib/useAnonymousPersona";
+import { ComposerEmojiPicker } from "../components/ComposerEmojiPicker";
 import { ContentLoader, QuietState } from "../components/BoundaryState";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { FeedbackState } from "../components/FeedbackState";
@@ -89,7 +88,7 @@ import { buildSpaceHrefForCurrentHost, getDetectedSpaceSlug } from "../lib/space
 import { showToast } from "../lib/toast";
 import { resolveStableResourceUri } from "../lib/stableResource";
 import type { ActivityCampaignDTO, ChatBackgroundTheme, ChatDTO, ChatMessageDTO, ImageMetadataDTO, InlineEmoticonDTO, LinkPreviewDTO, NotificationEventDTO, PermanentVipCampaignDTO, SquareQuotaDTO, SquareStatementCommentDTO, SquareStatementDTO, SquareStatementDraftMedia, SquareStatementEditMedia, SquareStatementMediaDTO, SquareStatusDTO, StickerAssetDTO, TinyUserDTO, UserDTO, VideoMetadataDTO } from "../types";
-import { ChatPreview, ComposerSvgIcon, EMOJI_PAGES, StickerImage, forwardBundleItemsAsMessages } from "./ChatsPage";
+import { ChatPreview, ComposerSvgIcon, StickerImage, forwardBundleItemsAsMessages } from "./ChatsPage";
 const baxianActivityTitle = "https://api.sermo.jyonn.space/resources/assets/97/display/ae7c175937ef04783fd8b797d59ae536a837464051885c7b1d4be815869c5cab";
 const baxianActivityBanner = "/assets/activity/baxian-banner-clean.webp";
 const spiderMan4PreviewBanner = "https://api.sermo.jyonn.space/resources/assets/95/display/04cb9a19de2826fb02e226e25db209748b37da57da5aa389b9c99a5027c5f7dd";
@@ -162,9 +161,6 @@ function chatRecordDraftPreview(draft: SquareChatRecordDraft, officialViewer: bo
 }
 
 const MAX_TEXT_LENGTH = 140;
-const COMMENT_STICKER_PAGE = -1;
-const COMMENT_STICKER_EXPLORE_PAGE = -2;
-const COMMENT_STICKER_PAGE_SIZE = 30;
 const SQUARE_FEED_PAGE_SIZE = 20;
 const COMMENT_MENTION_RE = /<@(\d+)>/g;
 const INLINE_RICH_TOKEN_RE = /<@(\d+)>|\[em\](e\d+)\[\/em\]/gi;
@@ -531,9 +527,6 @@ export default function SquarePage() {
   const [text, setText] = useState("");
   const [visibility, setVisibility] = useState<"public" | "friends">("public");
   const [anonymousStatement, setAnonymousStatement] = useState(false);
-  const [commentIdentityChoice, setCommentIdentityChoice] = useState<{ scope: string; anonymous: boolean } | null>(null);
-  const [commentIdentityMenuOpen, setCommentIdentityMenuOpen] = useState(false);
-  const commentIdentityMenuAnchor = useRef<HTMLButtonElement>(null);
   const [publicCommentConfirmOpen, setPublicCommentConfirmOpen] = useState(false);
   const [pinOnPublish, setPinOnPublish] = useState(false);
   const [photos, setPhotos] = useState<SelectedPhoto[]>([]);
@@ -658,15 +651,7 @@ export default function SquarePage() {
   const [commentFriends, setCommentFriends] = useState<UserDTO[]>([]);
   const [commentMentionSearch, setCommentMentionSearch] = useState<string | null>(null);
   const [commentEmojiOpen, setCommentEmojiOpen] = useState(false);
-  const [commentEmojiPage, setCommentEmojiPage] = useState(COMMENT_STICKER_PAGE);
-  const [commentStickers, setCommentStickers] = useState<StickerAssetDTO[]>([]);
-  const [commentStickersLoading, setCommentStickersLoading] = useState(false);
-  const [commentExploreStickers, setCommentExploreStickers] = useState<StickerAssetDTO[]>([]);
-  const [commentExploreLoading, setCommentExploreLoading] = useState(false);
-  const [commentExploreHasMore, setCommentExploreHasMore] = useState(false);
-  const [commentExploreOffset, setCommentExploreOffset] = useState(0);
-  const [commentStickerSaving, setCommentStickerSaving] = useState(false);
-  const commentComposerRef = useRef<HTMLFormElement | null>(null);
+  const commentEmojiAnchor = useRef<HTMLButtonElement>(null);
   const [pendingCommentSticker, setPendingCommentSticker] = useState<StickerAssetDTO | null>(null);
   const [deleteStatementId, setDeleteStatementId] = useState<number | null>(null);
   const [editingStatement, setEditingStatement] = useState<SquareStatementDTO | null>(null);
@@ -745,11 +730,6 @@ export default function SquarePage() {
   const canSendVideo = quota?.media.video ?? (Boolean(currentUser?.official) || growthLevel >= 10);
   const activeCommentStatement = statements.find((item) => item.statement_id === commentStatementId) ?? (loadedDetailStatement?.statement_id===commentStatementId?loadedDetailStatement:null);
   const isAnonymousPostAuthor = Boolean(activeCommentStatement?.is_anonymous && activeCommentStatement.is_mine);
-  const commentIdentityScope = `${cacheScope}:${commentStatementId}`;
-  const anonymousComment = commentIdentityChoice?.scope === commentIdentityScope
-    ? commentIdentityChoice.anonymous
-    : isAnonymousPostAuthor;
-  const commentPersona = useAnonymousPersona(cacheScope, "square", canPublish ? commentStatementId : null);
   const galleryId = gallery?.statement.statement_id;
   const galleryStatement = statements.find(item => item.statement_id === galleryId)
     ?? (loadedDetailStatement?.statement_id === galleryId ? loadedDetailStatement : gallery?.statement);
@@ -771,19 +751,11 @@ export default function SquarePage() {
   }, [commentFriends, commentMentionSearch]);
 
   useEffect(() => {
-    setCommentIdentityChoice(null);
-    setCommentIdentityMenuOpen(false);
     setPublicCommentConfirmOpen(false);
     setCommentEmojiOpen(false);
     setCommentMentionSearch(null);
     setPendingCommentSticker(null);
-  }, [commentIdentityScope]);
-
-  useEffect(() => {
-    if (anonymousComment && isAnonymousPostAuthor) {
-      void commentPersona.create().catch(() => undefined);
-    }
-  }, [anonymousComment, commentIdentityScope, isAnonymousPostAuthor]);
+  }, [cacheScope, commentStatementId]);
 
   useEffect(() => {
     setExpandedCommentId(null);
@@ -1296,37 +1268,8 @@ export default function SquarePage() {
     if (commentStatementId === null) return;
     const controller = new AbortController();
     void api.getFriends(controller.signal).then(setCommentFriends).catch(() => undefined);
-    setCommentStickersLoading(true);
-    void api.getStickers(0, 60, controller.signal)
-      .then((result) => setCommentStickers(result.items))
-      .catch(() => undefined)
-      .finally(() => setCommentStickersLoading(false));
     return () => controller.abort();
   }, [commentStatementId, session?.user.space_id, session?.user.user_id]);
-
-  useEffect(() => {
-    if (!commentEmojiOpen) return;
-    const closePicker = (event: PointerEvent) => {
-      if (!commentComposerRef.current?.contains(event.target as Node)) setCommentEmojiOpen(false);
-    };
-    window.addEventListener("pointerdown", closePicker);
-    return () => window.removeEventListener("pointerdown", closePicker);
-  }, [commentEmojiOpen]);
-
-  useEffect(() => {
-    if (!commentEmojiOpen || commentEmojiPage !== COMMENT_STICKER_EXPLORE_PAGE || commentExploreStickers.length) return;
-    const controller = new AbortController();
-    setCommentExploreLoading(true);
-    void api.exploreStickers(0, COMMENT_STICKER_PAGE_SIZE, controller.signal)
-      .then((result) => {
-        setCommentExploreStickers(result.items);
-        setCommentExploreHasMore(result.has_more);
-        setCommentExploreOffset(result.next_offset);
-      })
-      .catch(() => undefined)
-      .finally(() => { if (!controller.signal.aborted) setCommentExploreLoading(false); });
-    return () => controller.abort();
-  }, [commentEmojiOpen, commentEmojiPage, commentExploreStickers.length]);
 
   const alignStatementBelowHeader = (element: HTMLElement, behavior: ScrollBehavior) => {
     const screen = element.closest<HTMLElement>(".square-channel-page") ?? element.closest<HTMLElement>(".square-feed-screen");
@@ -1515,7 +1458,7 @@ export default function SquarePage() {
 
   const sendComment = async (sticker: StickerAssetDTO | null = null) => {
     const content = commentText.trim();
-    if (commentStatementId === null || (!content && !sticker) || commentSending || commentPersona.pending) return;
+    if (!activeCommentStatement || commentStatementId === null || (!content && !sticker) || commentSending) return;
     setCommentSending(true);
     try {
       const mentionUserIds = Array.from(content.matchAll(COMMENT_MENTION_RE), (match) => Number(match[1]));
@@ -1533,8 +1476,7 @@ export default function SquarePage() {
         setCommentMentionSearch(null);
         return;
       }
-      const comment = await api.createSquareStatementComment(commentStatementId, sticker ? "" : content, replyTarget?.comment_id, anonymousComment, {
-        ...(anonymousComment && commentPersona.lease ? { anonymous_token: commentPersona.lease.token } : {}),
+      const comment = await api.createSquareStatementComment(commentStatementId, sticker ? "" : content, replyTarget?.comment_id, {
         ...(sticker ? { sticker_asset_id: sticker.sticker_asset_id } : {}),
         ...(!sticker && mentionUserIds.length ? { mention_user_ids: [...new Set(mentionUserIds)] } : {}),
       });
@@ -1585,52 +1527,19 @@ export default function SquarePage() {
     setCommentMentionSearch(null);
   };
 
-  const selectCommentSticker = (sticker: StickerAssetDTO) => {
+  const selectCommentSticker = async (sticker: StickerAssetDTO) => {
     setCommentEmojiOpen(false);
     if (editingComment) {
       setCommentEdit({ ...editingComment, text: "", sticker });
       return;
     }
-    if (isAnonymousPostAuthor && !anonymousComment) {
+    if (isAnonymousPostAuthor) {
+      setCommentEmojiOpen(false);
       setPendingCommentSticker(sticker);
       setPublicCommentConfirmOpen(true);
       return;
     }
-    void sendComment(sticker);
-  };
-
-  const loadMoreCommentExploreStickers = async (event: ReactUIEvent<HTMLDivElement>) => {
-    const grid = event.currentTarget;
-    if (grid.scrollHeight - grid.scrollTop - grid.clientHeight > 96 || !commentExploreHasMore || commentExploreLoading) return;
-    setCommentExploreLoading(true);
-    try {
-      const result = await api.exploreStickers(commentExploreOffset, COMMENT_STICKER_PAGE_SIZE);
-      setCommentExploreStickers((current) => {
-        const known = new Set(current.map((item) => item.sticker_asset_id));
-        return [...current, ...result.items.filter((item) => !known.has(item.sticker_asset_id))];
-      });
-      setCommentExploreHasMore(result.has_more);
-      setCommentExploreOffset(result.next_offset);
-    } catch {
-      // Keep the loaded stickers usable and retry when the user scrolls again.
-    } finally {
-      setCommentExploreLoading(false);
-    }
-  };
-
-  const collectCommentSticker = async (sticker: StickerAssetDTO) => {
-    if (commentStickerSaving) return;
-    setCommentStickerSaving(true);
-    try {
-      const collected = await api.collectStickerAsset(sticker.sticker_asset_id);
-      setCommentStickers((current) => [collected, ...current.filter((item) => item.sticker_asset_id !== collected.sticker_asset_id)]);
-      setCommentExploreStickers((current) => current.filter((item) => item.sticker_asset_id !== sticker.sticker_asset_id));
-      showToast(t("sticker.added"));
-    } catch {
-      showToast(t("sticker.addFailed"), "error");
-    } finally {
-      setCommentStickerSaving(false);
-    }
+    await sendComment(sticker);
   };
 
   const submitTextComment = () => {
@@ -1640,7 +1549,7 @@ export default function SquarePage() {
     }
     if (!commentText.trim() || commentSending) return;
     setPendingCommentSticker(null);
-    if (isAnonymousPostAuthor && !anonymousComment) setPublicCommentConfirmOpen(true);
+    if (isAnonymousPostAuthor) setPublicCommentConfirmOpen(true);
     else void sendComment();
   };
 
@@ -2149,28 +2058,12 @@ export default function SquarePage() {
     />
   );
 
-  const commentIdentity = editingComment ? Boolean(editingComment.source.is_anonymous) : anonymousComment;
-  const toggleCommentIdentity = async () => {
-    if (anonymousComment) {
-      commentPersona.discard();
-    } else {
-      try {
-        if (!await commentPersona.create()) return;
-      } catch (error) {
-        showToast(error instanceof ApiError ? error.message : t("composer.anonymousUnavailable"), "error");
-        return;
-      }
-    }
-    setCommentIdentityChoice({ scope: commentIdentityScope, anonymous: !anonymousComment });
-    setCommentIdentityMenuOpen(false);
-  };
   const replyTargetName = replyTarget?.user.anonymous_persona
     ? anonymousPersonaName(replyTarget.user.anonymous_persona, language)
     : replyTarget?.is_anonymous ? t("square.anonymousUser") : replyTarget?.user.name;
-  const commentComposer = canPublish ? <CommentComposer anonymous={commentIdentity} onSubmit={(event) => { event.preventDefault(); submitTextComment(); }} formRef={commentComposerRef}>
-    {commentIdentity ? <span className="square-anonymous-avatar square-comment-avatar"><span className="material-symbols-outlined">person</span></span> : <UserAvatar className="square-comment-avatar" frame={currentUser?.avatar_frame_style} name={currentUser?.name || ""} uri={currentUser?.avatar_uri} />}
+  const commentComposer = canPublish ? <CommentComposer onSubmit={(event) => { event.preventDefault(); submitTextComment(); }}>
+    {editingComment?.source.is_anonymous ? <span className="square-anonymous-avatar square-comment-avatar"><span className="material-symbols-outlined">person</span></span> : <UserAvatar className="square-comment-avatar" frame={currentUser?.avatar_frame_style} name={currentUser?.name || ""} uri={currentUser?.avatar_uri} />}
     <div className="square-comment-composer-main">
-      {!editingComment && anonymousComment && commentPersona.lease ? <div className="square-comment-persona"><AnonymousPersonaBadge persona={commentPersona.lease.persona} /></div> : null}
       {editingComment && <>
         <button className="square-reply-target" disabled={commentSending} onClick={() => { setCommentEdit(null); setCommentMentionSearch(null); setCommentEmojiOpen(false); }} type="button"
           aria-label={t("common.cancel")}>{t("square.editComment")}<span className="material-symbols-outlined" aria-hidden="true">close</span></button>
@@ -2202,39 +2095,15 @@ export default function SquarePage() {
             {commentMentionCandidates.map((friend) => <button key={friend.user_id} onClick={() => selectCommentMention(friend)} onMouseDown={(event) => event.preventDefault()} role="option" type="button"><UserAvatar className="composer-mention-avatar" frame={friend.avatar_frame_style} name={friend.name} uri={friend.avatar_uri} /><span>{friend.name}</span></button>)}
           </div> : null}
         </>}
-        inputAccessory={<>
-          <button aria-expanded={commentEmojiOpen} aria-label={commentEmojiOpen ? t("emoji.keyboard") : t("emoji.choose")} className={`composer-emoji-button${commentEmojiOpen ? " is-open" : ""}`} onClick={() => { setCommentMentionSearch(null); setCommentIdentityMenuOpen(false); setCommentEmojiOpen((open) => !open); }} type="button"><ComposerSvgIcon className="composer-inline-svg" kind={commentEmojiOpen ? "keyboard" : "emoji"} /></button>
-          {activeCommentStatement && !editingComment ? <button type="button" ref={commentIdentityMenuAnchor} className="composer-emoji-button"
-            aria-label={t("composer.moreActions")} aria-controls="square-comment-actions" aria-expanded={commentIdentityMenuOpen}
-            disabled={commentSending || commentPersona.pending} onMouseDown={(event) => event.preventDefault()}
-            onClick={() => { setCommentEmojiOpen(false); setCommentIdentityMenuOpen((open) => !open); }}>
-            <ComposerSvgIcon className="composer-inline-svg" kind="plus" />
-          </button> : null}
-        </>}
+        inputAccessory={<button ref={commentEmojiAnchor} aria-expanded={commentEmojiOpen} aria-haspopup="dialog"
+          aria-controls={commentEmojiOpen ? "square-comment-emoji-picker" : undefined} aria-label={t("emoji.choose")}
+          className={`composer-emoji-button${commentEmojiOpen ? " is-open" : ""}`}
+          onClick={() => { setCommentMentionSearch(null); setCommentEmojiOpen((open) => !open); }} type="button">
+          <ComposerSvgIcon className="composer-inline-svg" kind="emoji" />
+        </button>}
         trailingAction={<button aria-label={t(editingComment ? "common.save" : "square.sendComment")} className="square-comment-send"
-          disabled={(!commentText.trim() && !editingComment?.sticker) || commentSending || commentPersona.pending} type="submit"><span className="material-symbols-outlined">{editingComment ? "check" : "arrow_upward"}</span></button>}
+          disabled={!activeCommentStatement || (!commentText.trim() && !editingComment?.sticker) || commentSending} type="submit"><span className="material-symbols-outlined">{editingComment ? "check" : "arrow_upward"}</span></button>}
       />
-      <ComposerActionsPopover open={commentIdentityMenuOpen && !editingComment} anchor={commentIdentityMenuAnchor}
-        onClose={() => setCommentIdentityMenuOpen(false)} label={t("composer.moreActions")}>
-        <ComposerMoreActions id="square-comment-actions" open={commentIdentityMenuOpen} disabled={commentSending || commentPersona.pending}
-          anonymous={anonymousComment} onAnonymous={() => void toggleCommentIdentity()} />
-      </ComposerActionsPopover>
-      {commentEmojiOpen ? <div className="composer-emoji-panel square-comment-emoji-panel" aria-label={t("emoji.picker")}>
-        <div className="composer-emoji-tabs" role="tablist" aria-label={t("emoji.categories")}>
-          <button aria-label={t("sticker.mine")} aria-selected={commentEmojiPage === COMMENT_STICKER_PAGE} className={commentEmojiPage === COMMENT_STICKER_PAGE ? "is-active" : ""} onClick={() => setCommentEmojiPage(COMMENT_STICKER_PAGE)} role="tab" type="button"><span className="material-symbols-outlined">photo_library</span><small>{t("sticker.mine")}</small></button>
-          <button aria-label={t("sticker.explore")} aria-selected={commentEmojiPage === COMMENT_STICKER_EXPLORE_PAGE} className={commentEmojiPage === COMMENT_STICKER_EXPLORE_PAGE ? "is-active" : ""} onClick={() => setCommentEmojiPage(COMMENT_STICKER_EXPLORE_PAGE)} role="tab" type="button"><span className="material-symbols-outlined">explore</span><small>{t("sticker.explore")}</small></button>
-          {EMOJI_PAGES.map((page, index) => <button aria-label={t(page.labelKey as TranslationKey)} aria-selected={commentEmojiPage === index} className={commentEmojiPage === index ? "is-active" : ""} key={page.labelKey} onClick={() => setCommentEmojiPage(index)} role="tab" type="button"><span>{page.icon}</span><small>{t(page.labelKey as TranslationKey)}</small></button>)}
-        </div>
-        {commentEmojiPage === COMMENT_STICKER_PAGE ? <div className="composer-sticker-pane" role="tabpanel" aria-label={t("sticker.mine")}>
-          {commentStickers.length ? <div className="composer-sticker-grid">{commentStickers.map((sticker) => <button aria-label={t("sticker.send")} className="composer-sticker-item" disabled={commentSending} key={sticker.sticker_asset_id} onClick={() => selectCommentSticker(sticker)} type="button"><StickerImage src={resolveStableResourceUri(sticker.uri) ?? sticker.uri} /></button>)}</div> : commentStickersLoading ? <span className="composer-sticker-loading is-centered" aria-label={t("common.loading")} /> : <div className="composer-sticker-empty"><span className="material-symbols-outlined">photo_library</span><strong>{t("sticker.mineEmpty")}</strong></div>}
-        </div> : commentEmojiPage === COMMENT_STICKER_EXPLORE_PAGE ? <div className="composer-sticker-pane" role="tabpanel" aria-label={t("sticker.explore")}>
-          {commentExploreStickers.length ? <div className="composer-sticker-grid" onScroll={(event) => void loadMoreCommentExploreStickers(event)}>{commentExploreStickers.map((sticker) => <div className="composer-sticker-explore-item" key={sticker.sticker_asset_id}>
-            <button aria-label={t("sticker.send")} className="composer-sticker-item is-explore" disabled={commentSending || commentStickerSaving} onClick={() => selectCommentSticker(sticker)} type="button"><StickerImage src={resolveStableResourceUri(sticker.uri) ?? sticker.uri} /></button>
-            <span className={`composer-sticker-source is-${sticker.source_scope ?? "external"}`}>{sticker.source_scope === "local" && sticker.source_user ? <><UserAvatar className="composer-sticker-source-avatar" name={sticker.source_user.name} uri={sticker.source_user.avatar_uri} /><span className={`composer-sticker-source-name${sticker.source_user.name.length > 8 ? " is-scrolling" : ""}`}><span>{sticker.source_user.name}</span></span></> : <><span className="material-symbols-outlined" aria-hidden="true">public</span><span>{t("sticker.externalSource")}</span></>}</span>
-            <button aria-label={t("sticker.collect")} className="composer-sticker-collect" disabled={commentStickerSaving} onClick={() => void collectCommentSticker(sticker)} type="button"><span className="material-symbols-outlined">add</span></button>
-          </div>)}{commentExploreLoading ? <span className="composer-sticker-page-loading" aria-label={t("common.loading")} /> : null}</div> : commentExploreLoading ? <span className="composer-sticker-loading is-centered" aria-label={t("common.loading")} /> : <div className="composer-sticker-empty"><span className="material-symbols-outlined">explore</span><strong>{t("sticker.exploreEmpty")}</strong></div>}
-        </div> : <div className="composer-emoji-grid" role="tabpanel" aria-label={t(EMOJI_PAGES[commentEmojiPage].labelKey as TranslationKey)}>{EMOJI_PAGES[commentEmojiPage].emojis.map((emoji, index) => <button aria-label={t("emoji.insert", { emoji })} key={`${emoji}-${index}`} onClick={() => commentInputRef.current?.insertText(emoji)} type="button">{emoji}</button>)}</div>}
-      </div> : null}
     </div>
   </CommentComposer> : null;
 
@@ -2698,6 +2567,12 @@ export default function SquarePage() {
       </ConfirmDialog>
       <ConfirmDialog busy={deletingStatement} confirmLabel={t("common.delete")} danger description={t("square.deleteStatementHint")} onClose={() => { if (!deletingStatement) setDeleteStatementId(null); }} onConfirm={() => void confirmDeleteStatement()} open={deleteStatementId !== null} title={t("square.deleteStatement")} />
       <ConfirmDialog busy={deletingComment} confirmLabel={t("common.delete")} danger description={deleteCommentTarget?.parent_id ? t("square.deleteReplyHint") : t("square.deleteCommentHint")} onClose={() => { if (!deletingComment) setDeleteCommentTarget(null); }} onConfirm={() => void confirmDeleteComment()} open={deleteCommentTarget !== null} title={deleteCommentTarget?.parent_id ? t("square.deleteReply") : t("square.deleteComment")} />
+      <ComposerActionsPopover open={canPublish && commentEmojiOpen && Boolean(activeCommentStatement)} anchor={commentEmojiAnchor}
+        onClose={() => setCommentEmojiOpen(false)} label={t("emoji.picker")} id="square-comment-emoji-picker"
+        className="square-comment-emoji-popover" fitViewport layered>
+        <ComposerEmojiPicker panelOnly busy={commentSending} onSticker={selectCommentSticker}
+          onSelect={(emoji) => { commentInputRef.current?.insertText(emoji); }} />
+      </ComposerActionsPopover>
       <ConfirmDialog busy={commentSending} confirmLabel={t("square.confirmPublicReply")} description={t("square.publicReplyConfirmHint")} onClose={() => { if (!commentSending) { setPublicCommentConfirmOpen(false); setPendingCommentSticker(null); } }} onConfirm={() => { setPublicCommentConfirmOpen(false); void sendComment(pendingCommentSticker); }} open={publicCommentConfirmOpen} title={t("square.publicReplyConfirmTitle")} warning />
       <BottomSheet bodyClassName="square-quota-sheet" onClose={() => setQuotaOpen(false)} open={quotaOpen} title={t("square.quotaTitle")}>
         <SquareQuotaPanel loading={quotaLoading} quota={quota} onRetry={openQuota} />

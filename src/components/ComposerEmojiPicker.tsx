@@ -6,9 +6,9 @@ import { showToast } from "../lib/toast";
 import type { StickerAssetDTO, StickerDTO, StickerListDTO } from "../types";
 import { ChatEmojiPickerPanel } from "./ChatEmojiPickerPanel";
 
-export function ComposerEmojiPicker({ mobile, onSelect, onSticker, admin = false, inset = false, busy = false }: {
-  mobile:boolean; onSelect:(emoji:string)=>void; onSticker:(sticker:StickerAssetDTO)=>Promise<void>;
-  admin?:boolean; inset?:boolean; busy?:boolean;
+export function ComposerEmojiPicker({ mobile = false, onSelect, onSticker, admin = false, inset = false, busy = false, panelOnly = false }: {
+  mobile?:boolean; onSelect:(emoji:string)=>void; onSticker:(sticker:StickerAssetDTO)=>void|Promise<void>;
+  admin?:boolean; inset?:boolean; busy?:boolean; panelOnly?:boolean;
 }) {
   const { t } = useI18n();
   const [page,setPage] = useState(-2);
@@ -54,14 +54,40 @@ export function ComposerEmojiPicker({ mobile, onSelect, onSticker, admin = false
     sendLock.current=true;setSending(true);
     try {await onSticker(sticker);} finally {sendLock.current=false;setSending(false);}
   };
-  return <div className={mobile ? "mobile-composer-reveal is-open" : `desktop-emoji-reveal${inset ? " is-inset" : ""}`}>
-    <div className={mobile ? "mobile-composer-reveal-inner" : undefined}>
-      <ChatEmojiPickerPanel onStickerLibraryChanged={()=>void load()} emojiPage={page} setEmojiPage={(value)=>{if(value===page && value<0) void load();else setPage(value);}}
+  const collect = async (sticker: StickerAssetDTO) => {
+    if (busy || sendLock.current) return;
+    sendLock.current = true;
+    setSending(true);
+    try {
+      const collected = await api.collectStickerAsset(sticker.sticker_asset_id);
+      setMine(current => {
+        if (!current) return current;
+        const items = [collected, ...current.items.filter(item => item.sticker_asset_id !== collected.sticker_asset_id)];
+        return {...current, items, next_offset:current.next_offset + items.length - current.items.length};
+      });
+      setExplore(current => {
+        if (!current) return current;
+        const items = current.items.filter(item => item.sticker_asset_id !== sticker.sticker_asset_id);
+        return {...current, items, next_offset:Math.max(0, current.next_offset + items.length - current.items.length)};
+      });
+      showToast(t("sticker.added"));
+    } catch {
+      showToast(t("sticker.addFailed"), "error");
+    } finally {
+      sendLock.current = false;
+      setSending(false);
+    }
+  };
+  const panel = <ChatEmojiPickerPanel onStickerLibraryChanged={()=>void load()} emojiPage={page} setEmojiPage={(value)=>{if(value===page && value<0) void load();else setPage(value);}}
         visibleEmojis={page>=0 ? EMOJI_PAGES[page].emojis : []}
         stickers={(mine?.items ?? []) as StickerDTO[]} exploreStickers={explore?.items ?? []} frequentExploreStickerIds={[]}
         stickerSaving={busy || sending} mineStickersLoading={loading && page===-2} exploreStickersLoading={loading && page===-1}
-        sendSticker={send} insertEmoji={onSelect}
-        handleStickerGridScroll={(event)=>{const element=event.currentTarget;const data=page===-1 ? explore : mine;if(data?.has_more && element.scrollHeight-element.scrollTop-element.clientHeight<120) void load(true);}}/>
+        sendSticker={send} insertEmoji={onSelect} collectExploredSticker={admin ? undefined : collect}
+        handleStickerGridScroll={(event)=>{const element=event.currentTarget;const data=page===-1 ? explore : mine;if(data?.has_more && element.scrollHeight-element.scrollTop-element.clientHeight<120) void load(true);}}/>;
+  if (panelOnly) return panel;
+  return <div className={mobile ? "mobile-composer-reveal is-open" : `desktop-emoji-reveal${inset ? " is-inset" : ""}`}>
+    <div className={mobile ? "mobile-composer-reveal-inner" : undefined}>
+      {panel}
     </div>
   </div>;
 }

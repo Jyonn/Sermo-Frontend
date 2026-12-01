@@ -11,7 +11,6 @@ import { EMOJI_PAGES } from "../lib/composerEmojis";
 import { resolveStableResourceUri } from "../lib/stableResource";
 import { FeatureDiscoveryTarget } from "../lib/featureDiscovery";
 import { StickerImage } from "./StickerImage";
-import { UserAvatar } from "./UserAvatar";
 import './StickerPicker.css';
 
 interface Props {
@@ -122,21 +121,6 @@ export function ChatEmojiPickerPanel({emojiPage,setEmojiPage,visibleEmojis,stick
                                 <button aria-label={t("sticker.send")} className="composer-sticker-item is-explore" disabled={stickerSaving} onClick={() => void sendSticker(sticker)} type="button">
                                   <StickerImage src={resolveStableResourceUri(sticker.uri) ?? sticker.uri} />
                                 </button>
-                                <span className={`composer-sticker-source is-${sticker.source_scope ?? "external"}`}>
-                                  {sticker.source_scope === "local" && sticker.source_user ? (
-                                    <>
-                                      <UserAvatar className="composer-sticker-source-avatar" name={sticker.source_user.name} uri={sticker.source_user.avatar_uri} />
-                                      <span className={`composer-sticker-source-name${sticker.source_user.name.length > 8 ? " is-scrolling" : ""}`}>
-                                        <span>{sticker.source_user.name}</span>
-                                      </span>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <span className="material-symbols-outlined" aria-hidden="true">public</span>
-                                      <span>{t("sticker.externalSource")}</span>
-                                    </>
-                                  )}
-                                </span>
                                 {collectExploredSticker ? <button aria-label={t("sticker.collect")} className="composer-sticker-collect" disabled={stickerSaving} onClick={() => void collectExploredSticker?.(sticker)} type="button">
                                   <span className="material-symbols-outlined">add</span>
                                 </button> : null}

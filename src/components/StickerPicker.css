@@ -13,7 +13,6 @@
   .composer-emoji-panel .composer-emoji-grid { height:var(--picker-content-height); max-height:var(--picker-content-height); align-content:start; overflow-y:auto; }
   .composer-emoji-panel .composer-sticker-pane { min-height:0; }
   .composer-emoji-panel .composer-sticker-grid { grid-auto-rows:calc((100cqw - 28px) / 5); }
-  .composer-emoji-panel .composer-sticker-grid.has-frequent-row { grid-auto-rows:calc((100cqw - 28px) / 5 + 24px); }
   .composer-emoji-panel .composer-emoji-grid { grid-auto-rows:calc((100cqw - 21px) / 8); }
   .composer-emoji-panel .composer-sticker-empty { min-height:var(--picker-content-height); max-height:var(--picker-content-height); }
   .composer-emoji-panel .community-sticker-pack .composer-sticker-grid { height:calc(var(--picker-content-height) - 32px); }

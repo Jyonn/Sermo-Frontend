@@ -1,7 +1,7 @@
-import type { FormEventHandler, ReactNode, Ref } from 'react';
+import type { FormEventHandler, ReactNode } from 'react';
 
-export function CommentComposer({children,onSubmit,formRef,anonymous=false}:{
-  children:ReactNode;onSubmit:FormEventHandler<HTMLFormElement>;formRef?:Ref<HTMLFormElement>;anonymous?:boolean;
+export function CommentComposer({children,onSubmit}:{
+  children:ReactNode;onSubmit:FormEventHandler<HTMLFormElement>;
 }) {
-  return <form className={`square-comment-composer${anonymous?' is-anonymous':''}`} onSubmit={onSubmit} ref={formRef}>{children}</form>;
+  return <form className="square-comment-composer" onSubmit={onSubmit}>{children}</form>;
 }
