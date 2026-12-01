@@ -8,10 +8,10 @@ const kinds: Record<WeatherKind, string> = {
   clear: "晴", cloudy: "多云", rain: "雨", snow: "雪", fog: "雾", storm: "雷雨",
 };
 const scenes: Record<WeatherStyle, { name: string; kind: WeatherKind; sample: string }> = {
-  "weather-ink": { name: "云山 · 淡墨", kind: "clear", sample: "云开了，出去走走？" },
-  "weather-print": { name: "碧水 · 青绿", kind: "rain", sample: "舟刚过江心。" },
-  "weather-paper": { name: "风竹 · 白描", kind: "snow", sample: "竹叶上落了雪。" },
-  "weather-pixel": { name: "长瀑 · 飞白", kind: "fog", sample: "在这里能听见瀑声。" },
+  "weather-ink": { name: "淡墨", kind: "clear", sample: "今天有太阳。" },
+  "weather-print": { name: "青灰", kind: "rain", sample: "听，雨落下来了。" },
+  "weather-paper": { name: "白描", kind: "snow", sample: "外面飘雪了。" },
+  "weather-pixel": { name: "洇墨", kind: "fog", sample: "今早起了雾。" },
 };
 
 function WeatherPreview() {
@@ -23,7 +23,7 @@ function WeatherPreview() {
       <header className="weather-studio-head">
         <div>
           <p className="weather-studio-brand">Frienden 友间</p>
-          <h1>山水天气</h1>
+          <h1>纸上天气</h1>
           <p>聊天背景与头像框</p>
         </div>
         <div className="weather-studio-time">

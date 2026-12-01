@@ -1,281 +1,276 @@
 import type { WeatherKind, WeatherStyle } from "../lib/cityWeather";
 
 type Paint = CanvasRenderingContext2D;
-type Point = readonly [number, number];
 type Pigment = readonly [number, number, number];
+type Point = readonly [number, number];
 
 export const weatherCanvasSize = { width: 900, height: 540 };
 export const weatherFrameSize = 160;
 
-const ink: Record<WeatherStyle, { day: Pigment; night: Pigment }> = {
-  "weather-ink": { day: [52, 62, 59], night: [183, 191, 179] },
-  "weather-print": { day: [43, 93, 77], night: [138, 183, 164] },
-  "weather-paper": { day: [80, 83, 66], night: [178, 192, 166] },
-  "weather-pixel": { day: [50, 66, 66], night: [153, 178, 174] },
+const pigments: Record<WeatherStyle, { day: Pigment; night: Pigment; diffusion: number; line: number }> = {
+  "weather-ink": { day: [58, 64, 74], night: [204, 206, 214], diffusion: .66, line: 1.12 },
+  "weather-print": { day: [46, 89, 102], night: [156, 199, 216], diffusion: .60, line: 1.4 },
+  "weather-paper": { day: [101, 94, 83], night: [224, 219, 206], diffusion: .43, line: .80 },
+  "weather-pixel": { day: [116, 102, 117], night: [213, 194, 215], diffusion: 1, line: .91 },
 };
 
-function pigment(color: Pigment, opacity: number) {
+function rgba(color: Pigment, opacity: number) {
   return `rgba(${color.join(",")},${opacity})`;
 }
 
-function random(seed: number) {
-  return () => {
+function samples(count: number, seed: number) {
+  const next = () => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
   };
+  return Array.from({ length: count }, () => [next(), next(), next(), next()] as const);
 }
 
-function shape(ctx: Paint, points: readonly Point[], fill: string | CanvasGradient) {
+const paperGrain = samples(7400, 308);
+const loosePigment = samples(630, 421);
+const drift = samples(38, 612);
+
+function ellipse(ctx: Paint, x: number, y: number, rx: number, ry: number, color: string | CanvasGradient) {
   ctx.beginPath();
-  points.forEach(([x, y], index) => index ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
-  ctx.closePath();
-  ctx.fillStyle = fill;
+  ctx.ellipse(x, y, rx, ry, 0, 0, 2 * Math.PI);
+  ctx.fillStyle = color;
   ctx.fill();
 }
 
-function dot(ctx: Paint, x: number, y: number, radius: number, fill: string | CanvasGradient) {
-  ctx.beginPath();
-  ctx.arc(x, y, radius, 0, Math.PI * 2);
-  ctx.fillStyle = fill;
-  ctx.fill();
+function wash(ctx: Paint, x: number, y: number, width: number, height: number, rotation: number,
+  color: Pigment, opacity: number, density: number) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rotation);
+  ctx.scale(width, height);
+  const stain = ctx.createRadialGradient(-.12, -.23, 0, 0, 0, 1);
+  stain.addColorStop(0, rgba(color, opacity));
+  stain.addColorStop(.45, rgba(color, opacity * density));
+  stain.addColorStop(.81, rgba(color, opacity * .24));
+  stain.addColorStop(1, rgba(color, 0));
+  ellipse(ctx, 0, 0, 1, 1, stain);
+  ctx.restore();
 }
 
-// The brush holds more pigment near its center and breaks at the dry edge.
-function brush(ctx: Paint, points: readonly Point[], size: number, color: Pigment, opacity: number, seed: number) {
-  const next = random(seed);
-  const count = points.length - 1;
-  for (let section = 0; section < count; section++) {
-    const [x, y] = points[section];
-    const [endX, endY] = points[section + 1];
-    const length = Math.hypot(endX - x, endY - y);
-    const steps = Math.max(1, Math.ceil(length / Math.max(1.6, size * .28)));
-    for (let step = 0; step <= steps; step++) {
-      const progress = step / steps;
-      const position = (section + progress) / count;
-      const taper = Math.sin(Math.PI * (.025 + position * .95)) ** .55;
-      const radius = Math.max(.19, taper * size * (.39 + next() * .20));
-      const cx = x + (endX - x) * progress + (next() - .5) * size * .29;
-      const cy = y + (endY - y) * progress + (next() - .5) * size * .22;
-      dot(ctx, cx, cy, radius, pigment(color, opacity * (.28 + next() * .39)));
-      if (next() < .34) dot(ctx, cx + radius * (next() - .5) * 3, cy - radius * .82, radius * .16, pigment(color, opacity * .24));
-    }
+function brokenArc(ctx: Paint, x: number, y: number, radius: number, start: number, end: number, width: number,
+  color: Pigment, opacity: number) {
+  for (let index = 0; index < 28; index++) {
+    const step = index / 28;
+    const angle = start + (end - start) * step;
+    const grain = drift[index][3];
+    const spread = Math.sin(Math.PI * step);
+    const r = radius + (grain - .5) * width * 1.7;
+    ellipse(ctx, x + Math.cos(angle) * r, y + Math.sin(angle) * r, .31 + width * grain * spread,
+      .28 + width * grain * spread, rgba(color, opacity * spread * (.33 + grain * .67)));
   }
 }
 
-function ridge(ctx: Paint, points: readonly Point[], floor: number, color: Pigment, opacity: number, seed: number) {
-  const { width } = weatherCanvasSize;
-  const next = random(seed);
-  const [firstX] = points[0];
-  const [lastX] = points[points.length - 1];
-  const contour = points.flatMap(([x, y], index): Point[] => {
-    const end = points[index + 1];
-    if (!end) return [[x, y]];
-    const [nextX, nextY] = end;
-    return [[x, y], [.64 * x + .36 * nextX, .64 * y + .36 * nextY + 4 * (next() - .5)],
-      [.28 * x + .72 * nextX, .28 * y + .72 * nextY + 3 * (next() - .5)]];
-  });
-  const top = Math.min(...points.map(([, y]) => y));
-  const wash = ctx.createLinearGradient(0, top, 0, floor);
-  wash.addColorStop(0, pigment(color, opacity));
-  wash.addColorStop(.43, pigment(color, opacity * .64));
-  wash.addColorStop(1, pigment(color, 0));
-  const left = Math.max(0, firstX - 67);
-  const right = Math.min(width + 1, lastX + 65);
-  shape(ctx, [[left, floor], ...contour, [right, floor]], wash);
-  brush(ctx, contour, 1.8, color, opacity * .75, seed);
+function sun(ctx: Paint, x: number, y: number, r: number, color: Pigment) {
+  const disk = ctx.createRadialGradient(x - r * .21, y - r * .31, r * .07, x, y, r);
+  disk.addColorStop(0, rgba(color, .91));
+  disk.addColorStop(.73, rgba(color, .74));
+  disk.addColorStop(.96, rgba(color, .49));
+  disk.addColorStop(1, rgba(color, .26));
+  ellipse(ctx, x, y, r, r, disk);
+  for (const [turn, radial, size, alpha] of loosePigment) {
+    const a = turn * 2 * Math.PI;
+    const d = r * Math.sqrt(radial);
+    const grain = .24 + size * Math.max(1, r * .023);
+    ellipse(ctx, x + d * Math.cos(a), y + d * Math.sin(a), grain, grain * .76, rgba([255, 238, 205], alpha * .28));
+  }
 }
 
-function riverStroke(ctx: Paint, x: number, y: number, span: number, color: Pigment, opacity: number) {
+function moon(ctx: Paint, x: number, y: number, r: number, color: Pigment) {
+  const light = ctx.createLinearGradient(x, y - r, x, y + r);
+  light.addColorStop(0, rgba(color, .97));
+  light.addColorStop(1, rgba(color, .53));
   ctx.beginPath();
-  ctx.moveTo(x, y + 1.4);
-  ctx.bezierCurveTo(x + span * .32, y - 2.5, x + span * .76, y - 1, x + span, y);
-  ctx.strokeStyle = pigment(color, opacity);
-  ctx.lineWidth = .75;
+  ctx.arc(x, y, r, -1.2, 1.02, true);
+  ctx.quadraticCurveTo(x - r * .62, y + r * .21, x + r * Math.cos(-1.2), y + r * Math.sin(-1.2));
+  ctx.fillStyle = light;
+  ctx.fill();
+}
+
+function cloud(ctx: Paint, x: number, y: number, size: number, color: Pigment, opacity: number, density: number) {
+  wash(ctx, x - size * .51, y + size * .09, size * .69, size * .24, -.02, color, opacity * .62, density);
+  wash(ctx, x, y - size * .12, size * .56, size * .35, .07, color, opacity, density);
+  wash(ctx, x + size * .55, y + size * .05, size * .76, size * .19, -.09, color, opacity * .69, density);
+  wash(ctx, x + size * .02, y + size * .16, size * 1.3, size * .15, .015, color, opacity * .72, density);
+}
+
+function fogRibbon(ctx: Paint, x: number, y: number, span: number, thickness: number, breath: number,
+  color: Pigment, opacity: number, density: number) {
+  wash(ctx, x, y, span * .52, thickness * .84, -.048, color, opacity * .65, density);
+  const gradient = ctx.createLinearGradient(x - span * .5, y, x + span * .5, y);
+  gradient.addColorStop(0, rgba(color, 0));
+  gradient.addColorStop(.42, rgba(color, opacity * .53));
+  gradient.addColorStop(.7, rgba(color, opacity * .26));
+  gradient.addColorStop(1, rgba(color, 0));
+  ctx.beginPath();
+  ctx.moveTo(x - span * .5, y + thickness * .23);
+  ctx.bezierCurveTo(x - span * .21, y + thickness * breath * .30, x + span * .11, y - thickness, x + span * .5, y);
+  ctx.bezierCurveTo(x + span * .12, y - thickness * .60, x - span * .2, y + thickness * (.31 + breath * .26), x - span * .5, y + thickness * .23);
+  ctx.fillStyle = gradient;
+  ctx.fill();
+}
+
+function rainStroke(ctx: Paint, x: number, y: number, length: number, slant: number, width: number,
+  color: Pigment, opacity: number) {
+  const stroke = ctx.createLinearGradient(x, y, x + slant, y + length);
+  stroke.addColorStop(0, rgba(color, 0));
+  stroke.addColorStop(.66, rgba(color, opacity));
+  stroke.addColorStop(1, rgba(color, opacity * .19));
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.quadraticCurveTo(x + slant * .39, y + length * .49, x + slant, y + length);
+  ctx.lineWidth = width;
+  ctx.lineCap = "round";
+  ctx.strokeStyle = stroke;
   ctx.stroke();
 }
 
-function cloudMountains(ctx: Paint, color: Pigment) {
-  ridge(ctx, [[354, 440], [403, 423], [455, 410], [507, 376], [542, 362], [572, 370], [618, 341],
-    [653, 301], [673, 294], [699, 324], [724, 323], [744, 349], [782, 358], [837, 403], [900, 406]], 471, color, .38, 22);
-  ridge(ctx, [[548, 485], [592, 466], [648, 458], [691, 435], [724, 416], [760, 412],
-    [781, 392], [807, 380], [832, 394], [860, 428], [900, 441]], 524, color, .54, 71);
-  riverStroke(ctx, 371, 467, 113, color, .15);
-  riverStroke(ctx, 588, 511, 187, color, .18);
+function snowCrystal(ctx: Paint, x: number, y: number, radius: number, angle: number, color: Pigment, opacity: number) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.beginPath();
+  for (let arm = 0; arm < 6; arm++) {
+    ctx.rotate(Math.PI / 3);
+    const tip = radius * (.91 + (arm % 3) * .05);
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, -tip);
+    ctx.moveTo(-tip * .23, -tip * .74);
+    ctx.lineTo(0, -tip * .52);
+    ctx.lineTo(tip * .21, -tip * .76);
+  }
+  ctx.lineWidth = Math.max(.73, radius * .078);
+  ctx.lineCap = "round";
+  ctx.strokeStyle = rgba(color, opacity);
+  ctx.stroke();
+  ctx.restore();
 }
 
-function jadeRiver(ctx: Paint, color: Pigment) {
-  ridge(ctx, [[0, 360], [56, 335], [92, 338], [121, 319], [145, 325], [179, 340], [201, 310],
-    [230, 291], [254, 310], [277, 306], [306, 335], [341, 346], [399, 395], [450, 409]], 466, color, .32, 81);
-  ridge(ctx, [[0, 428], [50, 398], [75, 412], [106, 416], [162, 458], [232, 469], [309, 474]], 511, color, .57, 36);
-  riverStroke(ctx, 200, 490, 223, color, .16);
-  riverStroke(ctx, 321, 460, 137, color, .12);
-}
-
-const bambooStems: Point[][] = [
-  [[65, 527], [72, 480], [85, 433], [99, 389], [122, 341], [142, 303], [159, 278]],
-  [[90, 527], [96, 484], [107, 436], [126, 396], [150, 360], [170, 331], [191, 310]],
-];
-
-const bambooTips: Point[][] = [
-  [[151, 290], [167, 271], [183, 264], [205, 268]],
-  [[153, 357], [167, 361], [190, 372], [212, 383]],
-  [[191, 311], [207, 308], [230, 313], [245, 323]],
-];
-
-function bamboo(ctx: Paint, color: Pigment) {
-  bambooStems.forEach((stem, index) => brush(ctx, stem, index ? 3.4 : 4.8, color, .61, 14 + index));
-  const leaves: Point[][] = [
-    [[103, 381], [91, 358], [69, 333], [40, 319]], [[99, 390], [83, 373], [53, 370], [23, 365]],
-    [[132, 326], [152, 322], [173, 325], [199, 335]], [[122, 405], [140, 393], [167, 390], [193, 399]],
-    [[90, 437], [74, 412], [46, 397], [26, 398]],
+function lightning(ctx: Paint, x: number, y: number, scale: number, color: Pigment, opacity: number) {
+  const paths: Point[][] = [
+    [[13, 0], [1, 28], [12, 26], [-8, 49], [-13, 64]],
+    [[1, 28], [-12, 37], [-25, 51]],
   ];
-  leaves.forEach((leaf, index) => brush(ctx, leaf, index % 3 ? 4.7 : 6.1, color, .68, 84 + index));
-  brush(ctx, [[21, 518], [81, 511], [162, 514], [236, 518]], 2.5, color, .24, 39);
-  riverStroke(ctx, 693, 487, 167, color, .17);
+  for (const path of paths) {
+    ctx.beginPath();
+    path.forEach(([px, py], index) => index ? ctx.lineTo(x + px * scale, y + py * scale) : ctx.moveTo(x + px * scale, y + py * scale));
+    ctx.strokeStyle = rgba(color, opacity);
+    ctx.lineJoin = "round";
+    ctx.lineWidth = scale * (path.length === 5 ? 2.3 : 1);
+    ctx.stroke();
+  }
 }
-
-function waterfall(ctx: Paint, color: Pigment) {
-  ridge(ctx, [[465, 489], [533, 469], [592, 454], [628, 421], [656, 385], [690, 364],
-    [707, 298], [735, 235], [748, 230], [765, 272], [781, 288], [792, 322], [828, 344], [860, 375], [901, 388]], 526, color, .55, 55);
-  ridge(ctx, [[603, 517], [657, 486], [682, 462], [718, 441], [742, 441], [766, 409],
-    [811, 405], [853, 426], [901, 413]], 540, color, .27, 105);
-  brush(ctx, [[728, 264], [718, 297], [709, 325], [693, 362], [676, 377]], 2, color, .37, 824);
-  riverStroke(ctx, 510, 524, 202, color, .19);
-}
-
-const landscape = {
-  "weather-ink": cloudMountains,
-  "weather-print": jadeRiver,
-  "weather-paper": bamboo,
-  "weather-pixel": waterfall,
-};
 
 export function paintWeatherScene(ctx: Paint, style: WeatherStyle, kind: WeatherKind, daylight: boolean) {
   const { width, height } = weatherCanvasSize;
-  const paper = ctx.createLinearGradient(0, 0, width * .3, height);
-  paper.addColorStop(0, daylight ? "#fbf8ef" : "#202929");
-  paper.addColorStop(1, daylight ? (kind === "rain" || kind === "storm" ? "#eeefe6" : "#f3efdf") : "#303933");
-  ctx.fillStyle = paper;
+  const { day, night, diffusion } = pigments[style];
+  const color = daylight ? day : night;
+  ctx.fillStyle = daylight ? "#f7f3e9" : "#22272e";
   ctx.fillRect(0, 0, width, height);
-  const color = ink[style][daylight ? "day" : "night"];
-  const next = random(118);
-  for (let i = 0; i < 3800; i++) {
-    const x = next() * width;
-    const y = next() * height;
-    dot(ctx, x, y, .18 + next() * .57, pigment(color, .07 * next()));
-  }
-  ctx.globalAlpha = kind === "fog" ? .61 : 1;
-  landscape[style](ctx, color);
-  ctx.globalAlpha = 1;
-}
+  const precipitation = kind === "rain" || kind === "snow" || kind === "storm";
+  if (precipitation) wash(ctx, 558, 218, 365, 232, -.22, color, daylight ? .15 : .10, diffusion);
 
-export function paintWeatherFrame(ctx: Paint, style: WeatherStyle, daylight: boolean) {
-  const color = ink[style][daylight ? "day" : "night"];
-  const inkCurve: Point[] = [[9, 82], [8, 108], [11, 126], [20, 140], [35, 149], [56, 152], [86, 150]];
-  const upperCurve: Point[] = [[79, 10], [102, 8], [122, 10], [137, 18], [145, 30], [151, 49], [152, 66]];
-  const isReed = style === "weather-paper";
-  brush(ctx, inkCurve, isReed ? 3.7 : 7.3, color, .67, 87);
-  brush(ctx, upperCurve, isReed ? 2.4 : 4.6, color, .53, 9);
-  if (isReed) {
-    brush(ctx, [[13, 129], [7, 115], [7, 93], [12, 76]], 3.6, color, .73, 21);
-    brush(ctx, [[9, 105], [14, 95], [23, 91]], 3.2, color, .63, 22);
-  } else if (style === "weather-pixel") {
-    brush(ctx, [[153, 72], [148, 87], [150, 104], [144, 131]], 2.8, color, .58, 181);
+  ctx.fillStyle = rgba(color, daylight ? .071 : .05);
+  for (const [x, y, size, dot] of paperGrain) {
+    const grain = .23 + size * 1.28;
+    ctx.fillRect(x * width, y * height, grain + dot * .84, grain * .70);
+  }
+
+  if (kind === "clear") {
+    if (daylight) sun(ctx, 547, 190, 69, [177, 68, 49]);
+    else moon(ctx, 547, 190, 60, [244, 226, 180]);
   }
 }
 
-const particles = Array.from({ length: 14 }, (() => {
-  const draw = random(8951);
-  return () => [draw(), draw(), draw()];
-})());
-
-function mist(ctx: Paint, x: number, y: number, span: number, color: Pigment, opacity: number) {
-  const wash = ctx.createLinearGradient(x, y, x + span, y);
-  wash.addColorStop(0, pigment(color, 0));
-  wash.addColorStop(.46, pigment(color, opacity));
-  wash.addColorStop(1, pigment(color, 0));
+export function paintWeatherFrame(ctx: Paint, style: WeatherStyle, kind: WeatherKind, daylight: boolean) {
+  const { day, night, line } = pigments[style];
+  const color = daylight ? day : night;
   ctx.beginPath();
-  ctx.ellipse(x + span * .50, y, span * .5, 2.8 + span / 120, -.035, 0, Math.PI * 2);
-  ctx.fillStyle = wash;
-  ctx.fill();
-}
+  ctx.moveTo(9, 80);
+  ctx.lineTo(9, 118);
+  ctx.quadraticCurveTo(9, 150, 42, 151);
+  ctx.lineTo(78, 151);
+  ctx.moveTo(152, 78);
+  ctx.lineTo(152, 119);
+  ctx.quadraticCurveTo(150, 146, 119, 150);
+  const stroke = ctx.createLinearGradient(7, 110, 153, 149);
+  stroke.addColorStop(0, rgba(color, .23));
+  stroke.addColorStop(.26, rgba(color, .63));
+  stroke.addColorStop(.59, rgba(color, .02));
+  stroke.addColorStop(.88, rgba(color, .47));
+  stroke.addColorStop(1, rgba(color, .13));
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = line * 2.85;
+  ctx.lineCap = "round";
+  ctx.stroke();
 
-function sunOrMoon(ctx: Paint, x: number, y: number, radius: number, daylight: boolean, phase: number) {
-  const tint: Pigment = daylight ? [174, 71, 50] : [236, 225, 189];
-  const disk = ctx.createRadialGradient(x - radius * .21, y - radius * .29, radius * .15, x, y, radius);
-  disk.addColorStop(0, pigment(tint, .86));
-  disk.addColorStop(.72, pigment(tint, .74));
-  disk.addColorStop(1, pigment(tint, .45 + Math.sin(phase) * .05));
-  dot(ctx, x, y, radius, disk);
+  if (kind === "clear") {
+    if (daylight) sun(ctx, 136, 21, 13, [177, 68, 49]);
+    else moon(ctx, 136, 22, 13, [244, 226, 180]);
+  }
 }
 
 export function paintWeatherMotion(ctx: Paint, style: WeatherStyle, kind: WeatherKind, daylight: boolean, seconds: number, frame: boolean) {
-  const color = ink[style][daylight ? "day" : "night"];
-  const { width, height } = weatherCanvasSize;
-  const breeze = Math.sin(seconds * .21);
-  const isRain = kind === "rain" || kind === "storm";
+  const { day, night, diffusion, line } = pigments[style];
+  const color = daylight ? day : night;
+  const breeze = Math.sin(seconds * .32);
+  const x = frame ? 131 : 547;
+  const y = frame ? 22 : 190;
 
   if (kind === "clear") {
-    sunOrMoon(ctx, frame ? 130 : (style === "weather-print" ? 344 : 590), frame ? 15 : 139, frame ? 7 : 19, daylight, seconds * .37);
-    if (!frame) mist(ctx, 407 + 12 * breeze, 372, 156, color, .06);
+    const tint: Pigment = daylight ? [179, 76, 47] : [241, 215, 162];
+    const pulse = .75 + .24 * breeze;
+    brokenArc(ctx, x, y, (frame ? 17 : 93) + (frame ? 1 : 4) * breeze, -.85, .69, frame ? 1 : 2.8, tint, .61 * pulse);
+    brokenArc(ctx, x, y, (frame ? 17 : 97) + (frame ? 1 : 4) * breeze, 1.78, 3.9, frame ? 1 : 3.2, tint, .62 * pulse);
+    return;
   }
-  if (kind === "cloudy" || kind === "fog") {
-    const opacity = kind === "fog" ? .14 : .23;
-    if (frame) {
-      mist(ctx, 119 + breeze * 3, 14, 30, color, opacity * 1.7);
-    } else {
-      mist(ctx, 318 + breeze * 19, kind === "fog" ? 388 : 209, 232, color, opacity);
-      mist(ctx, 577 - breeze * 21, kind === "fog" ? 430 : 224, 141, color, opacity * .64);
-      if (kind === "fog") mist(ctx, 471 + breeze * 21, 469, 295, color, opacity * .48);
-    }
+
+  if (kind === "cloudy" || kind === "storm") {
+    const storm = kind === "storm";
+    const size = frame ? 19 : 157;
+    const shift = breeze * (frame ? 3 : 21);
+    cloud(ctx, x + shift, y - (storm ? size * .24 : 0), size, color, storm ? .53 : .43, diffusion);
+    if (!frame) cloud(ctx, x - 154 - shift * .7, y + 68, size * .63, color, .22, diffusion);
+    if (!storm) return;
+
+    const phase = (seconds + 1) % 9;
+    const flare = phase < .74 ? Math.sin(Math.PI * phase / .74) : 0;
+    lightning(ctx, x + (frame ? 5 : 18), y + (frame ? 4 : 23), frame ? .26 : 1.46,
+      daylight ? [64, 67, 100] : [223, 221, 250], .38 + .48 * flare);
   }
-  if (isRain || kind === "snow") {
-    particles.slice(0, frame ? 4 : isRain ? 14 : 10).forEach(([a, b, c], index) => {
-      const travel = (b + seconds * (isRain ? .29 + c * .09 : .033 + c * .03)) % 1;
-      const x = frame ? 109 + a * 34 : 214 + a * (width - 320) + Math.sin(seconds * .36 + index) * 9;
-      const y = frame ? 8 + travel * 21 : 126 + travel * (height - 182);
-      const alpha = Math.sin(Math.PI * travel) * (isRain ? .40 : .50);
-      if (isRain) {
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(x - (frame ? 2 : 4), y + (frame ? 5 : 13 + c * 9));
-        ctx.strokeStyle = pigment(color, alpha);
-        ctx.lineWidth = frame ? 1.6 : 1.25;
-        ctx.stroke();
+
+  if (kind === "fog") {
+    const span = frame ? 47 : 465;
+    const band = frame ? 9 : 37;
+    fogRibbon(ctx, x - breeze * span * .06, y, span, band, breeze, color, .41, diffusion);
+    fogRibbon(ctx, x - span * .15 + breeze * span * .08, y + band, span * .87, band * .61, -breeze, color, .33, diffusion);
+    if (!frame) fogRibbon(ctx, x - span * .24 - breeze * 16, y + 86, span * .65, band * .4, breeze, color, .22, diffusion);
+    return;
+  }
+
+  const snow = kind === "snow";
+  for (let index = 0; index < (frame ? 7 : drift.length); index++) {
+    const [a, b, size, speed] = drift[index];
+    const position = (b + seconds * (snow ? .031 + speed * .018 : .32 + speed * .17)) % 1;
+    const fade = Math.sin(Math.PI * position) * (.44 + a * .27);
+    const left = frame ? 110 + a * 34 : x - 246 + a * 421;
+    const top = frame ? 7 + position * 27 : 82 + position * 320;
+    if (snow) {
+      const sx = left + Math.sin(seconds * .46 + index) * (frame ? 3 : 15);
+      if (index % (frame ? 3 : 7) === 0) {
+        snowCrystal(ctx, sx, top, frame ? 5.6 : 9 + size * 7, a + seconds * .06, color, fade);
       } else {
-        dot(ctx, x, y, frame ? 1.5 + c : 1.2 + c * 1.35, pigment(color, alpha * .76));
+        const radius = (frame ? 1 : 1.15) + size * (frame ? 1.1 : 1.9);
+        ellipse(ctx, sx, top, radius, radius * .87, rgba(color, fade * .72));
       }
-    });
-  }
-  if (kind === "storm") {
-    const phase = seconds % 13;
-    if (phase > 11.9) {
-      ctx.globalAlpha = Math.sin((phase - 11.9) / 1.1 * Math.PI) * .55;
-      const x = frame ? 135 : 648;
-      const y = frame ? 12 : 163;
-      const size = frame ? .33 : 1;
-      shape(ctx, [[x, y], [x + 4 * size, y + 8 * size], [x - 8 * size, y + 20 * size],
-        [x - 3 * size, y + 20 * size], [x - 15 * size, y + 41 * size], [x - 12 * size, y + 23 * size],
-        [x - 16 * size, y + 23 * size]], pigment(color, .56));
-      ctx.globalAlpha = 1;
+    } else {
+      const length = frame ? 7 + size * 9 : 19 + size * 46;
+      rainStroke(ctx, left - length * .32 * position, top, length, -length * .29,
+        line * (frame ? 2.2 : .78 + size * 1.12), color, fade * (kind === "storm" ? .72 : 1));
     }
-  }
-  if (!frame && style === "weather-print") {
-    const x = 586 + breeze * 14;
-    const y = 433 + Math.sin(seconds * .35) * 1.3;
-    shape(ctx, [[x, y], [x + 8, y + 4], [x + 28, y + 4], [x + 36, y - 2]], pigment(color, .66));
-    shape(ctx, [[x + 17, y - 2], [x + 20, y - 22], [x + 27, y - 2]], pigment(color, .48));
-    riverStroke(ctx, x - 21, y + 10, 65, color, .15);
-  }
-  if (!frame && style === "weather-paper") {
-    bambooTips.forEach((tip, leaf) => {
-      const bend = Math.sin(seconds * .68 + leaf * .54);
-      const bent = tip.map(([x, y], index): Point => [x + index * .8 * bend, y + index * 1.6 * bend]);
-      brush(ctx, bent, 4.8, color, .64, 152 + leaf);
-    });
-  }
-  if (!frame && style === "weather-pixel") {
-    brush(ctx, [[753, 287], [749, 315], [738, 345], [731, 375], [719, 414]], 3.3,
-      daylight ? [255, 251, 236] : [222, 230, 209], .53 + .17 * breeze, 81);
   }
 }

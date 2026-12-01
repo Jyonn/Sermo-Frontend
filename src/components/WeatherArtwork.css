@@ -27,11 +27,7 @@
 
 .chat-detail-scene > .weather-artwork-wallpaper {
   z-index: 0;
-  object-position: 69% center;
-}
-
-.chat-detail-scene > :is([data-weather-style="weather-print"], [data-weather-style="weather-paper"]).weather-artwork-wallpaper {
-  object-position: 32% center;
+  object-position: 64% center;
 }
 
 html[data-theme="dark"] .chat-detail-scene > .weather-artwork-wallpaper:not([data-weather-night]) {
