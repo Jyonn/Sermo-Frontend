@@ -1,8 +1,7 @@
 import {useI18n} from '../lib/language';
 import {useSquareChannelLayout, useSquareLayoutUnified} from '../lib/useSquareFeedLayout';
 import type {SquareFeedLayout} from '../lib/squareFeedLayout';
-import {SettingGroup, SettingRow, SettingSelect, SettingSwitch} from './SettingRow';
-import {showToast} from '../lib/toast';
+import {SettingGroup, SettingSelect} from './SettingRow';
 
 export function SquareLayoutSettings() {
   const {t} = useI18n();
@@ -15,8 +14,12 @@ export function SquareLayoutSettings() {
     {value: 'masonry', label: t('square.layoutMasonry')},
   ];
   return <>
-    <SettingGroup><SettingRow title={t('square.layoutUnified')} description={t('square.layoutUnifiedHint')}
-      trailing={<SettingSwitch checked={unified} label={t('square.layoutUnified')} onChange={next=>void setUnified(next).catch(()=>showToast(t('common.saveFailed'),'error'))}/>}/></SettingGroup>
+    <SettingGroup><SettingSelect label={t('square.layoutMode')} value={unified ? 'unified' : 'custom'}
+      onChange={value=>setUnified(value==='unified')}
+      options={[
+        {value:'unified', label:t('square.layoutUnified'), description:t('square.layoutUnifiedHint')},
+        {value:'custom', label:t('square.layoutCustom'), description:t('square.layoutCustomHint')},
+      ]}/></SettingGroup>
     {!unified && <SettingGroup>
       <SettingSelect label={t('square.layoutExplore')} value={explore} onChange={setExplore} options={options}/>
       <SettingSelect label={t('square.layoutFriends')} value={friends} onChange={setFriends} options={options}/>

@@ -72,7 +72,7 @@ export function SelectControl<T extends string>({ disabled = false, label, label
   labelAdornment?: ReactNode;
   description?: ReactNode;
   onChange: (value: T) => void | Promise<void>;
-  options: Array<{ label: string; value: T; description?: string }>;
+  options: Array<{ label: string; value: T; description?: string; disabled?: boolean }>;
   value: T;
   compact?: boolean;
   onOpen?: () => void;
@@ -93,7 +93,7 @@ export function SelectControl<T extends string>({ disabled = false, label, label
   useModalFocus(root, open, close);
   useEffect(() => {
     if (!open) return;
-    const frame = requestAnimationFrame(() => root.current?.querySelector<HTMLButtonElement>('[aria-selected="true"]')?.focus());
+    const frame = requestAnimationFrame(() => root.current?.querySelector<HTMLButtonElement>('[aria-selected="true"]:not(:disabled)')?.focus());
     return () => cancelAnimationFrame(frame);
   }, [open]);
   function show() {
@@ -131,7 +131,7 @@ export function SelectControl<T extends string>({ disabled = false, label, label
           {visible.map(option => {
             const descriptionId = option.description ? `${titleId}-description-${option.value}` : undefined;
             return <button type="button" key={option.value} role="option" aria-selected={option.value === value}
-              aria-label={option.label} aria-describedby={descriptionId} disabled={busy || disabled}
+              aria-label={option.label} aria-describedby={descriptionId} disabled={busy || disabled || option.disabled}
               onClick={() => void choose(option.value)}>
               <span>
                 {option.label}
@@ -151,4 +151,25 @@ export function SelectControl<T extends string>({ disabled = false, label, label
 
 export function SettingSelect<T extends string>(props: Parameters<typeof SelectControl<T>>[0]) {
   return <SelectControl {...props} />;
+}
+
+export function SettingToggleSelect({ label, checked, enabledDescription, disabledDescription, disabled, onChange }: {
+  label: string;
+  checked: boolean;
+  enabledDescription: string;
+  disabledDescription?: string;
+  disabled?: boolean;
+  onChange: (checked: boolean) => void | Promise<void>;
+}) {
+  const { t } = useI18n();
+  return <SettingSelect
+    label={label}
+    value={checked ? "on" : "off"}
+    disabled={disabled}
+    onChange={value => onChange(value === "on")}
+    options={[
+      { value: "on", label: t("common.enabled"), description: enabledDescription },
+      { value: "off", label: t("common.notEnabled"), description: disabledDescription },
+    ]}
+  />;
 }

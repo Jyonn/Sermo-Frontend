@@ -1,19 +1,19 @@
 {
-  "id": "2026.12.01.4",
+  "id": "2026.12.01.5",
   "publishedAt": "2026-12-01",
   "locales": {
     "zh-CN": {
-      "title": "液态玻璃页头更新",
+      "title": "菜单设置更简洁",
       "items": [
-        "抽屉页头的返回、关闭和分享等按钮现在使用液态玻璃效果。",
-        "滚动各个 Tab 时，页头保持透明，玻璃模糊只出现在按钮和频道栏上。"
+        "设置说明移入选项，私密账号可以在同一处查看并选择是否允许被发现。",
+        "聊天页、头像框和个人名片合并为一组个性化入口。"
       ]
     },
     "en": {
-      "title": "Liquid Glass headers",
+      "title": "Simpler menu settings",
       "items": [
-        "Back, close, share, and other drawer header buttons now use Liquid Glass.",
-        "Tab headers stay clear during scrolling, with blur confined to the controls and channel bar."
+        "Explanations now appear alongside setting choices, including account discoverability.",
+        "Chat appearance, avatar frames, and profile cards now share one section."
       ]
     }
   }

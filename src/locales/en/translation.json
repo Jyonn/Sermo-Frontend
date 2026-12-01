@@ -1,4 +1,13 @@
 {
+  "account.privateMode": "Private",
+  "square.layoutMode": "Layout mode",
+  "account.discoverable": "Discoverable",
+  "menu.hideSelfAvatarHint": "Hide your avatar next to messages you send.",
+  "voiceInput.holdHint": "When the composer is collapsed, hold to record and release to stop.",
+  "voiceInput.tapHint": "When the composer is collapsed, tap to start recording and tap again to stop.",
+  "square.layoutCustomHint": "Choose a separate layout for Explore, Friends, and My posts.",
+  "menu.christmasBackgroundOnHint": "Use the Christmas town backdrop in chats.",
+  "menu.christmasBackgroundOffHint": "Keep your chosen chat background.",
   "menu.styleLiquidGlass": "Liquid Glass",
   "menu.themeLiquidGlass": "Liquid Glass",
   "menu.liquidGlassMaterialSettings": "Liquid Glass · Background",

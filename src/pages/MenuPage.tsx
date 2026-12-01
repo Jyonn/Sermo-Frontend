@@ -22,7 +22,6 @@ import { PasswordChangeForm } from "../components/PasswordChangeForm";
 import { ContentLoader, QuietState } from "../components/BoundaryState";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import {UpdateAvailableDot} from '../components/UpdateAvailableDot';
-import {ChatPageThumbnail} from '../components/ChatPageThumbnail';
 import { CloudResourceDrawer } from "../components/CloudResourceDrawer";
 import { MyProfileCardDrawer } from "../components/MyProfileCardDrawer";
 import { ChronellePluginDialog } from "../components/ChronellePluginDialog";
@@ -43,7 +42,7 @@ import { GrowthReport } from "../components/GrowthReport";
 import { signedGrowthPoints } from "../lib/growthPoints";
 import { InputDialog } from "../components/InputDialog";
 import { SideDrawer, drawerPathFromSearch } from "../components/SideDrawer";
-import { SelectControl, SettingDialogRow, SettingGroup, SettingRow, SettingSelect, SettingSwitch } from "../components/SettingRow";
+import { SelectControl, SettingDialogRow, SettingGroup, SettingRow, SettingSelect, SettingToggleSelect } from "../components/SettingRow";
 import { PermissionQuotaDrawer } from "../components/PermissionQuotaDrawer";
 import {SettingsDialog} from '../components/SettingsDialog';
 import {SquareLayoutSettings} from '../components/SquareLayoutSettings';
@@ -999,20 +998,19 @@ export default function MenuPage() {
     }
   };
 
-  const togglePrivateAccount = async () => {
-    if (!me || privateAccountSaving) return;
-    if (!phoneVerified) {
-      showToast(t("account.bindPhoneFirst"), "error");
-      return;
-    }
+  const savePrivateAccount = async (isPrivate: boolean) => {
+    if (!me || privateAccountSaving || !phoneVerified) return;
+    const account = webPushAccountRef.current;
     setPrivateAccountSaving(true);
     try {
-      const updated = await api.updatePrivateAccount(!me.is_private_account);
+      const updated = await api.updatePrivateAccount(isPrivate);
+      if (account !== webPushAccountRef.current) return;
       setMe(updated);
       patchSessionUser({ is_private_account: updated.is_private_account });
       showToast(updated.is_private_account ? t("account.privateEnabled") : t("account.discoverableEnabled"));
     } catch (apiError) {
       showToast(apiError instanceof ApiError ? apiError.message : t("common.settingFailed"), "error");
+      throw apiError;
     } finally {
       setPrivateAccountSaving(false);
     }
@@ -1892,10 +1890,9 @@ export default function MenuPage() {
     }
   };
 
-  const saveSelfAvatarPreference = async () => {
+  const saveSelfAvatarPreference = async (next: boolean) => {
     if (!me || personalizationSaving) return;
     const previous = me.show_self_avatar ?? true;
-    const next = !previous;
     setMe((current) => current ? { ...current, show_self_avatar: next } : current);
     setPersonalizationSaving(true);
     try {
@@ -1911,6 +1908,7 @@ export default function MenuPage() {
     } catch (apiError) {
       setMe((current) => current ? { ...current, show_self_avatar: previous } : current);
       showToast(apiError instanceof ApiError ? apiError.message : t("personalization.updateFailed"), "error");
+      throw apiError;
     } finally {
       setPersonalizationSaving(false);
     }
@@ -2548,15 +2546,6 @@ export default function MenuPage() {
             {canRenameNickname ? <button className="simple-row menu-link-row" onClick={() => discoverThen(growthLevel >= 12 ? "capability.nickname_7" : growthLevel >= 8 ? "capability.nickname_30" : "capability.nickname_365", () => openBasicEditDialog("name"))} type="button">
               <div className="row-main menu-key-cell">
                 <strong>{t("profile.nickname")}</strong>
-                {me?.nickname_change?.available_at && me.nickname_change.available_at * 1000 > Date.now() ? (
-                  <div className="row-subtle">
-                    {t("profile.nextChange", { date: new Date(me.nickname_change.available_at * 1000).toLocaleDateString(getActiveLocale(), {
-                      year: "numeric",
-                      month: "long",
-                      day: "numeric",
-                    }) })}
-                  </div>
-                ) : null}
               </div>
               <div className="menu-detail-value menu-detail-text">
                 {session?.user.name ?? t("brand.user")}
@@ -2625,51 +2614,37 @@ export default function MenuPage() {
             <SettingRow title={<span className="menu-update-label">{t("nav.chats")}<CallShortcutDiscoveryMarker/></span>} onClick={() => setChatSettingsOpen(true)} />
             <SettingRow title={t("nav.square")} onClick={() => setSquareSettingsOpen(true)} />
           </SettingGroup>
-          <button
-            className="personalization-background-entry personalization-feature-entry personalization-chat-page-entry"
-            onClick={() => discoverThen("capability.custom_background", () => {
-              setChatPersonalizationPanel(null);
-              setChatPageDrawerOpen(true);
-            })}
-            type="button"
-          >
-            <ChatPageThumbnail theme={me?.chat_background_theme??'default'} bubbleStyle={visibleBubbleStyle(me?.chat_bubble_style)}/>
-            <span><strong className="menu-update-label">{t("menu.chatPage")}{newBubble && <FeatureDiscoveryMarker rewardId={newBubble}/>}</strong><small>{t("menu.chatPageHint")}</small></span>
-            <span className="menu-feature-trailing"><FeatureDiscoveryMarker rewardId="capability.custom_background" /><span className="material-symbols-outlined">chevron_right</span></span>
-          </button>
-          <button className={`personalization-background-entry personalization-feature-entry rarity-${rewardRarity("frame", me?.avatar_frame_style ?? "none")}`} onClick={() => setAvatarFrameDrawerOpen(true)} type="button">
-            <span className="personalization-entry-preview avatar-frame-preview">
-              <UserAvatar
-                className="personalization-entry-avatar"
-                frame={me?.avatar_frame_style}
-                name={session?.user.name ?? t("brand.user")}
-                uri={me?.avatar_uri ?? session?.user.avatar_uri}
-              />
-            </span>
-            <span><strong className="menu-update-label">{t("menu.avatarFrame")}{newFrame && <FeatureDiscoveryMarker rewardId={newFrame} />}</strong><small>{t("menu.avatarFrameHint")}</small></span>
-            <span className="material-symbols-outlined">chevron_right</span>
-          </button>
-          <button className="personalization-background-entry personalization-feature-entry profile-card-entry" onClick={() => setProfileCardDrawerOpen(true)} type="button">
-            <span className={`profile-card-entry-swatch theme-${currentProfileTheme}`}>
-              {isMusicProfileCard(currentProfileTheme) ? <MusicProfileScene theme={currentProfileTheme} still /> : <><i /><b /></>}
-            </span>
-            <span><strong className="menu-update-label">{t("menu.profileCard")}{newProfile && <FeatureDiscoveryMarker rewardId={newProfile} />}</strong><small>{t("menu.profileCardHint")}</small></span>
-            <span className="material-symbols-outlined">chevron_right</span>
-          </button>
+          <SettingGroup>
+            <SettingRow
+              title={<span className="menu-update-label">{t("menu.chatPage")}
+                <FeatureDiscoveryMarker rewardId={newBubble || "capability.custom_background"} />
+              </span>}
+              onClick={() => discoverThen("capability.custom_background", () => {
+                setChatPersonalizationPanel(null);
+                setChatPageDrawerOpen(true);
+              })}
+            />
+            <SettingRow
+              title={<span className="menu-update-label">{t("menu.avatarFrame")}{newFrame && <FeatureDiscoveryMarker rewardId={newFrame} />}</span>}
+              onClick={() => setAvatarFrameDrawerOpen(true)}
+            />
+            <SettingRow
+              title={<span className="menu-update-label">{t("menu.profileCard")}{newProfile && <FeatureDiscoveryMarker rewardId={newProfile} />}</span>}
+              onClick={() => setProfileCardDrawerOpen(true)}
+            />
+          </SettingGroup>
         </div>
       </SideDrawer>
       <SideDrawer historyKey="chat-settings" onRouteOpen={() => setChatSettingsOpen(true)} open={chatSettingsOpen} onClose={() => setChatSettingsOpen(false)} title={t("nav.chats")} showTitle>
         <div className="personalization-drawer">
           <SettingGroup>
-            <SettingRow
-              description={t("menu.showSelfAvatarHint")}
-              title={t("menu.showSelfAvatar")}
-              trailing={<SettingSwitch
-                checked={me?.show_self_avatar ?? true}
-                disabled={personalizationSaving}
-                label={t("menu.showSelfAvatar")}
-                onChange={() => void saveSelfAvatarPreference()}
-              />}
+            <SettingToggleSelect
+              label={t("menu.showSelfAvatar")}
+              checked={me?.show_self_avatar ?? true}
+              disabled={!me || personalizationSaving}
+              enabledDescription={t("menu.showSelfAvatarHint")}
+              disabledDescription={t("menu.hideSelfAvatarHint")}
+              onChange={saveSelfAvatarPreference}
             />
           </SettingGroup>
           <SettingGroup>
@@ -3030,26 +3005,34 @@ export default function MenuPage() {
       >
         <div className="detail-list account-security-sections">
           <SettingGroup>
-            <SettingRow description={!hasPassword ? t("password.securityHint") : undefined} onClick={() => setPasswordSheetOpen(true)} title={hasPassword ? t("password.change") : t("password.setup")} />
+            <SettingRow onClick={() => setPasswordSheetOpen(true)} title={hasPassword ? t("password.change") : t("password.setup")} />
             <SettingRow
-              description={
-                  gestureEnabled
-                    ? t("gesture.lockAfter", { count: gestureLockAfterMinutes })
-                    : emailVerified
-                      ? t("common.notEnabled")
-                      : t("gesture.verifyEmailToEnable")
-              }
+              value={gestureEnabled ? t("gesture.lockAfter", { count: gestureLockAfterMinutes }) : t("common.notEnabled")}
               onClick={() => setGestureSheetOpen(true)}
               title={t("gesture.title")}
             />
-            <SettingRow
-              description={phoneVerified
-                      ? me?.is_private_account
-                        ? t("account.privateHint")
-                        : t("account.discoverableHint")
-                      : t("account.bindPhoneFirst")}
-              title={t("account.private")}
-              trailing={<SettingSwitch checked={Boolean(me?.is_private_account)} disabled={privateAccountSaving || !phoneVerified} label={t("account.togglePrivate")} onChange={() => void togglePrivateAccount()} />}
+            <SettingSelect
+              key={webPushAccountRef.current}
+              label={t("account.private")}
+              value={me?.is_private_account ? "private" : "discoverable"}
+              disabled={!me || privateAccountSaving}
+              options={[
+                {
+                  value: "discoverable",
+                  label: t("account.discoverable"),
+                  description: me?.is_private_account && !phoneVerified ? t("account.bindPhoneFirst") : t("account.discoverableHint"),
+                  disabled: Boolean(me?.is_private_account) && !phoneVerified,
+                },
+                {
+                  value: "private",
+                  label: t("account.privateMode"),
+                  description: !me?.is_private_account && !phoneVerified
+                    ? `${t("account.privateHint")} · ${t("account.bindPhoneFirst")}`
+                    : t("account.privateHint"),
+                  disabled: !me?.is_private_account && !phoneVerified,
+                },
+              ]}
+              onChange={value => savePrivateAccount(value === "private")}
             />
           </SettingGroup>
           <SettingGroup>
@@ -3083,18 +3066,16 @@ export default function MenuPage() {
             {boundBindingChannels.map((kind) => (
               <SettingRow
                 className="account-binding-row"
-                description={bindingChannelValue(kind)}
                 icon={<ContactChannelIcon kind={kind} size="compact" />}
                 key={kind}
                 onClick={() => openBindingChannel(kind)}
                 title={bindingChannelName(kind)}
-                value={kind === "qq" ? t("qqIdentity.boundStatus") : t("contact.boundState")}
+                value={bindingChannelValue(kind) || (kind === "qq" ? t("qqIdentity.boundStatus") : t("contact.boundState"))}
               />
             ))}
             {availableBindingChannels.length ? (
               <SettingRow
                 className="account-bind-more-row"
-                description={t("contact.bindMoreHint", { count: availableBindingChannels.length })}
                 icon={<span className="material-symbols-outlined">add_link</span>}
                 onClick={() => setBindMoreOpen(true)}
                 title={t("contact.bindMore")}
@@ -3103,7 +3084,6 @@ export default function MenuPage() {
           </SettingGroup>
           {(me?.verified ?? session?.user.verified) ? <SettingGroup>
             <SettingRow
-              description={t("diagnostics.entryHint")}
               icon={<span className="material-symbols-outlined">bug_report</span>}
               onClick={() => setDeveloperDrawerOpen(true)}
               title={t("diagnostics.developerTools")}
@@ -3112,13 +3092,11 @@ export default function MenuPage() {
           <SettingGroup>
             {wechatBound ? (
               <SettingRow
-                description={t("wechatBinding.unbindHint")}
                 onClick={beginWechatUnbind}
                 title={t("wechatBinding.unbind")}
               />
             ) : null}
             <SettingRow
-              description={t("account.deleteHint")}
               onClick={() => {
                 setAccountDeleteInput("");
                 setAccountDeleteStep("intro");
@@ -3133,19 +3111,20 @@ export default function MenuPage() {
       <SideDrawer historyKey="developer-tools" onClose={() => setDeveloperDrawerOpen(false)} open={developerDrawerOpen && Boolean(me?.verified ?? session?.user.verified)} title={t("diagnostics.developerTools")}>
         <div className="detail-list account-security-sections">
           <SettingGroup>
-            <SettingRow
-              description={t("diagnostics.persistentHint")}
-              icon={<span className="material-symbols-outlined">bug_report</span>}
-              title={t("diagnostics.persistent")}
-              trailing={<SettingSwitch checked={chatDiagnostics.debuggerVisible} label={t("diagnostics.persistent")} onChange={setDebuggerVisible} />}
+            <SettingToggleSelect
+              label={t("diagnostics.persistent")}
+              checked={chatDiagnostics.debuggerVisible}
+              enabledDescription={t("diagnostics.persistentHint")}
+              onChange={setDebuggerVisible}
             />
           </SettingGroup>
           <p className="chat-diagnostics-section-label">{t("diagnostics.events")}</p>
           <SettingGroup>
-            <SettingRow
-              description={t("diagnostics.toggleHint")}
-              title={t("diagnostics.keyboard")}
-              trailing={<SettingSwitch checked={chatDiagnostics.enabled} label={t("diagnostics.keyboard")} onChange={setChatLayoutDiagnosticsEnabled} />}
+            <SettingToggleSelect
+              label={t("diagnostics.keyboard")}
+              checked={chatDiagnostics.enabled}
+              enabledDescription={t("diagnostics.toggleHint")}
+              onChange={setChatLayoutDiagnosticsEnabled}
             />
           </SettingGroup>
           <p className="chat-diagnostics-settings-note">{t("diagnostics.privacy")}</p>
@@ -3188,7 +3167,7 @@ export default function MenuPage() {
                 {!qqIdentity?.bound && qqIdentity?.email_qq ? (
                   <button className="qq-email-claim" disabled={qqIdentityAction !== "idle"} onClick={() => setQqEmailBindConfirmOpen(true)} type="button">
                     <ContactChannelIcon kind="qq" size="compact" />
-                    <span><strong>{t("qqIdentity.bindFromEmail")}</strong><small>{t("qqIdentity.bindFromEmailHint", { qq: qqIdentity.email_qq })}</small></span>
+                    <span><strong>{t("qqIdentity.bindFromEmail")}</strong></span>
                     <span className="material-symbols-outlined">chevron_right</span>
                   </button>
                 ) : null}
@@ -3318,22 +3297,25 @@ export default function MenuPage() {
       >
         <div className="detail-list">
           <div className="menu-pref-list">
-            {standalonePwa ? (
+            {standalonePwa && (webPushState === "checking" || webPushState === "error" || webPushState === "needs-repair") ? (
               <div className="menu-pref-row">
                 <div className="row-main">
                   <strong>{t("webReminder.systemNotifications")}</strong>
                   {webPushDescription ? <div className="row-subtle">{webPushDescription}</div> : null}
                 </div>
-                {webPushState==='checking'||webPushSaving?<span className="web-push-checking" role="status"><span className="media-wait-spinner"/>{t(webPushSaving?'common.saving':'common.checking')}</span>:webPushState==='error'?<button className="web-push-repair" type="button" onClick={()=>{const account=webPushAccountRef.current;setWebPushState('checking');void getWebPushState(account).then(state=>{if(account===webPushAccountRef.current)setWebPushState(state)}).catch(()=>{if(account===webPushAccountRef.current)setWebPushState('error')})}}>{t('common.retry')}</button>:webPushState==='needs-repair'?<div className="web-push-actions"><button className="web-push-disable" type="button" onClick={()=>void toggleWebPush(false)}>{t('webPush.disable')}</button><button className="web-push-repair" type="button" onClick={()=>void toggleWebPush()}>{t('webPush.reconnect')}</button></div>:<button
-                  aria-label={t("webReminder.toggleSystem")}
-                  role="switch"
-                  aria-checked={webPushState==='on'}
-                  className={`switch ${webPushState === "on" ? "active" : ""}`}
-                  disabled={webPushState === "unsupported" || webPushState === "denied"}
-                  onClick={() => void toggleWebPush()}
-                  type="button"
-                />}
+                {webPushState==='checking'||webPushSaving?<span className="web-push-checking" role="status"><span className="media-wait-spinner"/>{t(webPushSaving?'common.saving':'common.checking')}</span>:webPushState==='error'?<button className="web-push-repair" type="button" onClick={()=>{const account=webPushAccountRef.current;setWebPushState('checking');void getWebPushState(account).then(state=>{if(account===webPushAccountRef.current)setWebPushState(state)}).catch(()=>{if(account===webPushAccountRef.current)setWebPushState('error')})}}>{t('common.retry')}</button>:<div className="web-push-actions"><button className="web-push-disable" type="button" onClick={()=>void toggleWebPush(false)}>{t('webPush.disable')}</button><button className="web-push-repair" type="button" onClick={()=>void toggleWebPush()}>{t('webPush.reconnect')}</button></div>}
               </div>
+            ) : standalonePwa ? (
+              <SettingSelect
+                label={t("webReminder.systemNotifications")}
+                value={webPushState === "on" ? "on" : "off"}
+                disabled={webPushSaving}
+                options={[
+                  { value: "on", label: t("common.enabled"), description: webPushDescription, disabled: webPushState === "unsupported" || webPushState === "denied" || webPushState === "needs-install" },
+                  { value: "off", label: t("common.notEnabled") },
+                ]}
+                onChange={value => toggleWebPush(value === "on")}
+              />
             ) : null}
             <div className="menu-pref-row">
               <div className="row-main">
@@ -3670,7 +3652,7 @@ export default function MenuPage() {
               {bound && contactChannel === "email" && qqIdentity?.email_qq && !qqIdentity.bound && space?.qq_binding_available ? (
                 <button className="qq-email-claim" disabled={qqIdentityAction !== "idle"} onClick={() => setQqEmailBindConfirmOpen(true)} type="button">
                   <ContactChannelIcon kind="qq" size="compact" />
-                  <span><strong>{t("qqIdentity.bindFromEmail")}</strong><small>{t("qqIdentity.bindFromEmailHint", { qq: qqIdentity.email_qq })}</small></span>
+                  <span><strong>{t("qqIdentity.bindFromEmail")}</strong></span>
                   <span className="material-symbols-outlined">chevron_right</span>
                 </button>
               ) : null}

@@ -105,6 +105,7 @@ export function PasswordChangeForm({ onChanged, onBusy }: {
       {options.has_password ? <div className="password-form-progress" aria-hidden="true"><i className="is-active"/><i className={step === 2 ? 'is-active' : ''}/></div> : null}
       <h4 className="password-step-heading" ref={stepHeading} tabIndex={-1}>{t(options.has_password ? step === 1 ? "password.stepVerify" : "password.stepSet" : "password.directSetup")}</h4>
       <p>{t(!options.has_password ? 'password.setupHint' : step === 1 ? 'password.verifyHint' : 'password.sessionNotice')}</p>
+      {!options.has_password && <p>{t('password.securityHint')}</p>}
     </div>
     {step === 1 ? <>
     {methods.length > 1 ? <fieldset className="password-methods"><legend>{t('password.verifyWith')}</legend>{methods.map(item => <button key={item.value} type="button" aria-pressed={method === item.value} disabled={busy} onClick={() => {

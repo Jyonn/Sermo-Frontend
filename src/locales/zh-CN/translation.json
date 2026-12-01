@@ -1,4 +1,13 @@
 {
+  "account.privateMode": "私密",
+  "square.layoutMode": "布局模式",
+  "account.discoverable": "允许被发现",
+  "menu.hideSelfAvatarHint": "自己发送的消息旁隐藏头像。",
+  "voiceInput.holdHint": "输入框收起时，按住录音，松手结束。",
+  "voiceInput.tapHint": "输入框收起时，轻点开始录音，再点一次结束。",
+  "square.layoutCustomHint": "探索、好友和我的可各自选择布局。",
+  "menu.christmasBackgroundOnHint": "聊天页使用平安夜小镇背景。",
+  "menu.christmasBackgroundOffHint": "聊天页保留已选的背景。",
   "menu.styleLiquidGlass": "液态玻璃",
   "menu.themeLiquidGlass": "液态玻璃",
   "menu.liquidGlassMaterialSettings": "液态玻璃 · 底纹",

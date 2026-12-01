@@ -1,4 +1,13 @@
 {
+  "account.privateMode": "Privada",
+  "square.layoutMode": "Modo de diseño",
+  "account.discoverable": "Visible",
+  "menu.hideSelfAvatarHint": "Oculta tu avatar junto a los mensajes que envías.",
+  "voiceInput.holdHint": "Con el cuadro de texto contraído, mantén pulsado para grabar y suelta para terminar.",
+  "voiceInput.tapHint": "Con el cuadro de texto contraído, toca para empezar a grabar y vuelve a tocar para terminar.",
+  "square.layoutCustomHint": "Elige un diseño distinto para Explorar, Amigos y Mis publicaciones.",
+  "menu.christmasBackgroundOnHint": "Usa el fondo del pueblo navideño en los chats.",
+  "menu.christmasBackgroundOffHint": "Conserva el fondo de chat que elegiste.",
   "menu.styleLiquidGlass": "Cristal líquido",
   "menu.themeLiquidGlass": "Cristal líquido",
   "menu.liquidGlassMaterialSettings": "Fondo de cristal líquido",

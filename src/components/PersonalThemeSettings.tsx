@@ -4,7 +4,6 @@ import {useI18n,type TranslationKey} from '../lib/language';
 import type {LiquidGlassMaterial,PersonalTheme,ThemeUnlock} from '../lib/personalThemePolicy';
 import './PersonalThemeSettings.css';
 import {SettingsDialog} from './SettingsDialog';
-import {SettingGroup,SettingRow,SettingSwitch} from './SettingRow';
 
 export const personalThemeLabels:Record<PersonalTheme,TranslationKey>={default:'menu.themeDefault','christmas-2026':'menu.themeChristmas','birthday-botanical':'menu.themeBirthday','liquid-glass':'menu.themeLiquidGlass'};
 const icons:Record<PersonalTheme,string>={default:'palette','christmas-2026':'forest','birthday-botanical':'cake','liquid-glass':'water_drop'};
@@ -45,11 +44,20 @@ export function PersonalThemeSettings(){
       onMore={next=>{if (scope) setMore({scope,theme:next});}}/>
     <SettingsDialog className="personal-theme-dialog" open={activeSettings!==null} title={activeSettings ? t(themeSettingsTitles[activeSettings]) : ''}
       onClose={()=>setMore(null)}>
-      {activeSettings==='christmas-2026' && <SettingGroup>
-        <SettingRow title={t('menu.christmasBackgroundOverride')} description={t('menu.christmasBackgroundOverrideHint')}
-          trailing={<SettingSwitch label={t('menu.christmasBackgroundOverride')} checked={christmasBackgroundOverride}
-            onChange={setChristmasBackgroundOverride}/>}/>
-      </SettingGroup>}
+      {activeSettings==='christmas-2026' && <div className="personal-theme-options" role="radiogroup" aria-label={t('menu.christmasBackgroundOverride')}>
+        {[true, false].map((override) => {
+          const selected = christmasBackgroundOverride === override;
+          return <label className="personal-theme-option" key={String(override)}>
+            <input className="personal-theme-radio" type="radio" name={groupName} value={String(override)}
+              checked={selected} onChange={()=>setChristmasBackgroundOverride(override)}/>
+            <span className="personal-theme-option-copy">
+              <strong>{t(override ? 'common.enabled' : 'common.notEnabled')}</strong>
+              <small>{t(override ? 'menu.christmasBackgroundOnHint' : 'menu.christmasBackgroundOffHint')}</small>
+            </span>
+            <ThemeSelectionMark selected={selected}/>
+          </label>;
+        })}
+      </div>}
       {activeSettings==='liquid-glass' && <div className="personal-theme-options" role="radiogroup" aria-label={t(themeSettingsTitles['liquid-glass'])}>
         {(Object.entries(materials) as [LiquidGlassMaterial,TranslationKey][]).map(([material,label])=>
           <label className="personal-theme-option" key={material}>

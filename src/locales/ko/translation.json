@@ -1,4 +1,13 @@
 {
+  "account.privateMode": "비공개",
+  "square.layoutMode": "레이아웃 모드",
+  "account.discoverable": "검색 허용",
+  "menu.hideSelfAvatarHint": "내가 보낸 메시지 옆에 프로필 사진을 숨깁니다.",
+  "voiceInput.holdHint": "입력창이 접혀 있을 때 길게 눌러 녹음하고 손을 떼면 종료합니다.",
+  "voiceInput.tapHint": "입력창이 접혀 있을 때 탭하여 녹음을 시작하고 다시 탭하여 종료합니다.",
+  "square.layoutCustomHint": "탐색, 친구, 내 게시물의 레이아웃을 각각 선택합니다.",
+  "menu.christmasBackgroundOnHint": "채팅에 크리스마스 마을 배경을 사용합니다.",
+  "menu.christmasBackgroundOffHint": "선택한 채팅 배경을 유지합니다.",
   "menu.styleLiquidGlass": "리퀴드 글래스",
   "menu.themeLiquidGlass": "리퀴드 글래스",
   "menu.liquidGlassMaterialSettings": "리퀴드 글래스 배경",

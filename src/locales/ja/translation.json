@@ -1,4 +1,13 @@
 {
+  "account.privateMode": "非公開",
+  "square.layoutMode": "レイアウトモード",
+  "account.discoverable": "検出を許可",
+  "menu.hideSelfAvatarHint": "自分が送ったメッセージの横にアバターを表示しません。",
+  "voiceInput.holdHint": "入力欄を閉じているときは、長押しで録音し、指を離すと終了します。",
+  "voiceInput.tapHint": "入力欄を閉じているときは、タップで録音を開始し、もう一度タップすると終了します。",
+  "square.layoutCustomHint": "探索、友だち、自分の投稿で個別にレイアウトを選べます。",
+  "menu.christmasBackgroundOnHint": "チャットにクリスマスの街の背景を使います。",
+  "menu.christmasBackgroundOffHint": "選択したチャットの背景を使います。",
   "menu.styleLiquidGlass": "リキッドガラス",
   "menu.themeLiquidGlass": "リキッドガラス",
   "menu.liquidGlassMaterialSettings": "リキッドガラスの背景",
