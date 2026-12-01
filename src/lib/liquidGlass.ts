@@ -2,12 +2,17 @@ const svgNamespace = "http://www.w3.org/2000/svg";
 const filterProperty = "--liquid-glass-lens";
 const marker = "[data-liquid-glass]";
 const mobileDockSelector = ".app-mobile-nav .app-nav-routes";
-const staticSurfaces = ".option-picker-dialog, .confirm-dialog, .input-dialog, .bottom-sheet";
+const dialogSurfaces = `:is([role="dialog"], [role="alertdialog"], dialog[open]):not(
+  :is(.side-drawer, .action-sheet, .annual-recap, .birthday-welcome, .growth-celebration,
+      .photo-editor-discard, .pocklo-picker-overlay, .record-shop-album, .voice-live-overlay,
+      .voice-screen, .v3-md-immersive)
+)`;
 const themeRoles = {
-  overlay: `.option-picker-dialog, .confirm-dialog:not(.is-danger), .input-dialog, .bottom-sheet,
+  overlay: `${dialogSurfaces}, .action-sheet-group, .request-status-modal, .pocklo-picker-status,
+    .photo-editor-discard > div, .record-shop-album-panel, .voice-live-transcript,
     .composer-actions-popover, .message-context-actions, .submission-recipient-dropdown, .desktop-tool-popover,
     .composer-more-reveal.is-open .composer-more-actions, .mobile-emoji-reveal.is-open .composer-emoji-panel,
-    .desktop-emoji-reveal .composer-emoji-panel, .media-drawer-share-menu`,
+    .desktop-emoji-reveal .composer-emoji-panel, .media-drawer-share-menu, .v3-heading-menu`,
   field: `.square-feed-header-channels, .mobile-quiet-input-row, .mobile-quiet-tool-row,
     .desktop-writing-desk-tools, .desktop-writing-desk-input, .media-drawer-transport, .media-drawer-zoom,
     .square-comments-sort, .music-player-buttons, .friend-directory-index, .research-project-navigation .app-page-tabs-items`,
@@ -20,7 +25,9 @@ const themeRoles = {
     .menu-share-qr-button, .square-statement-footer > button,
     .square-comment-actions > button, .media-drawer-identity, .media-drawer-done,
     .setting-select-trigger.is-compact, .overlay-icon-button, .square-compose-fab,
-    .drawer-floating-actions > :is(button, a), .drawer-floating-accessory > :is(.icon-button, .header-icon-button)`,
+    .drawer-floating-actions > :is(button, a), .drawer-floating-accessory > :is(.icon-button, .header-icon-button),
+    .action-sheet-cancel, .annual-recap-close, .birthday-welcome-close, .record-shop-reveal-close,
+    .voice-live-stop, .voice-live-target > .material-symbols-outlined, .pocklo-picker-overlay iframe:not([hidden])`,
 };
 const bubbleGroup = ".message-group.bubble-style-liquid-glass";
 const bubbleSelector = `${bubbleGroup} :is(.message-bubble:not(.is-media,.is-sticker,.is-link-preview,.is-audio,.is-activity,.is-statement,.is-forward-bundle):not(:has(> .message-file-card)), .message-bubble.has-reply, .message-audio-card, .message-file-card, .message-location-card, .message-audio-transcript-reveal.is-open .message-audio-transcript):not(.has-reply > *)`;
@@ -246,7 +253,7 @@ export function mountLiquidGlass(themeEnabled: boolean) {
       if (previous) removeSurface(element, previous);
       element.dataset.liquidGlass = role;
       surfaces.set(element, { role, visible: false });
-      if (!element.matches(staticSurfaces)) intersection?.observe(element);
+      intersection?.observe(element);
     }
     for (const [element, surface] of surfaces) {
       if (!candidates.has(element)) removeSurface(element, surface);
@@ -278,7 +285,7 @@ export function mountLiquidGlass(themeEnabled: boolean) {
   }
 
   synchronize();
-  mutations.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+  mutations.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "role", "aria-modal", "open", "hidden"] });
   mobileDock?.addEventListener("change", scheduleSynchronize);
   transparency.addEventListener("change", applyTransparencyPreference);
   return () => {

@@ -46,6 +46,10 @@ html[data-site-theme="liquid-glass"] {
   --glass-bevel: #55515529;
   --glass-shadow: #35394025;
   --glass-scrim: #3d3e502a;
+  --glass-overlay-fill: rgb(249 248 244 / 61%);
+  --glass-overlay-row: rgb(61 67 78 / 7%);
+  --glass-overlay-press: rgb(56 70 95 / 13%);
+  --glass-overlay-depth: inset 0 1.5px 2px var(--glass-rim), inset 0 -4px 10px var(--glass-bevel), 0 18px 52px var(--glass-shadow);
   --glass-fill: transparent;
   --glass-active: #32496b25;
   --glass-page-tint: color-mix(in srgb, var(--bg-canvas) 60%, transparent);
@@ -97,6 +101,9 @@ html[data-site-theme="liquid-glass"][data-theme="dark"] {
   --glass-bevel: #1214178c;
   --glass-shadow: #10121855;
   --glass-scrim: #15171d68;
+  --glass-overlay-fill: rgb(39 40 45 / 70%);
+  --glass-overlay-row: rgb(236 239 247 / 9%);
+  --glass-overlay-press: rgb(230 238 255 / 17%);
   --glass-active: #c8d6f134;
 }
 html[data-site-theme="liquid-glass"] body {
@@ -742,25 +749,182 @@ html[data-site-theme="liquid-glass"] .chat-main-pane .chat-detail-scene > .messa
 }
 
 html[data-site-theme="liquid-glass"][data-theme] body [data-liquid-glass="overlay"] {
-  --liquid-glass-backdrop: var(--liquid-glass-lens, blur(0px)) blur(22px);
-  background: color-mix(in srgb, var(--bg-panel-strong) 85%, transparent);
-  border-color: var(--glass-edge);
-  box-shadow: var(--glass-chrome), 0 16px 42px var(--glass-shadow);
+  --liquid-glass-backdrop: var(--liquid-glass-lens, blur(0px)) blur(11px) saturate(1.1);
+  background: var(--glass-overlay-fill);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-overlay-depth);
 }
 
-html[data-site-theme="liquid-glass"] :is(.option-picker-dialog, .input-dialog, .confirm-dialog, .composer-actions-popover)[data-liquid-glass="overlay"] {
-  border-radius: var(--glass-radius-soft);
-}
-
-html[data-site-theme="liquid-glass"][data-theme] :is(.dialog-backdrop, .sheet-backdrop):has(> [data-liquid-glass="overlay"]) {
+/* The scrim only dims. The dialog or sheet above it owns the optical surface. */
+html[data-site-theme="liquid-glass"][data-theme] body :is(
+  .dialog-backdrop:has(> [data-liquid-glass="overlay"]),
+  .sheet-backdrop:has(> [data-liquid-glass="overlay"]),
+  .pattern-backdrop:has(> .action-sheet),
+  .pocklo-picker-overlay,
+  .photo-editor-discard
+) {
   background: var(--glass-scrim);
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 
-html[data-site-theme="liquid-glass"][data-theme] body :is(.dialog-backdrop, .sheet-backdrop) > [data-liquid-glass="overlay"] {
-  --liquid-glass-backdrop: none;
-  background: var(--bg-panel-strong);
+html[data-site-theme="liquid-glass"] dialog:not(.is-discovery)::backdrop {
+  background: var(--glass-scrim);
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body :where(
+  .option-picker-dialog, .input-dialog, .confirm-dialog, .async-dialog,
+  .square-search-modal, .markdown-editor-dialog, .notification-editor-dialog,
+  .update-check-dialog, .request-status-modal, .chat-location-picker-panel.is-modal,
+  .composer-actions-popover, .action-sheet-group, .bottom-sheet, .pocklo-picker-status,
+  .photo-editor-discard > div, .record-shop-album-panel, .voice-live-transcript, .gesture-lock-stage
+)[data-liquid-glass="overlay"] {
+  border-radius: clamp(24px, 6.5vw, 32px);
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body :where(
+  .option-picker-dialog, .input-dialog, .confirm-dialog, .async-dialog, .square-search-modal
+)[data-liquid-glass="overlay"] {
+  max-width: 100%;
+  max-height: min(calc(100dvh - 32px), 80dvh);
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body :where(
+  .confirm-dialog, .input-dialog, .async-dialog
+)[data-liquid-glass="overlay"] {
+  padding: clamp(18px, 5.8vw, 26px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body :where(
+  .confirm-dialog-actions, .input-dialog-actions, .async-dialog-actions, .notification-editor-actions
+) {
+  flex-wrap: wrap;
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body [data-liquid-glass="overlay"] :where(
+  .confirm-dialog-actions, .input-dialog-actions, .async-dialog-actions, .notification-editor-actions,
+  .square-search-modal footer, .calendar-date-actions
+) > button {
+  min-height: 44px;
+  border-radius: 999px;
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body [data-liquid-glass="overlay"] :where(
+  .confirm-dialog-actions, .input-dialog-actions, .async-dialog-actions, .notification-editor-actions
+) > .ghost-button {
+  background: var(--glass-overlay-row);
+  color: var(--text-primary);
+  border-color: transparent;
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body [data-liquid-glass="overlay"] :where(
+  .confirm-dialog-actions, .input-dialog-actions, .async-dialog-actions, .notification-editor-actions
+) > .ghost-button:hover:enabled {
+  background: var(--glass-overlay-press);
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body .option-picker-dialog[data-liquid-glass="overlay"] > header {
+  gap: 12px;
+  padding: clamp(13px, 4vw, 21px) clamp(18px, 5vw, 26px);
+  border-color: var(--line-soft);
+}
+
+html[data-site-theme="liquid-glass"] .option-picker-dialog[data-liquid-glass="overlay"] :is(.option-picker-list, .settings-dialog-body) {
+  padding-inline: clamp(12px, 4.5vw, 20px);
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body .option-picker-dialog[data-liquid-glass="overlay"] .option-picker-list > button {
+  border-radius: 16px;
+  background: transparent;
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body .option-picker-dialog[data-liquid-glass="overlay"] .option-picker-list > button:enabled:hover {
+  background: var(--glass-overlay-row);
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body .option-picker-dialog[data-liquid-glass="overlay"] .option-picker-list > button[aria-selected="true"] {
+  background: var(--glass-overlay-press);
+  box-shadow: inset 0 1px var(--glass-rim);
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body [data-liquid-glass="overlay"] :where(
+  .option-picker-search, .input-dialog-field, .square-search-field input, .home-city-search input,
+  .settings-dialog-body .setting-group, .sheet-body .simple-list
+) {
+  border-color: var(--line-soft);
+  background: var(--glass-overlay-row);
+  box-shadow: none;
+}
+
+html[data-site-theme="liquid-glass"] [data-liquid-glass="overlay"] :is(
+  .calendar-date-jump > .setting-select, .calendar-date-grid button
+) {
+  border-radius: 12px;
+}
+
+html[data-site-theme="liquid-glass"] [data-liquid-glass="overlay"] .calendar-date-grid button[aria-pressed="true"] {
+  background: var(--glass-overlay-press);
+  color: var(--text-primary);
+  box-shadow: inset 0 1px var(--glass-rim);
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body .bottom-sheet[data-liquid-glass="overlay"] {
+  --overlay-control-size: 42px;
+  display: flex;
+  flex-direction: column;
+}
+
+html[data-site-theme="liquid-glass"] .bottom-sheet[data-liquid-glass="overlay"] > .sheet-body {
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+html[data-site-theme="liquid-glass"] .bottom-sheet[data-liquid-glass="overlay"] > .sheet-header {
+  flex: none;
+}
+
+html[data-site-theme="liquid-glass"] .bottom-sheet.has-close-button[data-liquid-glass="overlay"] > .sheet-header:not(.custom-sheet-header) {
+  min-height: 50px;
+  padding-inline-end: 48px;
+}
+
+html[data-site-theme="liquid-glass"] .bottom-sheet[data-liquid-glass="overlay"] .sheet-handle {
+  width: 37px;
+  height: 4px;
+  background: var(--line-strong);
+}
+
+html[data-site-theme="liquid-glass"] .action-sheet:has(> [data-liquid-glass]) {
+  padding: 1px 2px 7px;
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body .action-sheet-group[data-liquid-glass="overlay"] > button {
+  padding-inline: 19px;
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body .action-sheet-group[data-liquid-glass="overlay"] > button:enabled:hover {
+  background: var(--glass-overlay-row);
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body .record-shop-album-panel[data-liquid-glass="overlay"] {
+  --glass-overlay-fill: rgb(44 35 42 / 83%);
+  --glass-overlay-row: rgb(246 240 252 / 12%);
+  --glass-overlay-press: rgb(246 240 252 / 22%);
+}
+
+html[data-site-theme="liquid-glass"] .voice-live-transcript[data-liquid-glass="overlay"] {
+  padding: clamp(12px, 4vw, 22px);
+}
+
+@media (max-width: 719px) {
+  html[data-site-theme="liquid-glass"][data-theme] body .bottom-sheet[data-liquid-glass="overlay"] {
+    inset-inline: max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right));
+    inset-block-end: max(8px, env(safe-area-inset-bottom));
+    width: auto;
+    padding-bottom: 16px;
+  }
 }
 
 /* Drawer bodies sit on a readable base so floating controls can own the glass. */
@@ -768,7 +932,7 @@ html[data-site-theme="liquid-glass"] .side-drawer:not(.activity-drawer, .media-d
   --drawer-surface: var(--bg-panel-strong);
 }
 
-html[data-site-theme="liquid-glass"][data-theme] body [data-liquid-glass="overlay"] :is(.drawer-topbar, .square-comment-composer, .overlay-icon-button, .personal-theme-option, .setting-select-trigger.is-compact) {
+html[data-site-theme="liquid-glass"][data-theme] body [data-liquid-glass="overlay"] :is(.drawer-topbar, .square-comment-composer, .personal-theme-option, .setting-select-trigger.is-compact) {
   background: transparent;
   border-color: transparent;
   box-shadow: none;
@@ -776,8 +940,16 @@ html[data-site-theme="liquid-glass"][data-theme] body [data-liquid-glass="overla
   backdrop-filter: none;
 }
 
-html[data-site-theme="liquid-glass"][data-theme] body [data-liquid-glass="overlay"] :is(.overlay-icon-button, .setting-select-trigger.is-compact):hover {
-  background: var(--glass-active);
+html[data-site-theme="liquid-glass"][data-theme] body [data-liquid-glass="overlay"] :is(.overlay-icon-button, .record-shop-close) {
+  background: var(--glass-overlay-row);
+  border-color: var(--line-soft);
+  box-shadow: inset 0 1px var(--glass-rim);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body [data-liquid-glass="overlay"] :is(.overlay-icon-button, .record-shop-close, .setting-select-trigger.is-compact):enabled:is(:hover, :active) {
+  background: var(--glass-overlay-press);
 }
 
 html[data-site-theme="liquid-glass"][data-theme] body .simple-list:has(> :is(.menu-link-row, .communication-entry-row, .person-row)),
@@ -854,6 +1026,30 @@ html[data-site-theme="liquid-glass"][data-theme] body :is([data-liquid-glass="co
   background: var(--glass-fill);
   border: 1px solid var(--glass-edge);
   box-shadow: var(--glass-chrome);
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body .action-sheet-cancel[data-liquid-glass="control"] {
+  --liquid-glass-backdrop: var(--liquid-glass-lens, blur(0px)) blur(11px);
+  border-radius: 999px;
+  background: var(--glass-overlay-fill);
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body .pocklo-picker-overlay iframe[data-liquid-glass="control"] {
+  border-radius: var(--glass-radius-soft);
+  box-shadow: var(--glass-overlay-depth);
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body :is(
+  .voice-live-stop.is-send, .voice-live-target.is-selected > .material-symbols-outlined
+)[data-liquid-glass="control"] {
+  background: var(--brand-primary);
+  color: var(--glass-action-ink);
+  border-color: transparent;
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body .voice-live-target.is-cancel.is-selected > [data-liquid-glass="control"] {
+  background: #bc5056;
+  color: #fff8f4;
 }
 
 html[data-site-theme="liquid-glass"][data-theme] body .tab-header-surface [data-liquid-glass],
@@ -1076,10 +1272,6 @@ html[data-site-theme="liquid-glass"] :is(.media-drawer-zoom, .media-drawer-trans
   backdrop-filter: none;
 }
 
-html[data-site-theme="liquid-glass"][data-theme] body .personal-theme-dialog[data-liquid-glass="overlay"] {
-  background: var(--bg-panel-strong);
-}
-
 html[data-site-theme="liquid-glass"][data-theme] body .settings-dialog .personal-theme-option {
   --liquid-glass-backdrop: none;
   box-shadow: none;
@@ -1291,6 +1483,11 @@ html[data-site-theme="liquid-glass"] .chat-personalization-dock {
 @media (prefers-reduced-transparency: reduce) {
   html[data-site-theme="liquid-glass"][data-theme] {
     --glass-fill: var(--bg-elevated);
+    --glass-overlay-fill: var(--bg-panel-strong);
+  }
+
+  html[data-site-theme="liquid-glass"][data-theme] body .record-shop-album-panel[data-liquid-glass="overlay"] {
+    --glass-overlay-fill: #2c232a;
   }
 
   html[data-site-theme="liquid-glass"] .app-mobile-nav:not(.is-chat-detail)::before {
@@ -1302,14 +1499,10 @@ html[data-site-theme="liquid-glass"] .chat-personalization-dock {
   html [data-liquid-glass],
   html[data-site-theme="liquid-glass"][data-theme] body :is([data-liquid-glass="overlay"], [data-liquid-glass="control"], [data-liquid-glass="field"]),
   html[data-site-theme="liquid-glass"][data-theme] body .tab-header-surface [data-liquid-glass],
+  html[data-site-theme="liquid-glass"][data-theme] body .action-sheet-cancel[data-liquid-glass="control"],
   html[data-site-theme="liquid-glass"][data-theme] body .side-drawer [data-liquid-glass="control"],
   .message-group.bubble-style-liquid-glass :is(.message-bubble, .message-audio-card, .message-file-card, .message-location-card, .message-audio-transcript)[data-liquid-glass="bubble"] {
     --liquid-glass-backdrop: none;
-  }
-
-  html[data-site-theme="liquid-glass"][data-theme] :is(.dialog-backdrop, .sheet-backdrop):has(> [data-liquid-glass="overlay"]) {
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
   }
 
   .bubble-style-liquid-glass {

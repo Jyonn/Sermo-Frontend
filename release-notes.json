@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.01.8",
+  "id": "2026.12.01.9",
   "publishedAt": "2026-12-01",
   "locales": {
     "zh-CN": {
-      "title": "个性化外观调整",
+      "title": "液态玻璃浮层",
       "items": [
-        "歌手头像框和 S.H.E 个人名片已下架。正在使用这些外观的账号会恢复对应的默认样式。"
+        "液态玻璃主题延伸至模态框、底部面板和操作菜单，并优化了手机上的留边与选中状态。"
       ]
     },
     "en": {
-      "title": "Appearance collection update",
+      "title": "Liquid Glass overlays",
       "items": [
-        "Singer avatar frames and the S.H.E profile card have been retired. Equipped styles return to the corresponding defaults."
+        "Dialogs, sheets, and action menus now share the Liquid Glass treatment, with improved mobile spacing and selection states."
       ]
     }
   }
