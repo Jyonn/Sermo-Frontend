@@ -1,51 +1,45 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { WeatherArtwork } from "../components/WeatherArtwork";
-import type { WeatherArtRecipe } from "../components/weatherPainting";
-import { weatherKinds, type WeatherKind, type WeatherStyle } from "../lib/cityWeather";
-import { eastWeatherStyles } from "./weatherEastStyles";
-import { historicWeatherStyles } from "./weatherHistoricStyles";
-import { modernWeatherStyles } from "./weatherModernStyles";
-import { satelliteWeatherStyle } from "./weatherSatelliteStyle";
+import { dunhuangWeatherStyle, persianWeatherStyle } from "./weatherEastStyles";
+import { mosaicWeatherStyle } from "./weatherHistoricStyles";
+import { scenarioArtwork } from "./weatherScenarioArt";
+import { scenarioPalette, weatherGroups, weatherScenarios } from "./weatherScenarios";
 import "./weatherPreview.css";
 
-const kinds: Record<WeatherKind, string> = {
-  clear: "晴", cloudy: "多云", rain: "雨", snow: "雪", fog: "雾", storm: "雷雨",
-};
-type Scene = { style: WeatherStyle | WeatherArtRecipe; name: string; detail: string };
+const styles = [
+  { style: dunhuangWeatherStyle, material: "mural" },
+  { style: persianWeatherStyle, material: "miniature" },
+  { style: mosaicWeatherStyle, material: "mosaic" },
+] as const;
 
-const originalScenes: Scene[] = [
-  { style: "weather-ink", name: "水墨", detail: "晕染 · 平视远空" },
-  { style: "weather-paper", name: "工笔", detail: "细线 · 仰望天顶" },
-  { style: "weather-print", name: "木刻", detail: "刀痕 · 俯看云层" },
-  { style: "weather-pixel", name: "剪纸", detail: "纸层 · 近看积云" },
+const sources = [
+  { name: "和风天气", href: "https://dev.qweather.com/docs/api/weather/weather-conditions/" },
+  { name: "Open-Meteo", href: "https://open-meteo.com/en/docs#weather_variable_documentation" },
+  { name: "Apple WeatherKit", href: "https://developer.apple.com/documentation/weatherkit/weathercondition" },
+  { name: "OpenWeather", href: "https://openweathermap.org/api/weather-conditions" },
+  { name: "WeatherAPI", href: "https://www.weatherapi.com/docs/weather-icons/" },
 ];
-const newScenes: Scene[] = [
-  ...eastWeatherStyles, ...historicWeatherStyles, ...modernWeatherStyles, satelliteWeatherStyle,
-].map(style => ({ style, name: style.name, detail: style.detail }));
-
-const galleries = [
-  { id: "new", label: "新增十种", scenes: newScenes },
-  { id: "original", label: "原有四种", scenes: originalScenes },
-  { id: "all", label: "全部画法", scenes: [...newScenes, ...originalScenes] },
-];
-const messages: Record<WeatherKind, string> = {
-  clear: "天晴了。", cloudy: "抬头看云。", rain: "听，下雨了。",
-  snow: "外面飘雪了。", fog: "今早起了雾。", storm: "远处在打雷。",
-};
 
 function WeatherPreview() {
-  const [weather, setWeather] = useState<WeatherKind>("cloudy");
+  const [groupIndex, setGroupIndex] = useState(0);
+  const [remembered, setRemembered] = useState<Record<string, string>>({ sky: "cloudy" });
   const [daylight, setDaylight] = useState(true);
   const [animate, setAnimate] = useState(true);
-  const [gallery, setGallery] = useState(0);
+  const group = weatherGroups[groupIndex];
+  const weather = group.choices.find(choice => choice.id === remembered[group.id]) ?? group.choices[0];
+  const selectWeather = (id: string) => setRemembered(value => ({ ...value, [group.id]: id }));
+  const palette = scenarioPalette(weather, daylight);
+  const scenes = useMemo(() => styles.map(({ style, material }) => scenarioArtwork(style, material, weather)), [weather]);
+  const playWeather = animate && weather.figure.type !== "unavailable";
+
   return (
     <main className="weather-studio" data-night={!daylight || undefined}>
       <header className="weather-studio-head">
         <div>
           <p className="weather-studio-brand">Frienden 友间</p>
           <h1>纸上天气</h1>
-          <p>聊天背景与头像框</p>
+          <p>{weatherScenarios.length} 种天气场景 · 聊天背景与头像框</p>
         </div>
         <div className="weather-studio-time">
           <button aria-pressed={!daylight} onClick={() => setDaylight(value => !value)} type="button">{daylight ? "切换夜间" : "切换白天"}</button>
@@ -53,32 +47,49 @@ function WeatherPreview() {
         </div>
       </header>
       <div className="weather-studio-toolbar">
-        <div aria-label="预览天气" className="weather-studio-kinds" role="group">
-          {weatherKinds.map(kind => <button aria-pressed={weather === kind} key={kind} onClick={() => setWeather(kind)} type="button">{kinds[kind]}</button>)}
+        <div aria-label="天气分类" className="weather-studio-categories" role="group">
+          {weatherGroups.map(({ id, label }, index) => (
+            <button aria-pressed={groupIndex === index} key={id} onClick={() => setGroupIndex(index)} type="button">{label}</button>
+          ))}
         </div>
-        <div aria-label="画法分组" className="weather-studio-gallery" role="group">
-          {galleries.map(({ label }, index) => <button aria-pressed={gallery === index} key={label} onClick={() => setGallery(index)} type="button">{label}</button>)}
+        <div aria-label="天气现象" className="weather-studio-kinds" role="group">
+          {group.choices.map(choice => (
+            <button aria-pressed={weather.id === choice.id} key={choice.id} onClick={() => selectWeather(choice.id)} type="button">{choice.label}</button>
+          ))}
         </div>
+        <label className="weather-studio-mobile-choice">
+          <span>天气现象</span>
+          <select value={weather.id} onChange={event => selectWeather(event.target.value)}>
+            {group.choices.map(choice => <option key={choice.id} value={choice.id}>{choice.label}</option>)}
+          </select>
+        </label>
       </div>
-      <div className="weather-studio-scenes" data-gallery={galleries[gallery].id}>
-        {galleries[gallery].scenes.map(({ style, name, detail }) => (
-          <article className="weather-studio-scene" key={typeof style === "string" ? style : style.id}>
+      <div className="weather-studio-scenes">
+        {scenes.map(style => (
+          <article className="weather-studio-scene" key={style.id}>
             <div className="weather-studio-illustration">
-              <WeatherArtwork style={style} kind={weather} daylight={daylight} animate={animate} />
+              <WeatherArtwork style={style} kind={weather.family} palette={palette} daylight={daylight} animate={playWeather} />
               <div className="weather-studio-message">
                 <div className="weather-studio-portrait">
                   <span aria-hidden="true">友</span>
-                  <WeatherArtwork style={style} kind={weather} daylight={daylight} mode="frame" animate={animate} />
+                  <WeatherArtwork style={style} kind={weather.family} palette={palette} daylight={daylight} mode="frame" animate={playWeather} />
                 </div>
-                <span>{messages[weather]}</span>
+                <span>{weather.label}</span>
               </div>
             </div>
             <header className="weather-studio-caption">
-              <h2>{name}</h2><span>{detail}</span>
+              <h2>{style.name}</h2><span>{style.detail}</span>
             </header>
           </article>
         ))}
       </div>
+      <footer className="weather-studio-sources">
+        <details>
+          <summary>天气分类来源</summary>
+          <p>各平台的近义描述和强度区间合并为可对照的场景，昼夜使用同一场景的两套配色。现有城市实况由 Open-Meteo 提供，接口当前返回六类。预览可手动查看其余场景。</p>
+          <div>{sources.map(source => <a key={source.name} href={source.href} target="_blank" rel="noreferrer">{source.name}</a>)}</div>
+        </details>
+      </footer>
     </main>
   );
 }

@@ -1,15 +1,16 @@
 import { useEffect, useRef } from "react";
 import type { WeatherKind, WeatherStyle } from "../lib/cityWeather";
 import {
-  paintWeatherFrame, paintWeatherMotion, paintWeatherScene, weatherArt, weatherCanvasSize, weatherFrameSize,
-  type WeatherArtRecipe,
+  paintWeatherMotion, paintWeatherScene, weatherArt, weatherCanvasSize, weatherFrameSize, weatherPalette,
+  type SkyPalette, type WeatherArtRecipe,
 } from "./weatherPainting";
 import "./WeatherArtwork.css";
 
 const stills = new Map<string, HTMLCanvasElement>();
 
-function weatherStill(style: WeatherArtRecipe, kind: WeatherKind, daylight: boolean, frame: boolean) {
-  const key = `${frame ? style.id : "paper"}:${kind}:${daylight}`;
+function weatherStill(style: WeatherArtRecipe, palette: SkyPalette, daylight: boolean, frame: boolean) {
+  const { paper, ink, glaze, accent } = palette;
+  const key = frame ? `${style.id}:${paper}:${ink}:${glaze}:${accent}` : `paper:${paper}:${ink}:${daylight}`;
   const warmed = stills.get(key);
   if (warmed) return warmed;
   const { width, height } = weatherCanvasSize;
@@ -18,8 +19,8 @@ function weatherStill(style: WeatherArtRecipe, kind: WeatherKind, daylight: bool
   canvas.height = frame ? weatherFrameSize : height;
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
-  if (frame) paintWeatherFrame(ctx, style, kind, daylight);
-  else paintWeatherScene(ctx, kind, daylight);
+  if (frame) style.trim(ctx, palette);
+  else paintWeatherScene(ctx, palette, daylight);
   if (stills.size >= 20) {
     const oldest = stills.keys().next().value;
     if (oldest) stills.delete(oldest);
@@ -28,29 +29,31 @@ function weatherStill(style: WeatherArtRecipe, kind: WeatherKind, daylight: bool
   return canvas;
 }
 
-export function WeatherArtwork({ style, kind = "cloudy", daylight = true, mode = "wallpaper", animate = true }: {
+export function WeatherArtwork({ style, kind = "cloudy", daylight = true, mode = "wallpaper", animate = true, palette }: {
   style: WeatherStyle | WeatherArtRecipe;
   kind?: WeatherKind;
   daylight?: boolean;
   mode?: "frame" | "wallpaper";
   animate?: boolean;
+  palette?: SkyPalette;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const playhead = useRef(2);
   const artwork = weatherArt(style);
+  const colors = palette ?? weatherPalette(kind, daylight);
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
     const frame = mode === "frame";
-    const still = weatherStill(artwork, kind, daylight, frame);
+    const still = weatherStill(artwork, colors, daylight, frame);
     if (!still) return;
     canvas.width = still.width;
     canvas.height = still.height;
     const render = (seconds: number) => {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(still, 0, 0);
-      paintWeatherMotion(ctx, artwork, kind, daylight, seconds, frame);
+      paintWeatherMotion(ctx, artwork, kind, daylight, seconds, frame, colors);
     };
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     let visible = false;
@@ -85,6 +88,6 @@ export function WeatherArtwork({ style, kind = "cloudy", daylight = true, mode =
       reduced.removeEventListener("change", sync);
       document.removeEventListener("visibilitychange", sync);
     };
-  }, [artwork, kind, daylight, mode, animate]);
+  }, [artwork, kind, daylight, mode, animate, colors]);
   return <canvas aria-hidden="true" className={`weather-artwork weather-artwork-${mode}`} data-weather-style={artwork.id} data-weather-night={!daylight || undefined} ref={canvasRef} />;
 }

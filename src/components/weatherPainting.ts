@@ -3,7 +3,7 @@ import type { WeatherKind, WeatherStyle } from "../lib/cityWeather";
 type Paint = CanvasRenderingContext2D;
 type Point = readonly [number, number];
 type Color = readonly [number, number, number];
-type SkyPalette = { paper: Color; ink: Color; glaze: Color; accent: Color };
+export type SkyPalette = { paper: Color; ink: Color; glaze: Color; accent: Color };
 type Atmosphere = (ctx: Paint, kind: WeatherKind, day: boolean, time: number, palette: SkyPalette) => void;
 
 export type WeatherArtRecipe = {
@@ -44,7 +44,7 @@ const palettes: Record<WeatherKind, { day: SkyPalette; night: SkyPalette }> = {
   },
 };
 
-function weatherPalette(kind: WeatherKind, day: boolean) {
+export function weatherPalette(kind: WeatherKind, day: boolean) {
   return palettes[kind][day ? "day" : "night"];
 }
 
@@ -472,9 +472,8 @@ function flash(time: number) {
   return phase < .83 ? Math.sin(Math.PI * phase / .83) : 0;
 }
 
-export function paintWeatherScene(ctx: Paint, kind: WeatherKind, daylight: boolean) {
+export function paintWeatherScene(ctx: Paint, { paper, ink }: SkyPalette, daylight: boolean) {
   const { width, height } = weatherCanvasSize;
-  const { paper, ink } = weatherPalette(kind, daylight);
   ctx.fillStyle = rgba(paper, 1);
   ctx.fillRect(0, 0, width, height);
   ctx.fillStyle = rgba(ink, daylight ? .083 : .061);
@@ -515,11 +514,7 @@ export function weatherArt(style: WeatherStyle | WeatherArtRecipe) {
   return typeof style === "string" ? styles[style] : style;
 }
 
-export function paintWeatherFrame(ctx: Paint, style: WeatherArtRecipe, kind: WeatherKind, daylight: boolean) {
-  style.trim(ctx, weatherPalette(kind, daylight));
-}
-
-export function paintWeatherMotion(ctx: Paint, style: WeatherArtRecipe, kind: WeatherKind, daylight: boolean, seconds: number, frame: boolean) {
+export function paintWeatherMotion(ctx: Paint, style: WeatherArtRecipe, kind: WeatherKind, daylight: boolean, seconds: number, frame: boolean, palette: SkyPalette) {
   const { paint, position = [510, 218], frameScale = .095 } = style;
   ctx.save();
   ctx.lineCap = "round";
@@ -530,6 +525,6 @@ export function paintWeatherMotion(ctx: Paint, style: WeatherArtRecipe, kind: We
   } else {
     ctx.translate(...position);
   }
-  paint(ctx, kind, daylight, seconds, weatherPalette(kind, daylight));
+  paint(ctx, kind, daylight, seconds, palette);
   ctx.restore();
 }

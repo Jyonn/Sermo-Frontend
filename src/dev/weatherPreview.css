@@ -24,7 +24,7 @@
 body { margin: 0; }
 
 .weather-studio {
-  max-width: 1300px;
+  max-width: 1240px;
   margin-inline: auto;
   padding: clamp(20px, 4.4vw, 52px);
 }
@@ -68,7 +68,7 @@ body { margin: 0; }
 
 .weather-studio-time,
 .weather-studio-kinds,
-.weather-studio-gallery {
+.weather-studio-categories {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -79,14 +79,27 @@ body { margin: 0; }
   position: sticky;
   z-index: 3;
   inset-block-start: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px 18px;
-  padding-block: 12px;
-  margin-bottom: 4px;
+  display: grid;
+  gap: 8px;
+  padding-block: 13px 15px;
   background: var(--page);
+}
+
+.weather-studio-categories {
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.weather-studio-categories button {
+  font-weight: 600;
+}
+
+.weather-studio-kinds button {
+  padding-inline: 11px;
+}
+
+.weather-studio-mobile-choice {
+  display: none;
 }
 
 .weather-studio button {
@@ -186,10 +199,49 @@ body { margin: 0; }
   font-size: clamp(1.15rem, 2vw, 1.55rem);
 }
 
+.weather-studio-sources {
+  margin-top: 22px;
+  color: var(--muted);
+  font-size: .83rem;
+  line-height: 1.65;
+}
+
+.weather-studio-sources summary {
+  cursor: pointer;
+  width: fit-content;
+}
+
+.weather-studio-sources a {
+  color: inherit;
+  padding-inline-end: 15px;
+  white-space: nowrap;
+}
+
 @media (max-width: 620px) {
   .weather-studio-scenes { grid-template-columns: minmax(0, 1fr); }
+  .weather-studio-categories button { padding-inline: 9px; }
+  .weather-studio-kinds { display: none; }
+  .weather-studio-mobile-choice {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--muted);
+    font-size: .86rem;
+  }
+
+  .weather-studio-mobile-choice select {
+    flex: 1;
+    min-width: 0;
+    border: 1px solid var(--rule);
+    border-radius: 5px;
+    background: var(--sample);
+    color: var(--ink);
+    min-height: 38px;
+    padding-inline: 9px;
+    font: inherit;
+  }
 }
 
 @media (min-width: 940px) {
-  .weather-studio-scenes:not([data-gallery="original"]) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .weather-studio-scenes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }

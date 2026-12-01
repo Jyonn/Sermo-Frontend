@@ -154,133 +154,6 @@ const muralTrim: Trim = (ctx, palette) => {
   }
 };
 
-const printCurl = new Path2D(
-  "M-239 70 C-177 59-191 34-130 23 C-107 19-91 20-64 5 " +
-  "C-90 4-117-11-117-38 C-116-66-88-83-57-72 C-34-65-20-47-29-31 " +
-  "C-38-15-56-22-62-33 C-61-17-46-6-26-8 C8-12 10-48 40-61 C71-79 110-66 122-44 " +
-  "C135-23 122-5 101-5 C85-5 77-16 80-27 C65-24 65-4 75 7 " +
-  "C112 52 165 25 220-1 C190 50 138 69 105 64 C74 61 40 37 13 42 " +
-  "C-54 48-82 66-134 67 C-178 67-197 83-239 70Z",
-);
-const printCurlLines = new Path2D(
-  "M-227 71 C-157 73-161 54-111 50 C-61 46-36 28 9 29 C55 33 72 55 108 55 C150 55 177 37 202 17 " +
-  "M-158 43 C-120 38-72 37-43 17 C-68 27-119 11-121-28 C-124-56-93-74-71-66 " +
-  "M-78-56 C-102-54-98-18-65-15 C-43-13-31-23-34-37 " +
-  "M-9 10 C17 1 26-42 52-50 C77-61 101-57 112-38 " +
-  "M46-1 C41 16 74 41 104 42 C132 42 154 29 164 25",
-);
-const printFragments = [
-  new Path2D("M-132 81 C-87 79-58 63-28 66 C9 70 18 82 56 80 C13 100-13 97-43 89 C-77 80-105 94-132 81Z"),
-  new Path2D("M113-92 C127-106 150-98 158-112 C164-115 171-114 173-110 C166-92 137-88 113-92Z"),
-  new Path2D("M131 79 C161 68 176 79 213 56 C202 80 164 89 131 79Z"),
-];
-const printFog = [
-  new Path2D("M-219-50 H18 Q38-50 38-65 Q38-82 68-82 H212 Q231-82 231-74 Q231-62 214-62 H152 Q137-62 137-53 Q137-39 117-39 H49 Q32-39 32-30 Q32-20 18-20 H-192 Q-229-20-229-34 Q-229-48-219-50Z"),
-  new Path2D("M-235 16 H-114 Q-99 16-99 4 Q-99-7-81-7 H114 Q136-7 136 2 Q136 12 115 12 H55 Q36 12 36 22 Q36 34 16 34 H-66 Q-83 34-83 44 Q-83 56-101 56 H-216 Q-243 56-243 39 Q-243 21-235 16Z"),
-  new Path2D("M-37 85 H60 Q76 85 76 75 Q76 66 93 66 H228 Q242 66 242 74 Q242 84 225 84 H168 Q151 84 151 92 Q151 101 131 101 H-25 Q-50 101-50 95 Q-50 86-37 85Z"),
-];
-const printFogCuts = [
-  new Path2D("M-205-37 H20 M55-51 H117 M157-71 H208"),
-  new Path2D("M-216 40 H-113 M-101 25 H-37 M-63 5 H15 M58 4 H94"),
-  new Path2D("M-26 94 H63 M109 76 H211"),
-];
-const printQuietSun = new Path2D("M-188 56 C-128 29-96 55-54 54 C2 54 19 26 73 31 C132 41 171 43 213 18 C192 48 169 54 128 54 C79 52 72 44 28 58 C-10 75-66 73-112 61 C-139 54-157 56-188 56Z");
-const printCrescent = crescent(59);
-const printBolt = new Path2D("M88-12 10 50 50 40 10 116 106 25 62 29Z");
-
-function printedCurl(ctx: Paint, palette: SkyPalette, x: number, y: number, storm: boolean) {
-  ctx.save();
-  ctx.translate(x, y);
-  const pigment = ctx.createLinearGradient(0, -69, 0, 72);
-  pigment.addColorStop(0, rgba(mix(palette.ink, palette.glaze, .27), .93));
-  pigment.addColorStop(.8, rgba(palette.glaze, .64));
-  pigment.addColorStop(1, rgba(palette.glaze, .39));
-  fill(ctx, printCurl, pigment);
-  stroke(ctx, printCurl, rgba(palette.ink, storm ? .89 : .69), 2.4);
-  stroke(ctx, printCurlLines, rgba(palette.paper, .87), 2.8);
-  printFragments.forEach((path, index) => fill(ctx, path, rgba(palette.ink, .31 - index * .05)));
-  ctx.restore();
-}
-
-const ukiyoe: Painter = (ctx, kind, day, time, palette) => {
-  const drift = Math.sin(time * .31);
-  if (kind === "cloudy" || kind === "storm") {
-    printedCurl(ctx, palette, drift * 22, kind === "storm" ? -47 : 1, kind === "storm");
-    if (kind === "cloudy") return;
-    fill(ctx, printBolt, rgba(palette.accent, strike(time)));
-  }
-
-  if (kind === "clear") {
-    ctx.save();
-    ctx.translate(74, -30 + 5 * drift);
-    const sun = day ? oval(0, 0, 66, 66) : printCrescent;
-    const tint = ctx.createLinearGradient(0, -76, 0, 55);
-    tint.addColorStop(0, rgba(palette.accent, .97));
-    tint.addColorStop(1, rgba(mix(palette.accent, palette.glaze, .44), .72));
-    fill(ctx, sun, tint);
-    ctx.restore();
-    ctx.translate(drift * 15, 6);
-    fill(ctx, printQuietSun, rgba(palette.paper, .91));
-    stroke(ctx, printQuietSun, rgba(palette.ink, .36), 1.8);
-    return;
-  }
-
-  if (kind === "fog") {
-    printFog.forEach((path, index) => {
-      ctx.save();
-      ctx.translate(Math.sin(time * .37 + index) * (20 + index * 9), 0);
-      const fade = ctx.createLinearGradient(0, -68 + index * 63, 0, -24 + index * 61);
-      fade.addColorStop(0, rgba(mix(palette.ink, palette.glaze, .46), .69));
-      fade.addColorStop(1, rgba(palette.glaze, .46));
-      fill(ctx, path, fade);
-      stroke(ctx, printFogCuts[index], rgba(palette.paper, .77), 1.9);
-      ctx.restore();
-    });
-    return;
-  }
-
-  if (kind === "snow") {
-    ctx.rotate(-.27);
-    ctx.save();
-    ctx.translate(drift * 21 - 17, 44);
-    ctx.scale(.78, .49);
-    fill(ctx, printQuietSun, rgba(palette.glaze, .58));
-    ctx.restore();
-    grains.slice(0, 40).forEach(([x, y, size, speed], index) => {
-      const across = fallingTime(time, .023 + speed * .047, x);
-      const cx = -223 + across * 461;
-      const cy = -107 + y * 214 + Math.sin(time + index * 2.3) * 10;
-      const opacity = Math.sin(across * Math.PI);
-      const shape = oval(cx, cy, 2.3 + size * 6.3, 1.4 + size * 5.1, -.32);
-      fill(ctx, shape, rgba(index % 4 === 0 ? palette.ink : palette.glaze, opacity * .93));
-      if (index % 6 === 0) stroke(ctx, shape, rgba(palette.ink, opacity * .4), 1.4);
-    });
-    return;
-  }
-
-  const storm = kind === "storm";
-  const rain = new Path2D();
-  const fineRain = new Path2D();
-  grains.slice(0, storm ? 23 : 42).forEach(([x, y, size, speed], index) => {
-    const fall = fallingTime(time, .28 + speed * .11, y);
-    const dx = 22 + size * (storm ? 40 : 71);
-    const dy = dx * .71;
-    const cx = -225 + x * 455 + fall * 45;
-    const cy = (storm ? 43 : -115) + fall * (storm ? 80 : 226);
-    const path = index % 4 ? fineRain : rain;
-    path.moveTo(cx, cy);
-    path.lineTo(cx - dx, cy + dy);
-  });
-  stroke(ctx, fineRain, rgba(palette.ink, .46), 1.45);
-  stroke(ctx, rain, rgba(palette.ink, .83), 2.8);
-};
-
-const printTrim: Trim = (ctx, palette) => {
-  const fold = new Path2D("M8 102 C7 134 12 140 28 146 Q48 155 62 147 L76 151 Q47 162 22 152 Q5 147 6 129Z M150 91 Q156 123 147 140 Q137 153 116 151 L110 147 Q133 150 142 135 Q148 127 150 91Z");
-  fill(ctx, fold, rgba(palette.ink, .77));
-  stroke(ctx, new Path2D("M11 122 Q12 145 37 150 Q48 153 58 150 M151 115 Q149 145 122 149"), rgba(palette.paper, .81), 1.4);
-};
-
 const miniatureCloud = new Path2D(
   "M-137 36 C-127 11-148 6-140-9 C-131-23-113-18-97-12 C-99-39-74-45-57-35 " +
   "C-50-74-19-79-2-53 C13-78 52-68 56-42 C75-51 104-40 107-17 " +
@@ -428,8 +301,12 @@ const miniatureTrim: Trim = (ctx, palette) => {
   rosette(ctx, 140, 143, 6.8, 0, palette);
 };
 
-export const eastWeatherStyles: readonly WeatherPreviewStyle[] = [
-  { id: "dunhuang", name: "敦煌壁画", detail: "矿物颜料 · 流云", position: [527, 221], frameScale: .10, paint: dunhuang, trim: muralTrim },
-  { id: "ukiyoe", name: "日本浮世绘", detail: "套印晕染 · 卷风", position: [507, 213], frameScale: .098, paint: ukiyoe, trim: printTrim },
-  { id: "persian-miniature", name: "波斯细密画", detail: "细描轮廓 · 云卷", position: [511, 226], frameScale: .105, paint: persian, trim: miniatureTrim },
-];
+export const dunhuangWeatherStyle: WeatherPreviewStyle = {
+  id: "dunhuang", name: "敦煌壁画", detail: "矿物颜料 · 流云", position: [527, 221], frameScale: .10,
+  paint: dunhuang, trim: muralTrim,
+};
+
+export const persianWeatherStyle: WeatherPreviewStyle = {
+  id: "persian-miniature", name: "波斯细密画", detail: "细描轮廓 · 云卷", position: [511, 226], frameScale: .105,
+  paint: persian, trim: miniatureTrim,
+};
