@@ -6,6 +6,14 @@ type Color = readonly [number, number, number];
 type SkyPalette = { paper: Color; ink: Color; glaze: Color; accent: Color };
 type Atmosphere = (ctx: Paint, kind: WeatherKind, day: boolean, time: number, palette: SkyPalette) => void;
 
+export type WeatherArtRecipe = {
+  id: string;
+  position?: Point;
+  frameScale?: number;
+  paint: Atmosphere;
+  trim: (ctx: Paint, palette: SkyPalette) => void;
+};
+
 export const weatherCanvasSize = { width: 900, height: 540 };
 export const weatherFrameSize = 160;
 
@@ -98,6 +106,8 @@ function line(ctx: Paint, points: readonly Point[], color: string, width: number
   points.forEach(([x, y], i) => i ? path.lineTo(x, y) : path.moveTo(x, y));
   stroke(ctx, path, color, width);
 }
+
+export { rgba, randomPoints as points, fill, stroke, disk, line };
 
 const inkCloud = new Path2D("M-207 12 Q-173-6-146-3 C-137-39-105-53-78-41 C-70-74-42-99-4-88 C17-91 37-74 45-57 C87-76 118-36 113-19 Q166-23 187 9 Q210 40 150 43 Q85 51 49 44 Q14 58-47 50 Q-109 61-159 43 Q-206 38-207 12Z");
 const inkPigment = new Path2D("M-173 19 C-142 16-141-11-116-19 C-88-21-95-41-70-51 C-47-54-49-70-14-70 C18-69 25-47 43-42 C77-48 97-32 95-13 C122-10 159-11 172 14 C125 23 148 29 70 32 C35 43-15 29-43 39 C-95 44-138 25-173 19Z");
@@ -462,13 +472,6 @@ function flash(time: number) {
   return phase < .83 ? Math.sin(Math.PI * phase / .83) : 0;
 }
 
-const styles: Record<WeatherStyle, { painter: Atmosphere; position: Point; frameScale: number }> = {
-  "weather-ink": { painter: paintInk, position: [493, 206], frameScale: .098 },
-  "weather-print": { painter: paintWoodcut, position: [478, 227], frameScale: .089 },
-  "weather-paper": { painter: paintGongbi, position: [560, 231], frameScale: .092 },
-  "weather-pixel": { painter: paintPapercut, position: [520, 213], frameScale: .105 },
-};
-
 export function paintWeatherScene(ctx: Paint, kind: WeatherKind, daylight: boolean) {
   const { width, height } = weatherCanvasSize;
   const { paper, ink } = weatherPalette(kind, daylight);
@@ -486,22 +489,38 @@ const carvedTrim = new Path2D("M5 88 12 91 12 121 21 139 40 149 68 149 73 154 36
 const drawnTrim = new Path2D("M8 92 8 118 Q8 152 40 152 H77 M12 108 V123 Q12 148 43 148 H62 M150 84 V117 Q150 152 119 152 H100 M146 99 V119 Q146 146 121 148");
 const cutTrim = new Path2D("M5 91 11 97 13 121 23 139 40 147 72 147 67 154 35 154 17 146 6 127Z M152 89 156 95 156 123 147 142 129 153 103 153 109 146 128 146 142 135 148 118Z");
 
-export function paintWeatherFrame(ctx: Paint, style: WeatherStyle, kind: WeatherKind, daylight: boolean) {
-  const { ink, paper, accent } = weatherPalette(kind, daylight);
-  if (style === "weather-ink") {
-    stroke(ctx, inkTrim, rgba(ink, .61), 2.3);
-    stroke(ctx, inkTrim, rgba(ink, .14), 5.2);
-  } else if (style === "weather-print") {
-    carved(ctx, carvedTrim, rgba(ink, .92), rgba(paper, .87), -.53, 3);
-  } else if (style === "weather-paper") {
-    stroke(ctx, drawnTrim, rgba(ink, .86), 1.65);
-  } else {
-    paperLayer(ctx, cutTrim, rgba(accent, .91), rgba(ink, .23));
-  }
+const styles: Record<WeatherStyle, WeatherArtRecipe> = {
+  "weather-ink": {
+    id: "weather-ink", paint: paintInk, position: [493, 206], frameScale: .098,
+    trim(ctx, { ink }) {
+      stroke(ctx, inkTrim, rgba(ink, .61), 2.3);
+      stroke(ctx, inkTrim, rgba(ink, .14), 5.2);
+    },
+  },
+  "weather-print": {
+    id: "weather-print", paint: paintWoodcut, position: [478, 227], frameScale: .089,
+    trim: (ctx, { ink, paper }) => carved(ctx, carvedTrim, rgba(ink, .92), rgba(paper, .87), -.53, 3),
+  },
+  "weather-paper": {
+    id: "weather-paper", paint: paintGongbi, position: [560, 231], frameScale: .092,
+    trim: (ctx, { ink }) => stroke(ctx, drawnTrim, rgba(ink, .86), 1.65),
+  },
+  "weather-pixel": {
+    id: "weather-pixel", paint: paintPapercut, position: [520, 213], frameScale: .105,
+    trim: (ctx, { ink, accent }) => paperLayer(ctx, cutTrim, rgba(accent, .91), rgba(ink, .23)),
+  },
+};
+
+export function weatherArt(style: WeatherStyle | WeatherArtRecipe) {
+  return typeof style === "string" ? styles[style] : style;
 }
 
-export function paintWeatherMotion(ctx: Paint, style: WeatherStyle, kind: WeatherKind, daylight: boolean, seconds: number, frame: boolean) {
-  const { painter, position, frameScale } = styles[style];
+export function paintWeatherFrame(ctx: Paint, style: WeatherArtRecipe, kind: WeatherKind, daylight: boolean) {
+  style.trim(ctx, weatherPalette(kind, daylight));
+}
+
+export function paintWeatherMotion(ctx: Paint, style: WeatherArtRecipe, kind: WeatherKind, daylight: boolean, seconds: number, frame: boolean) {
+  const { paint, position = [510, 218], frameScale = .095 } = style;
   ctx.save();
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
@@ -511,6 +530,6 @@ export function paintWeatherMotion(ctx: Paint, style: WeatherStyle, kind: Weathe
   } else {
     ctx.translate(...position);
   }
-  painter(ctx, kind, daylight, seconds, weatherPalette(kind, daylight));
+  paint(ctx, kind, daylight, seconds, weatherPalette(kind, daylight));
   ctx.restore();
 }
