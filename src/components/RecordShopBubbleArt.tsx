@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { appearanceAsset } from "../lib/appearanceAsset";
 import type { RecordShopDecoration } from "../types";
+import { RecordShopFeltSeam } from "./RecordShopFeltSeam";
 import "./RecordShop.css";
 
 type Stroke = { path: string; delay: number; duration: number };
@@ -101,7 +101,7 @@ export function RecordShopBubbleArt({ artist, animateOnView = false }: {
   if (artist === "jj") {
     return (
       <span className="record-shop-felt-art" aria-hidden="true">
-        <img src={appearanceAsset("/assets/activity/record-shop/felt/jj-seams.webp")} alt="" decoding="async" draggable={false} />
+        <RecordShopFeltSeam />
         <svg className={`record-shop-felt-thread${animating ? " is-revealed" : ""}`} ref={root}
           viewBox="0 0 95 22" focusable="false">
           <path d="M3 16q11 1 21-6c12-7 13 3 22 3 10 0 11-10 22-10 11 1 13 11 24 7" pathLength={1} />
