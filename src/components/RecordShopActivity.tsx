@@ -9,6 +9,7 @@ import { ActivityDetails } from "./ActivityDetails";
 import { DrawerTabs } from "./DrawerTabs";
 import { RecordShopAlbum, RecordShopAlbumFace, RecordShopDecorationView, RecordShopTierMark } from "./RecordShopAlbum";
 import { RecordShopBubbleArt } from "./RecordShopBubbleArt";
+import { JjFeltBubbleArt, JjFeltLinks } from "./JjFeltBubble";
 import { recordShopPortraitPoster } from "./RecordShopPortrait";
 import "./RecordShopActivity.css";
 
@@ -171,7 +172,21 @@ export function RecordShopActivity({ activity, dateLabel, onUpdate, onConfigure 
                   {t("recordShop.configure")}
                   <span className="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
                 </button>}
-                <div className="record-shop-reward-preview">
+                {catalogSinger === "jj" ? <div className="record-shop-reward-preview jj-felt-chain is-jj-felt-self">
+                  <JjFeltLinks revision="reward" animated />
+                  <div className="message-bubble-shell self jj-felt-reward-row is-jj-felt-held" data-record-shop-artist="jj">
+                    <div className="message-bubble self jj-felt-surface">
+                      <JjFeltBubbleArt position="held" />
+                      {t("recordShop.bubblePreviewFirst")}
+                    </div>
+                  </div>
+                  <div className="message-bubble-shell self jj-felt-reward-row is-jj-felt-linked is-entering" data-record-shop-artist="jj">
+                    <div className="message-bubble self jj-felt-surface">
+                      <JjFeltBubbleArt position="linked" />
+                      {t("recordShop.bubblePreviewNext")}
+                    </div>
+                  </div>
+                </div> : <div className="record-shop-reward-preview">
                   <div className="message-bubble-shell self group-start" data-record-shop-artist={catalogSinger}>
                     <div className="message-bubble self group-start record-shop-text-bubble">
                       <RecordShopDecorationView decoration={decoration} />
@@ -188,13 +203,13 @@ export function RecordShopActivity({ activity, dateLabel, onUpdate, onConfigure 
                       </div>
                     </div>
                   ) : null}
-                </div>
+                </div>}
               </article>
               <section className="record-shop-albums">
-                <h4>{t("recordShop.albumElements")}</h4>
+                <h4>{t(catalogSinger === "jj" ? "recordShop.albumCatalog" : "recordShop.albumElements")}</h4>
                 <DrawerTabs
                   className="record-shop-catalog-tiers"
-                  label={t("recordShop.albumElements")}
+                  label={t(catalogSinger === "jj" ? "recordShop.albumCatalog" : "recordShop.albumElements")}
                   value={tier}
                   onChange={setTier}
                   items={tiers.map(value => {

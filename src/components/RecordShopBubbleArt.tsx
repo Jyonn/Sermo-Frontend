@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { RecordShopDecoration } from "../types";
-import { RecordShopFeltSeam } from "./RecordShopFeltSeam";
+import { JjFeltBubbleArt, type JjFeltPosition } from "./JjFeltBubble";
 import "./RecordShop.css";
 
 type Stroke = { path: string; delay: number; duration: number };
@@ -74,9 +74,10 @@ const illustrations: Record<Exclude<RecordShopDecoration["artist"], "jj">, { res
   },
 };
 
-export function RecordShopBubbleArt({ artist, animateOnView = false }: {
+export function RecordShopBubbleArt({ artist, animateOnView = false, feltPosition }: {
   artist: RecordShopDecoration["artist"];
   animateOnView?: boolean;
+  feltPosition?: JjFeltPosition;
 }) {
   const root = useRef<SVGSVGElement>(null);
   const [revealed, setRevealed] = useState(false);
@@ -98,17 +99,7 @@ export function RecordShopBubbleArt({ artist, animateOnView = false }: {
     return () => observer.disconnect();
   }, [animateOnView, revealed]);
 
-  if (artist === "jj") {
-    return (
-      <span className="record-shop-felt-art" aria-hidden="true">
-        <RecordShopFeltSeam />
-        <svg className={`record-shop-felt-thread${animating ? " is-revealed" : ""}`} ref={root}
-          viewBox="0 0 95 22" focusable="false">
-          <path d="M3 16q11 1 21-6c12-7 13 3 22 3 10 0 11-10 22-10 11 1 13 11 24 7" pathLength={1} />
-        </svg>
-      </span>
-    );
-  }
+  if (artist === "jj") return <JjFeltBubbleArt position={feltPosition} />;
 
   const { resting, strokes } = illustrations[artist];
   return (

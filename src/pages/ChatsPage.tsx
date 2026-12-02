@@ -8,6 +8,8 @@ import { usePersonalTheme } from '../lib/personalTheme';
 import { ExplorerAiExpression } from "../components/ExplorerAiExpression";
 import {RecordShopDecorationView} from '../components/RecordShopAlbum';
 import { RecordShopBubbleArt } from "../components/RecordShopBubbleArt";
+import { JjFeltLinks, type JjFeltPosition } from "../components/JjFeltBubble";
+import { recordShopPreviews } from "../lib/recordShopPreview";
 import { safeActivityImage } from "../lib/activityPresentation";
 import { ThreadVoicePlaybackBoundary, ThreadVoicePlaybackContext, useThreadVoicePlayback, useVoiceMessagePlayback } from "../components/ThreadVoicePlayback";
 import {
@@ -519,6 +521,7 @@ const AudioMessagePlayer = memo(function AudioMessagePlayer({
   artist,
   decoration,
   first,
+  feltPosition,
 }: {
   durationSeconds?: number;
   from: "self" | "other";
@@ -531,6 +534,7 @@ const AudioMessagePlayer = memo(function AudioMessagePlayer({
   artist?: NonNullable<ChatMessage["recordShop"]>["artist"];
   decoration?: ReactNode;
   first?: boolean;
+  feltPosition?: JjFeltPosition;
 }) {
   const { player, playback } = useVoiceMessagePlayback(messageKey);
   const isPlaying = playback?.status === "playing";
@@ -621,7 +625,7 @@ const AudioMessagePlayer = memo(function AudioMessagePlayer({
       <div className="message-audio-playback-row">
       {decoration}
       <div
-        className={`message-audio-card ${className ?? from}${isPlaying ? " is-playing" : ""}`}
+        className={`message-audio-card ${className ?? from}${isPlaying ? " is-playing" : ""}${feltPosition ? " jj-felt-surface" : ""}`}
       >
         <button
           aria-label={isLoading ? i18n.t("audio.loading") : isPlaying ? i18n.t("audio.pause") : i18n.t("audio.play")}
@@ -647,7 +651,9 @@ const AudioMessagePlayer = memo(function AudioMessagePlayer({
           </div>
           <span className="message-audio-progress">{formatDuration(currentTime)} / {formatDuration(totalDuration)}</span>
         </div>
-        {artist ? <RecordShopBubbleArt key={artist} artist={artist} animateOnView={!first} /> : null}
+        {artist && (artist !== "jj" || feltPosition)
+          ? <RecordShopBubbleArt key={artist} artist={artist} animateOnView={!first} feltPosition={feltPosition} />
+          : null}
       </div>
       {(messageId && messageId > 0) || previewTranscript ? (
         <button
@@ -745,7 +751,7 @@ function mapChatMessage(message: ChatMessageDTO, currentUserId: number): ChatMes
 
 type PendingMessageAppearance = Pick<
   ChatMessage,
-  "isPermanentVip" | "chatBubbleStyle" | "avatarFrameStyle" | "submissionRound" | "submissionVisible"
+  "isPermanentVip" | "chatBubbleStyle" | "avatarFrameStyle" | "submissionRound" | "submissionVisible" | "recordShop"
 >;
 
 function createPendingMessage(
@@ -870,6 +876,13 @@ function shouldGroupMessages(current: ChatMessage, neighbor?: ChatMessage) {
   return current.name === neighbor.name && current.avatarUri === neighbor.avatarUri;
 }
 
+function isJjFeltMessage(message?: ChatMessage) {
+  if (message?.recordShop?.artist !== "jj") return false;
+  if (message.kind === "text") return !extractFirstMessageUrl(message.payload?.text ?? message.text);
+  if (message.kind === "audio") return Boolean(message.payload?.uri && !message.payload.bgm_entrance);
+  return message.kind === "chronelle_invite";
+}
+
 function shouldShowThreadDivider(current: ChatMessage, previous?: ChatMessage) {
   if (!previous) return true;
 
@@ -917,7 +930,7 @@ const MessageImageGallery = memo(function MessageImageGallery({
   const pointerStartRef = useRef<{ index: number; x: number; y: number } | null>(null);
   const suppressClickRef = useRef<number | null>(null);
   const visibleMessages = messages.slice(0, 18);
-  const decoration = messages[0]?.recordShop;
+  const decoration = messages[0]?.recordShop?.artist === "jj" ? undefined : messages[0]?.recordShop;
   const columns = messages.length === 2 || messages.length === 4 ? 2 : 3;
   const fullUris = messages.map((message) => {
     const uri = message.localPreviewUri ?? message.payload?.uri ?? "";
@@ -1173,7 +1186,7 @@ function renderMessageContent(
   groupClassName: string,
   onRetry?: () => void,
   bubbleStyle?: ChatBubbleStyle,
-  voiceDecoration?: { ornament: ReactNode; first: boolean },
+  voiceDecoration?: { ornament: ReactNode; first: boolean; feltPosition?: JjFeltPosition },
   auditPreview = false,
   onReplyMedia?: () => void,
 ) {
@@ -1223,7 +1236,8 @@ function renderMessageContent(
       messageKey={message.clientId} messageId={!auditPreview && typeof message.id === "number" && message.status !== "pending" ? message.id : undefined}
       deliveredTranscript={auditPreview ? undefined : message.payload.audio_transcript}
       previewTranscript={typeof message.id === "string" && message.id.startsWith("preview-")} uri={message.localPreviewUri ?? message.payload.uri}
-      artist={voiceDecoration ? message.recordShop?.artist : undefined} decoration={voiceDecoration?.ornament} first={voiceDecoration?.first} />;
+      artist={voiceDecoration ? message.recordShop?.artist : undefined} decoration={voiceDecoration?.ornament} first={voiceDecoration?.first}
+      feltPosition={voiceDecoration?.feltPosition} />;
   }
 
   if (message.kind === "file" && message.payload?.uri) {
@@ -1510,6 +1524,7 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
   author,
   bubbleStyle,
   from,
+  feltPosition,
   isEntering,
   isFirst,
   isLast,
@@ -1529,12 +1544,13 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
   const recordShopArtist = (message.kind === "text" && !hasLinkPreview) || message.kind === "chronelle_invite"
     ? message.recordShop?.artist : undefined;
   const singerVoice = Boolean(message.recordShop && message.kind === "audio" && message.payload?.uri && !message.payload.bgm_entrance);
-  const singerDecoration = message.recordShop && (isFirst || message.recordShop.album) ? (
+  const singerDecoration = message.recordShop && message.recordShop.artist !== "jj" && (isFirst || message.recordShop.album) ? (
     <RecordShopDecorationView
       decoration={isFirst ? { ...message.recordShop, album: undefined } : message.recordShop}
       interactive={!selectionMode}
     />
   ) : null;
+  const hasOuterFeltPlate = feltPosition && (!singerVoice || Boolean(message.replyTo));
   const ornamentInBubble = recordShopArtist || (singerVoice && isFirst && message.replyTo);
   const canOpenActions = (auditPreview || message.kind !== "submission_invite") && (message.status === "sent" || (message.kind === "image" && Boolean(message.payload?.uri)));
   const actionGesture = useMessageActionGesture(
@@ -1554,7 +1570,7 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
 
   return (
     <div
-      className={`message-bubble-wrap ${from} ${message.status !== "sent" ? `is-${message.status}` : "is-sent"} ${isEntering ? "is-entering" : ""}${selectionMode ? " is-selection-mode" : ""}${selected ? " is-selected" : ""}${author ? " has-record-shop-author" : ""}`}
+      className={`message-bubble-wrap ${from} ${message.status !== "sent" ? `is-${message.status}` : "is-sent"} ${isEntering ? "is-entering" : ""}${selectionMode ? " is-selection-mode" : ""}${selected ? " is-selected" : ""}${author ? " has-record-shop-author" : ""}${feltPosition ? ` jj-felt-message is-jj-felt-${feltPosition}` : ""}`}
       onClick={selectionMode ? (event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -1598,12 +1614,15 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
             message.replyTo ? "has-reply" : "",
             recordShopArtist ? "record-shop-text-bubble" : "",
             singerVoice ? "record-shop-voice-bubble" : "",
+            hasOuterFeltPlate ? "jj-felt-surface" : "",
           ]
             .filter(Boolean)
             .join(" ")}
         >
           {ornamentInBubble ? singerDecoration : null}
-          {recordShopArtist ? <RecordShopBubbleArt key={recordShopArtist} artist={recordShopArtist} animateOnView={!isFirst} /> : null}
+          {recordShopArtist || hasOuterFeltPlate ? <RecordShopBubbleArt
+            key={recordShopArtist ?? "jj"} artist={recordShopArtist ?? "jj"} animateOnView={!isFirst}
+            feltPosition={hasOuterFeltPlate ? feltPosition : undefined} /> : null}
           {message.replyTo ? (
             <button
               className="message-reply-preview"
@@ -1619,7 +1638,8 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
             </button>
           ) : null}
           {renderMessageContent(message, onOpenImage, onOpenVideo, groupClassName, () => void onRetry(message), bubbleStyle,
-            singerVoice ? { ornament: ornamentInBubble ? null : singerDecoration, first: isFirst } : undefined, auditPreview,
+            singerVoice ? { ornament: ornamentInBubble ? null : singerDecoration, first: isFirst,
+              feltPosition: hasOuterFeltPlate ? undefined : feltPosition } : undefined, auditPreview,
             onReplyMedia && typeof message.id === 'number' && message.status === 'sent' ? () => onReplyMedia(message) : undefined)}
           {message.status === "pending" ? <span aria-hidden="true" className="message-send-state-overlay" /> : null}
           {!message.recordShop&&isFirst ? <NikoBubbleRunner /> : null}
@@ -1836,7 +1856,9 @@ const MessageGroupBlock = memo(function MessageGroupBlock({
     ? i18n.t("square.anonymousUser")
     : group.from === "self" ? selfAvatarName ?? group.name : group.name;
   const firstRow = rows[0];
-  const portraitBesideAuthor = firstRow?.kind === "message" && Boolean(safeActivityImage(firstRow.message.recordShop?.portrait));
+  const portraitBesideAuthor = firstRow?.kind === "message" && firstRow.message.recordShop?.artist !== "jj"
+    && Boolean(safeActivityImage(firstRow.message.recordShop?.portrait));
+  const feltMessages = group.messages.filter(isJjFeltMessage);
   const author = showGroupAuthor ? (
     <div className="message-author-name" title={portraitBesideAuthor ? authorName : undefined}>
       {group.anonymousPersona ? <AnonymousPersonaBadge persona={group.anonymousPersona} /> : authorName}
@@ -1878,7 +1900,9 @@ const MessageGroupBlock = memo(function MessageGroupBlock({
             {groupAvatar}
           </MessageAvatarMentionTarget>
         ) : groupAvatar}
-        <div className="message-bubbles">
+        <div className={`message-bubbles${feltMessages.length ? ` jj-felt-chain${group.from === "self" ? " is-jj-felt-self" : ""}` : ""}`}>
+          {feltMessages.length > 0 && <JjFeltLinks revision={group.messages.map(message => message.clientId).join("|")}
+            animated={feltMessages.some(message => enteringMessageIds.includes(message.clientId))} />}
           {portraitBesideAuthor ? null : author}
           {rows.map((row) => row.kind === "gallery" ? (
             <Fragment key={`gallery:${row.messages[0].clientId}`}>
@@ -1903,6 +1927,8 @@ const MessageGroupBlock = memo(function MessageGroupBlock({
                 auditPreview={auditPreview}
                 author={portraitBesideAuthor && row.startIndex === 0 ? author : null}
                 bubbleStyle={group.chatBubbleStyle}
+                feltPosition={isJjFeltMessage(row.message)
+                  ? isJjFeltMessage(group.messages[row.startIndex - 1]) ? "linked" : "held" : undefined}
                 from={group.from}
                 isEntering={enteringMessageIds.includes(row.message.clientId)}
                 isFirst={row.startIndex === 0}
@@ -2007,6 +2033,11 @@ function buildMessageGroups(sourceMessages: ChatMessage[], separateMessages = fa
 
 function estimateMessageRowHeight(message: ChatMessage) {
   const replyHeight = message.replyTo ? 44 : 0;
+  if (isJjFeltMessage(message)) {
+    const text = message.payload?.text ?? message.text ?? "";
+    const extraLines = message.kind === "text" ? Math.max(0, Math.ceil(Array.from(text).length / 16) - 1) : 0;
+    return 80 + extraLines * 23 + replyHeight;
+  }
   if (message.kind === "system") return 34;
   if (message.kind === "official_notice") return 92;
   if (message.kind === "submission_invite") return 196;
@@ -2046,6 +2077,7 @@ function estimateMessageGroupHeight(group: MessageGroup) {
   if (group.from === "other") height += 18;
   for (let index = 0; index < group.messages.length;) {
     const message = group.messages[index];
+    if (isJjFeltMessage(message) && !isJjFeltMessage(group.messages[index - 1])) height += 93;
     if (message.kind !== "image" || message.replyTo) {
       height += estimateMessageRowHeight(message) + 3;
       index += 1;
@@ -2070,6 +2102,7 @@ interface MessageBubbleRowProps {
   messageTitle?: string;
   bubbleStyle?: ChatBubbleStyle;
   from: "self" | "other";
+  feltPosition?: JjFeltPosition;
   isEntering: boolean;
   isFirst: boolean;
   isLast: boolean;
@@ -3036,12 +3069,12 @@ function LiveChatsPage({
     });
   };
 
-  const triggerMessageEntrance = (messageId: number | string) => {
+  const triggerMessageEntrance = (messageId: number | string, duration = 260) => {
     const key = String(messageId);
     setEnteringMessageIds((current) => (current.includes(key) ? current : [...current, key]));
     window.setTimeout(() => {
       setEnteringMessageIds((current) => current.filter((item) => item !== key));
-    }, 260);
+    }, duration);
   };
 
   const queueThreadReveal = (chatId: number) => {
@@ -3382,6 +3415,8 @@ function LiveChatsPage({
     avatarFrameStyle: currentUserMe?.avatar_frame_style ?? session?.user.avatar_frame_style,
     submissionRound: selectedChat?.purpose === "submission" ? selectedChat.submission?.current_round : undefined,
     submissionVisible: selectedChat?.purpose === "submission" ? false : undefined,
+    recordShop: currentUserMe?.record_shop_bubbles?.equipped === "jj"
+      && !submissionMode && !(currentUserMe.official ?? session?.user.official) ? recordShopPreviews.jj : undefined,
   };
   const composerAuthor = (identity: AnonymousPersonaLease | null) => identity
     ? { userId: 0, name: t("square.anonymousUser"), anonymous: true, anonymousPersona: identity.persona }
@@ -4899,6 +4934,11 @@ function LiveChatsPage({
       const shouldRevealCurrentChat = Boolean(currentChatIncoming?.some(item=>!item.updated)) && isNearThreadBottom(messageScrollRef.current, 120);
       if (selectedChat && shouldRevealCurrentChat) {
         stickToBottomRef.current = true;
+        if (!hasNewerMessagesRef.current) {
+          currentChatIncoming?.forEach(({ message, updated }) => {
+            if (!updated && message.from === "other" && isJjFeltMessage(message)) triggerMessageEntrance(message.clientId, 620);
+          });
+        }
       }
 
       setMessages((current) => {
@@ -5570,7 +5610,7 @@ function LiveChatsPage({
           optimisticId: optimisticMessage.id,
         });
       }
-      triggerMessageEntrance(optimisticMessage.clientId);
+      triggerMessageEntrance(optimisticMessage.clientId, isJjFeltMessage(optimisticMessage) ? 620 : undefined);
       stickToBottomRef.current = true;
       recordOptimisticEmojiUsage(readableMessage);
       if (selectedChat.id < 0 && newSubmissionRecipient) {
@@ -5817,7 +5857,7 @@ function LiveChatsPage({
       )
     );
     stickToBottomRef.current = true;
-    triggerMessageEntrance(pendingMessage.clientId);
+    triggerMessageEntrance(pendingMessage.clientId, isJjFeltMessage(pendingMessage) ? 620 : undefined);
     updateSendTask(pendingMessage.clientId, 0.03);
 
     if (kind === "image" || kind === "video") void readLocalMediaSize(objectUrl, kind).then(size => {
@@ -9930,7 +9970,11 @@ function PreviewChatConversation({ config }: { config: ChatsPagePreviewConfig })
         <div className={`chat-detail-scene is-preview-scene chat-background-${config.backgroundTheme ?? "default"}${darkWallpaper ? " is-dark-wallpaper" : ""}`} style={previewBackgroundStyle}>
           <FriendenLivingWallpaper theme={config.backgroundTheme} weather={config.weather} weatherCity={config.weatherCity} />
           <div className="message-scroll">
-            {groups.map((group) => <MessageGroupBlock enteringMessageIds={[]} group={group} key={group.key} onOpenActions={noop} onOpenImage={noop} onOpenVideo={noop} onRetry={noop} onToggleGroupSelection={noop} onToggleSelection={noop} selectedClientIds={[]} selectionMode={false} showAuthor={false} />)}
+            {groups.map((group) => <MessageGroupBlock
+              enteringMessageIds={group.messages.filter((message, index) => isJjFeltMessage(message)
+                && isJjFeltMessage(group.messages[index - 1])).map(message => message.clientId)}
+              group={group} key={group.key} onOpenActions={noop} onOpenImage={noop} onOpenVideo={noop} onRetry={noop}
+              onToggleGroupSelection={noop} onToggleSelection={noop} selectedClientIds={[]} selectionMode={false} showAuthor={false} />)}
           </div>
         </div>
       </section>

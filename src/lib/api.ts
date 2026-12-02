@@ -1540,7 +1540,7 @@ export const api = {
       query: { chat_id },
       body: { content, type, reply_to_message_id: reply_to_message_id ?? null, client_message_id: client_message_id ?? null, mention_user_ids, resource_id: resource_id ?? null, live_transcript_receipt, ...(anonymous ? { anonymous: 1, anonymous_token: anonymousToken } : {}) },
     }).then(message=>{
-      if(message.record_shop?.first && message.record_shop.album && typeof window!=='undefined') {
+      if(message.record_shop?.artist !== 'jj' && message.record_shop?.first && message.record_shop.album && typeof window!=='undefined') {
         window.dispatchEvent(new CustomEvent('frienden:record-shop-discovery',{detail:{messageId:message.message_id,album:message.record_shop.album}}));
       }
       return message;

@@ -103,6 +103,7 @@ import { useSpaceFeatures } from "../lib/spaceFeatures";
 import { AnnualRecap } from "../components/AnnualRecap";
 import { recordShopArtists, recordShopPreviews } from "../lib/recordShopPreview";
 import { RecordShopBubbleArt } from "../components/RecordShopBubbleArt";
+import { JjFeltBubbleArt } from "../components/JjFeltBubble";
 import { recordShopPortraitPoster } from "../components/RecordShopPortrait";
 import { disableWebPush, enableWebPush, getWebPushState, type WebPushState } from "../lib/webPush";
 import '../components/WebPushSettings.css';
@@ -2959,10 +2960,14 @@ export default function MenuPage() {
                           type="button"
                         >
                           <i aria-hidden="true" className="record-shop-option-swatch self" data-record-shop-artist={artist}>
-                            <span className="message-bubble self record-shop-text-bubble">
-                              <RecordShopBubbleArt artist={artist} />
-                            </span>
-                            <img alt="" src={recordShopPortraitPoster(artist, recordShopPreviews[artist].portrait)} loading="lazy" />
+                            {artist === "jj" ? <span className="jj-felt-swatch">
+                              <JjFeltBubbleArt position="held" compact />
+                            </span> : <>
+                              <span className="message-bubble self record-shop-text-bubble">
+                                <RecordShopBubbleArt artist={artist} />
+                              </span>
+                              <img alt="" src={recordShopPortraitPoster(artist, recordShopPreviews[artist].portrait)} loading="lazy" />
+                            </>}
                           </i>
                           <div className="chat-personalization-card-copy"><strong>{t("recordShop.bubbleTitle", { artist: name })}</strong><small>{t(!owned ? "recordShop.claimAtShop" : artist === savedRecordShopSinger ? "recordShop.inUse" : "recordShop.claimed")}</small></div>
                         </button>

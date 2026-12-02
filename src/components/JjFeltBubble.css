@@ -1,0 +1,142 @@
+.jj-felt-chain {
+  position: relative;
+  isolation: isolate;
+}
+.jj-felt-links {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.jj-felt-message,
+.jj-felt-reward-row {
+  --jj-felt-anchor: 35px;
+  --jj-felt-ink: #3e302e;
+  --jj-felt-margin: 12px;
+  --jj-holder-width: 72px;
+  --jj-holder-height: 100px;
+}
+.jj-felt-message.is-jj-felt-held,
+.jj-felt-reward-row.is-jj-felt-held {
+  padding-block-start: 93px;
+}
+.jj-felt-message.is-jj-felt-linked,
+.jj-felt-reward-row.is-jj-felt-linked {
+  margin-block-start: var(--jj-felt-margin);
+}
+[data-record-shop-artist="jj"] > .message-bubble.jj-felt-surface,
+[data-record-shop-artist="jj"] .message-audio-card.jj-felt-surface {
+  --record-message-ink: var(--jj-felt-ink);
+  --record-message-surface: #eadbc3;
+  --record-message-shadow: none;
+  --reply-preview-color: #59443c;
+  --reply-preview-accent: #694640;
+  --reply-preview-bg: #d5c2ab76;
+  --reply-preview-border: #9a766947;
+  --reply-preview-shadow: none;
+  color: var(--jj-felt-ink);
+  min-inline-size: min(122px, 63vw);
+  min-block-size: 66px;
+  padding: 18px 21px 22px;
+  border: 0;
+  border-radius: 23px;
+  box-shadow: none;
+  background: transparent;
+  isolation: isolate;
+  overflow: visible;
+}
+[data-record-shop-artist="jj"] > .message-bubble.jj-felt-surface::before { content: none; }
+[data-record-shop-artist="jj"] .jj-felt-surface .message-reply-preview { border-radius: 10px; }
+[data-record-shop-artist="jj"] .jj-felt-surface .message-audio-card { border: 0; box-shadow: none; background: transparent; }
+[data-record-shop-artist="jj"] .jj-felt-surface:is(.is-audio,.message-audio-card) { padding-inline: 17px; }
+[data-record-shop-artist="jj"] .jj-felt-surface .message-audio-play { background: #cbb59770; color: var(--jj-felt-ink); }
+[data-record-shop-artist="jj"] .message-audio-unit.record-shop-voice {
+  --audio-transcript-surface: #eaddc8;
+  --audio-transcript-ink: #3e302e;
+  --audio-transcript-border: #878191;
+  --audio-transcript-quote-surface: #d5c2ab76;
+  --audio-transcript-quote-border: #9a766947;
+}
+[data-record-shop-artist="jj"] .message-audio-card.jj-felt-surface .message-audio-progress { color: var(--jj-felt-ink); }
+[data-record-shop-artist="jj"] .message-audio-card.jj-felt-surface .message-audio-wave-bar { background: #60493945; }
+[data-record-shop-artist="jj"] .message-audio-card.jj-felt-surface .message-audio-wave-bar.is-active { background: #386a60; }
+
+.jj-felt-layer {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+}
+.jj-felt-layer::before,
+.jj-felt-layer::after {
+  content: "";
+  position: absolute;
+}
+.jj-felt-layer::before {
+  inset: 6px;
+  border-radius: 17px;
+  background: #eadbc3;
+}
+.jj-felt-layer::after {
+  inset: 0;
+  border: solid transparent;
+  border-width: 24px 27px;
+  border-image: var(--jj-felt-plate) 105 120 106 120 fill / 24px 27px / 0 round;
+  filter: drop-shadow(0 2px 2px #3926332e);
+}
+.jj-felt-holder {
+  position: absolute;
+  z-index: 1;
+  left: calc(var(--jj-felt-anchor) - 66px);
+  top: -93px;
+  width: var(--jj-holder-width);
+  height: var(--jj-holder-height);
+}
+.jj-felt-holder > img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.jj-felt-grip { position: absolute; left: 93%; top: 53%; width: 1px; height: 1px; }
+.jj-felt-knot,
+.jj-felt-exit {
+  position: absolute;
+  left: var(--jj-felt-anchor);
+  transform: translateX(-50%);
+}
+.jj-felt-knot { z-index: 2; width: 12px; height: 16px; top: -7px; object-fit: fill; }
+.jj-felt-exit { width: 1px; height: 1px; bottom: 4px; }
+.is-jj-felt-self :is(.jj-felt-holder, .jj-felt-knot, .jj-felt-exit) { right: var(--jj-felt-anchor); left: auto; }
+.is-jj-felt-self .jj-felt-holder { right: calc(var(--jj-felt-anchor) - 66px); transform: scaleX(-1); }
+.is-jj-felt-self :is(.jj-felt-knot,.jj-felt-exit) { transform: translateX(50%); }
+.jj-felt-message.is-jj-felt-linked.is-entering,
+.jj-felt-message.is-jj-felt-linked.is-entering .message-bubble { animation: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .jj-felt-message.is-jj-felt-linked.is-entering > .message-bubble-shell,
+  .jj-felt-reward-row.is-jj-felt-linked.is-entering { animation: jj-felt-drop 540ms both; }
+}
+@keyframes jj-felt-drop {
+  0% { transform: translateY(-38px); opacity: .2; animation-timing-function: cubic-bezier(.52,.12,.62,1); }
+  47% { transform: translateY(7px); opacity: 1; animation-timing-function: cubic-bezier(.21,.63,.32,1); }
+  68% { transform: translateY(-4px); animation-timing-function: ease-in; }
+  84% { transform: translateY(2px); }
+  100% { transform: translateY(0); opacity: 1; }
+}
+.record-shop-reward-preview.jj-felt-chain { gap: 0; }
+.jj-felt-reward-row { max-inline-size: 100%; }
+.jj-felt-reward-row > .message-bubble { white-space: normal; }
+.jj-felt-swatch {
+  --jj-felt-anchor: 44px;
+  --jj-holder-width: 33px;
+  --jj-holder-height: 46px;
+  display: block;
+  position: relative;
+  isolation: isolate;
+  margin: 20px 6px 2px;
+  width: 63px;
+  height: 38px;
+}
+.jj-felt-swatch .jj-felt-layer::before { inset: 3px; border-radius: 8px; }
+.jj-felt-swatch .jj-felt-layer::after { border-width: 14px; border-image-width: 12px 14px; }
+.jj-felt-swatch .jj-felt-holder { left: 18px; top: -32px; }
