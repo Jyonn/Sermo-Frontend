@@ -7795,7 +7795,7 @@ function LiveChatsPage({
         ) : undefined
       }
     >
-      {!mobileComposerLayout ? <ComposerActionsPopover open={composerMoreOpen} anchor={composerMoreAnchor} onClose={() => setComposerMoreOpen(false)} label={t("composer.moreActions")} centered>
+      {!mobileComposerLayout ? <ComposerActionsPopover open={composerMoreOpen} anchor={composerMoreAnchor} onClose={() => setComposerMoreOpen(false)} label={t("composer.moreActions")} className="chat-composer-actions-popover" centered>
         {composerMoreActions}
       </ComposerActionsPopover> : null}
       <AnonymousChatIdentityDialog open={anonymousIdentityOpen && Boolean(anonymousChatId)} persona={groupPersona.lease?.persona}

@@ -10,8 +10,8 @@ const dialogSurfaces = `:is([role="dialog"], [role="alertdialog"], dialog[open])
 const themeRoles = {
   overlay: `${dialogSurfaces}, .action-sheet-group, .request-status-modal, .pocklo-picker-status,
     .photo-editor-discard > div, .record-shop-album-panel, .voice-live-transcript,
-    .composer-actions-popover, .message-context-actions, .submission-recipient-dropdown, .desktop-tool-popover,
-    .composer-more-reveal.is-open .composer-more-actions, .mobile-emoji-reveal.is-open .composer-emoji-panel,
+    .composer-actions-popover, .message-context-menu, .submission-recipient-dropdown, .desktop-tool-popover,
+    .composer.is-mobile-quiet .composer-more-reveal.is-open, .mobile-emoji-reveal.is-open .composer-emoji-panel,
     .desktop-emoji-reveal .composer-emoji-panel, .media-drawer-share-menu, .v3-heading-menu`,
   field: `.square-feed-header-channels, .mobile-quiet-input-row, .mobile-quiet-tool-row,
     .desktop-writing-desk-tools, .desktop-writing-desk-input, .media-drawer-transport, .media-drawer-zoom,

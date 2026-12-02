@@ -1140,6 +1140,93 @@ html[data-site-theme="liquid-glass"] :is(.mobile-quiet-tool-row, .desktop-writin
   padding: 4px 8px;
 }
 
+/* Message actions and composer tools share one rounded surface for each menu. */
+html[data-site-theme="liquid-glass"][data-theme] body :is(.message-context-menu, .composer-more-reveal)[data-liquid-glass="overlay"] {
+  border-radius: var(--glass-radius-soft);
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body .message-context-menu::after {
+  left: clamp(21px, calc(50% - var(--message-menu-shift-x)), calc(100% - 21px));
+  width: 8px;
+  height: 8px;
+  background: var(--glass-overlay-fill);
+  border-color: var(--glass-edge);
+}
+
+html[data-site-theme="liquid-glass"] .message-context-menu.above::after {
+  bottom: -5px;
+}
+
+html[data-site-theme="liquid-glass"] .message-context-menu.below::after {
+  top: -5px;
+}
+
+html[data-site-theme="liquid-glass"] .composer.is-mobile-quiet .composer-more-reveal.is-open {
+  margin-block-start: 6px;
+}
+
+html[data-site-theme="liquid-glass"] .chat-composer-actions-popover[data-liquid-glass="overlay"] {
+  padding: 6px;
+}
+
+html[data-site-theme="liquid-glass"] .composer.is-mobile-quiet .composer-more-actions {
+  padding: 7px;
+  gap: 4px;
+}
+
+@container composer-more (max-width: 459px) {
+  html[data-site-theme="liquid-glass"] .composer-more-actions:has(> button:nth-child(5):last-child) {
+    --composer-max-columns: 3;
+  }
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body :is(.message-context-button, .composer-more-actions > button) {
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  box-shadow: none;
+}
+
+html[data-site-theme="liquid-glass"] .message-context-button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+
+html[data-site-theme="liquid-glass"] .composer-more-actions > button {
+  padding-block: 5px;
+  color: var(--text-primary);
+}
+
+html[data-site-theme="liquid-glass"] .composer-more-actions > button > span {
+  block-size: 34px;
+  border: 0;
+  background: transparent;
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body :is(.message-context-button, .composer-more-actions > button):enabled:is(:hover, :focus-visible, :active, [aria-expanded="true"]) {
+  background: var(--glass-overlay-row);
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body :is(.message-context-button, .composer-more-actions > button):enabled:active {
+  background: var(--glass-overlay-press);
+}
+
+html[data-site-theme="liquid-glass"] :is(.message-context-button, .composer-more-actions > button, .composer-more-trigger):focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: -2px;
+}
+
+html[data-site-theme="liquid-glass"] .composer-more-trigger[aria-expanded="true"] {
+  border-radius: 999px;
+  box-shadow: none;
+}
+
+html[data-site-theme="liquid-glass"] :is(.mobile-quiet-tool-row, .desktop-writing-desk-tools) > .composer-more-trigger[aria-expanded="true"] {
+  background: var(--glass-overlay-row);
+  color: var(--chat-readable-text, var(--text-primary));
+}
+
 html[data-site-theme="liquid-glass"] .desktop-writing-desk-toolbar {
   border-bottom-color: transparent;
 }

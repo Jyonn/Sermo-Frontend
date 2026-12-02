@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.02.9",
+  "id": "2026.12.02.10",
   "publishedAt": "2026-12-02",
   "locales": {
     "zh-CN": {
-      "title": "天气背景加载更快",
+      "title": "液态玻璃聊天菜单优化",
       "items": [
-        "打开聊天后会缓存当前背景主题的全部天气底图，天气变化时优先从本地加载。"
+        "长按消息和展开输入栏更多操作时，菜单采用统一的圆角玻璃样式，窄屏上的按钮排列更均衡。"
       ]
     },
     "en": {
-      "title": "Faster weather wallpapers",
+      "title": "Refined Liquid Glass chat menus",
       "items": [
-        "Chat caches every weather scene for your current wallpaper theme and loads it locally when the weather changes."
+        "Message actions and composer tools now use matching rounded glass menus, with a more balanced layout on narrow screens."
       ]
     }
   }
