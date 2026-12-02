@@ -102,6 +102,25 @@
   visibility: visible;
 }
 
+.city-weather-mural-stage[data-mural-renderer="canvas2d"] {
+  mask-image: none;
+}
+
+.city-weather-mural-stage[data-mural-renderer="canvas2d"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, transparent 83%, var(--mural-paper));
+}
+
+@container weather-mural (min-width: 681px) {
+  .city-weather-mural-stage[data-mural-renderer="canvas2d"]::after {
+    background:
+      linear-gradient(to bottom, transparent 83%, var(--mural-paper)),
+      linear-gradient(90deg, var(--mural-paper), transparent 7%, transparent 93%, var(--mural-paper));
+  }
+}
+
 html[data-theme="dark"] .chat-detail-scene .city-weather-wallpaper:not([data-weather-night], [data-weather-mural]) {
   background-color: color-mix(in srgb, var(--weather-paper) 25%, #1c2427);
 }

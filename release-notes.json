@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.02.6",
+  "id": "2026.12.02.7",
   "publishedAt": "2026-12-02",
   "locales": {
     "zh-CN": {
-      "title": "三款全新歌手气泡",
+      "title": "修复 iOS 天气背景闪白",
       "items": [
-        "周杰伦粉彩瓷、王力宏热血漫画、陶喆工程蓝图气泡上线。每款都有首条人物、同组连线和专属入场动效。"
+        "改善 iPhone 和 iPad 上天气聊天背景的显示稳定性，保留天气动效与切换过渡。"
       ]
     },
     "en": {
-      "title": "Three new singer bubble designs",
+      "title": "iOS weather wallpaper fix",
       "items": [
-        "Jay Chou’s porcelain, Leehom Wang’s comic print, and David Tao’s blueprint each have a first-message portrait, theme-matched connectors, and their own entrance animation."
+        "Improved weather chat wallpaper stability on iPhone and iPad while retaining animated weather and scene transitions."
       ]
     }
   }
