@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.02.7",
+  "id": "2026.12.02.8",
   "publishedAt": "2026-12-02",
   "locales": {
     "zh-CN": {
       "title": "修复 iOS 天气背景闪白",
       "items": [
-        "改善 iPhone 和 iPad 上天气聊天背景的显示稳定性，保留天气动效与切换过渡。"
+        "修复 iPhone 和 iPad 上天气聊天背景偶尔出现的横向白条，保留卷云、天气动效和切换渐变。"
       ]
     },
     "en": {
       "title": "iOS weather wallpaper fix",
       "items": [
-        "Improved weather chat wallpaper stability on iPhone and iPad while retaining animated weather and scene transitions."
+        "Fixed occasional white streaks in weather chat wallpapers on iPhone and iPad, with rolling clouds, weather effects, and scene transitions intact."
       ]
     }
   }

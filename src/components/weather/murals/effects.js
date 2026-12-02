@@ -110,25 +110,40 @@ function moon(ctx,time,mode,[x,y,r]) {
   ctx.fillRect(x-r*3,y-r*3,r*6,r*6);
 }
 
-function air(ctx,time,mode,{kind,amount=1,frost=false}) {
-  const tinted = kind==='dust'?'#d2a66d':kind==='smoke'?'#aaa4aa':frost?'#dfedf5':['#d3d8cf','#dfe4d9','#e3e9df'][mode];
+function airTexture(ctx, mode, { kind, frost }) {
+  const tint = kind === 'dust' ? [210, 166, 109] : kind === 'smoke' ? [170, 164, 170]
+    : frost ? [223, 237, 245] : [[211, 216, 207], [223, 228, 217], [227, 233, 223]][mode];
+  // Rasterize the mist once. Safari intermittently paints the animated gradient path opaque white.
+  const texture = ctx.canvas.ownerDocument.createElement('canvas');
+  texture.width = 404;
+  texture.height = 36;
+  const textureContext = texture.getContext('2d');
+  const pixels = textureContext.createImageData(texture.width, texture.height);
+  for (let x = 0; x < texture.width; x++) {
+    const along = (x + .5) / texture.width;
+    const center = .53 + .13 * Math.sin(tau * (along - .32));
+    const taper = Math.sin(Math.PI * along);
+    const radius = .31 * taper ** .45;
+    for (let y = 0; y < texture.height; y++) {
+      const across = Math.abs((y + .5) / texture.height - center) / radius;
+      const index = (y * texture.width + x) * 4;
+      pixels.data[index] = tint[0];
+      pixels.data[index + 1] = tint[1];
+      pixels.data[index + 2] = tint[2];
+      pixels.data[index + 3] = 196 * taper ** .35 * (1 - ramp(0, 1, across));
+    }
+  }
+  textureContext.putImageData(pixels, 0, 0);
+  return texture;
+}
+
+function air(ctx,time,texture,amount=1) {
   for (let i=0;i<5;i++) {
     const p=wrap(time+i*.173);
     const y=372+i*94+16*Math.sin(tau*(time+i*.19));
     const x=mix(-382,450,p);
-    const fog=ctx.createLinearGradient(0,y-34,0,y+34);
-    fog.addColorStop(0,tinted+'00');
-    fog.addColorStop(.42,tinted+'c4');
-    fog.addColorStop(1,tinted+'00');
     ctx.globalAlpha=clamp(amount*.54,0,.78)*Math.sin(p*Math.PI)**1.7;
-    ctx.fillStyle=fog;
-    ctx.beginPath();
-    ctx.moveTo(x-160,y+2);
-    ctx.quadraticCurveTo(x+155,y-38,x+557,y+1);
-    ctx.quadraticCurveTo(x+805,y+25,x+1050,y-3);
-    ctx.quadraticCurveTo(x+678,y+48,x+324,y+29);
-    ctx.quadraticCurveTo(x+63,y+18,x-160,y+2);
-    ctx.fill();
+    ctx.drawImage(texture, x-160, y-36, 1210, 72);
   }
 }
 
@@ -251,7 +266,8 @@ export function createAtmosphere(canvas) {
       const bolt=spec.thunder&&emitter?.bolt ? stroke(emitter.bolt) : null;
       const amount=spec.fall?.amount??0;
       const count=spec.fall?.kinds.length ? Math.round(clamp((emitter?.count??24)*(.68+amount*.78),13,100)) : 0;
-      current={ mode,spec,emitter,bolt,nightLight,seeds:particles(3317+mode*17,count) };
+      const mist=spec.air ? airTexture(ctx,mode,spec.air) : null;
+      current={ mode,spec,emitter,bolt,nightLight,mist,seeds:particles(3317+mode*17,count) };
     },
     draw(view,seconds,original=false) {
       ctx.setTransform(1,0,0,1,0,0);
@@ -260,12 +276,12 @@ export function createAtmosphere(canvas) {
       const [x,y,w,h]=view??[0,0,...IMAGE_SIZE];
       const sx=canvas.width/w, sy=canvas.height/h;
       const phase=wrap(seconds/CYCLE);
-      const {mode,spec,emitter,bolt,nightLight,seeds}=current;
+      const {mode,spec,emitter,bolt,nightLight,mist,seeds}=current;
       ctx.setTransform(sx,0,0,sy,-x*sx,-y*sy);
       ctx.lineCap='round';ctx.lineJoin='round';
       if(spec.sun) solar(ctx,phase,mode,spec.sun);
       if(spec.moon && nightLight) moon(ctx,phase,mode,nightLight);
-      if(spec.air) air(ctx,phase,mode,spec.air);
+      if(mist) air(ctx,phase,mist,spec.air.amount);
       if(spec.fall) fall(ctx,phase,mode,emitter,spec.fall,seeds);
       if(bolt) lightning(ctx,phase,bolt,mode);
       ctx.globalAlpha=1;
