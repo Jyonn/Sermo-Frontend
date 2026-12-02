@@ -1,35 +1,24 @@
 .message-bubble-shell[data-record-shop-artist] { position:relative; }
 [data-record-shop-artist="jay"] {
-  --record-bubble-paper:#f0e4ed;
-  --record-bubble-tone:#422738;
-  --record-bubble-rim:#ab809a;
-  --record-bubble-ink:#3f2436;
-  --record-detail:#e7c6df;
-  --record-bubble-art:
-    repeating-linear-gradient(45deg,transparent 0 7px,var(--record-detail) 7px 8px,transparent 8px 14px),
-    repeating-linear-gradient(-45deg,transparent 0 7px,var(--record-detail) 7px 8px,transparent 8px 14px);
+  --record-bubble-paper:#f1e1cd;
+  --record-bubble-tone:#633741;
+  --record-bubble-rim:#c36d7d;
+  --record-bubble-ink:#463229;
+  --record-detail:#d3ded3;
 }
 [data-record-shop-artist="leehom"] {
-  --record-bubble-paper:#f3e2cc;
-  --record-bubble-tone:#664230;
-  --record-bubble-rim:#b6885d;
-  --record-bubble-ink:#4b3021;
-  --record-detail:#f5d4a2;
-  --record-bubble-art:
-    repeating-linear-gradient(90deg,var(--record-detail) 0 3px,transparent 3px 7px) right bottom 3px/100% 1px no-repeat,
-    repeating-linear-gradient(90deg,var(--record-detail) 0 3px,transparent 3px 7px) right bottom 7px/100% 1px no-repeat,
-    radial-gradient(circle,var(--record-detail) 0 .5px,transparent 1px) right bottom/5px 5px;
+  --record-bubble-paper:#f4d9ae;
+  --record-bubble-tone:#6c2c24;
+  --record-bubble-rim:#cf3924;
+  --record-bubble-ink:#211c14;
+  --record-detail:#ffb395;
 }
 [data-record-shop-artist="david"] {
-  --record-bubble-paper:#e0e9db;
-  --record-bubble-tone:#294538;
-  --record-bubble-rim:#829d78;
-  --record-bubble-ink:#243b30;
-  --record-detail:#e4c98d;
-  --record-bubble-art:
-    radial-gradient(circle,var(--record-detail) 0 .7px,transparent 1.2px) 68% 22%/5px 5px no-repeat,
-    radial-gradient(circle,var(--record-detail) 0 1px,transparent 1.5px) 94% 36%/6px 6px no-repeat,
-    radial-gradient(ellipse at 66% 126%,transparent 61%,var(--record-detail) 62% 64%,transparent 65%) right bottom/69px 31px no-repeat;
+  --record-bubble-paper:#e9dfca;
+  --record-bubble-tone:#24466f;
+  --record-bubble-rim:#5b7eb2;
+  --record-bubble-ink:#284569;
+  --record-detail:#e9d6b0;
 }
 [data-record-shop-artist="jj"] {
   --record-bubble-paper: #f4e4d1;
@@ -88,8 +77,8 @@
 }
 
 [data-record-shop-artist] > .message-bubble.record-shop-text-bubble,
-[data-record-shop-artist] > .message-bubble.record-shop-voice-bubble.has-reply,
-.record-shop-voice .message-audio-card:is(.self,.other) {
+[data-record-shop-artist] > .message-bubble.record-shop-voice-bubble.has-reply:not(.reference-bubble-surface),
+.record-shop-voice .message-audio-card:is(.self,.other):not(.reference-bubble-surface) {
   background:var(--record-message-surface);
   color:var(--record-message-ink);
   border:1px solid var(--record-bubble-rim);

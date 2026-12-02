@@ -1,0 +1,332 @@
+.reference-bubble-chain {
+  position: relative;
+  isolation: isolate;
+}
+.reference-bubble-links {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.reference-bubble-link-edge { stroke: #9d4d3a; stroke-width: 4.5; }
+.reference-bubble-link-core { stroke-width: 3.5; }
+[data-record-reference-artist="jay"] .reference-bubble-link-edge { stroke: #526f69; stroke-width: 3; }
+[data-record-reference-artist="jay"] .reference-bubble-link-core { stroke: #b9c7b3; stroke-width: 1.6; stroke-dasharray: 1 3; }
+[data-record-reference-artist="leehom"] .reference-bubble-links { stroke-linejoin: bevel; }
+[data-record-reference-artist="leehom"] .reference-bubble-link-edge { stroke: #24211a; stroke-width: 3; }
+[data-record-reference-artist="leehom"] .reference-bubble-link-core { stroke: #e6361c; stroke-width: 2; stroke-dasharray: 6 2 1 2; transform: translateX(1px); }
+[data-record-reference-artist="david"] .reference-bubble-links { stroke-linecap: square; }
+[data-record-reference-artist="david"] .reference-bubble-link-edge { stroke: #294871; stroke-width: 2.8; }
+[data-record-reference-artist="david"] .reference-bubble-link-core { stroke-width: 1.65; stroke-dasharray: 3 2; }
+.reference-bubble-chain,
+.reference-bubble-swatch {
+  --reference-bubble-anchor: min(50%, 34px);
+  --reference-bubble-ink: #3e302e;
+  --reference-bubble-paper: #eadbc3;
+  --reference-bubble-quote: #d5c2ab76;
+  --reference-bubble-quote-border: #9a766947;
+  --reference-bubble-wave-active: #386a60;
+  --reference-bubble-edges: 24px 27px;
+  --reference-bubble-slices: 105 120 106 120;
+  --reference-bubble-padding: 18px 21px 22px;
+  --reference-bubble-height: 66px;
+  --reference-bubble-radius: 23px;
+  --reference-bubble-margin: 12px;
+  --reference-holder-width: 62px;
+  --reference-holder-height: 86px;
+  --reference-holder-overlap: 15px;
+  --reference-holder-seat: .43;
+  --reference-grip-x: 93%;
+  --reference-grip-y: 53%;
+  --reference-first-anchor: min(80%, 66px);
+  --reference-bubble-arrival: needle-felt-drop 540ms;
+}
+[data-record-reference-artist="jay"] {
+  --reference-bubble-ink: #463229;
+  --reference-bubble-paper: #f1e1cd;
+  --reference-bubble-quote: #e7d2b8cb;
+  --reference-bubble-quote-border: #b66a7561;
+  --reference-bubble-wave-active: #5b7d70;
+  --reference-bubble-edges: 19px 30px;
+  --reference-bubble-slices: 143 149 149 152;
+  --reference-bubble-padding: 18px 19px;
+  --reference-bubble-height: 58px;
+  --reference-bubble-radius: 24px;
+  --reference-holder-width: 92px;
+  --reference-holder-height: 75px;
+  --reference-holder-overlap: 9px;
+  --reference-holder-seat: .50;
+  --reference-grip-x: 50%;
+  --reference-grip-y: 96%;
+  --reference-first-anchor: var(--reference-bubble-anchor);
+  --reference-bubble-arrival: porcelain-sway 485ms;
+}
+[data-record-reference-artist="leehom"] {
+  --reference-bubble-anchor: min(50%, 31px);
+  --reference-bubble-ink: #211c14;
+  --reference-bubble-paper: #f4d9ae;
+  --reference-bubble-quote: #fff0d4d9;
+  --reference-bubble-quote-border: #c33b2280;
+  --reference-bubble-wave-active: #b4341c;
+  --reference-bubble-edges: 19px 37px 23px 35px;
+  --reference-bubble-slices: 112 317 136 230;
+  --reference-bubble-padding: 12px 14px 19px;
+  --reference-bubble-height: 54px;
+  --reference-bubble-radius: 15px;
+  --reference-holder-width: 88px;
+  --reference-holder-height: 81px;
+  --reference-holder-overlap: 7px;
+  --reference-holder-seat: .54;
+  --reference-grip-x: 20%;
+  --reference-grip-y: 38%;
+  --reference-first-anchor: min(67%, 49px);
+  --reference-bubble-arrival: comic-snap 365ms;
+}
+[data-record-reference-artist="david"] {
+  --reference-bubble-ink: #fff8e8;
+  --reference-bubble-paper: #24466f;
+  --reference-bubble-quote: #192f51d9;
+  --reference-bubble-quote-border: #d8d5c78a;
+  --reference-bubble-wave-active: #f5daa8;
+  --reference-bubble-edges: 18px 19px 21px 29px;
+  --reference-bubble-slices: 80 84 93 128;
+  --reference-bubble-padding: 12px 15px 15px 18px;
+  --reference-bubble-height: 53px;
+  --reference-bubble-radius: 17px;
+  --reference-holder-width: 108px;
+  --reference-holder-height: 71px;
+  --reference-holder-overlap: 9px;
+  --reference-holder-seat: .58;
+  --reference-grip-x: 11.6%;
+  --reference-grip-y: 69.2%;
+  --reference-first-anchor: min(50%, 23px);
+  --reference-bubble-arrival: blueprint-place 430ms cubic-bezier(.14,.74,.25,1);
+}
+.reference-bubble-message.is-reference-bubble-first,
+.reference-bubble-reward-row.is-reference-bubble-first {
+  padding-block-start: calc(var(--reference-holder-height) - var(--reference-holder-overlap) + 2px);
+}
+.reference-bubble-message.is-reference-bubble-linked,
+.reference-bubble-reward-row.is-reference-bubble-linked {
+  margin-block-start: var(--reference-bubble-margin);
+}
+.reference-bubble-chain [data-record-shop-artist] > .message-bubble.reference-bubble-surface,
+.reference-bubble-chain [data-record-shop-artist] .message-audio-card.reference-bubble-surface {
+  --record-message-ink: var(--reference-bubble-ink);
+  --record-message-surface: var(--reference-bubble-paper);
+  --record-message-shadow: none;
+  --reply-preview-color: var(--reference-bubble-ink);
+  --reply-preview-accent: var(--reference-bubble-ink);
+  --reply-preview-bg: var(--reference-bubble-quote);
+  --reply-preview-border: var(--reference-bubble-quote-border);
+  --reply-preview-shadow: none;
+  color: var(--reference-bubble-ink);
+  min-inline-size: 0;
+  min-block-size: var(--reference-bubble-height);
+  padding: var(--reference-bubble-padding);
+  border: 0;
+  border-radius: var(--reference-bubble-radius);
+  box-shadow: none;
+  background: transparent;
+  isolation: isolate;
+  overflow: visible;
+}
+[data-record-shop-artist] > .message-bubble.reference-bubble-surface::before { content: none; }
+[data-record-shop-artist] .reference-bubble-surface .message-reply-preview { border-radius: 10px; }
+.reference-bubble-chain [data-record-shop-artist] .reference-bubble-surface .message-audio-card { border: 0; box-shadow: none; background: transparent; }
+[data-record-shop-artist] .reference-bubble-surface:is(.is-audio,.message-audio-card) { padding-inline: 17px; }
+[data-record-shop-artist] .reference-bubble-surface .message-audio-play { background: var(--reference-bubble-quote); color: var(--reference-bubble-ink); }
+.reference-bubble-message [data-record-shop-artist] .message-bubble .message-audio-unit.record-shop-voice {
+  --audio-transcript-surface: var(--reference-bubble-paper);
+  --audio-transcript-ink: var(--reference-bubble-ink);
+  --audio-transcript-border: var(--reference-bubble-quote-border);
+  --audio-transcript-quote-surface: var(--reference-bubble-quote);
+  --audio-transcript-quote-border: var(--reference-bubble-quote-border);
+}
+[data-record-shop-artist] .message-audio-card.reference-bubble-surface .message-audio-progress { color: var(--reference-bubble-ink); }
+[data-record-shop-artist] .message-audio-card.reference-bubble-surface .message-audio-wave-bar { background: color-mix(in srgb, var(--reference-bubble-ink) 26%, transparent); }
+[data-record-shop-artist] .message-audio-card.reference-bubble-surface .message-audio-wave-bar.is-active { background: var(--reference-bubble-wave-active); }
+
+[data-record-shop-artist] > .message-bubble.reference-bubble-card {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: fit-content;
+  max-width: var(--message-bubble-max-width);
+  padding: 16px 17px 22px !important;
+  border-radius: var(--reference-bubble-radius) !important;
+}
+[data-record-shop-artist] > .message-bubble.reference-bubble-card:is(.is-activity, .is-link-preview) {
+  width: min(72vw, 340px);
+}
+[data-record-shop-artist] > .reference-bubble-card.is-sticker {
+  max-width: min(100%, calc(min(30vw, 111px) + 34px));
+}
+[data-record-shop-artist] > .message-bubble.reference-bubble-card.reference-bubble-gallery {
+  width: min(68vw, 262px);
+  overflow: visible;
+}
+.reference-bubble-gallery > .message-image-gallery-grid { border-radius: 12px; }
+[data-record-shop-artist] > .reference-bubble-card.is-link-preview > .message-text-stack {
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  min-width: 0;
+}
+[data-record-shop-artist] > .reference-bubble-card.is-link-preview > .message-text-stack > * {
+  min-width: 0;
+  max-width: 100%;
+}
+[data-record-shop-artist] > .reference-bubble-card > :is(.message-sticker-image, .message-text-stack, .message-media-frame) {
+  max-width: 100%;
+}
+
+.reference-bubble-layer {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+}
+.reference-bubble-layer::before,
+.reference-bubble-layer::after {
+  content: "";
+  position: absolute;
+}
+.reference-bubble-layer::before {
+  inset: 6px;
+  border-radius: 17px;
+  background: var(--reference-bubble-paper);
+}
+.reference-bubble-layer::after {
+  inset: 0;
+  border: solid transparent;
+  border-width: var(--reference-bubble-edges);
+  border-image: var(--reference-bubble-plate) var(--reference-bubble-slices) fill / var(--reference-bubble-edges) / 0 round;
+  filter: drop-shadow(0 2px 2px #3926332e);
+}
+.reference-bubble-peony {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  width: min(45px, 32%);
+  max-height: 72%;
+  object-fit: contain;
+  transform: translateY(-50%);
+  opacity: .69;
+}
+.reference-bubble-peony.is-left { left: 10px; }
+.reference-bubble-peony.is-right { right: 10px; }
+.reference-bubble-plot {
+  position: absolute;
+  z-index: 1;
+  width: min(132px, 72%);
+  height: 43px;
+  right: 7px;
+  bottom: 4px;
+  overflow: hidden;
+  opacity: .64;
+}
+.reference-bubble-plot > img { position: absolute; right: 0; width: 126px; max-width: none; height: 43px; }
+.reference-bubble-holder {
+  position: absolute;
+  z-index: 1;
+  left: max(-8px, calc(var(--reference-bubble-anchor) - var(--reference-holder-width) * var(--reference-holder-seat)));
+  top: calc(var(--reference-holder-overlap) - var(--reference-holder-height));
+  width: var(--reference-holder-width);
+  height: var(--reference-holder-height);
+}
+.reference-bubble-holder > img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.reference-bubble-grip { position: absolute; left: var(--reference-grip-x); top: var(--reference-grip-y); width: 1px; height: 1px; }
+.reference-bubble-knot,
+.reference-bubble-exit {
+  position: absolute;
+  left: var(--reference-bubble-anchor);
+  transform: translateX(-50%);
+}
+.reference-bubble-knot { z-index: 2; width: 12px; height: 16px; top: -7px; object-fit: fill; }
+[data-record-reference-artist="jay"] .reference-bubble-knot {
+  width: 7px;
+  height: 7px;
+  top: -3px;
+  border-radius: 50%;
+  background: #d5daca;
+  border: 1px solid #587770;
+}
+[data-record-reference-artist="leehom"] .reference-bubble-knot {
+  width: 7px;
+  height: 4px;
+  top: -1px;
+  background: #e33d24;
+  box-shadow: 1px 1px #252119;
+  rotate: -24deg;
+}
+[data-record-reference-artist="david"] .reference-bubble-knot {
+  width: 5px;
+  height: 5px;
+  top: -2px;
+  border: 1px solid #e9d6b0;
+  background: #25476f;
+  rotate: 45deg;
+}
+.reference-bubble-exit { width: 1px; height: 1px; bottom: 4px; }
+.reference-bubble-layer[data-reference-bubble-position="first"] { --reference-bubble-knot-anchor: var(--reference-first-anchor); }
+.reference-bubble-knot { left: var(--reference-bubble-knot-anchor, var(--reference-bubble-anchor)); }
+.is-reference-bubble-self :is(.reference-bubble-holder, .reference-bubble-knot, .reference-bubble-exit) { right: var(--reference-bubble-anchor); left: auto; }
+.is-reference-bubble-self .reference-bubble-holder {
+  right: max(-8px, calc(var(--reference-bubble-anchor) - var(--reference-holder-width) * var(--reference-holder-seat)));
+  transform: scaleX(-1);
+}
+.is-reference-bubble-self .reference-bubble-knot { right: var(--reference-bubble-knot-anchor, var(--reference-bubble-anchor)); }
+.is-reference-bubble-self :is(.reference-bubble-knot,.reference-bubble-exit) { transform: translateX(50%); }
+.reference-bubble-message.is-reference-bubble-linked.is-entering,
+.reference-bubble-message.is-reference-bubble-linked.is-entering .message-bubble { animation: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .reference-bubble-message.is-reference-bubble-linked.is-entering > .message-bubble-shell,
+  .reference-bubble-reward-row.is-reference-bubble-linked.is-entering { animation: var(--reference-bubble-arrival) both; }
+}
+@keyframes needle-felt-drop {
+  0% { transform: translateY(-38px); opacity: .2; animation-timing-function: cubic-bezier(.52,.12,.62,1); }
+  47% { transform: translateY(7px); opacity: 1; animation-timing-function: cubic-bezier(.21,.63,.32,1); }
+  68% { transform: translateY(-4px); animation-timing-function: ease-in; }
+  84% { transform: translateY(2px); }
+  100% { transform: translateY(0); opacity: 1; }
+}
+@keyframes porcelain-sway {
+  0% { transform: translateY(-18px) rotate(2.2deg); opacity: .06; }
+  58% { transform: translateY(2px) rotate(-1.5deg); opacity: 1; animation-timing-function: ease-out; }
+  84% { transform: translateY(-1px) rotate(.6deg); }
+  100% { transform: none; opacity: 1; }
+}
+@keyframes comic-snap {
+  0% { transform: translate(calc(-1 * var(--reference-entrance-side, 1) * 13px), -15px); opacity: .08; }
+  22% { transform: translate(calc(-1 * var(--reference-entrance-side, 1) * 8px), -10px); opacity: .5; }
+  60% { transform: translate(calc(var(--reference-entrance-side, 1) * 3px), 2px); opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+@keyframes blueprint-place {
+  0% { transform: translateY(8px); opacity: .12; clip-path: inset(-14px 0 85%); }
+  68% { opacity: 1; clip-path: inset(-14px -2px -4px); }
+  100% { transform: none; opacity: 1; clip-path: none; }
+}
+.is-reference-bubble-self { --reference-entrance-side: -1; }
+.record-shop-reward-preview.reference-bubble-chain { gap: 0; }
+.reference-bubble-reward-row { max-inline-size: 100%; }
+.reference-bubble-reward-row > .message-bubble { white-space: normal; }
+.reference-bubble-swatch {
+  --reference-bubble-anchor: 44px;
+  --reference-holder-width: 33px;
+  --reference-holder-height: 46px;
+  display: block;
+  position: relative;
+  isolation: isolate;
+  margin: 20px 6px 2px;
+  width: 63px;
+  height: 38px;
+}
+.reference-bubble-swatch .reference-bubble-layer::before { inset: 3px; border-radius: 8px; }
+.reference-bubble-swatch .reference-bubble-layer::after { border-width: 14px; border-image-width: 12px 14px; }
+.reference-bubble-swatch .reference-bubble-holder { left: 18px; top: -38px; }

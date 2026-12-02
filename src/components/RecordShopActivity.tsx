@@ -9,7 +9,8 @@ import { ActivityDetails } from "./ActivityDetails";
 import { DrawerTabs } from "./DrawerTabs";
 import { RecordShopAlbum, RecordShopAlbumFace, RecordShopDecorationView, RecordShopTierMark } from "./RecordShopAlbum";
 import { RecordShopBubbleArt } from "./RecordShopBubbleArt";
-import { JjFeltBubbleArt, JjFeltLinks } from "./JjFeltBubble";
+import { RecordShopReferenceBubbleArt, ReferenceBubbleLinks } from "./RecordShopReferenceBubble";
+import { isRecordShopReferenceArtist } from "../lib/recordShopReferenceTheme";
 import { recordShopPortraitPoster } from "./RecordShopPortrait";
 import "./RecordShopActivity.css";
 
@@ -172,17 +173,18 @@ export function RecordShopActivity({ activity, dateLabel, onUpdate, onConfigure 
                   {t("recordShop.configure")}
                   <span className="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
                 </button>}
-                {catalogSinger === "jj" ? <div className="record-shop-reward-preview jj-felt-chain is-jj-felt-self">
-                  <JjFeltLinks revision="reward" animated />
-                  <div className="message-bubble-shell self jj-felt-reward-row is-jj-felt-held" data-record-shop-artist="jj">
-                    <div className="message-bubble self jj-felt-surface">
-                      <JjFeltBubbleArt position="held" />
+                {isRecordShopReferenceArtist(catalogSinger) ? <div className="record-shop-reward-preview reference-bubble-chain is-reference-bubble-self"
+                  data-record-reference-artist={catalogSinger}>
+                  <ReferenceBubbleLinks artist={catalogSinger} revision="reward" animated />
+                  <div className="message-bubble-shell self reference-bubble-reward-row is-reference-bubble-first" data-record-shop-artist={catalogSinger}>
+                    <div className="message-bubble self reference-bubble-surface">
+                      <RecordShopReferenceBubbleArt artist={catalogSinger} position="first" />
                       {t("recordShop.bubblePreviewFirst")}
                     </div>
                   </div>
-                  <div className="message-bubble-shell self jj-felt-reward-row is-jj-felt-linked is-entering" data-record-shop-artist="jj">
-                    <div className="message-bubble self jj-felt-surface">
-                      <JjFeltBubbleArt position="linked" />
+                  <div className="message-bubble-shell self reference-bubble-reward-row is-reference-bubble-linked is-entering" data-record-shop-artist={catalogSinger}>
+                    <div className="message-bubble self reference-bubble-surface">
+                      <RecordShopReferenceBubbleArt artist={catalogSinger} position="linked" />
                       {t("recordShop.bubblePreviewNext")}
                     </div>
                   </div>
@@ -206,10 +208,10 @@ export function RecordShopActivity({ activity, dateLabel, onUpdate, onConfigure 
                 </div>}
               </article>
               <section className="record-shop-albums">
-                <h4>{t(catalogSinger === "jj" ? "recordShop.albumCatalog" : "recordShop.albumElements")}</h4>
+                <h4>{t(isRecordShopReferenceArtist(catalogSinger) ? "recordShop.albumCatalog" : "recordShop.albumElements")}</h4>
                 <DrawerTabs
                   className="record-shop-catalog-tiers"
-                  label={t(catalogSinger === "jj" ? "recordShop.albumCatalog" : "recordShop.albumElements")}
+                  label={t(isRecordShopReferenceArtist(catalogSinger) ? "recordShop.albumCatalog" : "recordShop.albumElements")}
                   value={tier}
                   onChange={setTier}
                   items={tiers.map(value => {

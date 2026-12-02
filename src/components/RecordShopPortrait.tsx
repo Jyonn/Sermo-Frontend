@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { appearanceAsset } from "../lib/appearanceAsset";
 import { safeActivityImage } from "../lib/activityPresentation";
 import type { RecordShopDecoration } from "../types";
+import { isRecordShopReferenceArtist } from "../lib/recordShopReferenceTheme";
+import { recordShopPreviews } from "../lib/recordShopPreview";
 
 type Artist = RecordShopDecoration["artist"];
 
@@ -15,6 +17,7 @@ function portraitArtwork(artist: Artist, value: string) {
       poster: appearanceAsset("/assets/activity/record-shop/felt/jj-poster.webp"),
     };
   }
+  if (isRecordShopReferenceArtist(artist)) return { portrait: recordShopPreviews[artist].portrait };
   if (!portrait || !animatedPortraits.has(artist)) return { portrait };
   const base = `/assets/activity/record-shop/preview-${artist}-portrait`;
   const animation = appearanceAsset(`${base}.webp`);

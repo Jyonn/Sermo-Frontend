@@ -103,7 +103,8 @@ import { useSpaceFeatures } from "../lib/spaceFeatures";
 import { AnnualRecap } from "../components/AnnualRecap";
 import { recordShopArtists, recordShopPreviews } from "../lib/recordShopPreview";
 import { RecordShopBubbleArt } from "../components/RecordShopBubbleArt";
-import { JjFeltBubbleArt } from "../components/JjFeltBubble";
+import { RecordShopReferenceBubbleArt } from "../components/RecordShopReferenceBubble";
+import { isRecordShopReferenceArtist } from "../lib/recordShopReferenceTheme";
 import { recordShopPortraitPoster } from "../components/RecordShopPortrait";
 import { disableWebPush, enableWebPush, getWebPushState, type WebPushState } from "../lib/webPush";
 import '../components/WebPushSettings.css';
@@ -2960,8 +2961,8 @@ export default function MenuPage() {
                           type="button"
                         >
                           <i aria-hidden="true" className="record-shop-option-swatch self" data-record-shop-artist={artist}>
-                            {artist === "jj" ? <span className="jj-felt-swatch">
-                              <JjFeltBubbleArt position="held" compact />
+                            {isRecordShopReferenceArtist(artist) ? <span className="reference-bubble-swatch" data-record-reference-artist={artist}>
+                              <RecordShopReferenceBubbleArt artist={artist} position="first" compact />
                             </span> : <>
                               <span className="message-bubble self record-shop-text-bubble">
                                 <RecordShopBubbleArt artist={artist} />
