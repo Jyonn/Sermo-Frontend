@@ -15,15 +15,16 @@
 }
 .jj-felt-message,
 .jj-felt-reward-row {
-  --jj-felt-anchor: 35px;
+  --jj-felt-anchor: min(50%, 34px);
   --jj-felt-ink: #3e302e;
   --jj-felt-margin: 12px;
-  --jj-holder-width: 72px;
-  --jj-holder-height: 100px;
+  --jj-holder-width: 62px;
+  --jj-holder-height: 86px;
+  --jj-holder-overlap: 15px;
 }
 .jj-felt-message.is-jj-felt-held,
 .jj-felt-reward-row.is-jj-felt-held {
-  padding-block-start: 93px;
+  padding-block-start: calc(var(--jj-holder-height) - var(--jj-holder-overlap) + 2px);
 }
 .jj-felt-message.is-jj-felt-linked,
 .jj-felt-reward-row.is-jj-felt-linked {
@@ -40,7 +41,7 @@
   --reply-preview-border: #9a766947;
   --reply-preview-shadow: none;
   color: var(--jj-felt-ink);
-  min-inline-size: min(122px, 63vw);
+  min-inline-size: 0;
   min-block-size: 66px;
   padding: 18px 21px 22px;
   border: 0;
@@ -65,6 +66,39 @@
 [data-record-shop-artist="jj"] .message-audio-card.jj-felt-surface .message-audio-progress { color: var(--jj-felt-ink); }
 [data-record-shop-artist="jj"] .message-audio-card.jj-felt-surface .message-audio-wave-bar { background: #60493945; }
 [data-record-shop-artist="jj"] .message-audio-card.jj-felt-surface .message-audio-wave-bar.is-active { background: #386a60; }
+
+[data-record-shop-artist="jj"] > .message-bubble.jj-felt-card {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: fit-content;
+  max-width: var(--message-bubble-max-width);
+  padding: 16px 17px 22px !important;
+  border-radius: 23px !important;
+}
+[data-record-shop-artist="jj"] > .message-bubble.jj-felt-card:is(.is-activity, .is-link-preview) {
+  width: min(72vw, 340px);
+}
+[data-record-shop-artist="jj"] > .jj-felt-card.is-sticker {
+  max-width: min(100%, calc(min(30vw, 111px) + 34px));
+}
+[data-record-shop-artist="jj"] > .message-bubble.jj-felt-card.jj-felt-gallery {
+  width: min(68vw, 262px);
+  overflow: visible;
+}
+.jj-felt-gallery > .message-image-gallery-grid { border-radius: 12px; }
+[data-record-shop-artist="jj"] > .jj-felt-card.is-link-preview > .message-text-stack {
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  min-width: 0;
+}
+[data-record-shop-artist="jj"] > .jj-felt-card.is-link-preview > .message-text-stack > * {
+  min-width: 0;
+  max-width: 100%;
+}
+[data-record-shop-artist="jj"] > .jj-felt-card > :is(.message-sticker-image, .message-text-stack, .message-media-frame) {
+  max-width: 100%;
+}
 
 .jj-felt-layer {
   position: absolute;
@@ -92,8 +126,8 @@
 .jj-felt-holder {
   position: absolute;
   z-index: 1;
-  left: calc(var(--jj-felt-anchor) - 66px);
-  top: -93px;
+  left: calc(var(--jj-felt-anchor) - var(--jj-holder-width) * .43);
+  top: calc(var(--jj-holder-overlap) - var(--jj-holder-height));
   width: var(--jj-holder-width);
   height: var(--jj-holder-height);
 }
@@ -107,8 +141,14 @@
 }
 .jj-felt-knot { z-index: 2; width: 12px; height: 16px; top: -7px; object-fit: fill; }
 .jj-felt-exit { width: 1px; height: 1px; bottom: 4px; }
+.jj-felt-layer[data-jj-felt-plate="held"] { --jj-felt-knot-anchor: min(80%, 66px); }
+.jj-felt-knot { left: var(--jj-felt-knot-anchor, var(--jj-felt-anchor)); }
 .is-jj-felt-self :is(.jj-felt-holder, .jj-felt-knot, .jj-felt-exit) { right: var(--jj-felt-anchor); left: auto; }
-.is-jj-felt-self .jj-felt-holder { right: calc(var(--jj-felt-anchor) - 66px); transform: scaleX(-1); }
+.is-jj-felt-self .jj-felt-holder {
+  right: calc(var(--jj-felt-anchor) - var(--jj-holder-width) * .43);
+  transform: scaleX(-1);
+}
+.is-jj-felt-self .jj-felt-knot { right: var(--jj-felt-knot-anchor, var(--jj-felt-anchor)); }
 .is-jj-felt-self :is(.jj-felt-knot,.jj-felt-exit) { transform: translateX(50%); }
 .jj-felt-message.is-jj-felt-linked.is-entering,
 .jj-felt-message.is-jj-felt-linked.is-entering .message-bubble { animation: none; }
@@ -139,4 +179,4 @@
 }
 .jj-felt-swatch .jj-felt-layer::before { inset: 3px; border-radius: 8px; }
 .jj-felt-swatch .jj-felt-layer::after { border-width: 14px; border-image-width: 12px 14px; }
-.jj-felt-swatch .jj-felt-holder { left: 18px; top: -32px; }
+.jj-felt-swatch .jj-felt-holder { left: 18px; top: -38px; }

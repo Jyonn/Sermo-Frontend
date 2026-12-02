@@ -878,9 +878,8 @@ function shouldGroupMessages(current: ChatMessage, neighbor?: ChatMessage) {
 
 function isJjFeltMessage(message?: ChatMessage) {
   if (message?.recordShop?.artist !== "jj") return false;
-  if (message.kind === "text") return !extractFirstMessageUrl(message.payload?.text ?? message.text);
-  if (message.kind === "audio") return Boolean(message.payload?.uri && !message.payload.bgm_entrance);
-  return message.kind === "chronelle_invite";
+  if (message.kind === "system" || message.kind === "official_notice") return false;
+  return message.kind !== "audio" || !message.payload?.bgm_entrance;
 }
 
 function shouldShowThreadDivider(current: ChatMessage, previous?: ChatMessage) {
@@ -901,6 +900,7 @@ function shouldShowThreadDivider(current: ChatMessage, previous?: ChatMessage) {
 
 const MessageImageGallery = memo(function MessageImageGallery({
   auditPreview,
+  feltPosition,
   from,
   isEntering,
   isFirst,
@@ -914,6 +914,7 @@ const MessageImageGallery = memo(function MessageImageGallery({
   selectionMode,
 }: {
   auditPreview?: boolean;
+  feltPosition?: JjFeltPosition;
   from: "self" | "other";
   isEntering: boolean;
   isFirst: boolean;
@@ -967,13 +968,14 @@ const MessageImageGallery = memo(function MessageImageGallery({
   };
 
   return (
-    <div className={`message-bubble-wrap ${from} is-sent ${isEntering ? "is-entering" : ""}`}>
-      <div className={`message-bubble-shell ${from}${isFirst ? " group-start" : ""}`} data-record-shop-artist={decoration?.artist}>
+    <div className={`message-bubble-wrap ${from} is-sent ${isEntering ? "is-entering" : ""}${feltPosition ? ` jj-felt-message is-jj-felt-${feltPosition}` : ""}`}>
+      <div className={`message-bubble-shell ${from}${isFirst ? " group-start" : ""}`} data-record-shop-artist={feltPosition ? "jj" : decoration?.artist}>
         {decoration ? <RecordShopDecorationView decoration={decoration} interactive={!selectionMode} /> : null}
         <div
-          className={`message-image-gallery message-media-frame ${groupClassName}`}
+          className={`message-image-gallery message-media-frame ${groupClassName}${feltPosition ? " message-bubble jj-felt-surface jj-felt-card jj-felt-gallery" : ""}`}
           style={{ "--message-gallery-columns": columns } as CSSProperties}
         >
+          {feltPosition ? <RecordShopBubbleArt artist="jj" feltPosition={feltPosition} /> : null}
           <div className="message-image-gallery-grid">
             {visibleMessages.map((message, index) => {
               const uri = fullUris[index];
@@ -1049,10 +1051,10 @@ const MessageImageGallery = memo(function MessageImageGallery({
               );
             })}
           </div>
-          {!decoration && isFirst ? <NikoBubbleRunner /> : null}
-          {!decoration && isFirst ? <BaxianCharacterRunner style={messages[0]?.chatBubbleStyle} /> : null}
-          {!decoration ? <BaxianBubbleTransition animate={!isLast} style={messages[0]?.chatBubbleStyle} /> : null}
-          {!decoration && isLast ? <FufuBubbleRunner /> : null}
+          {!decoration && !feltPosition && isFirst ? <NikoBubbleRunner /> : null}
+          {!decoration && !feltPosition && isFirst ? <BaxianCharacterRunner style={messages[0]?.chatBubbleStyle} /> : null}
+          {!decoration && !feltPosition ? <BaxianBubbleTransition animate={!isLast} style={messages[0]?.chatBubbleStyle} /> : null}
+          {!decoration && !feltPosition && isLast ? <FufuBubbleRunner /> : null}
         </div>
       </div>
     </div>
@@ -1615,6 +1617,7 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
             recordShopArtist ? "record-shop-text-bubble" : "",
             singerVoice ? "record-shop-voice-bubble" : "",
             hasOuterFeltPlate ? "jj-felt-surface" : "",
+            hasOuterFeltPlate && message.kind !== "audio" && (message.kind !== "text" || hasLinkPreview) ? "jj-felt-card" : "",
           ]
             .filter(Boolean)
             .join(" ")}
@@ -1908,8 +1911,12 @@ const MessageGroupBlock = memo(function MessageGroupBlock({
             <Fragment key={`gallery:${row.messages[0].clientId}`}>
               <MessageImageGallery
                 auditPreview={auditPreview}
+                feltPosition={isJjFeltMessage(row.messages[0])
+                  ? isJjFeltMessage(group.messages[row.startIndex - 1]) ? "linked" : "held" : undefined}
                 from={group.from}
-                isEntering={row.messages.some((message) => enteringMessageIds.includes(message.clientId))}
+                isEntering={isJjFeltMessage(row.messages[0])
+                  ? enteringMessageIds.includes(row.messages[0].clientId)
+                  : row.messages.some((message) => enteringMessageIds.includes(message.clientId))}
                 isFirst={row.startIndex === 0}
                 isLast={row.startIndex + row.messages.length === group.messages.length}
                 messages={row.messages}
@@ -2033,9 +2040,9 @@ function buildMessageGroups(sourceMessages: ChatMessage[], separateMessages = fa
 
 function estimateMessageRowHeight(message: ChatMessage) {
   const replyHeight = message.replyTo ? 44 : 0;
-  if (isJjFeltMessage(message)) {
+  if (isJjFeltMessage(message) && message.kind === "text" && !extractFirstMessageUrl(message.payload?.text ?? message.text)) {
     const text = message.payload?.text ?? message.text ?? "";
-    const extraLines = message.kind === "text" ? Math.max(0, Math.ceil(Array.from(text).length / 16) - 1) : 0;
+    const extraLines = Math.max(0, Math.ceil(Array.from(text).length / 16) - 1);
     return 80 + extraLines * 23 + replyHeight;
   }
   if (message.kind === "system") return 34;
@@ -2077,7 +2084,8 @@ function estimateMessageGroupHeight(group: MessageGroup) {
   if (group.from === "other") height += 18;
   for (let index = 0; index < group.messages.length;) {
     const message = group.messages[index];
-    if (isJjFeltMessage(message) && !isJjFeltMessage(group.messages[index - 1])) height += 93;
+    const felt = isJjFeltMessage(message);
+    if (felt) height += (isJjFeltMessage(group.messages[index - 1]) ? 12 : 73) + (message.kind === "audio" ? 0 : 16);
     if (message.kind !== "image" || message.replyTo) {
       height += estimateMessageRowHeight(message) + 3;
       index += 1;

@@ -57,8 +57,8 @@ export function JjFeltLinks({ revision, animated = false }: { revision: string; 
         const end = point(knot);
         if (grip) {
           const start = point(grip);
-          const reach = fromRight ? -15 : 15;
-          segments.push(`M${start.x} ${start.y} C${start.x + reach} ${start.y - 2}, ${end.x} ${end.y - 19}, ${end.x} ${end.y}`);
+          const reach = fromRight ? -8 : 8;
+          segments.push(`M${start.x} ${start.y} C${start.x + reach} ${start.y + 3}, ${end.x + reach} ${end.y - 15}, ${end.x} ${end.y}`);
         } else if (index) {
           const previous = panels[index - 1];
           const exit = previous.querySelector(".jj-felt-exit");
