@@ -13,8 +13,8 @@
   stroke-linecap: round;
   pointer-events: none;
 }
-.reference-bubble-link-edge { stroke: #9d4d3a; stroke-width: 4.5; }
-.reference-bubble-link-core { stroke-width: 3.5; }
+.reference-bubble-link-edge { stroke: #9d4d3a; stroke-width: 3.25; }
+.reference-bubble-link-core { stroke-width: 2.5; }
 [data-record-reference-artist="jay"] .reference-bubble-link-edge { stroke: #526f69; stroke-width: 3; }
 [data-record-reference-artist="jay"] .reference-bubble-link-core { stroke: #b9c7b3; stroke-width: 1.6; stroke-dasharray: 1 3; }
 [data-record-reference-artist="leehom"] .reference-bubble-links { stroke-linejoin: bevel; }
@@ -45,6 +45,21 @@
   --reference-grip-y: 53%;
   --reference-first-anchor: min(80%, 66px);
   --reference-bubble-arrival: needle-felt-drop 540ms;
+}
+.reference-bubble-chain[data-record-reference-artist="jj"] {
+  --reference-bubble-anchor: min(50%, 24px);
+  --reference-bubble-edges: 16px 20px 18px;
+  --reference-bubble-padding: 11px 15px 14px;
+  --reference-bubble-card-padding: var(--reference-bubble-padding);
+  --reference-bubble-sticker-gutter: 30px;
+  --reference-bubble-height: 46px;
+  --reference-bubble-radius: 17px;
+  --reference-bubble-margin: 5px;
+  --reference-holder-width: 45px;
+  --reference-holder-height: 62px;
+  --reference-holder-overlap: 11px;
+  --reference-first-anchor: min(80%, 46px);
+  --reference-bubble-arrival: needle-felt-drop 440ms;
 }
 [data-record-reference-artist="jay"] {
   --reference-bubble-ink: #463229;
@@ -158,14 +173,14 @@
   grid-template-columns: minmax(0, 1fr);
   width: fit-content;
   max-width: var(--message-bubble-max-width);
-  padding: 16px 17px 22px !important;
+  padding: var(--reference-bubble-card-padding, 16px 17px 22px) !important;
   border-radius: var(--reference-bubble-radius) !important;
 }
 [data-record-shop-artist] > .message-bubble.reference-bubble-card:is(.is-activity, .is-link-preview) {
   width: min(72vw, 340px);
 }
 [data-record-shop-artist] > .reference-bubble-card.is-sticker {
-  max-width: min(100%, calc(min(30vw, 111px) + 34px));
+  max-width: min(100%, calc(min(30vw, 111px) + var(--reference-bubble-sticker-gutter, 34px)));
 }
 [data-record-shop-artist] > .message-bubble.reference-bubble-card.reference-bubble-gallery {
   width: min(68vw, 262px);
@@ -247,7 +262,7 @@
   left: var(--reference-bubble-anchor);
   transform: translateX(-50%);
 }
-.reference-bubble-knot { z-index: 2; width: 12px; height: 16px; top: -7px; object-fit: fill; }
+.reference-bubble-knot { z-index: 2; width: 8px; height: 11px; top: -4px; object-fit: fill; }
 [data-record-reference-artist="jay"] .reference-bubble-knot {
   width: 7px;
   height: 7px;
@@ -289,10 +304,10 @@
   .reference-bubble-reward-row.is-reference-bubble-linked.is-entering { animation: var(--reference-bubble-arrival) both; }
 }
 @keyframes needle-felt-drop {
-  0% { transform: translateY(-38px); opacity: .2; animation-timing-function: cubic-bezier(.52,.12,.62,1); }
-  47% { transform: translateY(7px); opacity: 1; animation-timing-function: cubic-bezier(.21,.63,.32,1); }
-  68% { transform: translateY(-4px); animation-timing-function: ease-in; }
-  84% { transform: translateY(2px); }
+  0% { transform: translateY(-23px); opacity: .2; animation-timing-function: cubic-bezier(.52,.12,.62,1); }
+  47% { transform: translateY(4px); opacity: 1; animation-timing-function: cubic-bezier(.21,.63,.32,1); }
+  68% { transform: translateY(-2px); animation-timing-function: ease-in; }
+  84% { transform: translateY(1px); }
   100% { transform: translateY(0); opacity: 1; }
 }
 @keyframes porcelain-sway {

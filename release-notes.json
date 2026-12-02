@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.02.10",
-  "publishedAt": "2026-12-02",
+  "id": "2026.12.03.1",
+  "publishedAt": "2026-12-03",
   "locales": {
     "zh-CN": {
-      "title": "液态玻璃聊天菜单优化",
+      "title": "林俊杰毛毡气泡更紧凑",
       "items": [
-        "长按消息和展开输入栏更多操作时，菜单采用统一的圆角玻璃样式，窄屏上的按钮排列更均衡。"
+        "收窄毛毡边框、缩小首条人物和气泡间距，同一屏可以看到更多聊天内容。"
       ]
     },
     "en": {
-      "title": "Refined Liquid Glass chat menus",
+      "title": "More compact JJ Lin felt bubbles",
       "items": [
-        "Message actions and composer tools now use matching rounded glass menus, with a more balanced layout on narrow screens."
+        "Slimmer felt borders, a smaller portrait, and tighter spacing fit more messages on screen."
       ]
     }
   }

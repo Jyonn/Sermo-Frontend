@@ -96,8 +96,10 @@ export function ReferenceBubbleLinks({ artist, revision, animated = false }: {
         const middle = (start.y + end.y) / 2;
         if (artist === "david") return `${move}V${middle}H${end.x}V${end.y}`;
         if (artist === "leehom") return `${move}L${start.x + direction * 7} ${middle - 3} ${end.x - direction * 3} ${middle + 1} ${end.x} ${end.y}`;
-        const bend = direction * (fromPortrait ? 8 : 10);
-        const slack = fromPortrait ? 15 : Math.min(11, Math.abs(end.y - start.y) / 2 + 3);
+        const verticalGap = Math.abs(end.y - start.y);
+        const bend = direction * (artist === "jj" ? 6 : fromPortrait ? 8 : 10);
+        const slack = artist === "jj" ? Math.min(11, verticalGap / 2)
+          : fromPortrait ? 15 : Math.min(11, verticalGap / 2 + 3);
         return `${move} C${start.x + bend} ${start.y + (fromPortrait ? 3 : slack)}, ${end.x + bend} ${end.y - slack}, ${end.x} ${end.y}`;
       };
       const segments: string[] = [];
