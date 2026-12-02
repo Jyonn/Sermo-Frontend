@@ -67,14 +67,17 @@
   --reference-bubble-quote: #e7d2b8cb;
   --reference-bubble-quote-border: #b66a7561;
   --reference-bubble-wave-active: #5b7d70;
-  --reference-bubble-edges: 19px 30px;
-  --reference-bubble-slices: 143 149 149 152;
-  --reference-bubble-padding: 18px 19px;
-  --reference-bubble-height: 58px;
+  --reference-bubble-edges: 21px 30px 22px;
+  --reference-bubble-slices: 128 144 142 148;
+  --reference-bubble-repeat: round stretch;
+  --reference-bubble-padding: 13px 34px 15px;
+  --reference-bubble-card-padding: 15px 20px 18px;
+  --reference-bubble-sticker-gutter: 40px;
+  --reference-bubble-height: 51px;
   --reference-bubble-radius: 24px;
-  --reference-holder-width: 92px;
-  --reference-holder-height: 75px;
-  --reference-holder-overlap: 9px;
+  --reference-holder-width: 52px;
+  --reference-holder-height: 62px;
+  --reference-holder-overlap: 10px;
   --reference-holder-seat: .50;
   --reference-grip-x: 50%;
   --reference-grip-y: 96%;
@@ -220,21 +223,37 @@
   inset: 0;
   border: solid transparent;
   border-width: var(--reference-bubble-edges);
-  border-image: var(--reference-bubble-plate) var(--reference-bubble-slices) fill / var(--reference-bubble-edges) / 0 round;
+  border-image: var(--reference-bubble-plate) var(--reference-bubble-slices) fill / var(--reference-bubble-edges) / 0 var(--reference-bubble-repeat, round);
   filter: drop-shadow(0 2px 2px #3926332e);
+}
+[data-record-reference-artist="jay"] .reference-bubble-layer::before {
+  inset: 8px 13px;
+  border-radius: 15px;
+}
+.reference-bubble-porcelain-florals {
+  position: absolute;
+  inset: 0;
+}
+[data-record-reference-artist="jay"].is-reference-bubble-self .reference-bubble-layer::after,
+[data-record-reference-artist="jay"].is-reference-bubble-self .reference-bubble-porcelain-florals {
+  transform: scaleX(-1);
 }
 .reference-bubble-peony {
   position: absolute;
   z-index: 1;
   top: 50%;
-  width: min(45px, 32%);
-  max-height: 72%;
+  width: min(25px, 24%);
+  max-height: 58%;
   object-fit: contain;
   transform: translateY(-50%);
-  opacity: .69;
 }
-.reference-bubble-peony.is-left { left: 10px; }
-.reference-bubble-peony.is-right { right: 10px; }
+.reference-bubble-peony.is-left { left: 8px; }
+.reference-bubble-peony.is-right { right: 6px; }
+.reference-bubble-card .reference-bubble-peony,
+.message-audio-card .reference-bubble-peony { width: min(13px, 18%); }
+[data-record-reference-artist="jay"] .reference-bubble-holder {
+  filter: drop-shadow(0 2px 2px #5832253d);
+}
 .reference-bubble-plot {
   position: absolute;
   z-index: 1;

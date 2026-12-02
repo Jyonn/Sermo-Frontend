@@ -11,8 +11,8 @@ const artwork = {
     plate: appearanceAsset("/assets/activity/record-shop/felt/jj-held-panel.webp"),
   },
   jay: {
-    portrait: referenceAsset("jay-porcelain-portrait"),
-    plate: referenceAsset("jay-porcelain-plate"),
+    portrait: referenceAsset("jay-porcelain-bust"),
+    plate: referenceAsset("jay-porcelain-body"),
   },
   leehom: {
     portrait: referenceAsset("leehom-comic-portrait"),
@@ -25,8 +25,8 @@ const artwork = {
 };
 const knot = appearanceAsset("/assets/activity/record-shop/felt/jj-held-knot.webp");
 const yarn = appearanceAsset("/assets/activity/record-shop/felt/jj-held-yarn.webp");
-const peonyLeft = referenceAsset("jay-porcelain-flower-left");
-const peonyRight = referenceAsset("jay-porcelain-flower-right");
+const peonyLeft = referenceAsset("jay-porcelain-bloom-left");
+const peonyRight = referenceAsset("jay-porcelain-bloom-right");
 const blueprintPlot = referenceAsset("david-blueprint-plot");
 const blueprintLink = referenceAsset("david-blueprint-link");
 
@@ -38,10 +38,10 @@ export function RecordShopReferenceBubbleArt({ artist, position, compact = false
   return (
     <span aria-hidden="true" className="reference-bubble-layer" data-reference-bubble-position={compact ? undefined : position}
       style={{ "--reference-bubble-plate": `url("${artwork[artist].plate}")` } as CSSProperties}>
-      {artist === "jay" && <>
+      {artist === "jay" && <span className="reference-bubble-porcelain-florals">
         <img alt="" decoding="async" draggable={false} className="reference-bubble-peony is-left" src={peonyLeft} />
         <img alt="" decoding="async" draggable={false} className="reference-bubble-peony is-right" src={peonyRight} />
-      </>}
+      </span>}
       {artist === "david" && <span className="reference-bubble-plot">
         <img alt="" decoding="async" draggable={false} src={blueprintPlot} />
       </span>}

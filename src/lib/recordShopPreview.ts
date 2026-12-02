@@ -6,7 +6,7 @@ export const recordShopArtists = ["jay", "leehom", "david", "jj", "jolin", "stef
 export const recordShopPreviews: Record<RecordShopDecoration["artist"], RecordShopDecoration> = {
   jay: {
     artist: "jay",
-    portrait: appearanceAsset("/assets/activity/record-shop/reference/jay-porcelain-portrait.webp"),
+    portrait: appearanceAsset("/assets/activity/record-shop/reference/jay-porcelain-bust.webp"),
   },
   leehom: {
     artist: "leehom",
