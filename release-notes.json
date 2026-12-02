@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.02.2",
+  "id": "2026.12.02.3",
   "publishedAt": "2026-12-02",
   "locales": {
     "zh-CN": {
-      "title": "毛毡气泡缝边优化",
+      "title": "专辑光盘细节优化",
       "items": [
-        "林俊杰气泡的针脚沿气泡的大小圆角重复排列，长短消息都保持一致的纹理密度。"
+        "气泡和奖池里的专辑光盘有了通透的中心孔，盘缘与旋转中心保持对齐。"
       ]
     },
     "en": {
-      "title": "Needle-felt bubble stitching",
+      "title": "Album disc details",
       "items": [
-        "JJ Lin’s felt bubbles now have evenly spaced stitching that follows mixed corner shapes on short and long messages."
+        "Album discs in chat and the reward collection now have a see-through center hole aligned with the rim and rotation axis."
       ]
     }
   }
