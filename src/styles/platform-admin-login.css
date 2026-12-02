@@ -1,0 +1,136 @@
+.platform-login {
+  color-scheme: light;
+}
+
+.platform-login .platform-login-card {
+  box-sizing: border-box;
+  min-height: 0;
+  padding: clamp(22px, 5vw, 36px);
+}
+
+.platform-login-card .platform-login-copy {
+  margin: clamp(25px, 5vh, 42px) 0 24px;
+}
+
+.platform-login-card .platform-login-copy h1 {
+  margin: 0 0 8px;
+  font-size: clamp(29px, 6vw, 37px);
+  line-height: 1.14;
+  letter-spacing: -.045em;
+}
+
+.platform-login-card .platform-login-copy p {
+  font-size: .92rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.platform-login-fields {
+  display: grid;
+  gap: 16px;
+}
+
+.platform-login-field {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+  font-size: .86rem;
+  font-weight: 660;
+}
+
+.platform-login-field-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.platform-login-field .platform-field {
+  height: 48px;
+  min-width: 0;
+  font-family: inherit;
+  font-size: 1rem;
+  color: var(--pa-ink);
+  border-radius: 12px;
+  background: #fffefb;
+}
+
+.platform-login-field .verification-code-cells {
+  gap: clamp(5px, 1.8vw, 9px);
+}
+
+.platform-login-field .verification-code-cells > span {
+  height: 44px;
+  aspect-ratio: auto;
+  border-radius: 10px;
+  border-color: #cbd1cb;
+  background: #fffefb;
+  color: var(--pa-ink);
+}
+
+.platform-login-field .verification-code-input:focus-within .verification-code-cells > span.is-active {
+  border-color: var(--pa-accent);
+  box-shadow: 0 0 0 3px #db643a26;
+}
+
+.platform-login-inline {
+  min-height: 34px;
+  padding: 4px 0 4px 8px;
+  border: 0;
+  background: transparent;
+  color: #944323;
+  font: inherit;
+  text-align: end;
+}
+
+.platform-login-inline:disabled {
+  color: var(--pa-muted);
+}
+
+.platform-login-feedback {
+  margin: 14px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #e8eee7;
+  color: #365142;
+  font-size: .84rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.platform-login-feedback.is-error {
+  background: #f6e8e1;
+  color: #8c362d;
+}
+
+.platform-login-actions {
+  display: grid;
+  gap: 6px;
+  margin-top: 18px;
+}
+
+.platform-login-actions .platform-primary,
+.platform-login-actions .platform-text-button {
+  margin-top: 0;
+}
+
+.platform-login-actions .platform-text-button {
+  min-height: 40px;
+  padding-inline: 10px;
+  font-size: .86rem;
+}
+
+.platform-login-card footer {
+  margin-top: 20px;
+}
+
+@media (max-width: 760px) {
+  .platform-login:has(.platform-login-card) {
+    padding: max(14px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom));
+  }
+
+  .platform-login .platform-login-card {
+    border: 1px solid var(--pa-line);
+    border-radius: 20px;
+  }
+}

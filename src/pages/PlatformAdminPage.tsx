@@ -24,6 +24,7 @@ import { PlatformSpaceFeatures } from "../components/PlatformSpaceFeatures";
 import { PlatformActivityWorkspace } from "../components/PlatformActivityWorkspace";
 import { spaceFeatureGrants, type SpaceFeatureKey } from "../lib/spaceFeatureGrants";
 import "../styles/platform-inspection.css";
+import "../styles/platform-admin-login.css";
 
 type Section = PlatformManagementSection;
 const nav: Array<{ id: Section; icon: string; group: string; groupIcon: string }> = [
@@ -53,12 +54,35 @@ function PlatformAdminLogin() {
   const [mfa, setMfa] = useState("");
   const [useRecoveryCode, setUseRecoveryCode] = useState(false);
   const [enrolling, setEnrolling] = useState(false);
+  const [enrollmentFactorRequired, setEnrollmentFactorRequired] = useState(false);
   const [challenge, setChallenge] = useState("");
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [codeSent, setCodeSent] = useState(false);
   const factorMethod = useRecoveryCode ? "recovery" : "totp";
+  const needsFactor = Boolean(challenge) || enrollmentFactorRequired;
+  const factorReady = useRecoveryCode ? Boolean(mfa.trim()) : mfa.length === 6;
+  const canSubmit = needsFactor && !factorReady ? false
+    : challenge ? true : Boolean(email.trim() && password && (!enrolling || password.length >= 12 && code.length === 6));
+
+  function changeMode(setup: boolean) {
+    setEnrolling(setup);
+    setEnrollmentFactorRequired(false);
+    setChallenge("");
+    setPassword("");
+    setCode("");
+    setMfa("");
+    setUseRecoveryCode(false);
+    setError("");
+    setNotice("");
+    setCodeSent(false);
+  }
 
   const submit = async () => {
     setBusy(true);
+    setError("");
+    setNotice("");
     try {
       const payload: Parameters<typeof api.loginPlatformAdmin>[0] = challenge
         ? { email, method: factorMethod, code: mfa, challenge }
@@ -72,8 +96,37 @@ function PlatformAdminLogin() {
         setSession({ accessToken: result.auth, email, mfaEnabled: result.mfa_enabled });
       }
     } catch (cause) {
-      const failed = cause instanceof ApiError && cause.identifier.includes("CODE_INVALID");
-      showToast(failed ? "登录信息无效，请检查后重试。" : cause instanceof Error ? cause.message : "操作未完成", "error");
+      if (cause instanceof ApiError) {
+        const reason = cause.identifier.split("@").pop();
+        if (reason === "PASSWORD_SETUP_REQUIRED") {
+          changeMode(true);
+          setNotice("请先为这个管理员账号设置管理密码。");
+          return;
+        }
+        if (enrolling && reason === "MFA_REQUIRED") {
+          setEnrollmentFactorRequired(true);
+          setNotice("邮箱已验证。请通过之前绑定的验证器完成设密。");
+          return;
+        }
+        if (cause.status === 429) {
+          setError("尝试次数较多，请稍后再试。");
+          return;
+        }
+        if (reason === "MFA_INVALID") {
+          setError(useRecoveryCode ? "恢复码无效或已使用。请核对后重试。" : "动态口令无效或已使用。请使用验证器里的最新口令。");
+          return;
+        }
+        if (reason === "CODE_INVALID") {
+          setError(challenge ? "这次登录验证已失效，请返回登录重新输入密码。" : enrolling
+            ? "请检查邮箱验证码是否正确或已过期。" : "邮箱或密码有误，请核对后重试。");
+          return;
+        }
+        if (reason === "ACCESS_DENIED") {
+          setError("请使用平台管理员邮箱。");
+          return;
+        }
+      }
+      setError("暂时无法完成验证，请稍后再试。");
     } finally {
       setBusy(false);
     }
@@ -81,37 +134,77 @@ function PlatformAdminLogin() {
 
   const sendEnrollmentCode = async () => {
     setBusy(true);
+    setError("");
+    setNotice("");
     try {
-      const { masked_email } = await api.sendPlatformAdminCode(email);
-      showToast(`如果该账号尚未设密，验证码将发送至 ${masked_email}。`);
+      const { masked_email, password_setup_required } = await api.sendPlatformAdminCode(email);
+      if (password_setup_required === false) {
+        changeMode(false);
+        setNotice("该账号已设置管理密码，请用密码登录。");
+        return;
+      }
+      setCodeSent(true);
+      setNotice(`请查看 ${masked_email} 的邮件，验证码 10 分钟内有效。`);
     } catch (cause) {
-      showToast(cause instanceof Error ? cause.message : "暂时无法发送验证码", "error");
+      setError(cause instanceof ApiError && cause.status === 403 ? "请使用平台管理员邮箱。" : "暂时无法发送邮件验证码，请稍后重试。");
     } finally {
       setBusy(false);
     }
   };
 
   return <main className="platform-login">
-    <form className="platform-login-card" onSubmit={event => { event.preventDefault(); if (!busy) void submit(); }}>
+    <form className="platform-login-card" onSubmit={event => { event.preventDefault(); if (!busy && canSubmit) void submit(); }}>
       <div className="platform-brand"><img alt="" className="platform-brand-mark" src="/icons/frienden-512.png?v=2"/><div><small>FRIENDEN CONTROL</small><strong>平台审计台</strong></div></div>
-      <div className="platform-login-copy"><h1>{challenge ? "二次验证" : enrolling ? "设置管理密码" : "管理员登录"}</h1><p>{challenge ? email : enrolling ? "通过邮件验证首次设密。已绑定验证器时也需填写动态口令或恢复码。" : "使用管理员邮箱和密码继续。"}</p></div>
-      {!challenge ? <>
-        <input aria-label="管理员邮箱" autoComplete="username" className="platform-field" onChange={event => setEmail(event.target.value)} placeholder="管理员邮箱" type="email" required value={email} />
-        <input aria-label={enrolling ? "新密码" : "密码"} autoComplete={enrolling ? "new-password" : "current-password"} className="platform-field" onChange={event => setPassword(event.target.value)} placeholder={enrolling ? "新密码（至少 12 个字符）" : "密码"} type="password" required maxLength={256} minLength={enrolling ? 12 : undefined} value={password} />
-      </> : null}
-      {enrolling ? <div className="platform-mfa-login-field">
-        <VerificationCodeInput ariaLabel="邮箱验证码" value={code} onChange={setCode} />
-        <button className="platform-text-button" disabled={busy || !email} onClick={() => void sendEnrollmentCode()} type="button">发送邮箱验证码</button>
-      </div> : null}
-      {challenge || enrolling ? <div className="platform-mfa-login-field">
-        {useRecoveryCode
-          ? <input autoComplete="off" className="platform-field is-code" onChange={(event) => setMfa(event.target.value)} placeholder="输入恢复码" value={mfa} />
-          : <VerificationCodeInput ariaLabel={enrolling ? "已绑定的动态口令（如有）" : "动态口令"} autoFocus={Boolean(challenge)} value={mfa} onChange={setMfa} />}
-        <button className="platform-text-button" onClick={() => { setUseRecoveryCode((current) => !current); setMfa(""); }} type="button">{useRecoveryCode ? "使用动态口令" : "使用恢复码"}</button>
-      </div> : null}
-      <button className="platform-primary" disabled={busy || (challenge ? (useRecoveryCode ? !mfa.trim() : mfa.length !== 6) : !email || !password || enrolling && (password.length < 12 || code.length !== 6))} type="submit">{busy ? "正在验证" : challenge ? "验证并登录" : enrolling ? "设置密码并登录" : "继续"}<span className="material-symbols-outlined">arrow_forward</span></button>
-      <button className="platform-text-button" disabled={busy} onClick={() => { setEnrolling(!challenge && !enrolling); setChallenge(""); setPassword(""); setCode(""); setMfa(""); setUseRecoveryCode(false); }} type="button">{challenge || enrolling ? "返回登录" : "首次设置管理密码"}</button>
-      <footer><span className="material-symbols-outlined">lock</span>所有敏感访问均记录审计日志</footer>
+      <div className="platform-login-copy">
+        <h1>{challenge ? "二次验证" : enrolling ? "设置管理密码" : "管理员登录"}</h1>
+        <p>{challenge ? email : enrolling ? "验证邮箱，设置以后登录审计台用的密码。" : "使用管理员邮箱和密码继续。"}</p>
+      </div>
+      <div className="platform-login-fields">
+        {!challenge ? <>
+          <label className="platform-login-field">
+            <span>管理员邮箱</span>
+            <input autoComplete="username" className="platform-field" disabled={busy} onChange={event => {
+              setEmail(event.target.value);
+              setCode("");
+              setCodeSent(false);
+              setEnrollmentFactorRequired(false);
+              setMfa("");
+              setError("");
+              setNotice("");
+            }} type="email" required value={email} />
+          </label>
+          <label className="platform-login-field">
+            <span>{enrolling ? "新密码" : "密码"}</span>
+            <input autoComplete={enrolling ? "new-password" : "current-password"} className="platform-field" disabled={busy}
+              onChange={event => setPassword(event.target.value)} placeholder={enrolling ? "至少 12 个字符" : undefined} type="password"
+              required maxLength={256} minLength={enrolling ? 12 : undefined} value={password} />
+          </label>
+        </> : null}
+        {enrolling ? <div className="platform-login-field">
+          <div className="platform-login-field-heading">
+            <span>邮箱验证码</span>
+            <button className="platform-login-inline" disabled={busy || !email.trim()} onClick={() => void sendEnrollmentCode()} type="button">{codeSent ? "重新发送" : "发送验证码"}</button>
+          </div>
+          <VerificationCodeInput ariaLabel="邮箱验证码" disabled={busy} value={code} onChange={setCode} />
+        </div> : null}
+        {needsFactor ? <div className="platform-login-field">
+          <div className="platform-login-field-heading">
+            <span>{useRecoveryCode ? "一次性恢复码" : "验证器动态口令"}</span>
+            <button className="platform-login-inline" disabled={busy} onClick={() => { setUseRecoveryCode(current => !current); setMfa(""); setError(""); }} type="button">{useRecoveryCode ? "使用动态口令" : "使用恢复码"}</button>
+          </div>
+          {useRecoveryCode
+            ? <input aria-label="一次性恢复码" autoComplete="off" className="platform-field is-code" disabled={busy}
+              maxLength={80} onChange={event => setMfa(event.target.value)} type="text" value={mfa} />
+            : <VerificationCodeInput ariaLabel="验证器动态口令" autoFocus disabled={busy} value={mfa} onChange={setMfa} />}
+        </div> : null}
+      </div>
+      {error ? <p className="platform-login-feedback is-error" role="alert">{error}</p> : null}
+      {notice ? <p className="platform-login-feedback" role="status">{notice}</p> : null}
+      <div className="platform-login-actions">
+        <button className="platform-primary" disabled={busy || !canSubmit} type="submit">{busy ? "正在处理…" : challenge ? "验证并登录" : enrolling ? "验证并设置密码" : "继续"}<span aria-hidden="true" className="material-symbols-outlined">arrow_forward</span></button>
+        <button className="platform-text-button" disabled={busy} onClick={() => changeMode(!challenge && !enrolling)} type="button">{challenge || enrolling ? "返回登录" : "首次设置管理密码"}</button>
+      </div>
+      <footer><span aria-hidden="true" className="material-symbols-outlined">lock</span>敏感访问均记录审计日志</footer>
     </form>
   </main>;
 }
