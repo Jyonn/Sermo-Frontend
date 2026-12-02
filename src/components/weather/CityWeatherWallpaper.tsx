@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { isWeatherStyle, type WeatherBackgroundStyle, type WeatherCondition, type WeatherStyle } from "../../lib/cityWeather";
-import { appearanceAsset } from "../../lib/appearanceAsset";
 import { WeatherArtwork } from "../WeatherArtwork";
 import { rgba } from "../weatherPainting";
 import { cityWeatherStyles } from "./cityWeatherStyles";
 import { WeatherMural } from "./murals/WeatherMural";
 import { muralArtwork } from "./murals/artwork.js";
+import { loadMuralSource, muralAssetSource, warmMuralTheme } from "./murals/muralCache";
 import type { MuralArt, MuralTheme } from "./murals/types";
 import { muralMaterial, weatherMuralProfile } from "./murals/weatherMuralProfile";
 import { scenarioArtwork } from "./weatherScenarioArt";
@@ -28,9 +28,8 @@ function weatherScene(theme: Theme, code: number | undefined, kind: WeatherCondi
   const profile = material && weatherMuralProfile(scenario, daylight);
   let mural;
   if (profile && material) {
-    const asset = `/assets/weather-murals/${material.theme}-${profile.art}.webp`;
-    const source = appearanceAsset(asset);
-    if (source !== asset) {
+    const source = muralAssetSource(material.theme, profile.art);
+    if (source) {
       const scene = muralArtwork[material.theme][profile.art];
       mural = {
         profile, scene, source,
@@ -54,57 +53,68 @@ function weatherScene(theme: Theme, code: number | undefined, kind: WeatherCondi
 
 type WeatherScene = ReturnType<typeof weatherScene>;
 
-export function CityWeatherWallpaper({ theme, weather, cityLabel, sample = false, animate = true, preview }: {
+export function CityWeatherWallpaper({ theme, weather, cityLabel, sample = false, animate = true, preview, preloadWeather = false }: {
   theme: Theme;
   weather?: WeatherCondition | null;
   cityLabel?: string;
   sample?: boolean;
   animate?: boolean;
   preview?: { scenario: WeatherScenario; daylight: boolean };
+  preloadWeather?: boolean;
 }) {
   const { code, kind, daylight = preview?.daylight ?? true } = weather ?? {};
   const previewScenario = preview?.scenario;
   const scene = useMemo(() => weatherScene(theme, code, kind, daylight, sample, previewScenario), [theme, code, kind, daylight, sample, previewScenario]);
-  const [transition, setTransition] = useState<{ current: WeatherScene; previous?: WeatherScene }>({ current: scene });
+  const [transition, setTransition] = useState<{ current?: WeatherScene; previous?: WeatherScene }>(() => ({
+    current: animate && scene.mural ? undefined : scene,
+  }));
   const display = scene.hasArt ? transition : { current: scene };
   const { current, previous } = display;
   useEffect(() => {
-    if (transition.current.key === scene.key) return;
+    if (transition.current?.key === scene.key) return;
     let cancelled = false;
     const commit = (next: WeatherScene) => {
       if (!cancelled) setTransition(value => ({
         current: next,
-        previous: animate && next.hasArt && value.current.hasArt ? value.current : undefined,
+        previous: animate && next.hasArt && value.current?.hasArt ? value.current : undefined,
       }));
     };
-    if (animate && scene.mural && transition.current.hasArt) {
-      const image = new Image();
-      image.crossOrigin = "anonymous";
-      image.src = scene.mural.source;
-      void image.decode().then(() => commit(scene), () => commit({ ...scene, mural: undefined }));
+    if (animate && scene.mural) {
+      const mural = scene.mural;
+      void loadMuralSource(mural.source).then(
+        source => commit({ ...scene, mural: { ...mural, source } }),
+        () => commit({ ...scene, mural: undefined }),
+      );
     } else commit(scene);
     return () => { cancelled = true; };
-  }, [animate, scene, transition.current.key, transition.current.hasArt]);
+  }, [animate, scene, transition.current?.key]);
   useEffect(() => {
-    if (!previous) return;
+    if (!previous || !current) return;
     const clear = window.setTimeout(() => setTransition(value => value.current === current ? { current } : value), weatherTransitionMs);
     return () => window.clearTimeout(clear);
   }, [previous, current]);
+  const activeTheme = preloadWeather && current?.mural && current.key.startsWith(`${theme}:`)
+    ? muralMaterial(theme)?.theme : undefined;
+  useEffect(() => {
+    if (activeTheme) warmMuralTheme(activeTheme);
+  }, [activeTheme]);
+
+  const displayedScene = current ?? scene;
 
   return (
     <div
       aria-hidden={!cityLabel || undefined}
       className={`city-weather-wallpaper${animate ? "" : " is-still"}`}
       data-weather-code={code}
-      data-weather-night={!current.daylight || undefined}
-      data-weather-mural={Boolean(current.mural) || undefined}
+      data-weather-night={!displayedScene.daylight || undefined}
+      data-weather-mural={Boolean(displayedScene.mural) || undefined}
       style={{
-        "--weather-paper": current.mural?.paper ?? rgba(current.palette.paper, 1),
+        "--weather-paper": displayedScene.mural?.paper ?? rgba(displayedScene.palette.paper, 1),
         "--weather-transition": `${weatherTransitionMs}ms`,
       } as CSSProperties}
     >
       {(previous ? [previous, current] : [current]).map(layer => {
-        if (!layer.hasArt) return null;
+        if (!layer?.hasArt) return null;
         const layerClass = layer === previous ? "city-weather-exiting" : "city-weather-entering";
         return layer.mural
           ? <WeatherMural key={layer.key} {...layer.mural} animate={animate} className={layerClass} />

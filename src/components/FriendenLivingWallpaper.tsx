@@ -92,8 +92,8 @@ function SceneEffect({ item }: { item: SceneItem }) {
   return null;
 }
 
-export function FriendenLivingWallpaper({ compact = false, theme, weather, weatherCity }: {
-  compact?: boolean; theme?: ChatBackgroundTheme; weather?: WeatherCondition | null; weatherCity?: string;
+export function FriendenLivingWallpaper({ compact = false, theme, weather, weatherCity, preloadWeather }: {
+  compact?: boolean; theme?: ChatBackgroundTheme; weather?: WeatherCondition | null; weatherCity?: string; preloadWeather?: boolean;
 }) {
   const overridden=useChristmasBackgroundOverride();
   const sceneRef = useRef<SVGSVGElement>(null);
@@ -114,7 +114,7 @@ export function FriendenLivingWallpaper({ compact = false, theme, weather, weath
     };
   }, [theme,overridden]);
 
-  if (isWeatherBackgroundStyle(theme)) return <CityWeatherWallpaper theme={theme} weather={weather} cityLabel={weatherCity} />;
+  if (isWeatherBackgroundStyle(theme)) return <CityWeatherWallpaper theme={theme} weather={weather} cityLabel={weatherCity} preloadWeather={preloadWeather} />;
   if(overridden)return null;
 
   if (theme === "explorer-duality") return <ExplorerTransformationWallpaper compact={compact} />;
