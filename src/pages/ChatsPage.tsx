@@ -1567,6 +1567,7 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
     />
   ) : null;
   const hasOuterReferencePlate = referencePosition && (!singerVoice || Boolean(message.replyTo));
+  const hasReferenceCard = hasOuterReferencePlate && message.kind !== "audio" && (message.kind !== "text" || isLinkCard);
   const ornamentInBubble = recordShopArtist || (singerVoice && isFirst && message.replyTo);
   const canOpenActions = (auditPreview || message.kind !== "submission_invite") && (message.status === "sent" || (message.kind === "image" && Boolean(message.payload?.uri)));
   const actionGesture = useMessageActionGesture(
@@ -1643,7 +1644,8 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
             recordShopArtist && !referencePosition ? "record-shop-text-bubble" : "",
             singerVoice ? "record-shop-voice-bubble" : "",
             hasOuterReferencePlate ? "reference-bubble-surface" : "",
-            hasOuterReferencePlate && message.kind !== "audio" && (message.kind !== "text" || isLinkCard) ? "reference-bubble-card" : "",
+            hasReferenceCard ? "reference-bubble-card" : "",
+            hasReferenceCard && artist === "jj" ? "is-felt-card" : "",
           ]
             .filter(Boolean)
             .join(" ")}
@@ -1676,7 +1678,7 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
         {separateCaption ? (
           <div
             {...messageActions}
-            className={`message-bubble ${groupClassName} is-link-preview reference-bubble-surface reference-bubble-card${canOpenActions ? " message-bubble-actionable" : ""}`}
+            className={`message-bubble ${groupClassName} is-link-preview reference-bubble-surface reference-bubble-card is-felt-card${canOpenActions ? " message-bubble-actionable" : ""}`}
           >
             <RecordShopBubbleArt artist="jj" referencePosition="linked" />
             {content}

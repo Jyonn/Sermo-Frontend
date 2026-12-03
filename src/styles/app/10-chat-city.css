@@ -5366,7 +5366,7 @@ html[data-theme="dark"] .submission-member-picker-body .member-picker-status-loc
 
 /* Every URL uses the same fixed inner card geometry. The outer link bubble is
    transparent; this inner card remains the single owner of the bubble skin. */
-.message-group .message-bubble.is-link-preview > .message-text-stack > .message-link-preview-card {
+.message-group .message-bubble.is-link-preview:not(.is-felt-card) > .message-text-stack > .message-link-preview-card {
   grid-template-columns: minmax(0, 1fr) 42px !important;
   width: min(70vw, 312px) !important;
   height: 80px !important;
@@ -5375,7 +5375,7 @@ html[data-theme="dark"] .submission-member-picker-body .member-picker-status-loc
   padding: 10px 11px !important;
 }
 
-.message-group .message-bubble.is-link-preview > .message-text-stack > .message-link-preview-card :is(.message-link-preview-image, .message-link-preview-placeholder) {
+.message-group .message-bubble.is-link-preview:not(.is-felt-card) > .message-text-stack > .message-link-preview-card :is(.message-link-preview-image, .message-link-preview-placeholder) {
   width: 42px !important;
   height: 42px !important;
 }

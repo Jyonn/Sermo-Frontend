@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.03.4",
+  "id": "2026.12.03.5",
   "publishedAt": "2026-12-03",
   "locales": {
     "zh-CN": {
       "title": "林俊杰毛毡气泡优化",
       "items": [
-        "带附言的网页、歌曲和日记分享，文字和卡片分别显示为两个相连的毛毡气泡。"
+        "歌曲、日记、图文和其他分享卡片直接排在毛毡上，去掉了内层底板。"
       ]
     },
     "en": {
       "title": "JJ Lin felt bubbles",
       "items": [
-        "Captions and link cards now appear as separate, connected felt bubbles for shared pages, songs, and diaries."
+        "Songs, diaries, media, and other shared cards now sit directly on the felt without a second card surface."
       ]
     }
   }

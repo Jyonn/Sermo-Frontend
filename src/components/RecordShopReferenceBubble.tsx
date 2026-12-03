@@ -2,6 +2,7 @@ import { useId, useLayoutEffect, useRef, type CSSProperties } from "react";
 import { appearanceAsset } from "../lib/appearanceAsset";
 import type { RecordShopReferenceArtist } from "../lib/recordShopReferenceTheme";
 import "./RecordShopReferenceBubble.css";
+import "./RecordShopFeltCard.css";
 
 export type ReferenceBubblePosition = "first" | "linked";
 const referenceAsset = (file: string) => appearanceAsset(`/assets/activity/record-shop/reference/${file}.webp`);

@@ -1357,30 +1357,28 @@ html[data-theme="dark"] :is(
 }
 
 /* Link preview cards are visible bubble surfaces, so grouping corners belong on them. */
-.message-text-stack.other.group-start:not(.group-end) > :last-child {
+:where(.message-bubble:not(.is-felt-card)) > .message-text-stack.other.group-start:not(.group-end) > :last-child {
   border-bottom-left-radius: 5px;
 }
 
-.message-text-stack.other:not(.group-start).group-end > :first-child {
+:where(.message-bubble:not(.is-felt-card)) > .message-text-stack.other:not(.group-start).group-end > :first-child {
   border-top-left-radius: 5px;
 }
 
-.message-text-stack.other:not(.group-start):not(.group-end) > :first-child,
-.message-text-stack.other:not(.group-start):not(.group-end) > :last-child {
+:where(.message-bubble:not(.is-felt-card)) > .message-text-stack.other:not(.group-start):not(.group-end) > :is(:first-child, :last-child) {
   border-top-left-radius: 5px;
   border-bottom-left-radius: 5px;
 }
 
-.message-text-stack.self.group-start:not(.group-end) > :last-child {
+:where(.message-bubble:not(.is-felt-card)) > .message-text-stack.self.group-start:not(.group-end) > :last-child {
   border-bottom-right-radius: 5px;
 }
 
-.message-text-stack.self:not(.group-start).group-end > :first-child {
+:where(.message-bubble:not(.is-felt-card)) > .message-text-stack.self:not(.group-start).group-end > :first-child {
   border-top-right-radius: 5px;
 }
 
-.message-text-stack.self:not(.group-start):not(.group-end) > :first-child,
-.message-text-stack.self:not(.group-start):not(.group-end) > :last-child {
+:where(.message-bubble:not(.is-felt-card)) > .message-text-stack.self:not(.group-start):not(.group-end) > :is(:first-child, :last-child) {
   border-top-right-radius: 5px;
   border-bottom-right-radius: 5px;
 }
