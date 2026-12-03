@@ -1184,6 +1184,18 @@ function ForwardBundleCard({ groupClassName, message }: { groupClassName: string
   );
 }
 
+function messageLinkPresentation(message: ChatMessage) {
+  const text = message.payload?.text ?? message.text;
+  const url = extractFirstMessageUrl(text) || message.payload?.link_preview?.url;
+  if (!url) return undefined;
+  const hasCaption = hasMeaningfulTextOutsidePreviewUrl(text, url);
+  return {
+    url,
+    hasCaption,
+    separateCaption: hasCaption && message.kind === "text" && message.recordShop?.artist === "jj",
+  };
+}
+
 function renderMessageContent(
   message: ChatMessage,
   onOpenImage: ((uris: string[], index: number, metadata?: Array<ImageMetadataDTO | null>, messageIds?: Array<number | null>) => void) | undefined,
@@ -1193,7 +1205,7 @@ function renderMessageContent(
   bubbleStyle?: ChatBubbleStyle,
   voiceDecoration?: { ornament: ReactNode; first: boolean; referencePosition?: ReferenceBubblePosition },
   auditPreview = false,
-  onReplyMedia?: () => void,
+  link?: { url: string; showCaption: boolean; onReplyMedia?: () => void },
 ) {
   if (message.kind === "unsupported") {
     return <UnsupportedContentNotice minVersion={message.minClientVersion} />;
@@ -1394,23 +1406,18 @@ function renderMessageContent(
   const prefix = !message.recordShop && groupClassName.split(" ").includes("group-start")
     ? <ExplorerAiExpression messageKey={message.clientId} bubbleStyle={bubbleStyle ?? message.chatBubbleStyle} />
     : null;
-  const linkPreview = message.payload?.link_preview;
-  const rawPreviewUrl = extractFirstMessageUrl(text);
-  const previewUrl = linkPreview?.url ?? rawPreviewUrl ?? undefined;
-  if (!previewUrl) {
+  if (!link) {
     return <LinkedMessageText mentions={message.mentions} text={text} prefix={prefix} />;
   }
 
-  const hasTextBesidePreview = hasMeaningfulTextOutsidePreviewUrl(text, rawPreviewUrl ?? previewUrl);
-
   return (
     <div className={`message-text-stack has-link-preview ${groupClassName}`.trim()}>
-      {hasTextBesidePreview ? (
+      {link.showCaption ? (
         <span className={`message-bubble message-text-chip ${groupClassName}`.trim()}>
-          <LinkedMessageText hiddenUrl={rawPreviewUrl ?? previewUrl} mentions={message.mentions} text={text} prefix={prefix} />
+          <LinkedMessageText hiddenUrl={link.url} mentions={message.mentions} text={text} prefix={prefix} />
         </span>
       ) : null}
-      <LinkPreviewCard messageId={message.id} preview={linkPreview} url={rawPreviewUrl ?? previewUrl} onReplyMedia={onReplyMedia} />
+      <LinkPreviewCard messageId={message.id} preview={message.payload?.link_preview} url={link.url} onReplyMedia={link.onReplyMedia} />
     </div>
   );
 }
@@ -1450,6 +1457,7 @@ function groupRenderSignature(group: MessageGroup, enteringMessageIds: string[])
       linkPreview: message.payload?.link_preview
         ? {
             status: message.payload.link_preview.status,
+            url: message.payload.link_preview.url,
             title: message.payload.link_preview.title,
             imageUrl: message.payload.link_preview.image_url,
           }
@@ -1545,9 +1553,11 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
   messageTitle,
 }: MessageBubbleRowProps) {
   const showRetry = from === "self" && message.status === "failed" && ["text", "audio", "image"].includes(message.kind);
-  const hasLinkPreview = Boolean(extractFirstMessageUrl(message.payload?.text ?? message.text));
+  const link = messageLinkPresentation(message);
+  const separateCaption = Boolean(referencePosition && link?.separateCaption);
+  const isLinkCard = Boolean(link && !separateCaption);
   const artist = message.recordShop?.artist;
-  const recordShopArtist = (message.kind === "text" && !hasLinkPreview) || message.kind === "chronelle_invite"
+  const recordShopArtist = (message.kind === "text" && !link) || message.kind === "chronelle_invite"
     ? message.recordShop?.artist : undefined;
   const singerVoice = Boolean(message.recordShop && message.kind === "audio" && message.payload?.uri && !message.payload.bgm_entrance);
   const singerDecoration = message.recordShop && !isRecordShopReferenceArtist(artist) && (isFirst || message.recordShop.album) ? (
@@ -1567,12 +1577,27 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
 
   const groupClassName = [
     from === "self" ? "self" : "other",
-    isFirst ? "group-start" : "",
+    isFirst && !separateCaption ? "group-start" : "",
     isLast ? "group-end" : "",
     message.status !== "sent" ? `is-${message.status}` : "",
   ]
     .filter(Boolean)
     .join(" ");
+
+  const messageActions = {
+    title: messageTitle,
+    tabIndex: auditPreview && canOpenActions ? 0 : undefined,
+    "aria-keyshortcuts": auditPreview && canOpenActions ? "Shift+F10" : undefined,
+    ...actionGesture,
+  };
+  const content = renderMessageContent(message, onOpenImage, onOpenVideo, groupClassName, () => void onRetry(message), bubbleStyle,
+    singerVoice ? { ornament: ornamentInBubble ? null : singerDecoration, first: isFirst,
+      referencePosition: hasOuterReferencePlate ? undefined : referencePosition } : undefined, auditPreview,
+    link ? {
+      url: link.url,
+      showCaption: link.hasCaption && !separateCaption,
+      onReplyMedia: onReplyMedia && typeof message.id === "number" && message.status === "sent" ? () => onReplyMedia(message) : undefined,
+    } : undefined);
 
   return (
     <div
@@ -1585,7 +1610,7 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
     >
       {author ? <div className="record-shop-author">{author}</div> : null}
       {selectionMode ? <span className="message-selection-check" aria-hidden="true" /> : null}
-      <div className={`message-bubble-shell ${from}${isFirst ? " group-start" : ""}${message.kind === "sticker" ? " is-sticker" : ""}`} data-record-shop-artist={message.recordShop?.artist}>
+      <div className={`message-bubble-shell ${from}${isFirst ? " group-start" : ""}${message.kind === "sticker" ? " is-sticker" : ""}${separateCaption ? " reference-bubble-link-pair" : ""}`} data-record-shop-artist={message.recordShop?.artist}>
         {!ornamentInBubble && !singerVoice ? singerDecoration : null}
         {showRetry ? (
           <button aria-label={i18n.t(message.kind === "text" ? "chat.editFailedText" : "message.retrySend")} className="message-retry-icon" onClick={() => void onRetry(message)} type="button">
@@ -1594,10 +1619,7 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
         ) : null}
         <div
           data-message-id={typeof message.id === "number" ? message.id : undefined}
-          title={messageTitle}
-          tabIndex={auditPreview && canOpenActions ? 0 : undefined}
-          aria-keyshortcuts={auditPreview && canOpenActions ? "Shift+F10" : undefined}
-          {...actionGesture}
+          {...messageActions}
           className={[
             "message-bubble",
             from === "self" ? "self" : "other",
@@ -1612,16 +1634,16 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
             message.kind === "activity" ? "is-activity" : "",
             message.kind === "forward_bundle" ? "is-forward-bundle" : "",
             message.kind === "sticker" ? "is-sticker" : "",
-            hasLinkPreview ? "is-link-preview" : "",
+            isLinkCard ? "is-link-preview" : "",
             message.status !== "sent" ? `is-${message.status}` : "",
             isFirst ? "group-start" : "",
-            isLast ? "group-end" : "",
+            isLast && !separateCaption ? "group-end" : "",
             canOpenActions ? "message-bubble-actionable" : "",
             message.replyTo ? "has-reply" : "",
             recordShopArtist && !referencePosition ? "record-shop-text-bubble" : "",
             singerVoice ? "record-shop-voice-bubble" : "",
             hasOuterReferencePlate ? "reference-bubble-surface" : "",
-            hasOuterReferencePlate && message.kind !== "audio" && (message.kind !== "text" || hasLinkPreview) ? "reference-bubble-card" : "",
+            hasOuterReferencePlate && message.kind !== "audio" && (message.kind !== "text" || isLinkCard) ? "reference-bubble-card" : "",
           ]
             .filter(Boolean)
             .join(" ")}
@@ -1644,16 +1666,22 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
               <span>{message.replyTo.content}</span>
             </button>
           ) : null}
-          {renderMessageContent(message, onOpenImage, onOpenVideo, groupClassName, () => void onRetry(message), bubbleStyle,
-            singerVoice ? { ornament: ornamentInBubble ? null : singerDecoration, first: isFirst,
-              referencePosition: hasOuterReferencePlate ? undefined : referencePosition } : undefined, auditPreview,
-            onReplyMedia && typeof message.id === 'number' && message.status === 'sent' ? () => onReplyMedia(message) : undefined)}
+          {separateCaption ? <LinkedMessageText hiddenUrl={link?.url} mentions={message.mentions} text={message.payload?.text ?? message.text} /> : content}
           {message.status === "pending" ? <span aria-hidden="true" className="message-send-state-overlay" /> : null}
           {!message.recordShop&&isFirst ? <NikoBubbleRunner /> : null}
           {!message.recordShop&&isFirst ? <BaxianCharacterRunner style={message.chatBubbleStyle} /> : null}
           {!message.recordShop ? <BaxianBubbleTransition animate={!isLast} style={message.chatBubbleStyle} /> : null}
           {!message.recordShop&&isLast ? <FufuBubbleRunner /> : null}
         </div>
+        {separateCaption ? (
+          <div
+            {...messageActions}
+            className={`message-bubble ${groupClassName} is-link-preview reference-bubble-surface reference-bubble-card${canOpenActions ? " message-bubble-actionable" : ""}`}
+          >
+            <RecordShopBubbleArt artist="jj" referencePosition="linked" />
+            {content}
+          </div>
+        ) : null}
       </div>
     </div>
   );
@@ -1926,7 +1954,8 @@ const MessageGroupBlock = memo(function MessageGroupBlock({
         ) : groupAvatar}
         <div className={`message-bubbles${referenceArtist ? ` reference-bubble-chain${group.from === "self" ? " is-reference-bubble-self" : ""}` : ""}`}
           data-record-reference-artist={referenceArtist}>
-          {referenceArtist && <ReferenceBubbleLinks artist={referenceArtist} revision={group.messages.map(message => message.clientId).join("|")}
+          {referenceArtist && <ReferenceBubbleLinks artist={referenceArtist}
+            revision={group.messages.map(message => messageLinkPresentation(message)?.separateCaption ? `${message.clientId}:caption` : message.clientId).join("|")}
             animated={referenceMessages.some(message => enteringMessageIds.includes(message.clientId))} />}
           {portraitBesideAuthor ? null : author}
           {rows.map((row) => row.kind === "gallery" ? (

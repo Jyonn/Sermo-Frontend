@@ -190,6 +190,12 @@
   overflow: visible;
 }
 .reference-bubble-gallery > .message-image-gallery-grid { border-radius: 12px; }
+.reference-bubble-chain .reference-bubble-link-pair {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--reference-bubble-margin);
+}
+.reference-bubble-chain .reference-bubble-link-pair.self { align-items: flex-end; }
 [data-record-shop-artist] > .reference-bubble-card.is-link-preview > .message-text-stack {
   grid-template-columns: minmax(0, 1fr);
   width: 100%;

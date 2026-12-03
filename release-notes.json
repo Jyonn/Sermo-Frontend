@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.03.3",
+  "id": "2026.12.03.4",
   "publishedAt": "2026-12-03",
   "locales": {
     "zh-CN": {
-      "title": "系统消息支持快捷跳转",
+      "title": "林俊杰毛毡气泡优化",
       "items": [
-        "点击聊天系统消息中的用户名可打开名片，点击锁定或取消锁定通知中的「一条消息」可回到原文。"
+        "带附言的网页、歌曲和日记分享，文字和卡片分别显示为两个相连的毛毡气泡。"
       ]
     },
     "en": {
-      "title": "Quick links in chat system messages",
+      "title": "JJ Lin felt bubbles",
       "items": [
-        "Tap a name in a chat system message to open their profile, or tap the highlighted message in a lock or unlock notice to jump to the original."
+        "Captions and link cards now appear as separate, connected felt bubbles for shared pages, songs, and diaries."
       ]
     }
   }
