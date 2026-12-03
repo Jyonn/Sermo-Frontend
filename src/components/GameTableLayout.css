@@ -1,4 +1,11 @@
-.side-drawer.activity-drawer.game-table-drawer { max-width: none; }
+.side-drawer.activity-drawer.game-table-drawer {
+  --game-room-toolbar-end: calc(var(--drawer-control-end) + var(--overlay-control-size) + var(--drawer-control-gap));
+  --game-room-toolbar-bottom: calc(var(--drawer-control-top) + var(--overlay-control-size) + var(--drawer-control-gap));
+  max-width: none;
+}
+.game-table-drawer:has(.game-room-header-controls > .overlay-icon-button + .overlay-icon-button) {
+  --game-room-toolbar-end: calc(var(--drawer-control-end) + 2 * (var(--overlay-control-size) + var(--drawer-control-gap)));
+}
 .game-table-drawer > .drawer-body { overscroll-behavior: contain; }
 .game-table-drawer .drawer-floating-identity { pointer-events: none; }
 .game-table-drawer:has(.landlord-lobby-layout, .duel-lobby-layout, .four-player-lobby-layout) .drawer-floating-identity { visibility: hidden; }

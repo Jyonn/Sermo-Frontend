@@ -1,19 +1,17 @@
 {
-  "id": "2026.12.03.8",
+  "id": "2026.12.03.9",
   "publishedAt": "2026-12-03",
   "locales": {
     "zh-CN": {
-      "title": "牌桌的精彩时刻",
+      "title": "牌桌按钮布局修复",
       "items": [
-        "胜负、斗地主春天和王炸、双扣连炸，以及麻将吃碰杠胡都有了专属演出。结算时依然看得清最后一手。",
-        "扔鸡蛋、鼓掌和请喝茶换上了立体绘制的道具。"
+        "修复分享房间和离开按钮遮挡音乐、语音等牌桌操作的问题。"
       ]
     },
     "en": {
-      "title": "The table’s big moments",
+      "title": "Game room controls",
       "items": [
-        "New artwork marks wins, losses, springs, bombs, and Mahjong calls. The final play remains visible during the celebration.",
-        "Toss eggs, applaud, and offer tea with illustrated tabletop props."
+        "Share and Leave no longer cover the audio controls, including on narrow screens."
       ]
     }
   }

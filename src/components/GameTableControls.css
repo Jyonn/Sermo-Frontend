@@ -88,7 +88,8 @@
 }
 @keyframes game-clock-tick { to { box-shadow: 0 0 0 2px #f4b48d; } }
 .game-table-meta { display: grid; gap: 3px; min-width: 0; line-height: 1.15; }
-.game-table-meta strong { color: var(--table-ink, var(--landlord-ivory)); font-size: .89rem; white-space: nowrap; }
+.game-table-meta > :is(strong, small) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.game-table-meta strong { color: var(--table-ink, var(--landlord-ivory)); font-size: .89rem; }
 .game-table-meta small, .game-table-opening small { color: var(--table-muted, #e0cd9e); font-size: .66rem; font-weight: 600; }
 .game-table-meta-actions { grid-column: 3; display: flex; align-items: center; justify-self: end; gap: clamp(3px,1cqw,10px); }
 .game-table-opening { display: flex; align-items: center; gap: 6px; white-space: nowrap; }

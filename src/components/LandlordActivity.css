@@ -109,12 +109,12 @@
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   gap: 10px;
-  padding: 63px clamp(12px, 4cqw, 32px) 12px;
+  padding: var(--game-room-toolbar-bottom, 63px) clamp(12px, 4cqw, 32px) 12px;
   background: radial-gradient(ellipse at 50% 46%, #42634b, transparent 72%),
     repeating-linear-gradient(38deg, #f9ebbe0a 0 1px, transparent 1px 13px), #1a382c;
 }
 .landlord-board::before {
-  inset: 105px 15px 12px;
+  inset: calc(var(--game-room-toolbar-bottom, 63px) + 42px) 15px 12px;
   border: 1px solid #d2b67f55;
   border-radius: 70px;
   background: #0d251a26;
@@ -193,8 +193,8 @@
 }
 @media (any-pointer: coarse) and (max-width: 980px) {
   .landlord-lobby-layout .landlord-lobby { padding-top: 61px; }
-  .landlord-board { padding-top: 44px; padding-bottom: 6px; gap: 3px; }
-  .landlord-board::before { inset: 79px 15px 4px; }
+  .landlord-board { padding-bottom: 6px; gap: 3px; }
+  .landlord-board::before { inset: calc(var(--game-room-toolbar-bottom, 44px) + 35px) 15px 4px; }
   .landlord-arena { grid-template-columns: minmax(0, 1fr) minmax(0, 2.6fr) minmax(0, 1fr); }
   .landlord-center { min-height: 92px; gap: 4px; }
   .landlord-play-controls { padding-top: 2px; padding-bottom: max(6px, var(--game-safe-bottom, 0px)); }
