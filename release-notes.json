@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.03.12",
+  "id": "2026.12.03.13",
   "publishedAt": "2026-12-03",
   "locales": {
     "zh-CN": {
-      "title": "连续聊天消息分组更一致",
+      "title": "接收林俊杰气泡时也有下落动画",
       "items": [
-        "同一人在短时间内从不同设备发送或转发的相邻消息会显示在同一组，各条消息保留自己的样式。"
+        "收到林俊杰毛毡气泡时，每条新气泡都会从上方落下。"
       ]
     },
     "en": {
-      "title": "More consistent chat message grouping",
+      "title": "Drop animation for incoming JJ Lin bubbles",
       "items": [
-        "Consecutive messages sent or forwarded by the same person across devices are grouped together, with their individual styles preserved."
+        "Each incoming JJ Lin felt bubble now drops into the conversation."
       ]
     }
   }

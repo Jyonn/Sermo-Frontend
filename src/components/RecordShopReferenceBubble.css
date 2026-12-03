@@ -320,11 +320,11 @@
 }
 .is-reference-bubble-self .reference-bubble-knot { right: var(--reference-bubble-knot-anchor, var(--reference-bubble-anchor)); }
 .is-reference-bubble-self :is(.reference-bubble-knot,.reference-bubble-exit) { transform: translateX(50%); }
-.reference-bubble-message.is-reference-bubble-linked.is-entering:not(.is-reference-native),
-.reference-bubble-message.is-reference-bubble-linked.is-entering:not(.is-reference-native) .message-bubble { animation: none; }
+.reference-bubble-message:is(.is-reference-bubble-linked, [data-record-reference-artist="jj"] > .is-reference-bubble-first).is-entering:not(.is-reference-native),
+.reference-bubble-message:is(.is-reference-bubble-linked, [data-record-reference-artist="jj"] > .is-reference-bubble-first).is-entering:not(.is-reference-native) .message-bubble { animation: none; }
 @media (prefers-reduced-motion: no-preference) {
-  .reference-bubble-message.is-reference-bubble-linked.is-entering:not(.is-reference-native) > .message-bubble-shell:not(.reference-bubble-link-pair),
-  .reference-bubble-message.is-reference-bubble-linked.is-entering > .reference-bubble-link-pair > .reference-bubble-surface,
+  .reference-bubble-message:is(.is-reference-bubble-linked, [data-record-reference-artist="jj"] > .is-reference-bubble-first).is-entering:not(.is-reference-native) > .message-bubble-shell:not(.reference-bubble-link-pair),
+  .reference-bubble-message:is(.is-reference-bubble-linked, [data-record-reference-artist="jj"] > .is-reference-bubble-first).is-entering > .reference-bubble-link-pair > .reference-bubble-surface,
   .reference-bubble-reward-row.is-reference-bubble-linked.is-entering { animation: var(--reference-bubble-arrival) both; }
 }
 @keyframes needle-felt-drop {

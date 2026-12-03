@@ -598,7 +598,12 @@ export function GlobalMessageSync() {
           );
           const createdIds=new Set(response.events.filter(event=>event.type==='message.created'||event.type==='message.restored').map(event=>event.message_id));
           const updatedIds=new Set(response.events.filter(event=>event.type==='message.updated'&&!createdIds.has(event.message_id)).map(event=>event.message_id));
-          normalizedItems.forEach(item=>{if(updatedIds.has(Number(item.message.id)))item.updated=true});
+          const restoredIds = new Set(response.events.filter(event => event.type === "message.restored").map(event => event.message_id));
+          normalizedItems.forEach((item) => {
+            const id = Number(item.message.id);
+            if (updatedIds.has(id)) item.updated = true;
+            if (restoredIds.has(id)) item.restored = true;
+          });
           const removed = response.events
             .filter((event) => event.type === "message.hidden" || event.type === "message.recalled")
             .map((event) => ({ chatId: event.chat_id, messageId: event.message_id }));

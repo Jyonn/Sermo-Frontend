@@ -6,6 +6,7 @@ export interface SyncedChatMessageItem {
   chatId: number;
   message: ChatMessage;
   updated?: boolean;
+  restored?: boolean;
 }
 
 export function newestChatActivity(items: SyncedChatMessageItem[], lastActivity: number) {

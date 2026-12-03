@@ -5051,14 +5051,15 @@ function LiveChatsPage({
       });
 
       const currentChatIncoming = selectedChat ? grouped.get(selectedChat.id) : undefined;
-      const shouldRevealCurrentChat = Boolean(currentChatIncoming?.some(item=>!item.updated)) && isNearThreadBottom(messageScrollRef.current, 120);
-      if (selectedChat && shouldRevealCurrentChat) {
-        stickToBottomRef.current = true;
-        if (!hasNewerMessagesRef.current) {
-          currentChatIncoming?.forEach(({ message, updated }) => {
-            if (!updated && message.from === "other" && referenceBubbleArtist(message)) triggerMessageEntrance(message.clientId, 620);
-          });
-        }
+      const nearBottom = isNearThreadBottom(messageScrollRef.current, 120);
+      if (nearBottom && currentChatIncoming?.some(item => !item.updated)) stickToBottomRef.current = true;
+      if (pageActive && !hasNewerMessagesRef.current && currentChatIncoming?.length) {
+        const visibleThreadIds = new Set(selectedMessages.map(message => message.id));
+        currentChatIncoming.forEach(({ message, updated, restored }) => {
+          if (updated || restored || message.from !== "other" || visibleThreadIds.has(message.id)) return;
+          const artist = referenceBubbleArtist(message);
+          if (artist && (nearBottom || artist === "jj")) triggerMessageEntrance(message.clientId, 620);
+        });
       }
 
       setMessages((current) => {
@@ -5114,7 +5115,7 @@ function LiveChatsPage({
     return () => {
       window.removeEventListener(CHAT_SYNC_EVENT, handleSync as EventListener);
     };
-  }, [selectedChat]);
+  }, [pageActive, selectedChat, selectedMessages]);
 
   useEffect(() => {
     if (!cacheScope || !chats.length) return;
