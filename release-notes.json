@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.03.11",
+  "id": "2026.12.03.12",
   "publishedAt": "2026-12-03",
   "locales": {
     "zh-CN": {
-      "title": "简化林俊杰气泡的卡片样式",
+      "title": "连续聊天消息分组更一致",
       "items": [
-        "表情包、音乐和活动等恢复原有样式，用一条橙线串联连续消息。"
+        "同一人在短时间内从不同设备发送或转发的相邻消息会显示在同一组，各条消息保留自己的样式。"
       ]
     },
     "en": {
-      "title": "Simpler shared cards in the JJ Lin theme",
+      "title": "More consistent chat message grouping",
       "items": [
-        "Stickers, music, and activity cards use their original styles, with a simple orange line linking consecutive messages."
+        "Consecutive messages sent or forwarded by the same person across devices are grouped together, with their individual styles preserved."
       ]
     }
   }

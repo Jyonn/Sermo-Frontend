@@ -18,14 +18,19 @@ export function sortMessages(items: ChatMessage[]) {
 
 function isOptimisticSelfMatch(source: ChatMessage, target: ChatMessage) {
   if (source.from !== "self" || target.from !== "self" || source.status === "sent" || target.status !== "sent") return false;
+  if (target.clientId !== `server:${target.id}`) return false;
   if (source.kind !== target.kind) return false;
+  if (Boolean(source.anonymous) !== Boolean(target.anonymous) || source.anonymousPersona?.id !== target.anonymousPersona?.id) return false;
   if (source.kind === "text") {
     return source.text === target.text && Math.abs(source.createdAt - target.createdAt) <= 30;
   }
   if (source.kind === "sticker") {
     return Boolean(source.payload?.content_hash && source.payload.content_hash === target.payload?.content_hash);
   }
-  return isMediaMessageKind(source.kind) && source.status === "pending" && Math.abs(source.createdAt - target.createdAt) <= 600;
+  if (!isMediaMessageKind(source.kind) || source.status !== "pending" || Math.abs(source.createdAt - target.createdAt) > 600) return false;
+  const sourceUri = source.payload?.uri;
+  const targetUri = target.payload?.uri;
+  return Boolean(sourceUri && targetUri && sameMediaAsset(sourceUri, targetUri));
 }
 
 export function preserveStableMediaUri(existing: ChatMessage | undefined, incoming: ChatMessage) {
@@ -70,7 +75,7 @@ function findMessage(messages: Map<ChatMessage["id"], ChatMessage>, matches: (me
   return undefined;
 }
 
-export function mergeMessages(current: ChatMessage[], incoming: ChatMessage[]) {
+export function mergeMessages(current: ChatMessage[], incoming: ChatMessage[], { matchLegacyPending = true } = {}) {
   const bucket = new Map<number | string, ChatMessage>();
 
   current.forEach((message) => bucket.set(message.id, message));
@@ -81,14 +86,14 @@ export function mergeMessages(current: ChatMessage[], incoming: ChatMessage[]) {
     }
 
     let optimisticMatch: ChatMessage | undefined;
-    if (message.status === "sent" && !existingByClientId) {
+    if (matchLegacyPending && message.status === "sent" && !existingByClientId && !bucket.has(message.id)) {
       optimisticMatch = findMessage(bucket, (existing) => isOptimisticSelfMatch(existing, message));
       if (optimisticMatch) {
         bucket.delete(optimisticMatch.id);
       }
     }
 
-    if (message.status !== "sent") {
+    if (matchLegacyPending && message.status !== "sent") {
       const deliveredMatch = findMessage(bucket, (existing) => isOptimisticSelfMatch(message, existing));
       if (deliveredMatch) return;
     }

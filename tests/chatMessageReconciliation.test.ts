@@ -27,6 +27,30 @@ test("repeated delivery is idempotent and unrelated optimistic messages survive"
   assert.deepEqual(mergeMessages(result, [delivered]), result);
 });
 
+test("same-content messages from another device keep their own client identity", () => {
+  const pending = message({ id: "local:1", clientId: "local:1", status: "pending" });
+  const remote = message({ id: 8, clientId: "another-device:1" });
+  assert.deepEqual(mergeMessages([pending], [remote]), [remote, pending]);
+  assert.deepEqual(mergeMessages([remote], [pending]), [remote, pending]);
+});
+
+test("forward responses deduplicate deliveries without taking over a pending message", () => {
+  const pending = message({ id: "local:1", clientId: "local:1", status: "pending" });
+  const forwarded = message({ id: 8, clientId: "server:8" });
+  const current = [forwarded, pending];
+  assert.deepEqual(mergeMessages(current, [forwarded], { matchLegacyPending: false }).map(({ id, clientId }) => [id, clientId]),
+    current.map(({ id, clientId }) => [id, clientId]));
+  assert.deepEqual(mergeMessages([pending], [forwarded], { matchLegacyPending: false }), current);
+});
+
+test("incoming media without a client ID only match a pending item if the asset matches", () => {
+  const pending = message({ id: "local:1", clientId: "local:1", kind: "image", status: "pending", payload: { kind: "image", uri: "https://media.test/mine.jpg" } });
+  const remote = message({ id: 8, clientId: "server:8", kind: "image", payload: { kind: "image", uri: "https://media.test/from-another-device.jpg" } });
+  assert.deepEqual(mergeMessages([pending], [remote]), [remote, pending]);
+  const confirmation = { ...remote, payload: pending.payload };
+  assert.equal(mergeMessages([pending], [confirmation]).length, 1);
+});
+
 test("sticker confirmation matches content hashes and failed text can be confirmed", () => {
   const sticker = message({ id: "local:1", clientId: "local:1", kind: "sticker", status: "pending", payload: { kind: "sticker", content_hash: "same" } });
   assert.equal(mergeMessages([sticker], [{ ...sticker, id: 9, clientId: "server:9", status: "sent" }]).length, 1);

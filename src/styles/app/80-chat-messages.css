@@ -204,7 +204,7 @@
 }
 
 /* Mosaic outlines need enough breathing room to avoid visually merging. */
-.message-group.bubble-style-mosaic .message-bubbles {
+.message-bubble-run.bubble-style-mosaic {
   gap: 8px;
 }
 

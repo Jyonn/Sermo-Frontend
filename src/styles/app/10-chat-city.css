@@ -991,7 +991,7 @@
   padding: 0 5px 5px 0;
 }
 
-.message-group.bubble-style-comic .message-bubbles {
+.message-bubble-run.bubble-style-comic {
   gap: 0;
 }
 
@@ -5557,7 +5557,7 @@ html[data-theme="dark"] .submission-member-picker-body .member-picker-status-loc
     height: 42px;
   }
 
-  .message-group {
+  .message-sender-group {
     max-width: 92%;
   }
 

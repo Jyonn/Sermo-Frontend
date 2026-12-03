@@ -5226,7 +5226,8 @@ html[data-theme="dark"] .chat-detail-scene.chat-background-custom::before {
   object-fit: cover;
 }
 
-.message-group {
+.message-sender-group,
+.explorer-sample-message.message-group {
   display: flex;
   gap: 6px;
   align-items: flex-end;
@@ -5236,7 +5237,8 @@ html[data-theme="dark"] .chat-detail-scene.chat-background-custom::before {
   margin-top: 12px;
 }
 
-.message-bubbles {
+.message-bubbles,
+.message-bubble-run {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -5245,7 +5247,8 @@ html[data-theme="dark"] .chat-detail-scene.chat-background-custom::before {
   min-width: 0;
 }
 
-.message-group.self > .message-bubbles {
+.message-sender-group.self > .message-bubbles,
+.message-bubble-run.self {
   align-items: flex-end;
 }
 
@@ -5441,9 +5444,13 @@ html[data-theme="dark"] .chat-detail-scene.chat-background-custom::before {
   --message-mention-surface: color-mix(in srgb, var(--message-mention-color) 10%, transparent);
 }
 
-.message-group.self {
+.message-sender-group.self,
+.explorer-sample-message.message-group.self {
   margin-left: auto;
   flex-direction: row-reverse;
+}
+
+.message-group.self {
   --message-mention-color: var(--bubble-skin-self-color, #f7fbf8);
   --message-mention-border: color-mix(in srgb, var(--message-mention-color) 28%, transparent);
   --message-mention-surface: color-mix(in srgb, var(--message-mention-color) 12%, transparent);
@@ -5889,17 +5896,17 @@ html[data-theme="dark"] .chat-detail-scene.chat-background-custom::before {
   white-space: nowrap;
 }
 
-.message-group:has(.message-location-card) {
+.message-sender-group:has(.message-location-card) {
   width: 100%;
   max-width: 100%;
 }
 
-.message-group:has(> .message-bubbles .message-location-card) > .message-bubbles {
+.message-sender-group:has(> .message-bubbles .message-location-card) > .message-bubbles {
   flex: 1 1 auto;
   max-width: 100%;
 }
 
-.message-group.other:has(> .message-bubbles .message-location-card) > .message-bubbles {
+.message-sender-group.other:has(> .message-bubbles .message-location-card) > .message-bubbles {
   max-width: calc(100% - 38px);
 }
 
@@ -5989,7 +5996,7 @@ html[data-theme="dark"] .chat-detail-scene.chat-background-custom::before {
   object-fit: cover;
 }
 
-.message-group.is-selection-mode {
+.message-sender-group.is-selection-mode {
   width: calc(100% - 34px);
   max-width: calc(100% - 34px);
   margin-left: 34px;
@@ -5997,10 +6004,14 @@ html[data-theme="dark"] .chat-detail-scene.chat-background-custom::before {
   transition: width 180ms ease, max-width 180ms ease, margin-left 180ms ease;
 }
 
-.message-group.is-selection-mode > .message-bubbles {
+.message-sender-group.is-selection-mode > .message-bubbles {
   flex: 1 1 auto;
   width: auto;
   min-width: 0;
+}
+
+.message-sender-group.is-selection-mode .message-bubble-run {
+  width: 100%;
 }
 
 .message-avatar-selection-trigger {
@@ -6059,7 +6070,7 @@ html[data-theme="dark"] .chat-detail-scene.chat-background-custom::before {
   justify-content: center;
 }
 
-.message-group.self.is-selection-mode {
+.message-sender-group.self.is-selection-mode {
   margin-left: auto;
 }
 
@@ -6075,7 +6086,7 @@ html[data-theme="dark"] .chat-detail-scene.chat-background-custom::before {
   transform: translateY(-50%);
 }
 
-.message-group.other.is-selection-mode .message-bubble-wrap.is-selection-mode > .message-selection-check {
+.message-sender-group.other.is-selection-mode .message-bubble-wrap.is-selection-mode > .message-selection-check {
   position: absolute;
   top: 50%;
   left: -72px;
@@ -8324,7 +8335,7 @@ html[data-theme="dark"] .chat-detail-scene.chat-background-custom::before {
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
-.square-chat-record-preview.chat-conversation-preview .message-group {
+.square-chat-record-preview.chat-conversation-preview .message-sender-group {
   zoom: .8;
 }
 .message-anonymous-avatar {
@@ -9249,13 +9260,13 @@ html[data-theme="dark"] .square-chat-record {
   background: rgba(46, 72, 59, 0.2);
 }
 
-.personalization-chat-preview .message-group {
+.personalization-chat-preview .message-sender-group {
   width: fit-content;
   max-width: 88%;
   margin-top: 2px;
 }
 
-.personalization-chat-preview .message-group.self {
+.personalization-chat-preview .message-sender-group.self {
   margin-left: auto;
 }
 

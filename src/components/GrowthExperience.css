@@ -117,7 +117,7 @@
   .growth-renewed.growth-ceremony .growth-earned-chip>span:last-child>i { display:none; }
   .growth-renewed.growth-ceremony .growth-reward-preview-shell .growth-sample { height:96px; }
   .growth-renewed.growth-ceremony .growth-sample-conversation .message-scroll { padding:12px;gap:8px; }
-  .growth-renewed.growth-ceremony .growth-sample-conversation .message-group:first-child { display:none; }
+  .growth-renewed.growth-ceremony .growth-sample-conversation .message-sender-group:first-child { display:none; }
   .growth-renewed.growth-ceremony .growth-sample.is-frame { padding:12px; }
   .growth-renewed.growth-ceremony .growth-sample:not(.is-thumbnail) .growth-sample-avatar { width:64px;height:64px; }
   .growth-renewed.growth-ceremony .growth-reward-rarity-label { margin-bottom:5px; }

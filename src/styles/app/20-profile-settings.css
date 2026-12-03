@@ -6290,7 +6290,7 @@ html[data-theme="dark"] body :is(.growth-reward-row, .growth-celebration-unlocks
   padding: 18px clamp(14px, 4vw, 34px);
   overflow: hidden;
 }
-.chat-conversation-preview.is-single-message .message-group { width: 100%; }
+.chat-conversation-preview.is-single-message .message-sender-group { width: 100%; }
 .growth-reward-real-preview.reward-background::after { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(15,25,21,.08)); content: ""; }
 .growth-reward-real-preview.reward-background i { position: absolute; z-index: 1; width: 30%; height: 19%; border-radius: 99px; box-shadow: 0 4px 10px rgba(20, 28, 24, .1); }
 .growth-reward-real-preview.reward-background i.other { left: 12%; bottom: 41%; background: rgba(255,255,255,.9); }
