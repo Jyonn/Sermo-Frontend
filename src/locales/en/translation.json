@@ -1,4 +1,12 @@
 {
+  "game.counterSpring": "Reverse spring",
+  "game.momentBomb": "Bomb",
+  "game.momentRocket": "Rocket",
+  "game.momentChainBomb": "Chain bomb",
+  "game.momentRoyalBomb": "Four-joker bomb",
+  "game.momentThreeJokers": "Three-joker bomb",
+  "game.roundSummary": "Back to result",
+  "game.roundLost": "Round lost",
   "game.quickVoice.hurry": "I’m growing old over here!",
   "game.quickVoice.well_played": "Great teamwork!",
   "game.quickVoice.my_bad": "My bad!",

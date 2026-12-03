@@ -36,22 +36,23 @@
 }
 .game-reaction-options > button:enabled:is(:hover,:focus-visible) { border-color: #e8c58b; }
 .game-reaction-options > button:disabled { opacity: .5; }
-.game-reaction-options > button > span { font-size: 1.1rem; }
+.game-reaction-options > button > .game-table-art { --art-size: 31px; }
 .game-reaction-flights { position: absolute; inset: 0; z-index: 7; overflow: hidden; pointer-events: none; }
 .game-reaction-announcer { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
 .game-reaction-flight {
+  --art-size: 43px;
   position: absolute;
   inset-inline-start: var(--flight-x);
   inset-block-start: var(--flight-y);
   display: grid;
-  width: 36px;
-  height: 36px;
+  width: var(--art-size);
+  height: var(--art-size);
   place-items: center;
   font: 25px/1 system-ui;
   transform: translate(-50%,-50%);
   animation: game-reaction-flight 1050ms linear both;
 }
-.game-reaction-flight > span { grid-area: 1/1; }
+.game-reaction-flight > span { display: grid; place-items: center; grid-area: 1/1; }
 .game-reaction-item { animation: game-reaction-item 1050ms linear both; }
 .game-reaction-impact { animation: game-reaction-impact 1050ms linear both; }
 @keyframes game-reaction-flight {

@@ -1,4 +1,4 @@
-import {useEffect, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {useLocation} from 'react-router-dom';
 import {api} from '../lib/api';
 import {useI18n, type TranslationKey} from '../lib/language';
@@ -20,6 +20,7 @@ import {useGameTableSound} from '../lib/useGameTableSound';
 import {GameLeaderboard} from './GameLeaderboard';
 import {CardRuleGuide, MahjongRuleGuide} from './GameRules';
 import {isLegalPlay} from '../lib/cardPatterns';
+import {cardMoment, GameMomentBadge, GameRoundResult} from './GameTableArt';
 import {SettingsDialog} from './SettingsDialog';
 import {TableModePicker} from './TableModePicker';
 import {UserAvatar} from './UserAvatar';
@@ -61,17 +62,45 @@ function TableSeat({table, position, game, side, seconds, quickVoice}: {
   </div>;
 }
 
-function MahjongCenter({board, yourSeat}: {board: MahjongBoard; yourSeat: number}) {
+function MahjongMeldMoment({board, table}: {board: MahjongBoard; table: FourPlayerTable}) {
+  const {t} = useI18n();
+  const previous = useRef<MahjongBoard['melds']>();
+  const [moment, setMoment] = useState<{position: number; kind: MahjongChoice['kind']; key: string}>();
+  useEffect(() => {
+    const before = previous.current;
+    previous.current = board.melds;
+    if (!before) return;
+    for (const [position, melds] of board.melds.entries()) {
+      const index = melds.findIndex((meld, slot) => before[position][slot]?.kind !== meld.kind);
+      if (index < 0) continue;
+      const {kind} = melds[index];
+      setMoment({position,kind,key:`${position}:${index}:${kind}`});
+      break;
+    }
+  }, [board.melds]);
+  useEffect(() => {
+    if (!moment) return;
+    const timer = window.setTimeout(() => setMoment(undefined), 1650);
+    return () => window.clearTimeout(timer);
+  }, [moment]);
+  if (!moment) return null;
+  const name = table.seats.find(seat => seat.position === moment.position)?.member.name ?? '';
+  return <GameMomentBadge key={moment.key} art={moment.kind === 'chi' || moment.kind === 'pong' ? 'claim' : 'kong'}
+    label={`${name} · ${t(CALLS[moment.kind])}`} />;
+}
+
+function MahjongCenter({board, table}: {board: MahjongBoard; table: FourPlayerTable}) {
   const {t} = useI18n();
   const latest = board.pending ?? board.last_discard;
   return <div className="mahjong-board">
+    {table.status === 'playing' && <MahjongMeldMoment key={`${table.code}:${table.round}`} board={board} table={table} />}
     {latest && <div className="mahjong-wall">
       <span className="mahjong-latest"><MahjongTile tile={latest.tile} />
         {t(board.pending?.kind === 'added_kong' ? 'tabletop.addedKong' : 'tabletop.lastDiscard')}</span>
     </div>}
     <div className="mahjong-rivers">
       {[2,3,1,0].map(relative => {
-        const position = (yourSeat + relative) % 4;
+        const position = (table.your_seat + relative) % 4;
         return <div key={position} className="mahjong-river">
           <small>{t(WINDS[(position - board.dealer + 4) % 4])}</small>
           <div className="mahjong-discarded" tabIndex={0}>{board.rivers[position].map(tile =>
@@ -144,6 +173,9 @@ export function FourPlayerActivity({activity, game, exitHandler, onMinimize, hea
   const title = language.startsWith('zh') ? activity.title : activity.title_en || activity.title;
   const hand = cards ? [...cards.hand].sort((a,b) => playingCardRank(b) - playingCardRank(a)) : meld?.hand ?? [];
   const outcome = board?.outcome && OUTCOMES[board.outcome] ? t(OUTCOMES[board.outcome]) : t('landlord.loss');
+  const won = Boolean(table && board?.winners.includes(table.your_seat));
+  const tied = board?.outcome === 'draw' || board?.outcome === 'even';
+  const neutralResult = tied || self?.score == null || (!won && self.score === 0);
   const myClock = playing && !self?.trustee && (myTurn || Boolean(meld?.pending?.choices?.length));
   const roomSound = useGameTableSound(game,{
     inRoom:Boolean(table && state !== 'abandoned'), round:table && table.round > 0 ? `${table.code}:${table.round}` : undefined,
@@ -216,17 +248,19 @@ export function FourPlayerActivity({activity, game, exitHandler, onMinimize, hea
           {state === 'waiting' ? <div className="four-player-announcement"><strong>{t(table.seats.length < 4 ? 'landlord.waiting' : 'tabletop.waitingReady')}</strong><span>{t('tabletop.seated', {count:table.seats.length})}</span></div>
             : state === 'abandoned' ? <div className="four-player-announcement"><strong>{t('landlord.abandoned')}</strong></div>
             : state === 'finished' ? <>
-              <div className="game-round-result" role="status">
-                {icon(board?.winners.includes(table.your_seat) ? 'emoji_events' : 'flag')}<strong>{outcome}</strong>
-                {meld && <button type="button" className="landlord-text-button" aria-pressed={showRivers}
-                  onClick={() => setShowRivers(value => !value)}>{t(showRivers ? 'game.mahjongWinningHand' : 'game.mahjongViewRivers')}</button>}
-              </div>
-              {meld && (showRivers ? <MahjongCenter board={meld} yourSeat={table.your_seat} /> : <MahjongFinish board={meld} table={table} />)}
+              <GameRoundResult key={table.round} result={neutralResult ? 'draw' : won ? 'win' : 'loss'}
+                title={tied ? outcome : t(neutralResult ? 'landlord.prepareNext' : won ? 'landlord.win' : 'game.roundLost')}
+                detail={tied ? undefined : outcome}>
+                {meld?.win && <GameMomentBadge art="hu" label={t('tabletop.hu')} />}
+              </GameRoundResult>
+              {meld && (showRivers ? <MahjongCenter board={meld} table={table} /> : <MahjongFinish board={meld} table={table} />)}
+              {meld && <button type="button" className="landlord-text-button mahjong-result-view" aria-pressed={showRivers}
+                onClick={() => setShowRivers(value => !value)}>{t(showRivers ? meld.win ? 'game.mahjongWinningHand' : 'game.roundSummary' : 'game.mahjongViewRivers')}</button>}
               {cards && <ShuangkouCenter board={cards} table={table} finished />}
             </>
             : <><div className="four-player-turn"><strong role="status">{t(cards?.must_pass ? 'game.mustPass' : meld?.pending ? meld.pending.choices?.length ? 'game.mahjongYourCall' : 'tabletop.waitingCall' : myTurn ? 'landlord.yourPlay' : 'landlord.otherPlay',
                 {name:table.seats.find(seat => seat.position === board?.turn)?.member.name ?? ''})}</strong></div>
-              {meld ? <MahjongCenter board={meld} yourSeat={table.your_seat} /> : cards && <ShuangkouCenter board={cards} table={table} />}
+              {meld ? <MahjongCenter board={meld} table={table} /> : cards && <ShuangkouCenter board={cards} table={table} />}
             </>}
         </div>
       </div>
@@ -298,9 +332,12 @@ export function FourPlayerActivity({activity, game, exitHandler, onMinimize, hea
 function ShuangkouCenter({board, table, finished = false}: {board: ShuangkouBoard; table: FourPlayerTable; finished?: boolean}) {
   const {t} = useI18n();
   if (!board.last.length) return null;
+  const moment = cardMoment(board.last_pattern?.kind);
   return <div key={`${board.last_player}:${board.last.join(',')}`} className="four-player-last game-played-hand">
-    <small>{t(finished ? 'game.finalPlay' : 'landlord.lastPlay', {name:table.seats.find(seat => seat.position === board.last_player)?.member.name ?? ''})}
-      {table.mode === 'firefight' && board.last_pattern?.stars ? ` · ${t('tabletop.stars', {count:board.last_pattern.stars})}` : ''}</small>
+    <div className="game-play-caption">
+      <small>{t(finished ? 'game.finalPlay' : 'landlord.lastPlay', {name:table.seats.find(seat => seat.position === board.last_player)?.member.name ?? ''})}</small>
+      {moment && <GameMomentBadge art={moment.art} label={`${t(moment.label)}${table.mode === 'firefight' && board.last_pattern?.stars ? ` · ${t('tabletop.stars', {count:board.last_pattern.stars})}` : ''}`} />}
+    </div>
     <PlayingCardStack count={board.last.length} compact>{board.last.map((id,index) =>
       <PlayingCard id={id} key={id} resolvedRank={board.last_pattern?.ranks[index]} />)}</PlayingCardStack>
     {!!board.passed.length && <small>{t('tabletop.passed', {count:board.passed.length})}</small>}

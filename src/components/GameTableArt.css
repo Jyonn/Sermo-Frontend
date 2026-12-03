@@ -1,0 +1,86 @@
+.game-table-art {
+  --art-x: 0%;
+  --art-y: 0%;
+  display: inline-block;
+  width: var(--art-size, 32px);
+  aspect-ratio: 1;
+  flex: 0 0 auto;
+  pointer-events: none;
+  background-position: var(--art-x) var(--art-y);
+  background-repeat: no-repeat;
+}
+.game-table-art:is([data-art="win"],[data-art="loss"],[data-art="draw"]) {
+  background-image: url('/activity/table-art/round-results.webp');
+  background-size: 300% 100%;
+  mask-image: radial-gradient(circle closest-side, #111 68%, transparent);
+}
+.game-table-art:is([data-art="spring"],[data-art="bomb"],[data-art="chain"],[data-art="claim"],[data-art="kong"],[data-art="hu"]) {
+  background-image: url('/activity/table-art/table-moments.webp');
+  background-size: 300% 200%;
+}
+.game-table-art:is([data-art="egg"],[data-art="egg-impact"],[data-art="applause"],[data-art="tea"]) {
+  background-image: url('/activity/table-art/table-reactions.webp');
+  background-size: 200% 200%;
+}
+.game-table-art:is([data-art="loss"],[data-art="bomb"],[data-art="kong"]) { --art-x: 50%; }
+.game-table-art:is([data-art="draw"],[data-art="chain"],[data-art="hu"],[data-art="egg-impact"],[data-art="tea"]) { --art-x: 100%; }
+.game-table-art:is([data-art="claim"],[data-art="kong"],[data-art="hu"],[data-art="applause"],[data-art="tea"]) { --art-y: 100%; }
+
+.game-round-result[data-result] {
+  gap: clamp(5px, 1.4cqw, 13px);
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  padding: 2px clamp(7px, 1.6cqw, 16px) 2px 1px;
+  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--table-shadow, #10271e) 78%, transparent);
+}
+.game-round-result[data-result="loss"] { color: #e1e3eb; }
+.game-round-result[data-result="draw"] { color: #dbdfb8; }
+.game-round-result > .game-table-art { --art-size: clamp(39px, 7.5cqw, 67px); }
+.game-round-copy { display: grid; gap: 2px; text-align: start; }
+.game-round-copy > strong { font-size: clamp(.96rem, 2.35cqw, 1.34rem); line-height: 1.15; }
+.game-round-copy > small { color: color-mix(in srgb, currentColor 82%, transparent); font-size: clamp(.65rem, 1.35cqw, .79rem); }
+.game-moment-badge {
+  --art-size: 30px;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 27px;
+  padding-inline: 1px 8px;
+  border: 1px solid color-mix(in srgb, currentColor 31%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--table-shadow, #10271e) 84%, transparent);
+  color: #fed58d;
+  font-size: .72rem;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.game-moment-badge[data-moment="spring"] { --art-size: 41px; color: #ffcdad; }
+.game-moment-badge[data-moment="hu"] { --art-size: 36px; }
+.game-moment-badge > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.game-play-caption { display: flex; min-width: 0; align-items: center; justify-content: center; gap: 5px; }
+.game-play-caption > small:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mahjong-board .game-moment-badge { justify-self: center; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .game-round-result > .game-table-art { animation: game-round-art-enter 390ms cubic-bezier(.2,.85,.16,1) both; }
+  .game-round-result[data-result="loss"] > .game-table-art { animation: game-round-art-settle 290ms ease-out both; }
+  .game-moment-badge > .game-table-art { animation: game-round-art-enter 310ms cubic-bezier(.2,.85,.16,1) both; }
+  .game-moment-badge[data-moment="spring"] > .game-table-art { transform-origin: 52% 80%; animation: game-spring-open 470ms cubic-bezier(.25,.7,.15,1) both; }
+  @keyframes game-round-art-enter {
+    from { opacity: 0; transform: translate(-4px,5px) scale(.8) rotate(-10deg); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes game-round-art-settle {
+    from { opacity: 0; transform: translateY(-5px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes game-spring-open {
+    from { opacity: 0; transform: rotate(-17deg) scale(.58); }
+    to { opacity: 1; transform: none; }
+  }
+}

@@ -58,7 +58,7 @@ function strength(left: Pattern, right: Pattern) {
   return left.stars - right.stars || left.special - right.special || right.size - left.size || left.high - right.high;
 }
 
-function classify(cards: number[], game: CardGame) {
+export function classifyCardPlay(cards: number[], game: CardGame) {
   const ranks = cards.map(playingCardRank);
   if (game !== 'landlord' && ranks.every(rank => rank >= 13)) {
     if (ranks.length === 4) return {kind:'royal', high:14, size:4, stars:game === 'firefight' ? 7 : 9, special:1};
@@ -79,8 +79,8 @@ function classify(cards: number[], game: CardGame) {
 
 export function isLegalPlay(cards: number[], last: number[], game: CardGame) {
   if (!cards.length || cards.length !== new Set(cards).size) return false;
-  const candidate = classify(cards,game);
-  const previous = classify(last,game);
+  const candidate = classifyCardPlay(cards,game);
+  const previous = classifyCardPlay(last,game);
   if (!candidate) return false;
   if (!previous) return true;
   if (candidate.stars || previous.stars) return strength(candidate,previous) > 0;

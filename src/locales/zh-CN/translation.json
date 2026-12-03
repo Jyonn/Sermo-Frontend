@@ -1,4 +1,12 @@
 {
+  "game.counterSpring": "反春",
+  "game.momentBomb": "炸弹",
+  "game.momentRocket": "王炸",
+  "game.momentChainBomb": "连炸",
+  "game.momentRoyalBomb": "四王炸",
+  "game.momentThreeJokers": "三王炸",
+  "game.roundSummary": "返回结算",
+  "game.roundLost": "这局输了",
   "game.quickVoice.hurry": "我等到花儿都谢了！",
   "game.quickVoice.well_played": "这手配合漂亮！",
   "game.quickVoice.my_bad": "这把我的！",

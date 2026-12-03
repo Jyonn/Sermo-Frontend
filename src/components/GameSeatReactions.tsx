@@ -2,9 +2,9 @@ import {useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties,
 import {ROOM_REACTIONS, type RoomReaction} from '../lib/gameQuickVoice';
 import {useI18n} from '../lib/language';
 import type {RoomReactionClip, useGameQuickVoice} from '../lib/useGameQuickVoice';
+import {GameTableArt} from './GameTableArt';
 import './GameSeatReactions.css';
 
-const symbols: Record<RoomReaction, string> = {egg:'🥚', applause:'👏', tea:'🍵'};
 type Interaction = ReturnType<typeof useGameQuickVoice>;
 type Player = {user_id: number; name: string};
 
@@ -61,7 +61,7 @@ export function GameSeatReaction({player, children, self, side, interaction}: {
         <strong>{player.name}</strong>
         <span className="game-reaction-options">
           {ROOM_REACTIONS.map(reaction => <button key={reaction} type="button" disabled={interaction.sending || interaction.cooling}
-            onClick={() => void react(reaction)}><span aria-hidden="true">{symbols[reaction]}</span>{t(`game.reaction.${reaction}`)}</button>)}
+            onClick={() => void react(reaction)}><GameTableArt art={reaction} />{t(`game.reaction.${reaction}`)}</button>)}
         </span>
         {(error || interaction.cooling) && <small role="status">{t(error ? 'game.reaction.failed' : 'game.quickVoice.cooldown')}</small>}
       </span>}
@@ -76,6 +76,14 @@ export function GameReactionFlights({room, reactions, players}: {
   const layer = useRef<HTMLDivElement>(null);
   const latest = useRef({room, id:0});
   const [flights, setFlights] = useState<Array<{event: RoomReactionClip; style: CSSProperties}>>([]);
+
+  useEffect(() => {
+    if (!room) return;
+    for (const atlas of ['round-results','table-moments','table-reactions']) {
+      const image = new Image();
+      image.src = `/activity/table-art/${atlas}.webp`;
+    }
+  }, [room]);
 
   useLayoutEffect(() => {
     if (latest.current.room === room) return;
@@ -121,8 +129,8 @@ export function GameReactionFlights({room, reactions, players}: {
       aria-hidden="true" onAnimationEnd={animation => {
         if (animation.target === animation.currentTarget) setFlights(previous => previous.filter(item => item.event.id !== event.id));
       }}>
-      <span className="game-reaction-item">{symbols[event.reaction]}</span>
-      <span className="game-reaction-impact">{event.reaction === 'egg' ? '🍳' : symbols[event.reaction]}</span>
+      <span className="game-reaction-item"><GameTableArt art={event.reaction} /></span>
+      <span className="game-reaction-impact"><GameTableArt art={event.reaction === 'egg' ? 'egg-impact' : event.reaction} /></span>
     </span>)}
   </div>;
 }

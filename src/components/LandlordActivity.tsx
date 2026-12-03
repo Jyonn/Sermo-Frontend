@@ -16,8 +16,9 @@ import {GameQuickVoiceButton, GameQuickVoiceCaption} from './GameQuickVoice';
 import {GameReactionFlights, GameSeatReaction} from './GameSeatReactions';
 import {useGameQuickVoice} from '../lib/useGameQuickVoice';
 import {useGameTableSound} from '../lib/useGameTableSound';
+import {cardMoment, GameMomentBadge, GameRoundResult} from './GameTableArt';
 import {CardRuleGuide} from './GameRules';
-import {isLegalPlay} from '../lib/cardPatterns';
+import {classifyCardPlay, isLegalPlay} from '../lib/cardPatterns';
 import {TableModePicker} from './TableModePicker';
 import {SettingsDialog} from './SettingsDialog';
 import {UserAvatar} from './UserAvatar';
@@ -199,6 +200,7 @@ export function LandlordActivity({activity, exitHandler, onMinimize, headerTarge
     async () => Boolean(table && await perform({action:'leave',code:table.code,round:table.round,version:table.version})));
   const lastPlay = table?.last_cards ?? (table?.last_player != null ? table.moves[table.last_player]?.cards ?? [] : []);
   const lastPlayer = table?.seats.find(seat => seat.position === table.last_player)?.member.name ?? '';
+  const lastMoment = cardMoment(classifyCardPlay(lastPlay,'landlord')?.kind);
   const myClock = live && !self?.trustee && (turn || (doubling && self?.doubled === null));
   const roomSound = useGameTableSound('landlord',{
     inRoom:Boolean(table && table.status !== 'abandoned'), round:table && table.round > 0 ? `${table.code}:${table.round}` : undefined,
@@ -275,13 +277,16 @@ export function LandlordActivity({activity, exitHandler, onMinimize, headerTarge
           </> : table.status === 'abandoned' ? <>
             {icon('door_open')}<strong>{t('landlord.abandoned')}</strong>
           </> : <>
-            {table.status === 'finished' ? <div className="game-round-result" role="status">
-              {icon(self?.won ? 'emoji_events' : 'flag')}
-              <strong>{t(!self?.score ? 'landlord.prepareNext' : self.won ? 'landlord.win' : 'landlord.loss')}</strong>
-              <small>{t(table.forfeited_position != null ? 'game.finishedByForfeit' : table.winner === table.landlord ? 'landlord.landlordWon' : 'landlord.farmersWon')}{table.spring ? ` · ${t('landlord.spring')}` : ''}</small>
-            </div> : <div className="landlord-turn-row"><strong className="landlord-turn" role="status">{t(table.must_pass ? 'game.mustPass' : doubling ? 'landlord.doubling' : bidding ? (turn ? 'landlord.yourBid' : 'landlord.otherBid') : (turn ? 'landlord.yourPlay' : 'landlord.otherPlay'), {name: table.seats.find(seat => seat.position === table.turn)?.member.name ?? ''})}</strong></div>}
+            {table.status === 'finished' ? <GameRoundResult key={table.round} result={!self?.score ? 'draw' : self.won ? 'win' : 'loss'}
+              title={t(!self?.score ? 'landlord.prepareNext' : self.won ? 'landlord.win' : 'game.roundLost')}
+              detail={t(table.forfeited_position != null ? 'game.finishedByForfeit' : table.winner === table.landlord ? 'landlord.landlordWon' : 'landlord.farmersWon')}>
+              {table.spring && <GameMomentBadge art="spring" label={t(table.winner === table.landlord ? 'landlord.spring' : 'game.counterSpring')} />}
+            </GameRoundResult> : <div className="landlord-turn-row"><strong className="landlord-turn" role="status">{t(table.must_pass ? 'game.mustPass' : doubling ? 'landlord.doubling' : bidding ? (turn ? 'landlord.yourBid' : 'landlord.otherBid') : (turn ? 'landlord.yourPlay' : 'landlord.otherPlay'), {name: table.seats.find(seat => seat.position === table.turn)?.member.name ?? ''})}</strong></div>}
             {table.last_player !== null && lastPlay.length > 0 && <div key={`${table.last_player}:${lastPlay.join(',')}`} className="landlord-last-play game-played-hand">
-              <small>{t(table.status === 'finished' ? 'game.finalPlay' : 'landlord.lastPlay', {name:lastPlayer})}</small>
+              <div className="game-play-caption">
+                <small>{t(table.status === 'finished' ? 'game.finalPlay' : 'landlord.lastPlay', {name:lastPlayer})}</small>
+                {lastMoment && <GameMomentBadge art={lastMoment.art} label={t(lastMoment.label)} />}
+              </div>
               <PlayingCardStack count={lastPlay.length} compact>{lastPlay.map(id => <PlayingCard id={id} key={id} />)}</PlayingCardStack>
             </div>}
           </>}
