@@ -13,7 +13,9 @@ import {PlayingCard, PlayingCardStack, SelectableHand, playingCardRank} from './
 import {GameTableTools, GameSeatClock, useGameExit, type GameExitHandler} from './GameTableControls';
 import {GameRoomHeader, type GameRoomHeaderTarget} from './GameRoomHeader';
 import {GameQuickVoiceButton, GameQuickVoiceCaption} from './GameQuickVoice';
+import {GameReactionFlights, GameSeatReaction} from './GameSeatReactions';
 import {useGameQuickVoice} from '../lib/useGameQuickVoice';
+import {useGameTableSound} from '../lib/useGameTableSound';
 import {CardRuleGuide} from './GameRules';
 import {isLegalPlay} from '../lib/cardPatterns';
 import {TableModePicker} from './TableModePicker';
@@ -24,8 +26,8 @@ import './LandlordActivity.css';
 const icon = (name: string) => <span aria-hidden="true" className="material-symbols-outlined">{name}</span>;
 const MODES = [['classic','tabletop.classic'], ['no_shuffle','landlord.noShuffle']] as const;
 
-function Seat({table, position, self = false, seconds, quickVoice}: {
-  table: LandlordTableView; position: number; self?: boolean; seconds: number; quickVoice: ReturnType<typeof useGameQuickVoice>;
+function Seat({table, position, self = false, side, seconds, quickVoice}: {
+  table: LandlordTableView; position: number; self?: boolean; side?: 'right'; seconds: number; quickVoice: ReturnType<typeof useGameQuickVoice>;
 }) {
   const {t} = useI18n();
   const seat = table.seats.find(item => item.position === position);
@@ -33,14 +35,16 @@ function Seat({table, position, self = false, seconds, quickVoice}: {
   const bid = table.bids[position];
   const move = table.moves[position];
   const finished = table.status === 'finished';
-  const isLandlord = !finished && position === table.landlord;
+  const isLandlord = position === table.landlord;
   const label = finished ? t(seat.ready ? 'landlord.ready' : 'landlord.notReady') : table.landlord !== null && !isLandlord ? t('landlord.farmer')
     : table.status === 'bidding' && typeof bid === 'number' ? t(bid ? 'landlord.bidPoints' : 'landlord.noBid', {points: bid}) : '';
   const active = position === table.turn || (table.status === 'doubling' && seat.doubled === null);
   return <div className={`landlord-seat game-seat${active ? ' is-turn' : ''}${isLandlord ? ' is-landlord' : ''}${seat.ready ? ' is-ready' : ''}`}>
     <GameQuickVoiceCaption message={quickVoice.messageFor(seat.member.user_id)} />
     <div className="landlord-seat-portrait">
-      <UserAvatar className="landlord-seat-avatar" name={seat.member.name} uri={seat.member.avatar_uri} />
+      <GameSeatReaction player={seat.member} self={self} side={side} interaction={quickVoice}>
+        <UserAvatar className="landlord-seat-avatar" name={seat.member.name} uri={seat.member.avatar_uri} />
+      </GameSeatReaction>
       {isLandlord && <span className="landlord-role-seal">{icon('workspace_premium')}{t('landlord.landlord')}</span>}
     </div>
     <GameSeatClock seconds={active ? seconds : null} />
@@ -50,6 +54,7 @@ function Seat({table, position, self = false, seconds, quickVoice}: {
     </div>
     {seat.doubled && ['doubling', 'playing'].includes(table.status) && <span className="landlord-passed" aria-label={t('landlord.double')}>×2</span>}
     {table.status === 'playing' && move && !move.cards.length && <span className="landlord-passed">{t('landlord.pass')}</span>}
+    {finished && seat.score !== 0 && <b className={`game-seat-score${seat.won ? ' is-victor' : ''}`}>{seat.score > 0 ? '+' : ''}{seat.score}</b>}
   </div>;
 }
 
@@ -193,6 +198,15 @@ export function LandlordActivity({activity, exitHandler, onMinimize, headerTarge
   const exit = useGameExit(Boolean(table && table.status !== 'abandoned'),live,exitHandler,
     async () => Boolean(table && await perform({action:'leave',code:table.code,round:table.round,version:table.version})));
   const lastPlay = table?.last_cards ?? (table?.last_player != null ? table.moves[table.last_player]?.cards ?? [] : []);
+  const lastPlayer = table?.seats.find(seat => seat.position === table.last_player)?.member.name ?? '';
+  const myClock = live && !self?.trustee && (turn || (doubling && self?.doubled === null));
+  const roomSound = useGameTableSound('landlord',{
+    inRoom:Boolean(table && table.status !== 'abandoned'), round:table && table.round > 0 ? `${table.code}:${table.round}` : undefined,
+    turn:myClock ? String(table?.deadline) : undefined, seconds:myClock ? remaining : undefined,
+    move:lastPlay.length ? `${table?.last_player}:${lastPlay.join(',')}` : undefined,
+    result:table?.status === 'finished' ? self?.won ? 'win' : 'finish' : undefined,
+    reaction:quickVoice.lastReactionId,
+  });
   const hand = table ? [...table.hand].sort((a, b) => playingCardRank(b) - playingCardRank(a)) : [];
   const canAct = turn && !busy && remaining > 0 && !self?.trustee;
   const canSubmit = Boolean(playing && canAct && isLegalPlay(selected,lastPlay,'landlord'));
@@ -232,12 +246,25 @@ export function LandlordActivity({activity, exitHandler, onMinimize, headerTarge
     </div> : <div className={`landlord-room is-${table.status}`}>
       <div className="landlord-board">
         <div className="landlord-table-nav">
-          <span className="landlord-round-no">{t('landlord.round', {count:table.round})}</span>
-          <span>{t(table.mode === 'no_shuffle' ? 'landlord.noShuffle' : 'tabletop.classic')}
-            {table.base ? ` · ${t('landlord.tableStakes', {base: table.base, multiplier: table.multiplier})}` : ''}</span>
-          <button className="landlord-text-button" type="button" onClick={() => setDialog('rules')}>{t('landlord.rules')}</button>
-          <GameTableTools game="landlord" active={live} cue={remaining && !self?.trustee ? bidding && turn ? 'bid' : doubling && self?.doubled === null ? 'double' : playing && turn && !table.must_pass ? 'play' : null : null}
-            token={table.deadline ?? undefined} quickVoice={quickVoice} />
+          <div className="game-table-meta">
+            <strong>{t(table.mode === 'no_shuffle' ? 'landlord.noShuffle' : 'tabletop.classic')}</strong>
+            {table.round > 0 && <small>{t('landlord.round', {count:table.round})}
+              {table.base ? ` · ${t('landlord.tableStakes', {base: table.base, multiplier: table.multiplier})}` : ''}</small>}
+          </div>
+          {(live || table.status === 'finished') && <div className="game-table-opening">
+            <small>{t('landlord.bottomCards')}</small>
+            <div className="game-table-opening-cards" role="group" aria-label={t('landlord.bottomCards')}>
+              {Array.from({length:3}, (_, index) => <PlayingCard id={table.bottom_cards[index]} key={index} />)}
+            </div>
+          </div>}
+          <div className="game-table-meta-actions">
+            <button className="landlord-text-button" type="button" onClick={() => setDialog('rules')}>{t('landlord.rules')}</button>
+            {table.status === 'finished' && <button className="landlord-text-button" type="button" onClick={openRanking}
+              aria-label={t('landlord.ranking')} title={t('landlord.ranking')}>{icon('emoji_events')}</button>}
+            <GameTableTools game="landlord" active={table.status !== 'abandoned'} cue={remaining && myClock
+              ? bidding ? 'bid' : doubling ? 'double' : table.must_pass ? 'blocked' : 'play' : null}
+              token={table.deadline ?? undefined} roomSound={roomSound} quickVoice={quickVoice} />
+          </div>
         </div>
         <div className="landlord-arena">
           <Seat table={table} position={(table.your_seat + 2) % 3} seconds={remaining} quickVoice={quickVoice} />
@@ -245,27 +272,25 @@ export function LandlordActivity({activity, exitHandler, onMinimize, headerTarge
           {table.status === 'waiting' ? <>
             <img className="landlord-table-art" src={LANDLORD_ART} alt="" />
             <strong>{t('landlord.waiting')}</strong><span>{t('landlord.seated', {count: table.ready_count})}</span>
-          </> : table.status === 'finished' || table.status === 'abandoned' ? <>
-            {icon(table.status === 'abandoned' ? 'door_open' : 'emoji_events')}
-            <strong>{t(table.status === 'abandoned' ? 'landlord.abandoned' : !self?.score ? 'landlord.prepareNext' : self.won ? 'landlord.win' : 'landlord.loss')}</strong>
-            {table.status === 'finished' && !!self?.score && <>
-              <span>{t(table.forfeited_position != null ? 'game.finishedByForfeit' : table.winner === table.landlord ? 'landlord.landlordWon' : 'landlord.farmersWon')}{table.spring ? ` · ${t('landlord.spring')}` : ''}</span>
-              <div className="landlord-settlement">{table.seats.map(seat => <span key={seat.position}><b>{seat.score > 0 ? '+' : ''}{seat.score}</b>{seat.position === table.your_seat ? t('common.you') : seat.member.name}</span>)}</div>
-            </>}
+          </> : table.status === 'abandoned' ? <>
+            {icon('door_open')}<strong>{t('landlord.abandoned')}</strong>
           </> : <>
-            <PlayingCardStack count={3} label={t('landlord.bottomCards')} compact>{Array.from({length:3}, (_, index) => <PlayingCard id={table.bottom_cards[index]} key={index} />)}</PlayingCardStack>
-            <div className="landlord-turn-row"><strong className="landlord-turn" role="status">{t(table.must_pass ? 'game.mustPass' : doubling ? 'landlord.doubling' : bidding ? (turn ? 'landlord.yourBid' : 'landlord.otherBid') : (turn ? 'landlord.yourPlay' : 'landlord.otherPlay'), {name: table.seats.find(seat => seat.position === table.turn)?.member.name ?? ''})}</strong></div>
-            {table.last_player !== null && <div className="landlord-last-play">
-              <small>{t('landlord.lastPlay', {name: table.seats.find(seat => seat.position === table.last_player)?.member.name ?? ''})}</small>
+            {table.status === 'finished' ? <div className="game-round-result" role="status">
+              {icon(self?.won ? 'emoji_events' : 'flag')}
+              <strong>{t(!self?.score ? 'landlord.prepareNext' : self.won ? 'landlord.win' : 'landlord.loss')}</strong>
+              <small>{t(table.forfeited_position != null ? 'game.finishedByForfeit' : table.winner === table.landlord ? 'landlord.landlordWon' : 'landlord.farmersWon')}{table.spring ? ` · ${t('landlord.spring')}` : ''}</small>
+            </div> : <div className="landlord-turn-row"><strong className="landlord-turn" role="status">{t(table.must_pass ? 'game.mustPass' : doubling ? 'landlord.doubling' : bidding ? (turn ? 'landlord.yourBid' : 'landlord.otherBid') : (turn ? 'landlord.yourPlay' : 'landlord.otherPlay'), {name: table.seats.find(seat => seat.position === table.turn)?.member.name ?? ''})}</strong></div>}
+            {table.last_player !== null && lastPlay.length > 0 && <div key={`${table.last_player}:${lastPlay.join(',')}`} className="landlord-last-play game-played-hand">
+              <small>{t(table.status === 'finished' ? 'game.finalPlay' : 'landlord.lastPlay', {name:lastPlayer})}</small>
               <PlayingCardStack count={lastPlay.length} compact>{lastPlay.map(id => <PlayingCard id={id} key={id} />)}</PlayingCardStack>
             </div>}
           </>}
         </div>
-          <Seat table={table} position={(table.your_seat + 1) % 3} seconds={remaining} quickVoice={quickVoice} />
+          <Seat table={table} position={(table.your_seat + 1) % 3} side="right" seconds={remaining} quickVoice={quickVoice} />
         </div>
       </div>
       <div className="landlord-play-controls">
-        {canChooseMode && <div className="landlord-mode-row"><TableModePicker choices={MODES} mode={table.mode ?? 'classic'} disabled={busy}
+        {canChooseMode && table.status === 'waiting' && <div className="landlord-mode-row"><TableModePicker choices={MODES} mode={table.mode ?? 'classic'} disabled={busy}
           onChange={mode => void perform({action:'mode', code:table.code, version:table.version, value:mode})} /></div>}
         {bidding || doubling || playing ? <>
           <SelectableHand key={`${table.code}:${table.round}`} cards={hand}
@@ -284,8 +309,8 @@ export function LandlordActivity({activity, exitHandler, onMinimize, headerTarge
           </div> : <div className="landlord-controls">
             <button className="landlord-secondary" type="button" disabled={!canAct || !table.can_pass}
               onClick={() => void perform({action:'pass', code:table.code, version:table.version})}>{t('landlord.pass')}</button>
-            <button className="landlord-secondary" type="button" disabled={!canAct}
-              onClick={() => table.suggested_cards.length ? setSelected(table.suggested_cards) : showToast(t('landlord.noHint'), 'info')}>{t('landlord.hint')}</button>
+            <button className="landlord-secondary" type="button" disabled={!canAct || !table.suggested_cards.length}
+              onClick={() => setSelected(table.suggested_cards)}>{t('landlord.hint')}</button>
             <button className="landlord-primary" type="button" disabled={!canSubmit}
               onClick={() => void perform({action:'play', code:table.code, version:table.version, cards:selected})}>{t('landlord.play')}</button>
           </div>}
@@ -299,23 +324,25 @@ export function LandlordActivity({activity, exitHandler, onMinimize, headerTarge
         </> : table.status === 'waiting' ? <div className="landlord-controls">
           <Seat table={table} position={table.your_seat} seconds={remaining} quickVoice={quickVoice} self />
         </div> : table.status === 'finished' ? <div className="landlord-rematch">
-          <span className="landlord-choice">{t('landlord.readyCount', {count:table.seats.filter(seat => seat.ready).length})}</span>
-          <div className="landlord-controls">
-            <button className={self?.ready ? 'landlord-secondary' : 'landlord-primary'} type="button" disabled={busy} aria-pressed={self?.ready ?? false}
-              onClick={() => void perform({action:'ready', code:table.code, version:table.version, round:table.round, mode:table.mode, value:!self?.ready})}>{t(self?.ready ? 'landlord.cancelReady' : 'landlord.readyUp')}</button>
-            {table.your_seat === table.host && <button className="landlord-primary" type="button" disabled={busy || !table.can_start}
-              onClick={() => void perform({action:'start', code:table.code, version:table.version, round:table.round})}>{t('landlord.startNext')}</button>}
+          <Seat table={table} position={table.your_seat} seconds={remaining} quickVoice={quickVoice} self />
+          <div className="landlord-rematch-main">
+            <span className="landlord-choice">{t('landlord.readyCount', {count:table.seats.filter(seat => seat.ready).length})}</span>
+            <div className="landlord-controls">
+              <button className={self?.ready ? 'landlord-secondary' : 'landlord-primary'} type="button" disabled={busy} aria-pressed={self?.ready ?? false}
+                onClick={() => void perform({action:'ready', code:table.code, version:table.version, round:table.round, mode:table.mode, value:!self?.ready})}>{t(self?.ready ? 'landlord.cancelReady' : 'landlord.readyUp')}</button>
+              {table.your_seat === table.host && <button className="landlord-primary" type="button" disabled={busy || !table.can_start}
+                onClick={() => void perform({action:'start', code:table.code, version:table.version, round:table.round})}>{t('landlord.startNext')}</button>}
+            </div>
           </div>
-          <div className="landlord-controls landlord-table-actions">
-            <Seat table={table} position={table.your_seat} seconds={remaining} quickVoice={quickVoice} self />
-            <button className="landlord-text-button" type="button" onClick={openRanking}>{icon('emoji_events')}{t('landlord.ranking')}</button>
-          </div>
+          {canChooseMode && <TableModePicker choices={MODES} mode={table.mode ?? 'classic'} disabled={busy}
+            onChange={mode => void perform({action:'mode', code:table.code, version:table.version, value:mode})} />}
         </div> : <div className="landlord-controls">
           <button className="landlord-secondary" type="button" onClick={returnToLobby}>{t('landlord.backLobby')}</button>
           <button className="landlord-primary" type="button" onClick={openRanking}>{icon('emoji_events')}{t('landlord.ranking')}</button>
         </div>}
         {failed && <p className="landlord-reconnecting" role="status">{t('landlord.reconnecting')}</p>}
       </div>
+      <GameReactionFlights room={quickVoice.room} reactions={quickVoice.reactions} players={table.seats.map(seat => seat.member)} />
       <GameQuickVoiceButton game="landlord" voice={quickVoice} />
     </div>}
     <SettingsDialog open={dialog === 'rules'} title={t('landlord.rules')} onClose={() => setDialog(null)}>

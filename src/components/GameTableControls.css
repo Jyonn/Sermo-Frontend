@@ -87,3 +87,26 @@
   .game-seat-clock.is-urgent { animation: game-clock-tick 1s linear infinite alternate; }
 }
 @keyframes game-clock-tick { to { box-shadow: 0 0 0 2px #f4b48d; } }
+.game-table-meta { display: grid; gap: 3px; min-width: 0; line-height: 1.15; }
+.game-table-meta strong { color: var(--table-ink, var(--landlord-ivory)); font-size: .89rem; white-space: nowrap; }
+.game-table-meta small, .game-table-opening small { color: var(--table-muted, #e0cd9e); font-size: .66rem; font-weight: 600; }
+.game-table-meta-actions { grid-column: 3; display: flex; align-items: center; justify-self: end; gap: clamp(3px,1cqw,10px); }
+.game-table-opening { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.game-table-opening > span { display: inline-flex; align-items: center; gap: 5px; color: var(--table-muted, #e0cd9e); font-size: .72rem; }
+.game-table-opening .material-symbols-outlined { font-size: 15px; }
+.game-table-opening-cards { display: flex; gap: 2px; }
+.game-table-opening-cards .playing-card { width: clamp(18px,3cqw,25px); padding: 2px; border-radius: 4px; font-size: clamp(.47rem,1.23cqw,.65rem); }
+.game-round-result { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; color: var(--table-accent, #ffdc98); }
+.game-round-result > .material-symbols-outlined { font-size: 19px; }
+.game-round-result > strong { font-size: clamp(.83rem,2.05cqw,1.13rem); line-height: 1.1; }
+.game-round-result > small { color: var(--table-muted, #edcf99); font-size: .7rem; }
+.game-seat-score { color: #e0c8b7; font-size: .78rem; font-variant-numeric: tabular-nums; }
+.game-seat-score.is-victor { color: var(--table-accent, #ffdc98); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .game-played-hand { animation: game-hand-arrive 175ms cubic-bezier(.2,.7,.15,1) both; }
+  @keyframes game-hand-arrive {
+    from { opacity: .3; transform: translateY(8px); }
+    to { opacity: 1; transform: none; }
+  }
+}

@@ -9,6 +9,7 @@ const presets = {
   hello: 'waving_hand', wait: 'hourglass_empty', good_play: 'thumb_up', close: 'bolt',
   thanks: 'favorite', next_round: 'replay', good_hand: 'style', your_call: 'psychology',
   your_turn: 'schedule', your_guess: 'schedule',
+  hurry: 'local_florist', well_played: 'celebration', my_bad: 'sentiment_neutral',
 } as const;
 
 export function GameQuickVoiceButton({game, voice}: {
@@ -22,8 +23,9 @@ export function GameQuickVoiceButton({game, voice}: {
   const toggle = useRef<HTMLButtonElement>(null);
   const first = useRef<HTMLButtonElement>(null);
   const id = useId();
-  const tablePhrases = game === 'duel' ? ['your_guess', 'your_call'] as const : ['your_turn', 'good_hand'] as const;
-  const phrases = [...tablePhrases, ...ROOM_VOICE_COMMON];
+  const phrases: readonly RoomVoicePhrase[] = game === 'duel'
+    ? ['your_guess', 'your_call', ...ROOM_VOICE_COMMON]
+    : ['hurry', 'your_turn', 'good_play', 'well_played', 'my_bad', 'thanks', 'next_round', 'hello'];
   useModalFocus(panel, open, close, {manageLayer:false, autoFocus:false, restoreFocus:false});
 
   useEffect(() => {setOpen(false); setFailed(false);}, [voice.room, voice.enabled]);
@@ -63,7 +65,7 @@ export function GameQuickVoiceButton({game, voice}: {
           <span className="material-symbols-outlined" aria-hidden="true">close</span>
         </button>
       </header>
-      <div className="game-quick-voice-presets">
+      <div className="game-quick-voice-presets" data-table={game === 'duel' ? undefined : ''}>
         {phrases.map((phrase, index) => <button key={phrase} ref={index === 0 ? first : undefined} type="button"
           disabled={voice.sending || voice.cooling} onClick={() => void send(phrase)}>
           <span className="material-symbols-outlined" aria-hidden="true">{presets[phrase]}</span>

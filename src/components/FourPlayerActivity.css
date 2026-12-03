@@ -52,6 +52,7 @@
 .four-player-open small, .four-player-placeholder { color: var(--table-muted); font-size: .82rem; }
 .four-player-placeholder { margin: 12px 0 0; }
 .four-player-room {
+  position: relative;
   display: grid;
   grid-template-rows: auto minmax(0,1fr) auto;
   min-height: var(--four-board-height);
@@ -59,7 +60,7 @@
   padding: max(12px,var(--game-safe-top,0px)) max(15px,var(--game-safe-right,0px)) max(10px,var(--game-safe-bottom,0px)) max(15px,var(--game-safe-left,0px));
   background: radial-gradient(ellipse at 50% 44%, var(--table-felt) 18%, var(--table-shadow) 87%);
 }
-.four-player-room-info { display: flex; justify-content: center; align-items: center; gap: 10px; min-height: 37px; padding-inline: 48px; color: var(--table-accent); font-size: .8rem; font-weight: 700; }
+.four-player-room-info { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 7px; min-height: 39px; padding-inline: clamp(98px,13cqw,138px) clamp(36px,6cqw,64px); }
 .four-player-arena {
   display: grid;
   grid-template-columns: minmax(0, .8fr) minmax(0, 2.9fr) minmax(0, .8fr);
@@ -84,7 +85,7 @@
 .four-player-seat strong { font-size: .79rem; }
 .four-player-seat strong .material-symbols-outlined { margin-inline-start: 4px; color: var(--table-accent); font-size: .83rem; vertical-align: -.15em; }
 .four-player-seat.is-turn { border-color: var(--table-accent); box-shadow: 0 0 0 2px var(--table-edge); }
-.four-player-seat.is-ready > div > span, .four-player-points { color: var(--table-accent); }
+.four-player-seat.is-ready > div > span { color: var(--table-accent); }
 .four-player-seat.is-empty { justify-content: center; font-size: .72rem; color: var(--table-muted); border-style: dashed; background: transparent; }
 .four-player-seat.is-empty .material-symbols-outlined { font-size: 1rem; }
 .four-player-avatar { flex: 0 0 auto; width: 28px; height: 28px; }
@@ -95,10 +96,11 @@
 .four-player-turn strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .four-player-turn time { padding: 2px 6px; border: 1px solid var(--table-edge); border-radius: 6px; color: var(--table-accent); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .four-player-last { display: grid; gap: 3px; container-type: inline-size; }
+.four-player-last .is-compact { --card-width: clamp(31px,8cqw,48px); --card-max-step: calc(var(--card-width) * .53); }
 .four-player-controls { position: relative; display: grid; justify-items: center; gap: 4px; min-width: 0; padding-inline: clamp(0px,3cqw,24px); }
 .four-player-controls:has(> .is-south) { min-height: 38px; }
-.four-player-controls > .is-south { position: absolute; inset: auto auto 0 0; max-width: 115px; }
-.four-player-controls:has(> .is-south) .four-player-actions { margin-inline: 112px 44px; }
+.four-player-controls > .is-south { position: absolute; inset: auto auto 0 0; max-width: 131px; }
+.four-player-controls:has(> .is-south) .four-player-actions { margin-inline: 132px 44px; }
 .four-player-controls .selectable-hand { width: 100%; container-type: inline-size; --playing-card-width: clamp(35px, 8cqw, 60px); }
 .four-player-management { display: grid; gap: 6px; justify-items: center; }
 .four-player .table-mode-picker { color: var(--table-ink); }
@@ -156,13 +158,18 @@
 .mahjong-tile.is-drawn { margin-inline-start: 5px; }
 .mahjong-discarded, .mahjong-melds, .mahjong-latest, .four-player-actions { --tile-width: 18px; --tile-type: .61rem; }
 .mahjong-hand { display: flex; justify-content: center; gap: 2px; width: 100%; padding-block-start: 7px; --tile-width: clamp(16px,5.35cqw,48px); --tile-type: clamp(.65rem,2.65cqw,1.48rem); }
+.mahjong-winning { display: grid; justify-items: center; gap: 7px; color: var(--table-accent); --tile-width: clamp(15px,3.25cqw,31px); }
+.mahjong-winning small { font-size: .73rem; }
+.mahjong-winning-tiles { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px; max-width: 100%; padding: 2px; }
+.mahjong-winning-meld { display: inline-flex; gap: 1px; margin-inline-end: 4px; }
+.mahjong-tile.is-highlighted { outline: 2px solid #edbf71; outline-offset: -1px; filter: brightness(1.07); }
 
 @media (any-pointer: coarse) and (max-width: 980px), (max-height: 540px) {
   .four-player { --four-board-height: 100dvh; }
   .four-player-hero { padding-block-start: 42px; }
   .four-player-lobby { padding-block-start: 48px; }
   .four-player-room { row-gap: 3px; padding-block-end: max(7px,var(--game-safe-bottom,0px)); }
-  .four-player-room.is-playing { height: var(--four-board-height); min-height: 0; }
+  .four-player-room:is(.is-playing, .is-finished) { height: var(--four-board-height); min-height: 0; }
   .four-player-arena { min-height: 0; gap: 4px 6px; padding: 5px 9px; }
   .four-player-center { min-height: 0; align-self: stretch; align-content: safe center; overflow: auto; scrollbar-width: thin; }
   .four-player-controls .is-selectable { --playing-card-width: 40px; padding-block: 8px 1px; }

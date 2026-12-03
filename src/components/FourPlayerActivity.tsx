@@ -14,7 +14,9 @@ import {PlayingCard, PlayingCardStack, SelectableHand, playingCardRank} from './
 import {GameTableTools, GameSeatClock, useGameExit, type GameExitHandler} from './GameTableControls';
 import {GameRoomHeader, type GameRoomHeaderTarget} from './GameRoomHeader';
 import {GameQuickVoiceButton, GameQuickVoiceCaption} from './GameQuickVoice';
+import {GameReactionFlights, GameSeatReaction} from './GameSeatReactions';
 import {useGameQuickVoice} from '../lib/useGameQuickVoice';
+import {useGameTableSound} from '../lib/useGameTableSound';
 import {GameLeaderboard} from './GameLeaderboard';
 import {CardRuleGuide, MahjongRuleGuide} from './GameRules';
 import {isLegalPlay} from '../lib/cardPatterns';
@@ -49,32 +51,59 @@ function TableSeat({table, position, game, side, seconds, quickVoice}: {
   const active = pending ? self && Boolean(pending.choices?.length) : position === board?.turn;
   return <div className={`four-player-seat game-seat is-${side}${active ? ' is-turn' : ''}${seat.ready ? ' is-ready' : ''}`}>
     <GameQuickVoiceCaption message={quickVoice.messageFor(seat.member.user_id)} />
-    <UserAvatar className="four-player-avatar" name={seat.member.name} uri={seat.member.avatar_uri} />
+    <GameSeatReaction player={seat.member} self={self} side={side === 'north' || side === 'right' ? side : undefined} interaction={quickVoice}>
+      <UserAvatar className="four-player-avatar" name={seat.member.name} uri={seat.member.avatar_uri} />
+    </GameSeatReaction>
     <div><strong>{self ? t('common.you') : seat.member.name}{position === table.host && <small title={t('landlord.host')}>{icon('key')}</small>}</strong>
       <span>{role && `${role} · `}{status}</span></div>
-    {table.status === 'finished' && seat.score !== null && <b className="four-player-points">{seat.score > 0 ? '+' : ''}{seat.score}</b>}
+    {table.status === 'finished' && seat.score !== null && <b className={`game-seat-score${board?.winners.includes(position) ? ' is-victor' : ''}`}>{seat.score > 0 ? '+' : ''}{seat.score}</b>}
     <GameSeatClock seconds={active ? seconds : null} />
   </div>;
 }
 
 function MahjongCenter({board, yourSeat}: {board: MahjongBoard; yourSeat: number}) {
   const {t} = useI18n();
+  const latest = board.pending ?? board.last_discard;
   return <div className="mahjong-board">
-    <div className="mahjong-wall"><span>{t('tabletop.wall', {count:board.wall_count})}</span>
-      {board.pending && <span className="mahjong-latest"><MahjongTile tile={board.pending.tile} />
-        {t(board.pending.kind === 'added_kong' ? 'tabletop.addedKong' : 'tabletop.lastDiscard')}</span>}
-    </div>
+    {latest && <div className="mahjong-wall">
+      <span className="mahjong-latest"><MahjongTile tile={latest.tile} />
+        {t(board.pending?.kind === 'added_kong' ? 'tabletop.addedKong' : 'tabletop.lastDiscard')}</span>
+    </div>}
     <div className="mahjong-rivers">
       {[2,3,1,0].map(relative => {
         const position = (yourSeat + relative) % 4;
         return <div key={position} className="mahjong-river">
           <small>{t(WINDS[(position - board.dealer + 4) % 4])}</small>
-          <div className="mahjong-discarded" tabIndex={0}>{board.rivers[position].map(tile => <MahjongTile key={tile} tile={tile} />)}</div>
+          <div className="mahjong-discarded" tabIndex={0}>{board.rivers[position].map(tile =>
+            <MahjongTile key={tile} tile={tile} highlighted={tile === board.last_discard?.tile} />)}</div>
           {!!board.melds[position].length && <div className="mahjong-melds">{board.melds[position].map((meld,index) => <span key={index} aria-label={t(CALLS[meld.kind])}>
             {meld.tiles.map((tile, slot) => <MahjongTile key={slot} tile={tile} />)}
           </span>)}</div>}
         </div>;
       })}
+    </div>
+  </div>;
+}
+
+function MahjongFinish({board, table}: {board: MahjongBoard; table: FourPlayerTable}) {
+  const {t} = useI18n();
+  const win = board.win;
+  const name = (position: number) => table.seats.find(seat => seat.position === position)?.member.name ?? '';
+  if (!win) {
+    return board.last_discard ? <div className="mahjong-winning">
+      <small>{t('game.finalPlay', {name:name(board.last_discard.source)})}</small>
+      <MahjongTile tile={board.last_discard.tile} highlighted />
+    </div> : null;
+  }
+  return <div className="mahjong-winning game-played-hand">
+    <small>{win.source === null ? t('game.mahjongSelfDraw', {name:name(win.position)})
+      : t('game.mahjongWinningFrom', {name:name(win.position), source:name(win.source)})}</small>
+    <div className="mahjong-winning-tiles" role="group" aria-label={t('game.mahjongWinningHand')}>
+      {board.melds[win.position].map((meld,index) => <span className="mahjong-winning-meld" key={index}>
+        {meld.tiles.map((tile,slot) => <MahjongTile key={slot} tile={tile} />)}
+      </span>)}
+      {win.hand.filter(tile => tile !== win.tile).map(tile => <MahjongTile key={tile} tile={tile} />)}
+      <MahjongTile tile={win.tile} drawn highlighted />
     </div>
   </div>;
 }
@@ -97,6 +126,7 @@ export function FourPlayerActivity({activity, game, exitHandler, onMinimize, hea
   const {lobby, table, failed, busy, seconds, closeExpired, move, perform, retry} = useFourPlayerRoom(activity.key, canPlay, invitation);
   const quickVoice = useGameQuickVoice(activity.key, table?.code, table?.quick_voice);
   const [selected, setSelected] = useState<number[]>([]);
+  const [showRivers, setShowRivers] = useState(false);
   const [panel, setPanel] = useState<'rules' | 'share' | 'ranking' | null>(null);
   const board = table?.board;
   const meld = board && 'melds' in board ? board : null;
@@ -114,13 +144,22 @@ export function FourPlayerActivity({activity, game, exitHandler, onMinimize, hea
   const title = language.startsWith('zh') ? activity.title : activity.title_en || activity.title;
   const hand = cards ? [...cards.hand].sort((a,b) => playingCardRank(b) - playingCardRank(a)) : meld?.hand ?? [];
   const outcome = board?.outcome && OUTCOMES[board.outcome] ? t(OUTCOMES[board.outcome]) : t('landlord.loss');
+  const myClock = playing && !self?.trustee && (myTurn || Boolean(meld?.pending?.choices?.length));
+  const roomSound = useGameTableSound(game,{
+    inRoom:Boolean(table && state !== 'abandoned'), round:table && table.round > 0 ? `${table.code}:${table.round}` : undefined,
+    turn:myClock ? String(table?.deadline) : undefined, seconds:myClock ? seconds : undefined,
+    move:meld?.last_discard ? `tile:${meld.last_discard.tile}`
+      : cards?.last.length ? `${cards.last_player}:${cards.last.join(',')}` : undefined,
+    result:state === 'finished' ? board?.winners.includes(table!.your_seat) ? 'win' : 'finish' : undefined,
+    reaction:quickVoice.lastReactionId,
+  });
 
   useEffect(() => {setSelected([]);}, [table?.code, table?.round, meld?.turn, meld?.pending?.decision]);
+  useEffect(() => {setShowRivers(false);}, [table?.code, table?.round]);
   useEffect(() => {if (!canShare && panel === 'share') setPanel(null);}, [canShare, panel]);
 
-  function send(moveToSend: GameMove) {
-    setSelected([]);
-    void move(moveToSend);
+  async function send(moveToSend: GameMove) {
+    if (await move(moveToSend) && ['play','discard','claim','mahjong_action','pass'].includes(moveToSend.action)) setSelected([]);
   }
 
   return <section className={`four-player game-${game}`} data-game-room={table && state !== 'abandoned' ? '' : undefined}>
@@ -151,12 +190,24 @@ export function FourPlayerActivity({activity, game, exitHandler, onMinimize, hea
           </>}
       </div>
     </div> : <div className={`four-player-room is-${state}`}>
-      <header className="four-player-room-info"><span>{t(MODE_NAMES[table.mode])}{table.round > 0 && ` · ${t('landlord.round', {count:table.round})}`}</span>
-        <button className="landlord-text-button" type="button" onClick={() => setPanel('rules')}>{t('landlord.rules')}</button>
-        {!playing && <button className="landlord-text-button" type="button" onClick={() => setPanel('ranking')}
-          aria-label={t('landlord.ranking')} title={t('landlord.ranking')}>{icon('emoji_events')}</button>}
-        <GameTableTools game={game} active={playing} cue={!seconds || self?.trustee ? null : meld?.pending ? meld.pending.choices?.length ? 'claim' : null
-          : myTurn && !cards?.must_pass ? meld ? 'discard' : 'play' : null} token={table.deadline ?? undefined} quickVoice={quickVoice} />
+      <header className="four-player-room-info">
+        <div className="game-table-meta"><strong>{t(MODE_NAMES[table.mode])}</strong>
+          {table.round > 0 && <small>{t('landlord.round', {count:table.round})}</small>}
+        </div>
+        {((cards && cards.opening !== null) || meld) && <div className="game-table-opening">
+          {cards && cards.opening !== null && <><small>{t('tabletop.opening')}</small>
+            <div className="game-table-opening-cards"><PlayingCard id={cards.opening} /></div>
+          </>}
+          {meld && <span>{icon('splitscreen')}{t('tabletop.wall', {count:meld.wall_count})}</span>}
+        </div>}
+        <div className="game-table-meta-actions">
+          <button className="landlord-text-button" type="button" onClick={() => setPanel('rules')}>{t('landlord.rules')}</button>
+          {!playing && <button className="landlord-text-button" type="button" onClick={() => setPanel('ranking')}
+            aria-label={t('landlord.ranking')} title={t('landlord.ranking')}>{icon('emoji_events')}</button>}
+          <GameTableTools game={game} active={state !== 'abandoned'} cue={seconds && myClock
+            ? meld?.pending ? 'claim' : meld ? 'discard' : cards?.must_pass ? 'blocked' : 'play' : null}
+            token={table.deadline ?? undefined} roomSound={roomSound} quickVoice={quickVoice} />
+        </div>
       </header>
       <div className="four-player-arena">
         {(['right','north','left'] as const).map((side,index) => <TableSeat key={side} table={table} game={game} side={side} seconds={seconds} quickVoice={quickVoice}
@@ -164,8 +215,16 @@ export function FourPlayerActivity({activity, game, exitHandler, onMinimize, hea
         <div className="four-player-center">
           {state === 'waiting' ? <div className="four-player-announcement"><strong>{t(table.seats.length < 4 ? 'landlord.waiting' : 'tabletop.waitingReady')}</strong><span>{t('tabletop.seated', {count:table.seats.length})}</span></div>
             : state === 'abandoned' ? <div className="four-player-announcement"><strong>{t('landlord.abandoned')}</strong></div>
-            : state === 'finished' ? <div className="four-player-announcement"><strong>{outcome}</strong><span>{t('landlord.prepareNext')}</span></div>
-            : <><div className="four-player-turn"><strong role="status">{t(cards?.must_pass ? 'game.mustPass' : meld?.pending ? 'tabletop.waitingCall' : myTurn ? 'landlord.yourPlay' : 'landlord.otherPlay',
+            : state === 'finished' ? <>
+              <div className="game-round-result" role="status">
+                {icon(board?.winners.includes(table.your_seat) ? 'emoji_events' : 'flag')}<strong>{outcome}</strong>
+                {meld && <button type="button" className="landlord-text-button" aria-pressed={showRivers}
+                  onClick={() => setShowRivers(value => !value)}>{t(showRivers ? 'game.mahjongWinningHand' : 'game.mahjongViewRivers')}</button>}
+              </div>
+              {meld && (showRivers ? <MahjongCenter board={meld} yourSeat={table.your_seat} /> : <MahjongFinish board={meld} table={table} />)}
+              {cards && <ShuangkouCenter board={cards} table={table} finished />}
+            </>
+            : <><div className="four-player-turn"><strong role="status">{t(cards?.must_pass ? 'game.mustPass' : meld?.pending ? meld.pending.choices?.length ? 'game.mahjongYourCall' : 'tabletop.waitingCall' : myTurn ? 'landlord.yourPlay' : 'landlord.otherPlay',
                 {name:table.seats.find(seat => seat.position === board?.turn)?.member.name ?? ''})}</strong></div>
               {meld ? <MahjongCenter board={meld} yourSeat={table.your_seat} /> : cards && <ShuangkouCenter board={cards} table={table} />}
             </>}
@@ -175,7 +234,10 @@ export function FourPlayerActivity({activity, game, exitHandler, onMinimize, hea
         {playing ? <>
           {meld ? <div className="mahjong-hand" role="group" aria-label={t('landlord.yourHand')}>
             {hand.map(tile => <MahjongTile key={tile} tile={tile} selected={selected.includes(tile)} drawn={tile === meld.drawn}
-              disabled={!myTurn || !canAct || Boolean(meld.pending)} onClick={() => setSelected(selected[0] === tile ? [] : [tile])} />)}
+              disabled={!myTurn || !canAct || Boolean(meld.pending)} onClick={() => {
+                if (selected[0] === tile) void send({action:'discard', tile});
+                else setSelected([tile]);
+              }} />)}
           </div> : cards && <SelectableHand key={`${table.code}:${table.round}`} cards={hand}
             selected={selectedCards} disabled={busy || Boolean(self?.trustee)} onSelect={setSelected} />}
           <div className="four-player-actions">
@@ -214,6 +276,7 @@ export function FourPlayerActivity({activity, game, exitHandler, onMinimize, hea
           quickVoice={quickVoice} position={table.your_seat} />}
         {failed && <p className="four-player-placeholder" role="status">{t('landlord.reconnecting')}</p>}
       </div>
+      <GameReactionFlights room={quickVoice.room} reactions={quickVoice.reactions} players={table.seats.map(seat => seat.member)} />
     </div>}
 
     <SettingsDialog open={panel === 'rules'} title={t('landlord.rules')} onClose={() => setPanel(null)}>
@@ -232,13 +295,11 @@ export function FourPlayerActivity({activity, game, exitHandler, onMinimize, hea
   </section>;
 }
 
-function ShuangkouCenter({board, table}: {board: ShuangkouBoard; table: FourPlayerTable}) {
+function ShuangkouCenter({board, table, finished = false}: {board: ShuangkouBoard; table: FourPlayerTable; finished?: boolean}) {
   const {t} = useI18n();
-  if (!board.last.length) return <div className="four-player-announcement">
-    {board.opening !== null && <><span>{t('tabletop.opening')}</span><PlayingCard id={board.opening} /></>}
-  </div>;
-  return <div className="four-player-last">
-    <small>{t('landlord.lastPlay', {name:table.seats.find(seat => seat.position === board.last_player)?.member.name ?? ''})}
+  if (!board.last.length) return null;
+  return <div key={`${board.last_player}:${board.last.join(',')}`} className="four-player-last game-played-hand">
+    <small>{t(finished ? 'game.finalPlay' : 'landlord.lastPlay', {name:table.seats.find(seat => seat.position === board.last_player)?.member.name ?? ''})}
       {table.mode === 'firefight' && board.last_pattern?.stars ? ` · ${t('tabletop.stars', {count:board.last_pattern.stars})}` : ''}</small>
     <PlayingCardStack count={board.last.length} compact>{board.last.map((id,index) =>
       <PlayingCard id={id} key={id} resolvedRank={board.last_pattern?.ranks[index]} />)}</PlayingCardStack>

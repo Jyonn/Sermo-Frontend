@@ -78,6 +78,7 @@
 .game-quick-voice-picker button.game-quick-voice-close { justify-content: center; min-height: 28px; background: transparent; }
 .game-quick-voice-picker button .material-symbols-outlined { flex: 0 0 auto; color: var(--voice-accent); }
 .game-quick-voice-presets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.game-quick-voice-presets[data-table] button:first-child { grid-column: 1 / -1; }
 .game-quick-voice-presets button:first-child {
   border-color: color-mix(in srgb, var(--voice-accent) 46%, transparent);
   color: var(--voice-accent);

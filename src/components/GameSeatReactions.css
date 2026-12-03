@@ -1,0 +1,78 @@
+.game-reaction-anchor { position: relative; display: inline-grid; flex: 0 0 auto; place-items: center; }
+.game-reaction-anchor:has(.game-reaction-picker) { z-index: 10; }
+.game-reaction-trigger { position: relative; display: grid; place-items: center; padding: 0; border: 0; border-radius: 9px; background: transparent; color: inherit; cursor: pointer; }
+.game-reaction-trigger > .game-reaction-mark { position: absolute; inset: -4px -4px auto auto; padding: 2px; border-radius: 50%; background: var(--table-shadow, #10271e); color: var(--table-accent, #e8c58b); font-size: 9px; }
+.game-reaction-trigger:is(:hover,:focus-visible,[aria-expanded="true"]) { outline: 2px solid var(--table-accent, #e8c58b); outline-offset: 2px; }
+.game-reaction-picker {
+  position: absolute;
+  inset-block-end: calc(100% + 9px);
+  inset-inline-start: -5px;
+  display: grid;
+  gap: 5px;
+  min-width: 164px;
+  padding: 8px;
+  border: 1px solid color-mix(in srgb, var(--table-accent, #e8c58b), transparent 45%);
+  border-radius: 13px;
+  background: var(--table-shadow, #132d22);
+  color: #fbefda;
+  box-shadow: 0 9px 18px #0c1716a0;
+}
+.game-reaction-anchor[data-side="right"] .game-reaction-picker { inset-inline: auto -5px; }
+.game-reaction-anchor[data-side="north"] .game-reaction-picker { inset-block: calc(100% + 9px) auto; }
+.game-reaction-picker > strong { padding-inline: 4px; font-size: .75rem; }
+.game-reaction-options { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 4px; }
+.game-reaction-options > button {
+  display: grid;
+  place-items: center;
+  gap: 2px;
+  min-height: 45px;
+  padding: 3px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: #fbefda14;
+  color: inherit;
+  font-size: .66rem;
+  cursor: pointer;
+}
+.game-reaction-options > button:enabled:is(:hover,:focus-visible) { border-color: #e8c58b; }
+.game-reaction-options > button:disabled { opacity: .5; }
+.game-reaction-options > button > span { font-size: 1.1rem; }
+.game-reaction-flights { position: absolute; inset: 0; z-index: 7; overflow: hidden; pointer-events: none; }
+.game-reaction-announcer { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+.game-reaction-flight {
+  position: absolute;
+  inset-inline-start: var(--flight-x);
+  inset-block-start: var(--flight-y);
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  font: 25px/1 system-ui;
+  transform: translate(-50%,-50%);
+  animation: game-reaction-flight 1050ms linear both;
+}
+.game-reaction-flight > span { grid-area: 1/1; }
+.game-reaction-item { animation: game-reaction-item 1050ms linear both; }
+.game-reaction-impact { animation: game-reaction-impact 1050ms linear both; }
+@keyframes game-reaction-flight {
+  0% { transform: translate(-50%,-50%) scale(.6); }
+  23% { transform: translate(calc(-50% + var(--flight-dx) * .35),calc(-50% + var(--flight-dy) * .35 - 25px)) rotate(13deg); }
+  43% { transform: translate(calc(-50% + var(--flight-dx) * .68),calc(-50% + var(--flight-dy) * .68 - 25px)) rotate(25deg); }
+  65%, 100% { transform: translate(calc(-50% + var(--flight-dx)),calc(-50% + var(--flight-dy))); }
+}
+@keyframes game-reaction-item { 0%, 59% { opacity: 1; } 65%, 100% { opacity: 0; } }
+@keyframes game-reaction-impact {
+  0%, 59% { opacity: 0; transform: scale(.7); }
+  67% { opacity: 1; transform: scale(1.45); }
+  86% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(.88); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-reaction-flight { animation: game-reaction-static 950ms linear both; }
+  .game-reaction-item { display: none; }
+  .game-reaction-impact { animation: none; }
+  @keyframes game-reaction-static {
+    0%, 82% { transform: translate(calc(-50% + var(--flight-dx)),calc(-50% + var(--flight-dy))); opacity: 1; }
+    100% { transform: translate(calc(-50% + var(--flight-dx)),calc(-50% + var(--flight-dy))); opacity: 0; }
+  }
+}

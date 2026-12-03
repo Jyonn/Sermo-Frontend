@@ -1,14 +1,14 @@
 import {useEffect, useRef} from 'react';
-import type {RoomMessage} from './useGameQuickVoice';
+import type {RoomVoiceClip} from './useGameQuickVoice';
 
-const NO_MESSAGES: RoomMessage[] = [];
+const NO_MESSAGES: RoomVoiceClip[] = [];
 
 export function useRoomVoicePlayback(room: string, enabled: boolean, language: 'zh' | 'en',
   messages = NO_MESSAGES, prompt: Readonly<{current?: HTMLAudioElement}>) {
   const audio = useRef<AudioContext>();
   const source = useRef<AudioBufferSourceNode>();
   const cursor = useRef(0);
-  const queue = useRef<RoomMessage[]>([]);
+  const queue = useRef<RoomVoiceClip[]>([]);
   const start = useRef<() => void>();
 
   useEffect(() => {cursor.current = 0;}, [room]);
@@ -23,16 +23,14 @@ export function useRoomVoicePlayback(room: string, enabled: boolean, language: '
       const Context = window.AudioContext || (window as Window & {webkitAudioContext?: typeof AudioContext}).webkitAudioContext;
       if (!Context || document.hidden) return;
       audio.current ??= new Context();
-      if (audio.current.state !== 'running') void audio.current.resume().catch(() => undefined);
+      if (audio.current.state !== 'running') void audio.current.resume().then(play).catch(() => undefined);
+      else void play();
     }
     async function play() {
       if (busy || document.hidden || controller.signal.aborted) return;
       const context = audio.current;
-      if (!context || context.state !== 'running') {
-        queue.current = [];
-        return;
-      }
       queue.current = queue.current.filter(message => message.expires > performance.now());
+      if (!context || context.state !== 'running') return;
       if (!queue.current.length) return;
       if (prompt.current && !prompt.current.paused) {
         window.clearTimeout(wake);

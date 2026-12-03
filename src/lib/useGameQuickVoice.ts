@@ -1,10 +1,14 @@
-import {useCallback, useEffect, useRef, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {api, ApiError} from './api';
-import {ROOM_VOICE_PHRASES, type RoomVoiceMessage, type RoomVoicePhrase, type RoomVoiceSnapshot} from './gameQuickVoice';
+import {ROOM_REACTIONS, ROOM_VOICE_PHRASES, type RoomMessageContent, type RoomReaction, type RoomReactionMessage,
+  type RoomVoiceMessage, type RoomVoicePhrase, type RoomVoiceSnapshot} from './gameQuickVoice';
 
 const LIFETIME_MS = 8000;
 const COOLDOWN_MS = 3000;
-export type RoomMessage = RoomVoiceMessage & {expires: number};
+export type RoomVoiceClip = RoomVoiceMessage & {expires: number};
+export type RoomReactionClip = RoomReactionMessage & {expires: number};
+type RoomMessage = RoomVoiceClip | RoomReactionClip;
+const EMPTY_MESSAGES: RoomMessage[] = [];
 type RoomState = {room: string; now: number; cursor: number; messages: RoomMessage[]};
 
 export function useGameQuickVoice(activity: string, code: string | undefined, snapshot: RoomVoiceSnapshot | undefined) {
@@ -31,7 +35,8 @@ export function useGameQuickVoice(activity: string, code: string | undefined, sn
       return;
     }
     const now = performance.now();
-    const fresh = data.messages.filter(message => message.id > last.cursor && ROOM_VOICE_PHRASES.includes(message.phrase))
+    const fresh = data.messages.filter(message => message.id > last.cursor &&
+      ('reaction' in message ? ROOM_REACTIONS.includes(message.reaction) : ROOM_VOICE_PHRASES.includes(message.phrase)))
       .map(message => ({...message, expires: now + Math.min(LIFETIME_MS, LIFETIME_MS + (message.sent_at - data.now) * 1000)}));
     const next = [...last.messages, ...fresh].filter(message => message.expires > now);
     state.current.messages = next;
@@ -66,13 +71,13 @@ export function useGameQuickVoice(activity: string, code: string | undefined, sn
     cooldown.current = window.setTimeout(() => setCooling(false), COOLDOWN_MS);
   }
 
-  async function send(phrase: RoomVoicePhrase) {
+  async function send(content: RoomMessageContent) {
     if (!code || !snapshot?.enabled || cooling || request.current) return false;
     const controller = new AbortController();
     request.current = controller;
     setSending(true);
     try {
-      const result = await api.sendGameQuickVoice(activity, code, phrase, controller.signal);
+      const result = await api.sendGameQuickVoice(activity, code, content, controller.signal);
       if (controller.signal.aborted) return false;
       receive(result);
       startCooldown();
@@ -92,11 +97,16 @@ export function useGameQuickVoice(activity: string, code: string | undefined, sn
     }
   }
 
-  const current = snapshot?.enabled && state.current?.room === room ? messages : [];
-  return {room, enabled: Boolean(snapshot?.enabled), messages: current, sending, cooling, send,
+  const current = snapshot?.enabled && state.current?.room === room ? messages : EMPTY_MESSAGES;
+  const spoken = useMemo(() => current.filter((message): message is RoomVoiceClip => 'phrase' in message),[current]);
+  const reactions = useMemo(() => current.filter((message): message is RoomReactionClip => 'reaction' in message),[current]);
+  return {room, enabled: Boolean(snapshot?.enabled), sending, cooling,
+    send: (phrase: RoomVoicePhrase) => send({phrase}),
+    sendReaction: (reaction: RoomReaction, targetUserId: number) => send({reaction, target_user_id: targetUserId}),
+    messages: spoken, reactions, lastReactionId: reactions[reactions.length - 1]?.id,
     messageFor: (userId: number | undefined) => {
-      for (let index = current.length - 1; index >= 0; index--) {
-        if (current[index].user_id === userId) return current[index];
+      for (let index = spoken.length - 1; index >= 0; index--) {
+        if (spoken[index].user_id === userId) return spoken[index];
       }
       return undefined;
     }};

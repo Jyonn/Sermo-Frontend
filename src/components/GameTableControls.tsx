@@ -4,6 +4,7 @@ import {GAME_NAVIGATION_EVENT, guardGameHistory} from '../lib/gameNavigation';
 import {useI18n} from '../lib/language';
 import type {useGameQuickVoice} from '../lib/useGameQuickVoice';
 import {useRoomVoicePlayback} from '../lib/useRoomVoicePlayback';
+import {gameAudioEnabled, setGameAudioEnabled, type useGameTableSound} from '../lib/useGameTableSound';
 import './GameTableControls.css';
 
 export type GameExitHandler = MutableRefObject<((after?: () => void) => void) | undefined>;
@@ -104,17 +105,19 @@ export function GameSeatClock({seconds}: {seconds: number | null}) {
 }
 
 type Game = 'landlord' | 'shuangkou' | 'mahjong' | 'duel';
-type Cue = 'bid' | 'double' | 'play' | 'discard' | 'claim' | 'guess' | 'secret';
+type Cue = 'bid' | 'double' | 'play' | 'blocked' | 'discard' | 'claim' | 'guess' | 'secret';
 const assetRoot = '/activity/game-audio';
-const enabled = (key: string) => {try {return localStorage.getItem(`frienden.games.${key}`) !== 'off';} catch {return true;}};
-
-export function GameTableTools({game, active, cue, token, quickVoice}: {
+export function GameTableTools({game, active, cue, token, quickVoice, roomSound}: {
   game: Game; active: boolean; cue: Cue | null; token?: string | number;
   quickVoice: ReturnType<typeof useGameQuickVoice>;
+  roomSound?: ReturnType<typeof useGameTableSound>;
 }) {
   const {t,language} = useI18n();
-  const [music,setMusic] = useState(() => enabled('music'));
-  const [voice,setVoice] = useState(() => enabled('voice'));
+  const [legacyMusic,setMusic] = useState(() => gameAudioEnabled('music'));
+  const [voice,setVoice] = useState(() => gameAudioEnabled('voice'));
+  const music = roomSound?.music ?? legacyMusic;
+  const externalMusic = Boolean(roomSound);
+  const musicLabel = t(roomSound?.needsActivation ? 'game.startSound' : 'game.music');
   const background = useRef<HTMLAudioElement>();
   const prompt = useRef<HTMLAudioElement>();
   const last = useRef('');
@@ -127,7 +130,7 @@ export function GameTableTools({game, active, cue, token, quickVoice}: {
   interrupt.current = interruptQuickVoice;
 
   useEffect(() => {
-    if (!active || !music) return;
+    if (!active || !music || externalMusic) return;
     const audio = new Audio(`${assetRoot}/${game}.m4a`);
     background.current = audio;
     audio.loop = true;
@@ -137,19 +140,19 @@ export function GameTableTools({game, active, cue, token, quickVoice}: {
       else void audio.play().catch(() => undefined);
     };
     resume();
-    window.addEventListener('pointerdown',resume,true);
+    window.addEventListener('pointerup',resume,true);
     window.addEventListener('keydown',resume,true);
     document.addEventListener('visibilitychange',resume);
     return () => {
       audio.pause();
       audio.removeAttribute('src');
       audio.load();
-      window.removeEventListener('pointerdown',resume,true);
+      window.removeEventListener('pointerup',resume,true);
       window.removeEventListener('keydown',resume,true);
       document.removeEventListener('visibilitychange',resume);
       background.current = undefined;
     };
-  }, [active,game,music]);
+  }, [active,game,music,externalMusic]);
 
   useEffect(() => {
     if (!voice || !cueKey || !src || last.current === cueKey) return;
@@ -170,12 +173,12 @@ export function GameTableTools({game, active, cue, token, quickVoice}: {
         .catch(() => undefined).finally(() => {starting = false;});
     };
     play();
-    window.addEventListener('pointerdown',play,true);
+    window.addEventListener('pointerup',play,true);
     window.addEventListener('keydown',play,true);
     document.addEventListener('visibilitychange',play);
     return () => {
       alive = false;
-      window.removeEventListener('pointerdown',play,true);
+      window.removeEventListener('pointerup',play,true);
       window.removeEventListener('keydown',play,true);
       document.removeEventListener('visibilitychange',play);
       audio.pause();
@@ -186,7 +189,8 @@ export function GameTableTools({game, active, cue, token, quickVoice}: {
   }, [cueKey,src,voice]);
 
   function toggle(key: 'music' | 'voice', value: boolean) {
-    try {localStorage.setItem(`frienden.games.${key}`,value ? 'on' : 'off');} catch { /* device storage unavailable */ }
+    if (key === 'music' && roomSound) {roomSound.toggle(); return;}
+    setGameAudioEnabled(key,value);
     if (key === 'music') {
       if (!value) background.current?.pause();
       setMusic(value);
@@ -196,7 +200,8 @@ export function GameTableTools({game, active, cue, token, quickVoice}: {
     }
   }
   return <span className="game-table-tools">
-    <button type="button" aria-label={t('game.music')} title={t('game.music')} aria-pressed={music} onClick={() => toggle('music',!music)}>
+    <button type="button" aria-label={musicLabel} title={musicLabel} aria-pressed={music}
+      data-game-audio-activation={roomSound?.needsActivation ? '' : undefined} onClick={() => toggle('music',!music)}>
       <span className="material-symbols-outlined" aria-hidden="true">{music ? 'music_note' : 'music_off'}</span>
     </button>
     <button type="button" aria-label={t('game.voice')} title={t('game.voice')} aria-pressed={voice} onClick={() => toggle('voice',!voice)}>

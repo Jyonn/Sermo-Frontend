@@ -1,19 +1,19 @@
 {
-  "id": "2026.12.03.6",
+  "id": "2026.12.03.7",
   "publishedAt": "2026-12-03",
   "locales": {
     "zh-CN": {
-      "title": "液态玻璃成为默认主题",
+      "title": "三款牌桌更好玩",
       "items": [
-        "液态玻璃成为默认主题，原来的「默认」更名为「经典」。",
-        "打开网页或切换账号时，等待主题设置期间不会再短暂显示圣诞样式。"
+        "斗地主、双扣和麻将把底牌、开局牌与牌山信息移到了桌面顶部。最后一手和胡牌会留在桌上，准备后可以接着玩。",
+        "新增牌桌音乐、倒计时音效和常用快捷语音。点牌友头像就能扔鸡蛋、鼓掌或请喝茶。"
       ]
     },
     "en": {
-      "title": "Liquid Glass is the default theme",
+      "title": "A better table for three games",
       "items": [
-        "Liquid Glass is now the default. The original theme is called Classic.",
-        "The Christmas theme no longer appears briefly while account preferences load."
+        "Dou Dizhu, Shuangkou, and Mahjong move opening information to the top and keep the final play or winning hand on the table.",
+        "Enjoy new table music, countdown sounds, and quick voice lines. Tap a player’s avatar to toss an egg, applaud, or offer tea."
       ]
     }
   }

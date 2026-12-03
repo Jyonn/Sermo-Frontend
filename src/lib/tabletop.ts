@@ -47,6 +47,8 @@ export interface MahjongBoard extends Board {
   rivers: number[][];
   melds: Array<Array<{kind: MahjongChoiceKind; tiles: Array<number | null>}>>;
   own_choices: MahjongChoice[];
+  last_discard?: {source: number; tile: number} | null;
+  win?: {position: number; source: number | null; tile: number; hand: number[]} | null;
   pending: {source: number; tile: number; kind: 'discard' | 'added_kong'; decision: number; choices: MahjongChoice[] | null} | null;
 }
 
