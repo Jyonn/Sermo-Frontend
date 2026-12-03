@@ -6,13 +6,21 @@ export function resolveSiteTheme(value: unknown): SiteTheme {
   return value === 'qixi-2026' || value === 'birthday-botanical' || value === 'christmas-2026' || value === 'liquid-glass' ? value : 'default';
 }
 
-export function applySiteTheme(value: unknown, material: LiquidGlassMaterial = 'terrazzo') {
+export function applySiteTheme(value: unknown, {
+  liquidGlassMaterial = 'terrazzo',
+  christmasBackgroundOverride = true,
+}: {
+  liquidGlassMaterial?: LiquidGlassMaterial;
+  christmasBackgroundOverride?: boolean;
+} = {}) {
   const theme = resolveSiteTheme(value);
   const { dataset } = document.documentElement;
-  if (theme === 'default') delete dataset.siteTheme;
-  else dataset.siteTheme = theme;
-  if (theme === 'liquid-glass') dataset.liquidGlassMaterial = material;
+  if (theme === 'liquid-glass') dataset.liquidGlassMaterial = liquidGlassMaterial;
   else delete dataset.liquidGlassMaterial;
+  if (theme === 'christmas-2026') dataset.christmasBackground = christmasBackgroundOverride ? 'override' : 'personal';
+  else delete dataset.christmasBackground;
+  if (theme === 'default') delete dataset.siteTheme;
+  else if (dataset.siteTheme !== theme) dataset.siteTheme = theme;
   updateBrowserThemeColor();
 }
 

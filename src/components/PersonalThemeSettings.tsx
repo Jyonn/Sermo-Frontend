@@ -5,7 +5,7 @@ import type {LiquidGlassMaterial,PersonalTheme,ThemeUnlock} from '../lib/persona
 import './PersonalThemeSettings.css';
 import {SettingsDialog} from './SettingsDialog';
 
-export const personalThemeLabels:Record<PersonalTheme,TranslationKey>={default:'menu.themeDefault','christmas-2026':'menu.themeChristmas','birthday-botanical':'menu.themeBirthday','liquid-glass':'menu.themeLiquidGlass'};
+export const personalThemeLabels:Record<PersonalTheme,TranslationKey>={default:'menu.themeClassic','christmas-2026':'menu.themeChristmas','birthday-botanical':'menu.themeBirthday','liquid-glass':'menu.themeLiquidGlass'};
 const icons:Record<PersonalTheme,string>={default:'palette','christmas-2026':'forest','birthday-botanical':'cake','liquid-glass':'water_drop'};
 const themeSettingsTitles = {
   'christmas-2026': 'menu.christmasMoreSettings',

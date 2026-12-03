@@ -1,17 +1,19 @@
 {
-  "id": "2026.12.03.5",
+  "id": "2026.12.03.6",
   "publishedAt": "2026-12-03",
   "locales": {
     "zh-CN": {
-      "title": "林俊杰毛毡气泡优化",
+      "title": "液态玻璃成为默认主题",
       "items": [
-        "歌曲、日记、图文和其他分享卡片直接排在毛毡上，去掉了内层底板。"
+        "液态玻璃成为默认主题，原来的「默认」更名为「经典」。",
+        "打开网页或切换账号时，等待主题设置期间不会再短暂显示圣诞样式。"
       ]
     },
     "en": {
-      "title": "JJ Lin felt bubbles",
+      "title": "Liquid Glass is the default theme",
       "items": [
-        "Songs, diaries, media, and other shared cards now sit directly on the felt without a second card surface."
+        "Liquid Glass is now the default. The original theme is called Classic.",
+        "The Christmas theme no longer appears briefly while account preferences load."
       ]
     }
   }

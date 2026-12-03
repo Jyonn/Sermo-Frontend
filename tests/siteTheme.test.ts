@@ -10,18 +10,27 @@ test('only explicit supported space themes can activate', () => {
   assert.equal(resolveSiteTheme('christmas-2026'), 'christmas-2026');
 });
 
-test('switching space or signing out clears the previous skin', () => {
+test('Liquid Glass and Christmas own separate attributes when switching themes or signing out', () => {
   const original = Object.getOwnPropertyDescriptor(globalThis, 'document');
   const dataset: Record<string, string> = {};
-  Object.defineProperty(globalThis, 'document', { configurable: true, value: {documentElement: {dataset}} });
+  Object.defineProperty(globalThis, 'document', {
+    configurable: true, value: { documentElement: { dataset }, querySelector: () => null },
+  });
   try {
-    applySiteTheme('qixi-2026');
-    assert.equal(dataset.siteTheme, 'qixi-2026');
+    applySiteTheme('christmas-2026', {christmasBackgroundOverride:false, liquidGlassMaterial:'ink'});
+    assert.deepEqual(dataset, {siteTheme:'christmas-2026', christmasBackground:'personal'});
+    applySiteTheme('liquid-glass', {christmasBackgroundOverride:false, liquidGlassMaterial:'ink'});
+    assert.deepEqual(dataset, {siteTheme:'liquid-glass', liquidGlassMaterial:'ink'});
+    applySiteTheme('liquid-glass', {liquidGlassMaterial:'paper'});
+    assert.deepEqual(dataset, {siteTheme:'liquid-glass', liquidGlassMaterial:'paper'});
+    applySiteTheme('christmas-2026');
+    assert.deepEqual(dataset, {siteTheme:'christmas-2026', christmasBackground:'override'});
     applySiteTheme('default');
-    assert.equal(dataset.siteTheme, undefined);
+    assert.deepEqual(dataset, {});
     applySiteTheme('qixi-2026');
+    assert.deepEqual(dataset, {siteTheme:'qixi-2026'});
     applySiteTheme(undefined);
-    assert.equal(dataset.siteTheme, undefined);
+    assert.deepEqual(dataset, {});
   } finally {
     if (original) Object.defineProperty(globalThis, 'document', original);
     else Reflect.deleteProperty(globalThis, 'document');

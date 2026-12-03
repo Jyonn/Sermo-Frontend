@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import {useInterfacePreferences, type AppearancePreference} from './interfacePreferences';
 import {authStorage} from './storage';
 import {i18n} from './i18n';
@@ -73,7 +73,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const preference = scope ? preferences.appearance ?? "system" : guestPreference;
   const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() => resolveTheme(preference));
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const next = resolveTheme(preference);
     setResolvedTheme(next);
     applyTheme(next);

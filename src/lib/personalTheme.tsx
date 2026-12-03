@@ -27,14 +27,9 @@ function useThemeState(){
   const now=clock?clock.server+Math.max(0,tick-clock.local):tick;
   const birthdayActive=Boolean(status?.active&&(!status.ends_at||now<status.ends_at*1000));
   const unlocks=availablePersonalThemes(now,birthdayActive,status?.celebration_id,session?{id:session.user.space_id,theme:features.siteTheme}:undefined);
-  const theme=session?selectedPersonalTheme(unlocks,preferences.personal_theme??null):'default';
+  const theme=selectedPersonalTheme(unlocks,loaded ? preferences.personal_theme ?? null : undefined);
   const liquidGlassMaterial=resolveLiquidGlassMaterial(preferences.liquid_glass_material);
   const overrideBackground=christmasBackgroundOverride({christmasBackgroundOverride:preferences.christmas_background_override});
-  useEffect(()=>{
-    if(scope) document.documentElement.dataset.christmasBackground=overrideBackground?'override':'personal';
-    else delete document.documentElement.dataset.christmasBackground;
-    return()=>{delete document.documentElement.dataset.christmasBackground;};
-  },[scope,overrideBackground]);
   const unseen=unlocks.filter(item=>item.theme!=='default'&&!preferences.seen_theme_tokens?.includes(item.token));
   const pending=loaded&&unseen.length>0;
   function persist(next:InterfacePreferences) {
@@ -44,6 +39,7 @@ function useThemeState(){
   }
   return {
     scope,theme,unlocks,pending,loaded,
+    hasSavedTheme: Boolean(preferences.personal_theme),
     liquidGlassMaterial,
     setLiquidGlassMaterial:(material:LiquidGlassMaterial)=>persist({liquid_glass_material:material}),
     christmasBackgroundOverride:overrideBackground,

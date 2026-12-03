@@ -1,6 +1,7 @@
 export type PersonalTheme = 'default' | 'christmas-2026' | 'birthday-botanical' | 'liquid-glass';
 export type LiquidGlassMaterial = 'terrazzo' | 'paper' | 'ink';
 export interface ThemeUnlock { theme: PersonalTheme; token: string }
+const defaultPersonalTheme = 'liquid-glass';
 
 export function resolveLiquidGlassMaterial(value: unknown): LiquidGlassMaterial {
   return value === 'paper' || value === 'ink' ? value : 'terrazzo';
@@ -14,7 +15,7 @@ export function christmasBackgroundOverride(saved: { christmasBackgroundOverride
 export function availablePersonalThemes(now: number, birthdayActive: boolean, celebrationId?: string | null, space?: { id: number; theme?: string }): ThemeUnlock[] {
   const date = new Date(now + 8 * 3600_000);
   const year = date.getUTCFullYear(), month = date.getUTCMonth() + 1, day = date.getUTCDate();
-  const themes: ThemeUnlock[] = [{theme:'default',token:'default'}, {theme:'liquid-glass',token:'liquid-glass'}];
+  const themes: ThemeUnlock[] = [{theme:defaultPersonalTheme,token:defaultPersonalTheme}, {theme:'default',token:'default'}];
   // A space's granted, enabled theme is available immediately. The seasonal
   // window only applies to users whose space has not enabled the theme.
   if (space?.theme === 'christmas-2026') themes.push({theme:'christmas-2026',token:`christmas:space:${space.id}`});
@@ -27,8 +28,11 @@ export function personalThemePeriod(unlocks: ThemeUnlock[]) {
   return unlocks.filter(item => item.theme !== 'liquid-glass').map(item => item.token).join('|');
 }
 
-export function selectedPersonalTheme(unlocks: ThemeUnlock[], saved: {period?: string; theme?: string} | null): PersonalTheme {
+export function selectedPersonalTheme(unlocks: ThemeUnlock[], saved: {period?: string; theme?: string} | null | undefined): PersonalTheme {
+  // Only a loaded snapshot can confirm that there is no saved choice.
+  if (saved === undefined) return 'default';
   const explicit = unlocks.find(item => item.theme === saved?.theme);
-  if (explicit && (explicit.theme === 'liquid-glass' || saved?.period === personalThemePeriod(unlocks))) return explicit.theme;
-  return [...unlocks].reverse().find(item => item.theme !== 'liquid-glass')?.theme ?? 'default';
+  if (explicit && (explicit.theme === defaultPersonalTheme || explicit.theme === 'default' ||
+    saved?.period?.split('|').includes(explicit.token))) return explicit.theme;
+  return defaultPersonalTheme;
 }
