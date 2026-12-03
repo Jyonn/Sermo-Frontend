@@ -2,7 +2,6 @@ import { useId, useLayoutEffect, useRef, type CSSProperties } from "react";
 import { appearanceAsset } from "../lib/appearanceAsset";
 import type { RecordShopReferenceArtist } from "../lib/recordShopReferenceTheme";
 import "./RecordShopReferenceBubble.css";
-import "./RecordShopFeltCard.css";
 
 export type ReferenceBubblePosition = "first" | "linked";
 const referenceAsset = (file: string) => appearanceAsset(`/assets/activity/record-shop/reference/${file}.webp`);
@@ -62,10 +61,11 @@ export function RecordShopReferenceBubbleArt({ artist, position, compact = false
   );
 }
 
-export function ReferenceBubbleLinks({ artist, revision, animated = false }: {
+export function ReferenceBubbleLinks({ artist, revision, animated = false, plain = false }: {
   artist: RecordShopReferenceArtist;
   revision: string;
   animated?: boolean;
+  plain?: boolean;
 }) {
   const id = useId();
   const svgRef = useRef<SVGSVGElement>(null);
@@ -84,12 +84,20 @@ export function ReferenceBubbleLinks({ artist, revision, animated = false }: {
       const origin = svg.getBoundingClientRect();
       const xScale = svg.clientWidth / (origin.width || 1);
       const yScale = svg.clientHeight / (origin.height || 1);
-      const point = (node: Element) => {
+      const point = (x: number, y: number) => ({
+        x: (x - origin.left) * xScale,
+        y: (y - origin.top) * yScale,
+      });
+      const center = (node: Element) => {
         const rect = node.getBoundingClientRect();
-        return {
-          x: (rect.left + rect.width / 2 - origin.left) * xScale,
-          y: (rect.top + rect.height / 2 - origin.top) * yScale,
-        };
+        return point(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      };
+      const anchor = (panel: HTMLElement, edge: "top" | "bottom") => {
+        const ornament = panel.querySelector(edge === "top" ? ".reference-bubble-knot" : ".reference-bubble-exit");
+        if (ornament) return center(ornament);
+        const rect = panel.getBoundingClientRect();
+        const inset = Math.min(24, rect.width / 2);
+        return point(fromRight ? rect.right - inset : rect.left + inset, rect[edge]);
       };
       const direction = fromRight ? -1 : 1;
       const segment = (start: { x: number; y: number }, end: { x: number; y: number }, fromPortrait: boolean) => {
@@ -105,15 +113,12 @@ export function ReferenceBubbleLinks({ artist, revision, animated = false }: {
       };
       const segments: string[] = [];
       for (const [index, panel] of panels.entries()) {
-        const knot = panel.querySelector(".reference-bubble-knot");
         const grip = panel.querySelector(".reference-bubble-grip");
-        if (!knot) continue;
-        const end = point(knot);
+        const end = anchor(panel, "top");
         if (grip) {
-          segments.push(segment(point(grip), end, true));
+          segments.push(segment(center(grip), end, true));
         } else if (index) {
-          const exit = panels[index - 1].querySelector(".reference-bubble-exit");
-          if (exit) segments.push(segment(point(exit), end, false));
+          segments.push(segment(anchor(panels[index - 1], "bottom"), end, false));
         }
       }
       route.setAttribute("d", segments.join(" "));
@@ -137,11 +142,12 @@ export function ReferenceBubbleLinks({ artist, revision, animated = false }: {
     };
   }, [artist, revision, animated]);
 
+  const textured = (artist === "jj" && !plain) || artist === "david";
   return (
     <svg aria-hidden="true" className="reference-bubble-links" focusable="false" ref={svgRef}>
       <defs>
         <path id={`${id}-line`} ref={path} />
-        {artist === "jj" && <pattern id={`${id}-texture`} width="4" height="11" patternUnits="userSpaceOnUse">
+        {artist === "jj" && textured && <pattern id={`${id}-texture`} width="4" height="11" patternUnits="userSpaceOnUse">
           <rect width="4" height="11" fill="#d4775a" />
           <image width="4" height="11" href={yarn} preserveAspectRatio="none" />
         </pattern>}
@@ -150,9 +156,9 @@ export function ReferenceBubbleLinks({ artist, revision, animated = false }: {
           <image width="4" height="11" href={blueprintLink} preserveAspectRatio="none" />
         </pattern>}
       </defs>
-      <use href={`#${id}-line`} className="reference-bubble-link-edge" />
+      {!plain && <use href={`#${id}-line`} className="reference-bubble-link-edge" />}
       <use href={`#${id}-line`} className="reference-bubble-link-core"
-        stroke={artist === "jj" || artist === "david" ? `url(#${id}-texture)` : undefined} />
+        stroke={plain ? "#d4775a" : textured ? `url(#${id}-texture)` : undefined} />
     </svg>
   );
 }

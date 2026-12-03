@@ -50,8 +50,6 @@
   --reference-bubble-anchor: min(50%, 24px);
   --reference-bubble-edges: 16px 20px 18px;
   --reference-bubble-padding: 11px 15px 14px;
-  --reference-bubble-card-padding: var(--reference-bubble-padding);
-  --reference-bubble-sticker-gutter: 30px;
   --reference-bubble-height: 46px;
   --reference-bubble-radius: 17px;
   --reference-bubble-margin: 5px;
@@ -125,7 +123,7 @@
   --reference-first-anchor: min(50%, 23px);
   --reference-bubble-arrival: blueprint-place 430ms cubic-bezier(.14,.74,.25,1);
 }
-.reference-bubble-message.is-reference-bubble-first,
+.reference-bubble-message.is-reference-bubble-first:not(.is-reference-native),
 .reference-bubble-reward-row.is-reference-bubble-first {
   padding-block-start: calc(var(--reference-holder-height) - var(--reference-holder-overlap) + 2px);
 }
@@ -322,10 +320,11 @@
 }
 .is-reference-bubble-self .reference-bubble-knot { right: var(--reference-bubble-knot-anchor, var(--reference-bubble-anchor)); }
 .is-reference-bubble-self :is(.reference-bubble-knot,.reference-bubble-exit) { transform: translateX(50%); }
-.reference-bubble-message.is-reference-bubble-linked.is-entering,
-.reference-bubble-message.is-reference-bubble-linked.is-entering .message-bubble { animation: none; }
+.reference-bubble-message.is-reference-bubble-linked.is-entering:not(.is-reference-native),
+.reference-bubble-message.is-reference-bubble-linked.is-entering:not(.is-reference-native) .message-bubble { animation: none; }
 @media (prefers-reduced-motion: no-preference) {
-  .reference-bubble-message.is-reference-bubble-linked.is-entering > .message-bubble-shell,
+  .reference-bubble-message.is-reference-bubble-linked.is-entering:not(.is-reference-native) > .message-bubble-shell:not(.reference-bubble-link-pair),
+  .reference-bubble-message.is-reference-bubble-linked.is-entering > .reference-bubble-link-pair > .reference-bubble-surface,
   .reference-bubble-reward-row.is-reference-bubble-linked.is-entering { animation: var(--reference-bubble-arrival) both; }
 }
 @keyframes needle-felt-drop {

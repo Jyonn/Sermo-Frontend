@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.03.10",
+  "id": "2026.12.03.11",
   "publishedAt": "2026-12-03",
   "locales": {
     "zh-CN": {
-      "title": "统一三款牌桌的按钮排列",
+      "title": "简化林俊杰气泡的卡片样式",
       "items": [
-        "双扣和麻将沿用斗地主的两行排列。分享和离开在上方，玩法、排行榜和声音操作在下一行。"
+        "表情包、音乐和活动等恢复原有样式，用一条橙线串联连续消息。"
       ]
     },
     "en": {
-      "title": "Consistent tabletop controls",
+      "title": "Simpler shared cards in the JJ Lin theme",
       "items": [
-        "Shuangkou and Mahjong now use the same two-row layout as Dou Dizhu. Share and Leave sit above rules, rankings, and sound controls."
+        "Stickers, music, and activity cards use their original styles, with a simple orange line linking consecutive messages."
       ]
     }
   }

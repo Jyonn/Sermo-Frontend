@@ -934,6 +934,8 @@ const MessageImageGallery = memo(function MessageImageGallery({
   const suppressClickRef = useRef<number | null>(null);
   const visibleMessages = messages.slice(0, 18);
   const artist = referenceBubbleArtist(messages[0]);
+  const nativeReferencePosition = artist === "jj" ? referencePosition : undefined;
+  const themedReferencePosition = nativeReferencePosition ? undefined : referencePosition;
   const decoration = artist ? undefined : messages[0]?.recordShop;
   const columns = messages.length === 2 || messages.length === 4 ? 2 : 3;
   const fullUris = messages.map((message) => {
@@ -971,14 +973,15 @@ const MessageImageGallery = memo(function MessageImageGallery({
   };
 
   return (
-    <div className={`message-bubble-wrap ${from} is-sent ${isEntering ? "is-entering" : ""}${referencePosition ? ` reference-bubble-message is-reference-bubble-${referencePosition}` : ""}`}>
-      <div className={`message-bubble-shell ${from}${isFirst ? " group-start" : ""}`} data-record-shop-artist={artist ?? decoration?.artist}>
+    <div className={`message-bubble-wrap ${from} is-sent ${isEntering ? "is-entering" : ""}${referencePosition ? ` reference-bubble-message is-reference-bubble-${referencePosition}` : ""}${nativeReferencePosition ? " is-reference-native" : ""}`}>
+      <div className={`message-bubble-shell ${from}${isFirst ? " group-start" : ""}`} data-record-shop-artist={themedReferencePosition ? artist : decoration?.artist}>
         {decoration ? <RecordShopDecorationView decoration={decoration} interactive={!selectionMode} /> : null}
         <div
-          className={`message-image-gallery message-media-frame ${groupClassName}${referencePosition ? " message-bubble reference-bubble-surface reference-bubble-card reference-bubble-gallery" : ""}`}
+          className={`message-image-gallery message-media-frame ${groupClassName}${themedReferencePosition ? " message-bubble reference-bubble-surface reference-bubble-card reference-bubble-gallery" : ""}`}
+          data-reference-bubble-position={nativeReferencePosition}
           style={{ "--message-gallery-columns": columns } as CSSProperties}
         >
-          {artist && referencePosition ? <RecordShopBubbleArt artist={artist} referencePosition={referencePosition} /> : null}
+          {artist && themedReferencePosition ? <RecordShopBubbleArt artist={artist} referencePosition={themedReferencePosition} /> : null}
           <div className="message-image-gallery-grid">
             {visibleMessages.map((message, index) => {
               const uri = fullUris[index];
@@ -1194,6 +1197,10 @@ function messageLinkPresentation(message: ChatMessage) {
     hasCaption,
     separateCaption: hasCaption && message.kind === "text" && message.recordShop?.artist === "jj",
   };
+}
+
+function usesFeltBubble(message: ChatMessage, link = messageLinkPresentation(message)) {
+  return message.kind === "audio" || (message.kind === "text" && (!link || link.separateCaption));
 }
 
 function renderMessageContent(
@@ -1557,6 +1564,8 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
   const separateCaption = Boolean(referencePosition && link?.separateCaption);
   const isLinkCard = Boolean(link && !separateCaption);
   const artist = message.recordShop?.artist;
+  const nativeReferencePosition = artist === "jj" && !usesFeltBubble(message, link) ? referencePosition : undefined;
+  const themedReferencePosition = nativeReferencePosition ? undefined : referencePosition;
   const recordShopArtist = (message.kind === "text" && !link) || message.kind === "chronelle_invite"
     ? message.recordShop?.artist : undefined;
   const singerVoice = Boolean(message.recordShop && message.kind === "audio" && message.payload?.uri && !message.payload.bgm_entrance);
@@ -1566,7 +1575,7 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
       interactive={!selectionMode}
     />
   ) : null;
-  const hasOuterReferencePlate = referencePosition && (!singerVoice || Boolean(message.replyTo));
+  const hasOuterReferencePlate = themedReferencePosition && (!singerVoice || Boolean(message.replyTo));
   const hasReferenceCard = hasOuterReferencePlate && message.kind !== "audio" && (message.kind !== "text" || isLinkCard);
   const ornamentInBubble = recordShopArtist || (singerVoice && isFirst && message.replyTo);
   const canOpenActions = (auditPreview || message.kind !== "submission_invite") && (message.status === "sent" || (message.kind === "image" && Boolean(message.payload?.uri)));
@@ -1593,7 +1602,7 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
   };
   const content = renderMessageContent(message, onOpenImage, onOpenVideo, groupClassName, () => void onRetry(message), bubbleStyle,
     singerVoice ? { ornament: ornamentInBubble ? null : singerDecoration, first: isFirst,
-      referencePosition: hasOuterReferencePlate ? undefined : referencePosition } : undefined, auditPreview,
+      referencePosition: hasOuterReferencePlate ? undefined : themedReferencePosition } : undefined, auditPreview,
     link ? {
       url: link.url,
       showCaption: link.hasCaption && !separateCaption,
@@ -1602,7 +1611,7 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
 
   return (
     <div
-      className={`message-bubble-wrap ${from} ${message.status !== "sent" ? `is-${message.status}` : "is-sent"} ${isEntering ? "is-entering" : ""}${selectionMode ? " is-selection-mode" : ""}${selected ? " is-selected" : ""}${author ? " has-record-shop-author" : ""}${referencePosition ? ` reference-bubble-message is-reference-bubble-${referencePosition}` : ""}`}
+      className={`message-bubble-wrap ${from} ${message.status !== "sent" ? `is-${message.status}` : "is-sent"} ${isEntering ? "is-entering" : ""}${selectionMode ? " is-selection-mode" : ""}${selected ? " is-selected" : ""}${author ? " has-record-shop-author" : ""}${referencePosition ? ` reference-bubble-message is-reference-bubble-${referencePosition}` : ""}${nativeReferencePosition ? " is-reference-native" : ""}`}
       onClick={selectionMode ? (event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -1611,7 +1620,7 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
     >
       {author ? <div className="record-shop-author">{author}</div> : null}
       {selectionMode ? <span className="message-selection-check" aria-hidden="true" /> : null}
-      <div className={`message-bubble-shell ${from}${isFirst ? " group-start" : ""}${message.kind === "sticker" ? " is-sticker" : ""}${separateCaption ? " reference-bubble-link-pair" : ""}`} data-record-shop-artist={message.recordShop?.artist}>
+      <div className={`message-bubble-shell ${from}${isFirst ? " group-start" : ""}${message.kind === "sticker" ? " is-sticker" : ""}${separateCaption ? " reference-bubble-link-pair" : ""}`} data-record-shop-artist={nativeReferencePosition ? undefined : artist}>
         {!ornamentInBubble && !singerVoice ? singerDecoration : null}
         {showRetry ? (
           <button aria-label={i18n.t(message.kind === "text" ? "chat.editFailedText" : "message.retrySend")} className="message-retry-icon" onClick={() => void onRetry(message)} type="button">
@@ -1620,6 +1629,7 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
         ) : null}
         <div
           data-message-id={typeof message.id === "number" ? message.id : undefined}
+          data-reference-bubble-position={nativeReferencePosition}
           {...messageActions}
           className={[
             "message-bubble",
@@ -1645,15 +1655,14 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
             singerVoice ? "record-shop-voice-bubble" : "",
             hasOuterReferencePlate ? "reference-bubble-surface" : "",
             hasReferenceCard ? "reference-bubble-card" : "",
-            hasReferenceCard && artist === "jj" ? "is-felt-card" : "",
           ]
             .filter(Boolean)
             .join(" ")}
         >
           {ornamentInBubble ? singerDecoration : null}
-          {artist && (recordShopArtist || hasOuterReferencePlate) ? <RecordShopBubbleArt
+          {artist && !nativeReferencePosition && (recordShopArtist || hasOuterReferencePlate) ? <RecordShopBubbleArt
             key={artist} artist={artist} animateOnView={!isFirst}
-            referencePosition={hasOuterReferencePlate ? referencePosition : undefined} /> : null}
+            referencePosition={hasOuterReferencePlate ? themedReferencePosition : undefined} /> : null}
           {message.replyTo ? (
             <button
               className="message-reply-preview"
@@ -1678,9 +1687,9 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
         {separateCaption ? (
           <div
             {...messageActions}
-            className={`message-bubble ${groupClassName} is-link-preview reference-bubble-surface reference-bubble-card is-felt-card${canOpenActions ? " message-bubble-actionable" : ""}`}
+            className={`message-bubble ${groupClassName} is-link-preview${canOpenActions ? " message-bubble-actionable" : ""}`}
+            data-reference-bubble-position="linked"
           >
-            <RecordShopBubbleArt artist="jj" referencePosition="linked" />
             {content}
           </div>
         ) : null}
@@ -1958,6 +1967,7 @@ const MessageGroupBlock = memo(function MessageGroupBlock({
           data-record-reference-artist={referenceArtist}>
           {referenceArtist && <ReferenceBubbleLinks artist={referenceArtist}
             revision={group.messages.map(message => messageLinkPresentation(message)?.separateCaption ? `${message.clientId}:caption` : message.clientId).join("|")}
+            plain={referenceArtist === "jj"}
             animated={referenceMessages.some(message => enteringMessageIds.includes(message.clientId))} />}
           {portraitBesideAuthor ? null : author}
           {rows.map((row) => row.kind === "gallery" ? (
@@ -2138,7 +2148,13 @@ function estimateMessageGroupHeight(group: MessageGroup) {
   for (let index = 0; index < group.messages.length;) {
     const message = group.messages[index];
     const referenceArtist = referenceBubbleArtist(message);
-    if (referenceArtist) height += (referenceBubbleArtist(group.messages[index - 1]) ? 12 : 73) + (message.kind === "audio" ? 0 : 16);
+    const linked = Boolean(referenceBubbleArtist(group.messages[index - 1]));
+    if (referenceArtist === "jj") {
+      if (linked) height += 5;
+      else if (usesFeltBubble(message)) height += 53;
+    } else if (referenceArtist) {
+      height += (linked ? 12 : 73) + (message.kind === "audio" ? 0 : 16);
+    }
     if (message.kind !== "image" || message.replyTo) {
       height += estimateMessageRowHeight(message) + 3;
       index += 1;
