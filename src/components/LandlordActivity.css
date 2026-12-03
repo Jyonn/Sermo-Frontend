@@ -120,8 +120,8 @@
   background: #0d251a26;
   box-shadow: inset 0 0 0 5px #122c2259, 0 8px 18px #0c251b3e;
 }
-.landlord-table-nav { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 7px; padding-inline: 4px; }
-.landlord-table-nav button { color: var(--landlord-ivory); }
+.landlord-board .game-table-hud { padding-inline: 4px; }
+.landlord-board .game-table-hud button { color: var(--landlord-ivory); }
 .landlord-arena { display: grid; min-height: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr); gap: 6px; align-items: center; }
 .landlord-arena > .landlord-seat:last-child { justify-self: end; }
 .landlord-seat {

@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.03.9",
+  "id": "2026.12.03.10",
   "publishedAt": "2026-12-03",
   "locales": {
     "zh-CN": {
-      "title": "牌桌按钮布局修复",
+      "title": "统一三款牌桌的按钮排列",
       "items": [
-        "修复分享房间和离开按钮遮挡音乐、语音等牌桌操作的问题。"
+        "双扣和麻将沿用斗地主的两行排列。分享和离开在上方，玩法、排行榜和声音操作在下一行。"
       ]
     },
     "en": {
-      "title": "Game room controls",
+      "title": "Consistent tabletop controls",
       "items": [
-        "Share and Leave no longer cover the audio controls, including on narrow screens."
+        "Shuangkou and Mahjong now use the same two-row layout as Dou Dizhu. Share and Leave sit above rules, rankings, and sound controls."
       ]
     }
   }

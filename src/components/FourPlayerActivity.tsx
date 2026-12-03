@@ -222,7 +222,7 @@ export function FourPlayerActivity({activity, game, exitHandler, onMinimize, hea
           </>}
       </div>
     </div> : <div className={`four-player-room is-${state}`}>
-      <header className="four-player-room-info">
+      <header className="game-table-hud">
         <div className="game-table-meta"><strong>{t(MODE_NAMES[table.mode])}</strong>
           {table.round > 0 && <small>{t('landlord.round', {count:table.round})}</small>}
         </div>

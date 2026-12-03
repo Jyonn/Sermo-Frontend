@@ -247,7 +247,7 @@ export function LandlordActivity({activity, exitHandler, onMinimize, headerTarge
       </div>
     </div> : <div className={`landlord-room is-${table.status}`}>
       <div className="landlord-board">
-        <div className="landlord-table-nav">
+        <header className="game-table-hud">
           <div className="game-table-meta">
             <strong>{t(table.mode === 'no_shuffle' ? 'landlord.noShuffle' : 'tabletop.classic')}</strong>
             {table.round > 0 && <small>{t('landlord.round', {count:table.round})}
@@ -267,7 +267,7 @@ export function LandlordActivity({activity, exitHandler, onMinimize, headerTarge
               ? bidding ? 'bid' : doubling ? 'double' : table.must_pass ? 'blocked' : 'play' : null}
               token={table.deadline ?? undefined} roomSound={roomSound} quickVoice={quickVoice} />
           </div>
-        </div>
+        </header>
         <div className="landlord-arena">
           <Seat table={table} position={(table.your_seat + 2) % 3} seconds={remaining} quickVoice={quickVoice} />
         <div className="landlord-center">

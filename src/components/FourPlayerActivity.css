@@ -52,23 +52,13 @@
 .four-player-open small, .four-player-placeholder { color: var(--table-muted); font-size: .82rem; }
 .four-player-placeholder { margin: 12px 0 0; }
 .four-player-room {
-  --room-padding-top: max(12px,var(--game-safe-top,0px));
-  --room-padding-end: max(15px,var(--game-safe-right,0px));
   position: relative;
   display: grid;
   grid-template-rows: auto minmax(0,1fr) auto;
   min-height: var(--four-board-height);
   row-gap: 7px;
-  padding: var(--room-padding-top) var(--room-padding-end) max(10px,var(--game-safe-bottom,0px)) max(15px,var(--game-safe-left,0px));
+  padding: var(--game-room-toolbar-bottom, 64px) max(15px,var(--game-safe-right,0px)) max(10px,var(--game-safe-bottom,0px)) max(15px,var(--game-safe-left,0px));
   background: radial-gradient(ellipse at 50% 44%, var(--table-felt) 18%, var(--table-shadow) 87%);
-}
-.four-player-room-info {
-  display: grid;
-  grid-template-columns: minmax(0,1fr) auto minmax(max-content,1fr);
-  align-items: center;
-  gap: 7px;
-  min-height: 39px;
-  padding-inline: clamp(98px,13cqw,138px) max(0px,calc(var(--game-room-toolbar-end, 0px) - var(--room-padding-end)));
 }
 .four-player-arena {
   display: grid;
@@ -188,12 +178,6 @@
 }
 @media (any-pointer: coarse) and (max-width: 980px) and (orientation: portrait) {
   .four-player { --four-board-height: 100dvw; }
-}
-@container (width < 560px) {
-  .four-player-room-info {
-    padding-block-start: max(0px,calc(var(--game-room-toolbar-bottom, 0px) - var(--room-padding-top)));
-    padding-inline: 0;
-  }
 }
 @container (width < 530px) {
   .four-player-seat { padding-inline: 4px; }
