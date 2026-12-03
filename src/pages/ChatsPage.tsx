@@ -1742,6 +1742,7 @@ const MessageGroupBlock = memo(function MessageGroupBlock({
   onMentionAuthor,
   onOpenAuthorProfile,
   onOpenSelfProfile,
+  onRevealSystemMessage,
   onRetry,
   onToggleGroupSelection,
   onToggleSelection,
@@ -1759,9 +1760,24 @@ const MessageGroupBlock = memo(function MessageGroupBlock({
 }: MessageGroupBlockProps) {
   const systemMessage = group.messages.length === 1 && group.messages[0].kind === "system" ? group.messages[0] : null;
   if (systemMessage) {
+    const systemText = <SystemMessageText
+      message={systemMessage}
+      context={systemContext}
+      onOpenUser={onOpenAuthorProfile && ((userId) => {
+        if (userId === systemContext?.viewerId && onOpenSelfProfile) onOpenSelfProfile();
+        else onOpenAuthorProfile(userId);
+      })}
+      onJumpToMessage={onRevealSystemMessage}
+    />;
+    const isBgmEntrance = systemMessage.payload?.bgm_entrance || systemMessage.payload?.event === "bgm_entrance";
     const row = (
       <div className="message-system-row" data-message-id={typeof systemMessage.id === "number" ? systemMessage.id : undefined}>
-        {systemMessage.payload?.bgm_entrance || systemMessage.payload?.event === "bgm_entrance" ? <span className="bgm-entrance-message"><SystemMessageText message={systemMessage} context={systemContext}/>{systemMessage.payload.uri ? <BgmAudioPill compact title={systemMessage.payload.song_title ?? "BGM"} uri={systemMessage.payload.uri} /> : null}</span> : <SystemMessageText message={systemMessage} context={systemContext}/>}
+        {isBgmEntrance ? (
+          <span className="bgm-entrance-message">
+            {systemText}
+            {systemMessage.payload?.uri ? <BgmAudioPill compact title={systemMessage.payload.song_title ?? "BGM"} uri={systemMessage.payload.uri} /> : null}
+          </span>
+        ) : systemText}
       </div>
     );
     return (
@@ -2144,6 +2160,7 @@ interface MessageGroupBlockProps {
   onMentionAuthor?: (userId: number) => void;
   onOpenAuthorProfile?: (userId: number) => void;
   onOpenSelfProfile?: () => void;
+  onRevealSystemMessage?: (messageId: number) => void;
   onRetry: (message: ChatMessage) => void;
   onToggleGroupSelection: (messages: ChatMessage[]) => void;
   onToggleSelection: (message: ChatMessage) => void;
@@ -3150,6 +3167,11 @@ function LiveChatsPage({
     window.dispatchEvent(new CustomEvent("sermo:reveal-message", { detail: { messageId } }));
   };
 
+  const revealSystemMessage = (messageId: number) => {
+    if (!selectedChat) return;
+    window.dispatchEvent(new CustomEvent("sermo:reveal-message", { detail: { chatId: selectedChat.id, messageId } }));
+  };
+
   const togglePinnedMessage = async (message: ChatMessage) => {
     if (typeof message.id !== "number" || !canManagePinnedMessages) return;
     const existing = pinnedMessages.find((pin) => pin.message.message_id === message.id);
@@ -3751,17 +3773,22 @@ function LiveChatsPage({
     };
 
     const reveal = (event: Event) => {
-      const messageId = Number((event as CustomEvent<{ messageId?: number }>).detail?.messageId);
-      if (!selectedChat || !Number.isInteger(messageId) || revealElement(messageId)) return;
+      const detail = (event as CustomEvent<{ chatId?: number; messageId?: number }>).detail;
+      const messageId = Number(detail?.messageId);
+      if (!selectedChat || (detail?.chatId !== undefined && detail.chatId !== selectedChat.id) ||
+        !Number.isSafeInteger(messageId) || messageId <= 0 || revealElement(messageId)) return;
 
       const chatId = selectedChat.id;
+      const requestId = ++messageRevealRequestRef.current;
+      clearScheduledReveal();
       const pageSize = MESSAGE_PAGE_SIZE;
+      const isCurrentReveal = () => selectedChatIdRef.current === chatId && messageRevealRequestRef.current === requestId;
       void Promise.all([
         api.getMessages({ chat_id: chatId, limit: pageSize + 1, before: messageId + 1 }),
         api.getMessages({ chat_id: chatId, limit: pageSize + 1, after: messageId }),
       ])
         .then(([olderRows, newerRows]) => {
-          if (selectedChatIdRef.current !== chatId) return;
+          if (!isCurrentReveal()) return;
           const loaded = sortMessages(
             [...olderRows.slice(0, pageSize), ...newerRows.slice(0, pageSize)]
               .map((row) => mapChatMessage(row, currentUserId))
@@ -3777,7 +3804,9 @@ function LiveChatsPage({
           stickToBottomRef.current = false;
           scheduleExactReveal(messageId);
         })
-        .catch(() => setPageError(t("message.locateOriginalFailed")));
+        .catch(() => {
+          if (isCurrentReveal()) setPageError(t("message.locateOriginalFailed"));
+        });
     };
 
     window.addEventListener("sermo:reveal-message", reveal);
@@ -7994,6 +8023,7 @@ function LiveChatsPage({
                       onMentionAuthor={selectedChat?.type === "group" ? mentionGroupMember : undefined}
                       onOpenAuthorProfile={setProfileDrawerUserId}
                       onOpenSelfProfile={() => setMyCardOpen(true)}
+                      onRevealSystemMessage={revealSystemMessage}
                       onRetry={retryFailedMessage}
                       onToggleGroupSelection={toggleMessageGroupSelection}
                       onToggleSelection={toggleMessageSelection}

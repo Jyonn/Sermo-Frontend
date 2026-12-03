@@ -1,10 +1,50 @@
-import type {ChatMessage} from '../types';
-import {systemMessageParts,type SystemMessageContext} from '../lib/systemMessage';
-import {useI18n} from '../lib/language';
-import type {TranslationKey} from '../lib/i18n';
-import './SystemMessageText.css';
-export function SystemMessageText({message,context={}}:{message:ChatMessage;context?:SystemMessageContext}){
-  const {t}=useI18n();
-  const parts=systemMessageParts(message,context,(key,values)=>t(key as TranslationKey,values));
-  return <span className="system-message-copy">{parts.map((part,index)=>typeof part==='string'?part:<span key={index} data-user-id={part.userId} className={part.self?'message-system-self':'message-system-user'} title={part.self?t('message.system.selfIdentity'):undefined}>{part.name}</span>)}{message.payload?.event==='travel_map_shared'||message.payload?.kind==='map_access'&&message.payload.chat_grant?<button type="button" className="message-system-view" aria-label={t('message.system.openFootprints')} title={t('message.system.openFootprints')} onClick={event=>{event.stopPropagation();window.dispatchEvent(new CustomEvent('sermo:travel-map-message',{detail:{messageId:message.id,chatGrant:true,from:message.from}}))}}><span className="material-symbols-outlined" aria-hidden="true">north_east</span></button>:null}</span>;
+import type { ChatMessage } from "../types";
+import { systemMessageParts, type SystemMessageContext } from "../lib/systemMessage";
+import { useI18n } from "../lib/language";
+import type { TranslationKey } from "../lib/i18n";
+import "./SystemMessageText.css";
+
+export function SystemMessageText({ message, context = {}, onOpenUser, onJumpToMessage }: {
+  message: ChatMessage;
+  context?: SystemMessageContext;
+  onOpenUser?: (userId: number) => void;
+  onJumpToMessage?: (messageId: number) => void;
+}) {
+  const { t } = useI18n();
+  const parts = systemMessageParts(message, context, (key, values) => t(key as TranslationKey, values));
+  const payload = message.payload;
+  const canOpenFootprints = payload?.event === "travel_map_shared" || payload?.kind === "map_access" && payload.chat_grant;
+
+  return <span className="system-message-copy">
+    {parts.map((part, index) => {
+      if (typeof part === "string") return part;
+      const messageLink = "messageId" in part;
+      const label = messageLink ? part.label : part.name;
+      const title = messageLink ? t("messageSearch.jumpToMessage") : part.self ? t("message.system.selfIdentity") : undefined;
+      const data = messageLink ? {} : { "data-user-id": part.userId };
+      const className = `message-system-reference${!messageLink && part.self ? " message-system-self" : ""}`;
+      const action = messageLink ? onJumpToMessage : onOpenUser;
+      const id = messageLink ? part.messageId : part.userId;
+      return action ? (
+        <button className={className} key={index} {...data} title={title} type="button" onClick={(event) => {
+          event.stopPropagation();
+          action(id);
+        }}>{label}</button>
+      ) : <span className={className} key={index} {...data} title={title}>{label}</span>;
+    })}
+    {canOpenFootprints ? (
+      <button
+        aria-label={t("message.system.openFootprints")}
+        className="message-system-view"
+        title={t("message.system.openFootprints")}
+        type="button"
+        onClick={(event) => {
+          event.stopPropagation();
+          window.dispatchEvent(new CustomEvent("sermo:travel-map-message", { detail: { messageId: message.id, chatGrant: true, from: message.from } }));
+        }}
+      >
+        <span aria-hidden="true" className="material-symbols-outlined">north_east</span>
+      </button>
+    ) : null}
+  </span>;
 }

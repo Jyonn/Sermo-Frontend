@@ -1367,6 +1367,7 @@ export interface ChatMessagePayloadDTO {
   actor_name?: string;
   reference_text?: string;
   reference_users?: Array<{user_id:number;name:string}>;
+  target_message_id?: number;
   invitation?: SubmissionInviteDTO | null;
   calendar_invitation?: import("./lib/chronelleProfile").ChronelleChatInvitation;
   old_title?: string;

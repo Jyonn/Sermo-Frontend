@@ -1,5 +1,23 @@
-.message-system-self{margin-inline:2px;color:var(--brand-accent,var(--brand-primary));font-weight:650}
-.message-system-user{font-weight:550}
+.message-system-reference {
+  color: color-mix(in srgb, var(--brand-accent, var(--brand-primary)) 52%, var(--text-primary));
+  font: inherit;
+  font-weight: 700;
+}
+.message-system-self { margin-inline: 2px; }
+button.message-system-reference {
+  display: inline;
+  max-inline-size: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+  text-underline-offset: 2px;
+}
+button.message-system-reference:hover { text-decoration: underline; }
+button.message-system-reference:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .system-message-copy .message-system-view{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:28px;height:28px;margin:-4px -5px -4px 3px;padding:0;border:0;border-radius:50%;background:none;color:var(--brand-accent,var(--brand-primary));font:inherit;cursor:pointer;pointer-events:auto}
 .message-system-view>.material-symbols-outlined{font-size:17px}
 .message-system-view:hover{background:color-mix(in srgb,var(--brand-primary) 8%,transparent)}

@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.03.2",
+  "id": "2026.12.03.3",
   "publishedAt": "2026-12-03",
   "locales": {
     "zh-CN": {
-      "title": "周杰伦粉彩瓷气泡焕新",
+      "title": "系统消息支持快捷跳转",
       "items": [
-        "牡丹和卷草纹随气泡尺寸调整，瓷尾随消息方向翻转，首条消息配有上釉瓷塑人像。"
+        "点击聊天系统消息中的用户名可打开名片，点击锁定或取消锁定通知中的「一条消息」可回到原文。"
       ]
     },
     "en": {
-      "title": "Refreshed Jay Chou porcelain bubbles",
+      "title": "Quick links in chat system messages",
       "items": [
-        "Painted peonies and scrollwork adapt to the bubble size, tails point toward the sender, and a glazed porcelain bust sits above the first message."
+        "Tap a name in a chat system message to open their profile, or tap the highlighted message in a lock or unlock notice to jump to the original."
       ]
     }
   }
