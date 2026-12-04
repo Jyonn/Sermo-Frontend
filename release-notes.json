@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.05.1",
+  "id": "2026.12.05.2",
   "publishedAt": "2026-12-05",
   "locales": {
     "zh-CN": {
-      "title": "每个会话都能选天气城市",
+      "title": "液态玻璃新增圣诞松枝",
       "items": [
-        "天气背景可以按会话选择城市。私聊里也可以询问对方，对方能分享城市或拒绝。"
+        "在液态玻璃的底纹设置里，可以选择带霜松枝、红果和玻璃挂饰的圣诞背景。"
       ]
     },
     "en": {
-      "title": "Weather cities for each chat",
+      "title": "Christmas Sprigs for Liquid Glass",
       "items": [
-        "Choose a city for each conversation’s weather wallpaper, or ask someone in a private chat to share theirs."
+        "Choose Christmas Sprigs in Liquid Glass backgrounds for frosted greenery, red berries, and glass ornaments."
       ]
     }
   }

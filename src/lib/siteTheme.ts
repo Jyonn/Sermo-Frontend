@@ -25,8 +25,9 @@ export function applySiteTheme(value: unknown, {
 }
 
 export function updateBrowserThemeColor() {
-  const {siteTheme, theme} = document.documentElement.dataset;
+  const {siteTheme, theme, liquidGlassMaterial} = document.documentElement.dataset;
   const dark = theme === 'dark';
-  const palette = siteTheme === 'liquid-glass' ? ['#f3efe7', '#353638'] : ['#f7f4ec', '#111713'];
+  const palette = siteTheme !== 'liquid-glass' ? ['#f7f4ec', '#111713']
+    : liquidGlassMaterial === 'christmas' ? ['#f2eee3', '#26332e'] : ['#f3efe7', '#353638'];
   document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute('content', palette[Number(dark)]);
 }

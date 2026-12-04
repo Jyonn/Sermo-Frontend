@@ -16,6 +16,7 @@ const materials: Record<LiquidGlassMaterial, TranslationKey> = {
   terrazzo: 'menu.liquidGlassMaterialTerrazzo',
   paper: 'menu.liquidGlassMaterialPaper',
   ink: 'menu.liquidGlassMaterialInk',
+  christmas: 'menu.liquidGlassMaterialChristmas',
 };
 
 function isConfigurable(theme: PersonalTheme): theme is ConfigurableTheme {

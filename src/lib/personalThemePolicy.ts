@@ -1,10 +1,10 @@
 export type PersonalTheme = 'default' | 'christmas-2026' | 'birthday-botanical' | 'liquid-glass';
-export type LiquidGlassMaterial = 'terrazzo' | 'paper' | 'ink';
+export type LiquidGlassMaterial = 'terrazzo' | 'paper' | 'ink' | 'christmas';
 export interface ThemeUnlock { theme: PersonalTheme; token: string }
 const defaultPersonalTheme = 'liquid-glass';
 
 export function resolveLiquidGlassMaterial(value: unknown): LiquidGlassMaterial {
-  return value === 'paper' || value === 'ink' ? value : 'terrazzo';
+  return value === 'paper' || value === 'ink' || value === 'christmas' ? value : 'terrazzo';
 }
 
 export function christmasBackgroundOverride(saved: { christmasBackgroundOverride?: unknown } | null | undefined) {
