@@ -1,19 +1,19 @@
 {
-  "id": "2026.12.04.3",
+  "id": "2026.12.04.4",
   "publishedAt": "2026-12-04",
   "locales": {
     "zh-CN": {
-      "title": "个人名片与液态玻璃优化",
+      "title": "个人名片签名与成长奖章",
       "items": [
-        "液态玻璃成为默认个人名片，原样式仍可在个性化中选择「经典」。",
-        "名片的「查看发言」更清楚，提醒区更简洁。液态玻璃主题改用中性的银灰配色。"
+        "个人名片会显示用户的个性签名。",
+        "满级成长纪念换成了横版织章，并保留获得日期。"
       ]
     },
     "en": {
-      "title": "Refined profile cards and Liquid Glass",
+      "title": "Profile signatures and growth badges",
       "items": [
-        "Liquid Glass is the new default profile card. The original design is available as Classic.",
-        "View Posts is easier to read, reminders have a cleaner layout, and Liquid Glass uses a neutral silver palette."
+        "Profile cards now show each user's signature.",
+        "The Level 18 keepsake is now a woven badge with its original award date."
       ]
     }
   }

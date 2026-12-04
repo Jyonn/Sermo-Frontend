@@ -26,6 +26,7 @@ import { i18n, useI18n } from "../lib/language";
 export interface UserProfileSeed {
   user_id: number;
   name: string;
+  signature?: string;
   official?: boolean;
   operator?: boolean;
   avatar_uri?: string;
@@ -400,6 +401,7 @@ export function UserProfilePanel({ userId, initialUser, initialIsFriend, onSynci
           ? t("profile.permanentVipRank", { slot: String(user.permanent_vip_slot).padStart(3, "0") })
           : t("profile.permanentVip")}
         presence={presence}
+        signature={user.signature}
         relationshipLabel={isSelf ? undefined : isFriend ? preview ? t("profile.friend") : friendshipAge(respondedAt) : t("profile.sameSpace")}
       />
 

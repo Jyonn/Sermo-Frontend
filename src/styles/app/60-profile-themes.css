@@ -206,6 +206,19 @@ html:not([data-theme="dark"]) .user-profile-cover {
   font-size: clamp(1.75rem, 5.2vw, 2.25rem);
 }
 
+.user-profile-signature {
+  margin: 12px 0 0;
+  color: color-mix(in srgb, var(--profile-ink) 77%, var(--profile-page));
+  font-size: .85rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.user-profile-panel .user-profile-signature + .user-profile-facts {
+  margin-top: 12px;
+}
+
 .user-profile-primary-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

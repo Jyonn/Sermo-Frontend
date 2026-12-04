@@ -29,6 +29,7 @@ interface UserProfileCardProps {
   permanentVipLabel?: string;
   presence: string;
   relationshipLabel?: string;
+  signature?: string;
 }
 
 export function UserProfileCard({
@@ -50,8 +51,10 @@ export function UserProfileCard({
   permanentVipLabel,
   presence,
   relationshipLabel,
+  signature,
 }: UserProfileCardProps) {
   const { t } = useI18n();
+  const signatureText = signature?.trim();
   return (
     <section className="user-profile-social-card">
       <div className="user-profile-cover" aria-hidden="true">
@@ -83,6 +86,7 @@ export function UserProfileCard({
           <p className={isBusy ? "presence-status-busy" : isOnline ? "is-online" : ""}>{presence}</p>
         </div>
       </div>
+      {signatureText && <p className="user-profile-signature" dir="auto">{signatureText}</p>}
       <div className="user-profile-facts">
         {!official && growthLevel ? <GrowthLevelBadge level={growthLevel} name={growthLevelName} /> : null}
         {isPermanentVip && permanentVipLabel ? <span className="is-vip">{permanentVipLabel}</span> : null}
@@ -90,8 +94,8 @@ export function UserProfileCard({
       </div>
       {growthHonor || founderMedalYears?.length || explorerBadgeYears?.length ? <div className="user-profile-awards">
         {explorerBadgeYears?.filter((year) => year === 2026).map((year) => <AnnualMedal kind="explorer" year={year} name={t("explorer.reward.5")} key={year} />)}
-        {growthHonor ? <GrowthHonor honor={growthHonor} /> : null}
         {founderMedalYears?.map(year => <AnnualMedal kind="founder" year={year} name={t("profile.founderMedalName")} label={t("profile.founderMedal", { year })} key={year} />)}
+        {growthHonor ? <GrowthHonor honor={growthHonor} /> : null}
       </div> : null}
     </section>
   );

@@ -1,8 +1,5 @@
 .user-profile-awards { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:390px;margin-top:18px; }
 .user-profile-awards:has(> :only-child) { grid-template-columns:minmax(0,190px); }
-.user-profile-awards>.growth-honor { width:100%;min-width:0;min-height:68px;gap:8px;padding:10px; }
-.user-profile-awards .growth-honor-mark { flex-basis:24px;width:24px;font-size:24px;line-height:28px; }
-.user-profile-awards .growth-honor strong { font-size:11px;line-height:1.3; }
 .user-profile-awards small { letter-spacing:.08em; }
 .annual-medal { display:flex;align-items:center;gap:9px;width:100%;min-width:0;min-height:68px;padding:4px 10px 4px 4px;border:1px solid color-mix(in srgb,#b89a5d 30%,var(--line-soft));border-radius:12px;background:color-mix(in srgb,#b89a5d 5%,transparent);color:var(--text-primary); }
 .annual-medal>img { flex:0 0 58px;width:58px;height:58px;object-fit:contain; }
