@@ -1157,6 +1157,7 @@ export interface RecordShopDecoration {
   artist:'jay'|'leehom'|'david'|'jj'|'jolin'|'stefanie'|'elva'|'fish';
   portrait:string;
   album?:RecordShopAlbum;
+  series_start_id?:number;
   first?:boolean;
 }
 

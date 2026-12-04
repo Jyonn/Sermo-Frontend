@@ -184,14 +184,19 @@ export function RecordShopAlbum({album,onClose,discovery=false,spaceDiscovery}:{
   </dialog>,document.body);
 }
 
-export function RecordShopDecorationView({decoration,interactive=true}:{decoration:RecordShopDecoration;interactive?:boolean}) {
+export function RecordShopBubbleDisc({album,interactive=true}:{album:Album;interactive?:boolean}) {
   const {t}=useI18n();
-  const album=decoration.album;
   const cover=recordShopAlbumCover(album, true);
-  const clip=safeActivityImage(album?.clip);
-  if(album&&cover)return clip
+  const clip=safeActivityImage(album.clip);
+  if(!cover)return null;
+  return clip
     ? <RecordShopClip key={clip} album={album} uri={clip} cover={cover} interactive={interactive}/>
     : <span className={`record-shop-message-cover tier-${album.tier}`} role="img" aria-label={`${album.name} · ${t('recordShop.clipUnavailable')}`}><RecordShopDisc cover={cover}/></span>;
+}
+
+export function RecordShopDecorationView({decoration,interactive=true}:{decoration:RecordShopDecoration;interactive?:boolean}) {
+  const {t}=useI18n();
+  if(decoration.album && recordShopAlbumCover(decoration.album))return <RecordShopBubbleDisc album={decoration.album} interactive={interactive}/>;
   return <RecordShopPortrait artist={decoration.artist} uri={decoration.portrait} alt={t(`recordShop.singer.${decoration.artist}`)} />;
 }
 

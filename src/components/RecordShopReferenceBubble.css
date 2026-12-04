@@ -13,42 +13,18 @@
   stroke-linecap: round;
   pointer-events: none;
 }
-.reference-bubble-link-edge { stroke: #9d4d3a; stroke-width: 3.25; }
-.reference-bubble-link-core { stroke-width: 2.5; }
-[data-record-reference-artist="jay"] .reference-bubble-link-edge { stroke: #526f69; stroke-width: 3; }
-[data-record-reference-artist="jay"] .reference-bubble-link-core { stroke: #b9c7b3; stroke-width: 1.6; stroke-dasharray: 1 3; }
-[data-record-reference-artist="leehom"] .reference-bubble-links { stroke-linejoin: bevel; }
-[data-record-reference-artist="leehom"] .reference-bubble-link-edge { stroke: #24211a; stroke-width: 3; }
-[data-record-reference-artist="leehom"] .reference-bubble-link-core { stroke: #e6361c; stroke-width: 2; stroke-dasharray: 6 2 1 2; transform: translateX(1px); }
-[data-record-reference-artist="david"] .reference-bubble-links { stroke-linecap: square; }
-[data-record-reference-artist="david"] .reference-bubble-link-edge { stroke: #294871; stroke-width: 2.8; }
-[data-record-reference-artist="david"] .reference-bubble-link-core { stroke-width: 1.65; stroke-dasharray: 3 2; }
+.reference-bubble-link-edge { stroke: var(--felt-thread-edge); stroke-width: 3; }
+.reference-bubble-link-core { stroke: var(--felt-thread); stroke-width: 2; }
 .reference-bubble-chain,
 .reference-bubble-swatch {
-  --reference-bubble-anchor: min(50%, 34px);
+  --reference-bubble-anchor: min(50%, 24px);
   --reference-bubble-ink: #3e302e;
   --reference-bubble-paper: #eadbc3;
   --reference-bubble-quote: #d5c2ab76;
   --reference-bubble-quote-border: #9a766947;
   --reference-bubble-wave-active: #386a60;
-  --reference-bubble-edges: 24px 27px;
-  --reference-bubble-slices: 105 120 106 120;
-  --reference-bubble-padding: 18px 21px 22px;
-  --reference-bubble-height: 66px;
-  --reference-bubble-radius: 23px;
-  --reference-bubble-margin: 12px;
-  --reference-holder-width: 62px;
-  --reference-holder-height: 86px;
-  --reference-holder-overlap: 15px;
-  --reference-holder-seat: .43;
-  --reference-grip-x: 93%;
-  --reference-grip-y: 53%;
-  --reference-first-anchor: min(80%, 66px);
-  --reference-bubble-arrival: needle-felt-drop 540ms;
-}
-.reference-bubble-chain[data-record-reference-artist="jj"] {
-  --reference-bubble-anchor: min(50%, 24px);
   --reference-bubble-edges: 16px 20px 18px;
+  --reference-bubble-slices: 105 120 106 120;
   --reference-bubble-padding: 15px 22px 18px;
   --reference-bubble-height: 46px;
   --reference-bubble-radius: 17px;
@@ -56,74 +32,61 @@
   --reference-holder-width: 45px;
   --reference-holder-height: 62px;
   --reference-holder-overlap: 11px;
-  --reference-first-anchor: min(80%, 46px);
+  --reference-grip-x: 30%;
+  --reference-grip-y: 65%;
+  --reference-disc-x: 88%;
+  --reference-disc-y: 57%;
+  --felt-thread: #df896b;
+  --felt-thread-edge: #8a5343;
   --reference-bubble-arrival: needle-felt-drop 440ms;
 }
 [data-record-reference-artist="jay"] {
-  --reference-bubble-ink: #463229;
-  --reference-bubble-paper: #f1e1cd;
-  --reference-bubble-quote: #e7d2b8cb;
-  --reference-bubble-quote-border: #b66a7561;
-  --reference-bubble-wave-active: #5b7d70;
-  --reference-bubble-edges: 21px 30px 22px;
-  --reference-bubble-slices: 128 144 142 148;
-  --reference-bubble-repeat: round stretch;
-  --reference-bubble-padding: 13px 34px 15px;
-  --reference-bubble-card-padding: 15px 20px 18px;
-  --reference-bubble-sticker-gutter: 40px;
-  --reference-bubble-height: 51px;
-  --reference-bubble-radius: 24px;
-  --reference-holder-width: 52px;
-  --reference-holder-height: 62px;
-  --reference-holder-overlap: 10px;
-  --reference-holder-seat: .50;
-  --reference-grip-x: 50%;
-  --reference-grip-y: 96%;
-  --reference-first-anchor: var(--reference-bubble-anchor);
-  --reference-bubble-arrival: porcelain-sway 485ms;
+  --reference-bubble-ink: #492a37;
+  --reference-bubble-paper: #f2dace;
+  --reference-bubble-quote: #e3bcb8;
+  --reference-bubble-quote-border: #9e647383;
+  --reference-bubble-wave-active: #833d5e;
+  --felt-edge: #875267;
+  --felt-thread: #e6a9b6;
+  --felt-thread-edge: #7f445c;
+  --felt-side-thread: #a6be9a;
+  --felt-top-stitch: radial-gradient(ellipse at center, transparent 26%, var(--felt-thread) 36% 56%, transparent 66%);
+  --felt-bottom-stitch: radial-gradient(ellipse at center, var(--felt-side-thread) 36%, transparent 48%);
+  --reference-disc-x: 91%;
 }
 [data-record-reference-artist="leehom"] {
-  --reference-bubble-anchor: min(50%, 31px);
-  --reference-bubble-ink: #211c14;
-  --reference-bubble-paper: #f4d9ae;
-  --reference-bubble-quote: #fff0d4d9;
-  --reference-bubble-quote-border: #c33b2280;
-  --reference-bubble-wave-active: #b4341c;
-  --reference-bubble-edges: 19px 37px 23px 35px;
-  --reference-bubble-slices: 112 317 136 230;
-  --reference-bubble-padding: 12px 14px 19px;
-  --reference-bubble-height: 54px;
-  --reference-bubble-radius: 15px;
-  --reference-holder-width: 88px;
-  --reference-holder-height: 81px;
-  --reference-holder-overlap: 7px;
-  --reference-holder-seat: .54;
-  --reference-grip-x: 20%;
-  --reference-grip-y: 38%;
-  --reference-first-anchor: min(67%, 49px);
-  --reference-bubble-arrival: comic-snap 365ms;
+  --reference-bubble-ink: #52281e;
+  --reference-bubble-paper: #f8e2b6;
+  --reference-bubble-quote: #f0c597;
+  --reference-bubble-quote-border: #ae503d82;
+  --reference-bubble-wave-active: #b43927;
+  --felt-edge: #b44036;
+  --felt-thread: #efb963;
+  --felt-thread-edge: #9f4031;
+  --felt-side-thread: #f8deb0;
+  --felt-top-stitch: linear-gradient(128deg, transparent 37%, var(--felt-thread) 41% 56%, transparent 61%);
+  --felt-bottom-stitch: linear-gradient(55deg, transparent 36%, var(--felt-side-thread) 41% 56%, transparent 61%);
 }
 [data-record-reference-artist="david"] {
-  --reference-bubble-ink: #fff8e8;
-  --reference-bubble-paper: #24466f;
-  --reference-bubble-quote: #192f51d9;
-  --reference-bubble-quote-border: #d8d5c78a;
-  --reference-bubble-wave-active: #f5daa8;
-  --reference-bubble-edges: 18px 19px 21px 29px;
-  --reference-bubble-slices: 80 84 93 128;
-  --reference-bubble-padding: 12px 15px 15px 18px;
-  --reference-bubble-height: 53px;
-  --reference-bubble-radius: 17px;
-  --reference-holder-width: 108px;
-  --reference-holder-height: 71px;
-  --reference-holder-overlap: 9px;
-  --reference-holder-seat: .58;
-  --reference-grip-x: 11.6%;
-  --reference-grip-y: 69.2%;
-  --reference-first-anchor: min(50%, 23px);
-  --reference-bubble-arrival: blueprint-place 430ms cubic-bezier(.14,.74,.25,1);
+  --reference-bubble-ink: #253855;
+  --reference-bubble-paper: #e3e8ea;
+  --reference-bubble-quote: #cbd7e1;
+  --reference-bubble-quote-border: #8497ad9c;
+  --reference-bubble-wave-active: #405a91;
+  --felt-edge: #354e75;
+  --felt-thread: #a2c6db;
+  --felt-thread-edge: #354c69;
+  --felt-side-thread: #e1d7bd;
+  --felt-top-stitch: linear-gradient(90deg, var(--felt-thread) 0 65%, transparent 71%);
+  --felt-bottom-stitch: radial-gradient(circle, var(--felt-side-thread) 36%, transparent 53%);
 }
-.reference-bubble-message.is-reference-bubble-first:not(.is-reference-native),
+[data-record-reference-artist="jj"] {
+  --reference-grip-x: 70%;
+  --reference-grip-y: 56%;
+  --reference-disc-x: 90%;
+  --reference-disc-y: 59%;
+}
+.reference-bubble-message.is-reference-bubble-first,
 .reference-bubble-reward-row.is-reference-bubble-first {
   padding-block-start: calc(var(--reference-holder-height) - var(--reference-holder-overlap) + 2px);
 }
@@ -168,44 +131,12 @@
 [data-record-shop-artist] .message-audio-card.reference-bubble-surface .message-audio-wave-bar { background: color-mix(in srgb, var(--reference-bubble-ink) 26%, transparent); }
 [data-record-shop-artist] .message-audio-card.reference-bubble-surface .message-audio-wave-bar.is-active { background: var(--reference-bubble-wave-active); }
 
-[data-record-shop-artist] > .message-bubble.reference-bubble-card {
-  box-sizing: border-box;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  width: fit-content;
-  max-width: var(--message-bubble-max-width);
-  padding: var(--reference-bubble-card-padding, 16px 17px 22px) !important;
-  border-radius: var(--reference-bubble-radius) !important;
-}
-[data-record-shop-artist] > .message-bubble.reference-bubble-card:is(.is-activity, .is-link-preview) {
-  width: min(72vw, 340px);
-}
-[data-record-shop-artist] > .reference-bubble-card.is-sticker {
-  max-width: min(100%, calc(min(30vw, 111px) + var(--reference-bubble-sticker-gutter, 34px)));
-}
-[data-record-shop-artist] > .message-bubble.reference-bubble-card.reference-bubble-gallery {
-  width: min(68vw, 262px);
-  overflow: visible;
-}
-.reference-bubble-gallery > .message-image-gallery-grid { border-radius: 12px; }
 .reference-bubble-chain .reference-bubble-link-pair {
   flex-direction: column;
   align-items: flex-start;
   gap: var(--reference-bubble-margin);
 }
 .reference-bubble-chain .reference-bubble-link-pair.self { align-items: flex-end; }
-[data-record-shop-artist] > .reference-bubble-card.is-link-preview > .message-text-stack {
-  grid-template-columns: minmax(0, 1fr);
-  width: 100%;
-  min-width: 0;
-}
-[data-record-shop-artist] > .reference-bubble-card.is-link-preview > .message-text-stack > * {
-  min-width: 0;
-  max-width: 100%;
-}
-[data-record-shop-artist] > .reference-bubble-card > :is(.message-sticker-image, .message-text-stack, .message-media-frame) {
-  max-width: 100%;
-}
 
 .reference-bubble-layer {
   position: absolute;
@@ -218,66 +149,69 @@
   content: "";
   position: absolute;
 }
-.reference-bubble-layer::before {
+[data-record-reference-artist="jj"] .reference-bubble-layer::before {
   inset: 6px;
   border-radius: 17px;
   background: var(--reference-bubble-paper);
 }
-.reference-bubble-layer::after {
+[data-record-reference-artist="jj"] .reference-bubble-layer::after {
   inset: 0;
   border: solid transparent;
   border-width: var(--reference-bubble-edges);
-  border-image: var(--reference-bubble-plate) var(--reference-bubble-slices) fill / var(--reference-bubble-edges) / 0 var(--reference-bubble-repeat, round);
+  border-image: var(--reference-bubble-plate) var(--reference-bubble-slices) fill / var(--reference-bubble-edges) / 0 round;
   filter: drop-shadow(0 2px 2px #3926332e);
 }
-[data-record-reference-artist="jay"] .reference-bubble-layer::before {
-  inset: 8px 13px;
-  border-radius: 15px;
-}
-.reference-bubble-porcelain-florals {
-  position: absolute;
+[data-record-reference-artist]:not([data-record-reference-artist="jj"]) .reference-bubble-layer::before {
   inset: 0;
+  border-radius: var(--reference-bubble-radius);
+  background: var(--reference-wool) 0 0 / 83px 47px repeat, var(--felt-edge);
+  background-blend-mode: multiply;
+  box-shadow: inset 0 1px 2px #fff6, inset 0 -2px 3px #0003, 0 2px 3px #170c2233;
 }
-[data-record-reference-artist="jay"].is-reference-bubble-self .reference-bubble-layer::after,
-[data-record-reference-artist="jay"].is-reference-bubble-self .reference-bubble-porcelain-florals {
-  transform: scaleX(-1);
+[data-record-reference-artist]:not([data-record-reference-artist="jj"]) .reference-bubble-layer::after {
+  --felt-reading-tint: color-mix(in srgb, var(--reference-bubble-paper) 72%, transparent);
+  inset: 7px 7px 10px;
+  border-radius: max(3px, calc(var(--reference-bubble-radius) - 7px));
+  background:
+    linear-gradient(var(--felt-reading-tint), var(--felt-reading-tint)),
+    var(--reference-wool) center / 110px 62px repeat, var(--reference-bubble-paper);
+  background-blend-mode: normal, multiply;
+  box-shadow: 0 0 2px #27182466, inset 0 1px 2px #fff8;
 }
-.reference-bubble-peony {
+.reference-felt-stitches {
   position: absolute;
   z-index: 1;
-  top: 50%;
-  width: min(25px, 24%);
-  max-height: 58%;
-  object-fit: contain;
-  transform: translateY(-50%);
+  inset: 4px 5px 3px;
+  border-radius: calc(var(--reference-bubble-radius) - 4px);
+  background:
+    var(--felt-top-stitch) center 0 / 10px 5px repeat-x,
+    var(--felt-bottom-stitch) center 100% / 9px 5px repeat-x,
+    repeating-linear-gradient(0deg, var(--felt-side-thread) 0 2px, transparent 2px 8px) left 3px center / 3px calc(100% - 16px) no-repeat,
+    repeating-linear-gradient(0deg, var(--felt-side-thread) 0 2px, transparent 2px 8px) right 3px center / 3px calc(100% - 16px) no-repeat;
+  filter: drop-shadow(0 1px 0 var(--felt-thread-edge));
 }
-.reference-bubble-peony.is-left { left: 8px; }
-.reference-bubble-peony.is-right { right: 6px; }
-.reference-bubble-card .reference-bubble-peony,
-.message-audio-card .reference-bubble-peony { width: min(13px, 18%); }
-[data-record-reference-artist="jay"] .reference-bubble-holder {
-  filter: drop-shadow(0 2px 2px #5832253d);
-}
-.reference-bubble-plot {
-  position: absolute;
-  z-index: 1;
-  width: min(132px, 72%);
-  height: 43px;
-  right: 7px;
-  bottom: 4px;
-  overflow: hidden;
-  opacity: .64;
-}
-.reference-bubble-plot > img { position: absolute; right: 0; width: 126px; max-width: none; height: 43px; }
+[data-record-reference-artist="david"] .reference-felt-stitches { border: 1px solid #a2c6db65; }
+
+.reference-bubble-message > .message-bubble-shell { position: relative; }
 .reference-bubble-holder {
   position: absolute;
-  z-index: 1;
-  left: max(-8px, calc(var(--reference-bubble-anchor) - var(--reference-holder-width) * var(--reference-holder-seat)));
+  z-index: 3;
+  left: max(0px, calc(var(--reference-bubble-anchor) - var(--reference-holder-width) * .48));
   top: calc(var(--reference-holder-overlap) - var(--reference-holder-height));
   width: var(--reference-holder-width);
   height: var(--reference-holder-height);
+  pointer-events: none;
 }
 .reference-bubble-holder > img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.reference-bubble-chain .reference-bubble-holder > .record-shop-message-cover {
+  top: var(--reference-disc-y);
+  left: var(--reference-disc-x);
+  right: auto;
+  width: 34px;
+  height: 34px;
+  translate: -50% -88%;
+}
+.reference-bubble-holder > button.record-shop-message-cover:enabled { pointer-events: auto; }
 .reference-bubble-grip { position: absolute; left: var(--reference-grip-x); top: var(--reference-grip-y); width: 1px; height: 1px; }
 .reference-bubble-knot,
 .reference-bubble-exit {
@@ -286,45 +220,25 @@
   transform: translateX(-50%);
 }
 .reference-bubble-knot { z-index: 2; width: 8px; height: 11px; top: -4px; object-fit: fill; }
-[data-record-reference-artist="jay"] .reference-bubble-knot {
-  width: 7px;
-  height: 7px;
+[data-record-reference-artist]:not([data-record-reference-artist="jj"]) .reference-bubble-knot {
+  width: 6px;
+  height: 8px;
   top: -3px;
-  border-radius: 50%;
-  background: #d5daca;
-  border: 1px solid #587770;
-}
-[data-record-reference-artist="leehom"] .reference-bubble-knot {
-  width: 7px;
-  height: 4px;
-  top: -1px;
-  background: #e33d24;
-  box-shadow: 1px 1px #252119;
-  rotate: -24deg;
-}
-[data-record-reference-artist="david"] .reference-bubble-knot {
-  width: 5px;
-  height: 5px;
-  top: -2px;
-  border: 1px solid #e9d6b0;
-  background: #25476f;
-  rotate: 45deg;
+  border-radius: 48% 48% 42% 55%;
+  background: var(--felt-thread);
+  box-shadow: inset -1px -1px 1px var(--felt-thread-edge), 0 1px 2px #382b2645;
 }
 .reference-bubble-exit { width: 1px; height: 1px; bottom: 4px; }
-.reference-bubble-layer[data-reference-bubble-position="first"] { --reference-bubble-knot-anchor: var(--reference-first-anchor); }
-.reference-bubble-knot { left: var(--reference-bubble-knot-anchor, var(--reference-bubble-anchor)); }
-.is-reference-bubble-self :is(.reference-bubble-holder, .reference-bubble-knot, .reference-bubble-exit) { right: var(--reference-bubble-anchor); left: auto; }
+.is-reference-bubble-self :is(.reference-bubble-knot, .reference-bubble-exit) { right: var(--reference-bubble-anchor); left: auto; }
 .is-reference-bubble-self .reference-bubble-holder {
-  right: max(-8px, calc(var(--reference-bubble-anchor) - var(--reference-holder-width) * var(--reference-holder-seat)));
-  transform: scaleX(-1);
+  right: max(7px, calc(var(--reference-bubble-anchor) - var(--reference-holder-width) * .55));
+  left: auto;
 }
-.is-reference-bubble-self .reference-bubble-knot { right: var(--reference-bubble-knot-anchor, var(--reference-bubble-anchor)); }
 .is-reference-bubble-self :is(.reference-bubble-knot,.reference-bubble-exit) { transform: translateX(50%); }
-.reference-bubble-message:is(.is-reference-bubble-linked, [data-record-reference-artist="jj"] > .is-reference-bubble-first).is-entering:not(.is-reference-native),
-.reference-bubble-message:is(.is-reference-bubble-linked, [data-record-reference-artist="jj"] > .is-reference-bubble-first).is-entering:not(.is-reference-native) .message-bubble { animation: none; }
+.reference-bubble-message.is-entering,
+.reference-bubble-message.is-entering .message-bubble { animation: none; }
 @media (prefers-reduced-motion: no-preference) {
-  .reference-bubble-message:is(.is-reference-bubble-linked, [data-record-reference-artist="jj"] > .is-reference-bubble-first).is-entering:not(.is-reference-native) > .message-bubble-shell:not(.reference-bubble-link-pair),
-  .reference-bubble-message:is(.is-reference-bubble-linked, [data-record-reference-artist="jj"] > .is-reference-bubble-first).is-entering > .reference-bubble-link-pair > .reference-bubble-surface,
+  .reference-bubble-message.is-entering > .message-bubble-shell,
   .reference-bubble-reward-row.is-reference-bubble-linked.is-entering { animation: var(--reference-bubble-arrival) both; }
 }
 @keyframes needle-felt-drop {
@@ -334,24 +248,6 @@
   84% { transform: translateY(1px); }
   100% { transform: translateY(0); opacity: 1; }
 }
-@keyframes porcelain-sway {
-  0% { transform: translateY(-18px) rotate(2.2deg); opacity: .06; }
-  58% { transform: translateY(2px) rotate(-1.5deg); opacity: 1; animation-timing-function: ease-out; }
-  84% { transform: translateY(-1px) rotate(.6deg); }
-  100% { transform: none; opacity: 1; }
-}
-@keyframes comic-snap {
-  0% { transform: translate(calc(-1 * var(--reference-entrance-side, 1) * 13px), -15px); opacity: .08; }
-  22% { transform: translate(calc(-1 * var(--reference-entrance-side, 1) * 8px), -10px); opacity: .5; }
-  60% { transform: translate(calc(var(--reference-entrance-side, 1) * 3px), 2px); opacity: 1; }
-  100% { transform: none; opacity: 1; }
-}
-@keyframes blueprint-place {
-  0% { transform: translateY(8px); opacity: .12; clip-path: inset(-14px 0 85%); }
-  68% { opacity: 1; clip-path: inset(-14px -2px -4px); }
-  100% { transform: none; opacity: 1; clip-path: none; }
-}
-.is-reference-bubble-self { --reference-entrance-side: -1; }
 .record-shop-reward-preview.reference-bubble-chain { gap: 0; }
 .reference-bubble-reward-row { max-inline-size: 100%; }
 .reference-bubble-reward-row > .message-bubble { white-space: normal; }
@@ -366,6 +262,6 @@
   width: 63px;
   height: 38px;
 }
-.reference-bubble-swatch .reference-bubble-layer::before { inset: 3px; border-radius: 8px; }
-.reference-bubble-swatch .reference-bubble-layer::after { border-width: 14px; border-image-width: 12px 14px; }
+.reference-bubble-swatch[data-record-reference-artist="jj"] .reference-bubble-layer::before { inset: 3px; border-radius: 8px; }
+.reference-bubble-swatch[data-record-reference-artist="jj"] .reference-bubble-layer::after { border-width: 14px; border-image-width: 12px 14px; }
 .reference-bubble-swatch .reference-bubble-holder { left: 18px; top: -38px; }

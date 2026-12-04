@@ -9,7 +9,7 @@ import { ActivityDetails } from "./ActivityDetails";
 import { DrawerTabs } from "./DrawerTabs";
 import { RecordShopAlbum, RecordShopAlbumFace, RecordShopDecorationView, RecordShopTierMark } from "./RecordShopAlbum";
 import { RecordShopBubbleArt } from "./RecordShopBubbleArt";
-import { RecordShopReferenceBubbleArt, ReferenceBubbleLinks } from "./RecordShopReferenceBubble";
+import { RecordShopFeltHolder, RecordShopReferenceBubbleArt, ReferenceBubbleLinks } from "./RecordShopReferenceBubble";
 import { isRecordShopReferenceArtist } from "../lib/recordShopReferenceTheme";
 import { recordShopPortraitPoster } from "./RecordShopPortrait";
 import "./RecordShopActivity.css";
@@ -175,9 +175,10 @@ export function RecordShopActivity({ activity, dateLabel, onUpdate, onConfigure 
                 </button>}
                 {isRecordShopReferenceArtist(catalogSinger) ? <div className="record-shop-reward-preview reference-bubble-chain is-reference-bubble-self"
                   data-record-reference-artist={catalogSinger}>
-                  <ReferenceBubbleLinks artist={catalogSinger} revision="reward" animated />
+                  <ReferenceBubbleLinks revision={catalogSinger} animated />
                   <div className="message-bubble-shell self reference-bubble-reward-row is-reference-bubble-first" data-record-shop-artist={catalogSinger}>
                     <div className="message-bubble self reference-bubble-surface">
+                      <RecordShopFeltHolder artist={catalogSinger} album={catalog[0]} />
                       <RecordShopReferenceBubbleArt artist={catalogSinger} position="first" />
                       {t("recordShop.bubblePreviewFirst")}
                     </div>

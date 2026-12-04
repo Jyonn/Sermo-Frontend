@@ -1,34 +1,28 @@
 import { useId, useLayoutEffect, useRef, type CSSProperties } from "react";
 import { appearanceAsset } from "../lib/appearanceAsset";
-import type { RecordShopReferenceArtist } from "../lib/recordShopReferenceTheme";
+import { recordShopFeltPortrait, type RecordShopReferenceArtist } from "../lib/recordShopReferenceTheme";
+import type { RecordShopAlbum } from "../types";
+import { RecordShopBubbleDisc } from "./RecordShopAlbum";
 import "./RecordShopReferenceBubble.css";
 
 export type ReferenceBubblePosition = "first" | "linked";
-const referenceAsset = (file: string) => appearanceAsset(`/assets/activity/record-shop/reference/${file}.webp`);
-const artwork = {
-  jj: {
-    portrait: appearanceAsset("/assets/activity/record-shop/felt/jj-held-doll.webp"),
-    plate: appearanceAsset("/assets/activity/record-shop/felt/jj-held-panel.webp"),
-  },
-  jay: {
-    portrait: referenceAsset("jay-porcelain-bust"),
-    plate: referenceAsset("jay-porcelain-body"),
-  },
-  leehom: {
-    portrait: referenceAsset("leehom-comic-portrait"),
-    plate: referenceAsset("leehom-comic-plate"),
-  },
-  david: {
-    portrait: referenceAsset("david-blueprint-portrait"),
-    plate: referenceAsset("david-blueprint-plate"),
-  },
-};
-const knot = appearanceAsset("/assets/activity/record-shop/felt/jj-held-knot.webp");
-const yarn = appearanceAsset("/assets/activity/record-shop/felt/jj-held-yarn.webp");
-const peonyLeft = referenceAsset("jay-porcelain-bloom-left");
-const peonyRight = referenceAsset("jay-porcelain-bloom-right");
-const blueprintPlot = referenceAsset("david-blueprint-plot");
-const blueprintLink = referenceAsset("david-blueprint-link");
+const jjPlate = appearanceAsset("/assets/activity/record-shop/felt/jj-held-panel.webp");
+const jjKnot = appearanceAsset("/assets/activity/record-shop/felt/jj-held-knot.webp");
+const wool = appearanceAsset("/assets/activity/record-shop/felt/felt-fibers.webp");
+
+export function RecordShopFeltHolder({ artist, album, interactive = true }: {
+  artist: RecordShopReferenceArtist;
+  album?: RecordShopAlbum;
+  interactive?: boolean;
+}) {
+  return (
+    <span className="reference-bubble-holder">
+      <img alt="" decoding="async" draggable={false} src={recordShopFeltPortrait(artist)} />
+      <i className="reference-bubble-grip" aria-hidden="true" />
+      {album && <RecordShopBubbleDisc album={album} interactive={interactive} />}
+    </span>
+  );
+}
 
 export function RecordShopReferenceBubbleArt({ artist, position, compact = false }: {
   artist: RecordShopReferenceArtist;
@@ -37,23 +31,12 @@ export function RecordShopReferenceBubbleArt({ artist, position, compact = false
 }) {
   return (
     <span aria-hidden="true" className="reference-bubble-layer" data-reference-bubble-position={compact ? undefined : position}
-      style={{ "--reference-bubble-plate": `url("${artwork[artist].plate}")` } as CSSProperties}>
-      {artist === "jay" && <span className="reference-bubble-porcelain-florals">
-        <img alt="" decoding="async" draggable={false} className="reference-bubble-peony is-left" src={peonyLeft} />
-        <img alt="" decoding="async" draggable={false} className="reference-bubble-peony is-right" src={peonyRight} />
-      </span>}
-      {artist === "david" && <span className="reference-bubble-plot">
-        <img alt="" decoding="async" draggable={false} src={blueprintPlot} />
-      </span>}
-      {position === "first" && (
-        <span className="reference-bubble-holder">
-          <img alt="" decoding="async" draggable={false} src={artwork[artist].portrait} />
-          <i className="reference-bubble-grip" />
-        </span>
-      )}
+      style={{ "--reference-bubble-plate": `url("${jjPlate}")`, "--reference-wool": `url("${wool}")` } as CSSProperties}>
+      {artist !== "jj" && <i className="reference-felt-stitches" />}
+      {compact && position === "first" && <RecordShopFeltHolder artist={artist} />}
       {position && !compact && <>
         {artist === "jj"
-          ? <img className="reference-bubble-knot" alt="" decoding="async" draggable={false} src={knot} />
+          ? <img className="reference-bubble-knot" alt="" decoding="async" draggable={false} src={jjKnot} />
           : <i className="reference-bubble-knot" />}
         <i className="reference-bubble-exit" />
       </>}
@@ -61,11 +44,9 @@ export function RecordShopReferenceBubbleArt({ artist, position, compact = false
   );
 }
 
-export function ReferenceBubbleLinks({ artist, revision, animated = false, plain = false }: {
-  artist: RecordShopReferenceArtist;
+export function ReferenceBubbleLinks({ revision, animated = false }: {
   revision: string;
   animated?: boolean;
-  plain?: boolean;
 }) {
   const id = useId();
   const svgRef = useRef<SVGSVGElement>(null);
@@ -103,17 +84,14 @@ export function ReferenceBubbleLinks({ artist, revision, animated = false, plain
       const segment = (start: { x: number; y: number }, end: { x: number; y: number }, fromPortrait: boolean) => {
         const move = `M${start.x} ${start.y}`;
         const middle = (start.y + end.y) / 2;
-        if (artist === "david") return `${move}V${middle}H${end.x}V${end.y}`;
-        if (artist === "leehom") return `${move}L${start.x + direction * 7} ${middle - 3} ${end.x - direction * 3} ${middle + 1} ${end.x} ${end.y}`;
         const verticalGap = Math.abs(end.y - start.y);
-        const bend = direction * (artist === "jj" ? 6 : fromPortrait ? 8 : 10);
-        const slack = artist === "jj" ? Math.min(11, verticalGap / 2)
-          : fromPortrait ? 15 : Math.min(11, verticalGap / 2 + 3);
+        const bend = direction * Math.min(8, Math.max(4, Math.abs(middle - start.y) / 3));
+        const slack = Math.min(11, verticalGap / 2);
         return `${move} C${start.x + bend} ${start.y + (fromPortrait ? 3 : slack)}, ${end.x + bend} ${end.y - slack}, ${end.x} ${end.y}`;
       };
       const segments: string[] = [];
       for (const [index, panel] of panels.entries()) {
-        const grip = panel.querySelector(".reference-bubble-grip");
+        const grip = index === 0 ? panel.closest(".message-bubble-shell")?.querySelector(".reference-bubble-grip") : null;
         const end = anchor(panel, "top");
         if (grip) {
           segments.push(segment(center(grip), end, true));
@@ -140,25 +118,15 @@ export function ReferenceBubbleLinks({ artist, revision, animated = false, plain
       observer?.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [artist, revision, animated]);
+  }, [revision, animated]);
 
-  const textured = (artist === "jj" && !plain) || artist === "david";
   return (
     <svg aria-hidden="true" className="reference-bubble-links" focusable="false" ref={svgRef}>
       <defs>
         <path id={`${id}-line`} ref={path} />
-        {artist === "jj" && textured && <pattern id={`${id}-texture`} width="4" height="11" patternUnits="userSpaceOnUse">
-          <rect width="4" height="11" fill="#d4775a" />
-          <image width="4" height="11" href={yarn} preserveAspectRatio="none" />
-        </pattern>}
-        {artist === "david" && <pattern id={`${id}-texture`} width="4" height="11" patternUnits="userSpaceOnUse">
-          <rect width="4" height="11" fill="#f4dfba" />
-          <image width="4" height="11" href={blueprintLink} preserveAspectRatio="none" />
-        </pattern>}
       </defs>
-      {!plain && <use href={`#${id}-line`} className="reference-bubble-link-edge" />}
-      <use href={`#${id}-line`} className="reference-bubble-link-core"
-        stroke={plain ? "#d4775a" : textured ? `url(#${id}-texture)` : undefined} />
+      <use href={`#${id}-line`} className="reference-bubble-link-edge" />
+      <use href={`#${id}-line`} className="reference-bubble-link-core" />
     </svg>
   );
 }

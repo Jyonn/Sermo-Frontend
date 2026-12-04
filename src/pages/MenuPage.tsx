@@ -101,7 +101,7 @@ import { buildTabCacheScope, readTabCache, writeTabCache } from "../lib/tabCache
 import { isStandalonePwa } from "../lib/pwaInstall";
 import { useSpaceFeatures } from "../lib/spaceFeatures";
 import { AnnualRecap } from "../components/AnnualRecap";
-import { recordShopArtists, recordShopPreviews } from "../lib/recordShopPreview";
+import { recordShopArtists, recordShopFeltPreviewAlbums, recordShopPreviews } from "../lib/recordShopPreview";
 import { RecordShopBubbleArt } from "../components/RecordShopBubbleArt";
 import { RecordShopReferenceBubbleArt } from "../components/RecordShopReferenceBubble";
 import { isRecordShopReferenceArtist } from "../lib/recordShopReferenceTheme";
@@ -788,9 +788,11 @@ export default function MenuPage() {
   const ownsRecordShopBubble = (artist: (typeof recordShopArtists)[number]) =>
     me?.record_shop_bubbles?.claimed.includes(artist) ?? false;
   const recordShopSelectionLocked = Boolean(recordShopPreviewArtist && !ownsRecordShopBubble(recordShopPreviewArtist));
-  const recordShopStageArtist = chatPersonalizationPanel !== "bubble" ? recordShopPreviewArtist
-    : chatBubbleRarity === "legendary" ? recordShopPreviewArtist ?? (!bubbleStageKey ? recordShopArtists[0] : null) : null;
-  const recordShopStage = recordShopStageArtist ? recordShopPreviews[recordShopStageArtist] : undefined;
+  const recordShopStageArtist = (chatPersonalizationPanel !== "bubble" ? recordShopPreviewArtist
+    : chatBubbleRarity === "legendary" ? recordShopPreviewArtist ?? (!bubbleStageKey ? recordShopArtists[0] : undefined) : undefined) ?? undefined;
+  const recordShopStage = isRecordShopReferenceArtist(recordShopStageArtist)
+    ? { ...recordShopPreviews[recordShopStageArtist], album: recordShopFeltPreviewAlbums[recordShopStageArtist] }
+    : recordShopStageArtist ? recordShopPreviews[recordShopStageArtist] : undefined;
   const chatBubbleChanged = recordShopPreviewArtist !== savedRecordShopSinger
     || (!recordShopPreviewArtist && personalizationDraft.chat_bubble_style !== (me?.chat_bubble_style ?? "default"));
   const requestedBubbleRarity = new URLSearchParams(location.search).get("rarity");

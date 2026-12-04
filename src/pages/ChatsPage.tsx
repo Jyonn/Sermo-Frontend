@@ -9,7 +9,7 @@ import { usePersonalTheme } from '../lib/personalTheme';
 import { ExplorerAiExpression } from "../components/ExplorerAiExpression";
 import {RecordShopDecorationView} from '../components/RecordShopAlbum';
 import { RecordShopBubbleArt } from "../components/RecordShopBubbleArt";
-import { ReferenceBubbleLinks, type ReferenceBubblePosition } from "../components/RecordShopReferenceBubble";
+import { RecordShopFeltHolder, ReferenceBubbleLinks, type ReferenceBubblePosition } from "../components/RecordShopReferenceBubble";
 import { recordShopPreviews } from "../lib/recordShopPreview";
 import { isRecordShopReferenceArtist, type RecordShopReferenceArtist } from "../lib/recordShopReferenceTheme";
 import { safeActivityImage } from "../lib/activityPresentation";
@@ -893,6 +893,7 @@ function shouldShowThreadDivider(current: ChatMessage, previous?: ChatMessage) {
 const MessageImageGallery = memo(function MessageImageGallery({
   auditPreview,
   referenceArtist,
+  referenceAlbum,
   referencePosition,
   from,
   isEntering,
@@ -908,6 +909,7 @@ const MessageImageGallery = memo(function MessageImageGallery({
 }: {
   auditPreview?: boolean;
   referenceArtist?: RecordShopReferenceArtist;
+  referenceAlbum?: NonNullable<ChatMessage["recordShop"]>["album"];
   referencePosition?: ReferenceBubblePosition;
   from: "self" | "other";
   isEntering: boolean;
@@ -926,8 +928,6 @@ const MessageImageGallery = memo(function MessageImageGallery({
   const suppressClickRef = useRef<number | null>(null);
   const visibleMessages = messages.slice(0, 18);
   const artist = referenceArtist;
-  const nativeReferencePosition = artist === "jj" ? referencePosition : undefined;
-  const themedReferencePosition = nativeReferencePosition ? undefined : referencePosition;
   const decoration = artist ? undefined : messages[0]?.recordShop;
   const columns = messages.length === 2 || messages.length === 4 ? 2 : 3;
   const fullUris = messages.map((message) => {
@@ -965,15 +965,15 @@ const MessageImageGallery = memo(function MessageImageGallery({
   };
 
   return (
-    <div className={`message-bubble-wrap ${from} is-sent ${isEntering ? "is-entering" : ""}${referencePosition ? ` reference-bubble-message is-reference-bubble-${referencePosition}` : ""}${nativeReferencePosition ? " is-reference-native" : ""}`}>
-      <div className={`message-bubble-shell ${from}${isFirst ? " group-start" : ""}`} data-record-shop-artist={themedReferencePosition ? artist : decoration?.artist}>
+    <div className={`message-bubble-wrap ${from} is-sent ${isEntering ? "is-entering" : ""}${referencePosition ? ` reference-bubble-message is-reference-bubble-${referencePosition}` : ""}`}>
+      <div className={`message-bubble-shell ${from}${isFirst ? " group-start" : ""}`} data-record-shop-artist={decoration?.artist}>
+        {artist && referencePosition === "first" && <RecordShopFeltHolder artist={artist} album={referenceAlbum} interactive={!selectionMode} />}
         {decoration ? <RecordShopDecorationView decoration={decoration} interactive={!selectionMode} /> : null}
         <div
-          className={`message-image-gallery message-media-frame ${groupClassName}${themedReferencePosition ? " message-bubble reference-bubble-surface reference-bubble-card reference-bubble-gallery" : ""}`}
-          data-reference-bubble-position={nativeReferencePosition}
+          className={`message-image-gallery message-media-frame ${groupClassName}`}
+          data-reference-bubble-position={referencePosition}
           style={{ "--message-gallery-columns": columns } as CSSProperties}
         >
-          {artist && themedReferencePosition ? <RecordShopBubbleArt artist={artist} referencePosition={themedReferencePosition} /> : null}
           <div className="message-image-gallery-grid">
             {visibleMessages.map((message, index) => {
               const uri = fullUris[index];
@@ -1187,7 +1187,7 @@ function messageLinkPresentation(message: ChatMessage) {
   return {
     url,
     hasCaption,
-    separateCaption: hasCaption && message.kind === "text" && message.recordShop?.artist === "jj",
+    separateCaption: hasCaption && message.kind === "text" && isRecordShopReferenceArtist(message.recordShop?.artist),
   };
 }
 
@@ -1201,6 +1201,8 @@ type MessageRow = { kind: "message"; message: ChatMessage; index: number }
 type MessageBubbleRun = {
   style: ChatBubbleStyle;
   artist?: NonNullable<ChatMessage["recordShop"]>["artist"];
+  seriesStart?: number;
+  album?: NonNullable<ChatMessage["recordShop"]>["album"];
   rows: MessageRow[];
 };
 
@@ -1213,9 +1215,9 @@ function messageBubbleRuns(messages: ChatMessage[]): MessageBubbleRun[] {
     style: message.recordShop ? "default" as const : visibleBubbleStyle(message.chatBubbleStyle),
     artist: message.recordShop?.artist,
   }));
-  // Shared cards can arrive without a singer decoration, including older forwards.
-  // A native card beside a felt bubble only needs to take part in its orange line.
-  const hasFelt = appearances.some(({ artist }) => artist === "jj");
+  // Older forwards can lack decoration. Their native cards take part in the
+  // adjacent felt series without adopting a felt surface.
+  const hasFelt = appearances.some(({ artist }) => isRecordShopReferenceArtist(artist));
   for (let index = 0; hasFelt && index < messages.length;) {
     if (appearances[index].artist || usesFeltBubble(messages[index])) {
       index += 1;
@@ -1225,9 +1227,11 @@ function messageBubbleRuns(messages: ChatMessage[]): MessageBubbleRun[] {
     do {
       index += 1;
     } while (index < messages.length && !appearances[index].artist && !usesFeltBubble(messages[index]));
-    if (appearances[start - 1]?.artist === "jj" || appearances[index]?.artist === "jj") {
+    const preceding = appearances[start - 1]?.artist;
+    const adjacent = isRecordShopReferenceArtist(preceding) ? preceding : appearances[index]?.artist;
+    if (isRecordShopReferenceArtist(adjacent)) {
       for (let cardIndex = start; cardIndex < index; cardIndex += 1) {
-        appearances[cardIndex] = { style: "default", artist: "jj" };
+        appearances[cardIndex] = { style: "default", artist: adjacent };
       }
     }
   }
@@ -1237,9 +1241,15 @@ function messageBubbleRuns(messages: ChatMessage[]): MessageBubbleRun[] {
     const message = messages[index];
     const { style, artist } = appearances[index];
     let run = runs[runs.length - 1];
-    if (!run || run.style !== style || run.artist !== artist) {
+    const seriesStart = message.recordShop?.series_start_id;
+    if (!run || run.style !== style || run.artist !== artist
+      || (seriesStart != null && run.seriesStart != null && seriesStart !== run.seriesStart)) {
       run = { style, artist, rows: [] };
       runs.push(run);
+    }
+    if (isRecordShopReferenceArtist(artist)) {
+      run.seriesStart ??= seriesStart;
+      run.album ??= message.recordShop?.album;
     }
     const previous = run.rows[run.rows.length - 1];
     if (canJoinImageGallery(message) && previous?.kind === "gallery") {
@@ -1599,6 +1609,7 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
   from,
   isFirstInRun,
   referenceArtist,
+  referenceAlbum,
   referencePosition,
   isEntering,
   isFirst,
@@ -1619,7 +1630,7 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
   const separateCaption = Boolean(referencePosition && link?.separateCaption);
   const isLinkCard = Boolean(link && !separateCaption);
   const artist = message.recordShop?.artist;
-  const nativeReferencePosition = referenceArtist === "jj" && !usesFeltBubble(message, link) ? referencePosition : undefined;
+  const nativeReferencePosition = referenceArtist && !usesFeltBubble(message, link) ? referencePosition : undefined;
   const themedReferencePosition = nativeReferencePosition ? undefined : referencePosition;
   const recordShopArtist = (message.kind === "text" && !link) || message.kind === "chronelle_invite"
     ? message.recordShop?.artist : undefined;
@@ -1631,7 +1642,6 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
     />
   ) : null;
   const hasOuterReferencePlate = themedReferencePosition && (!singerVoice || Boolean(message.replyTo));
-  const hasReferenceCard = hasOuterReferencePlate && message.kind !== "audio" && (message.kind !== "text" || isLinkCard);
   const ornamentInBubble = recordShopArtist || (singerVoice && isFirstInRun && message.replyTo);
   const canOpenActions = (auditPreview || message.kind !== "submission_invite") && (message.status === "sent" || (message.kind === "image" && Boolean(message.payload?.uri)));
   const actionGesture = useMessageActionGesture(
@@ -1666,7 +1676,7 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
 
   return (
     <div
-      className={`message-bubble-wrap ${from} ${message.status !== "sent" ? `is-${message.status}` : "is-sent"} ${isEntering ? "is-entering" : ""}${selectionMode ? " is-selection-mode" : ""}${selected ? " is-selected" : ""}${author ? " has-record-shop-author" : ""}${referencePosition ? ` reference-bubble-message is-reference-bubble-${referencePosition}` : ""}${nativeReferencePosition ? " is-reference-native" : ""}`}
+      className={`message-bubble-wrap ${from} ${message.status !== "sent" ? `is-${message.status}` : "is-sent"} ${isEntering ? "is-entering" : ""}${selectionMode ? " is-selection-mode" : ""}${selected ? " is-selected" : ""}${author ? " has-record-shop-author" : ""}${referencePosition ? ` reference-bubble-message is-reference-bubble-${referencePosition}` : ""}`}
       onClick={selectionMode ? (event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -1676,6 +1686,7 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
       {author ? <div className="record-shop-author">{author}</div> : null}
       {selectionMode ? <span className="message-selection-check" aria-hidden="true" /> : null}
       <div className={`message-bubble-shell ${from}${isFirst ? " group-start" : ""}${message.kind === "sticker" ? " is-sticker" : ""}${separateCaption ? " reference-bubble-link-pair" : ""}`} data-record-shop-artist={nativeReferencePosition ? undefined : artist}>
+        {referenceArtist && referencePosition === "first" && <RecordShopFeltHolder artist={referenceArtist} album={referenceAlbum} interactive={!selectionMode} />}
         {!ornamentInBubble && !singerVoice ? singerDecoration : null}
         {showRetry ? (
           <button aria-label={i18n.t(message.kind === "text" ? "chat.editFailedText" : "message.retrySend")} className="message-retry-icon" onClick={() => void onRetry(message)} type="button">
@@ -1709,7 +1720,6 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
             recordShopArtist && !referencePosition ? "record-shop-text-bubble" : "",
             singerVoice ? "record-shop-voice-bubble" : "",
             hasOuterReferencePlate ? "reference-bubble-surface" : "",
-            hasReferenceCard ? "reference-bubble-card" : "",
           ]
             .filter(Boolean)
             .join(" ")}
@@ -1993,7 +2003,7 @@ const MessageGroupBlock = memo(function MessageGroupBlock({
         ) : groupAvatar}
         <div className="message-bubbles">
           {portraitBesideAuthor ? null : author}
-          {runs.map(({ style, artist, rows }) => {
+          {runs.map(({ style, artist, rows, album }) => {
             const referenceArtist = isRecordShopReferenceArtist(artist) ? artist : undefined;
             const runMessages = referenceArtist ? rows.flatMap(row => row.kind === "gallery" ? row.messages : [row.message]) : [];
             return (
@@ -2002,9 +2012,8 @@ const MessageGroupBlock = memo(function MessageGroupBlock({
                 className={`message-group message-bubble-run ${group.from} bubble-style-${style}${referenceArtist ? ` reference-bubble-chain${group.from === "self" ? " is-reference-bubble-self" : ""}` : ""}`}
                 data-record-reference-artist={referenceArtist}
               >
-                {referenceArtist && <ReferenceBubbleLinks artist={referenceArtist}
+                {referenceArtist && <ReferenceBubbleLinks
                   revision={runMessages.map(message => messageLinkPresentation(message)?.separateCaption ? `${message.clientId}:caption` : message.clientId).join("|")}
-                  plain={referenceArtist === "jj"}
                   animated={runMessages.some(message => enteringMessageIds.includes(message.clientId))} />}
                 {rows.map((row, index) => {
                   const referencePosition = referenceArtist ? index === 0 ? "first" : "linked" : undefined;
@@ -2013,6 +2022,7 @@ const MessageGroupBlock = memo(function MessageGroupBlock({
                       key={`gallery:${row.messages[0].clientId}`}
                       auditPreview={auditPreview}
                       referenceArtist={referenceArtist}
+                      referenceAlbum={index === 0 ? album : undefined}
                       referencePosition={referencePosition}
                       from={group.from}
                       isEntering={row.messages.some(message => enteringMessageIds.includes(message.clientId))}
@@ -2033,6 +2043,7 @@ const MessageGroupBlock = memo(function MessageGroupBlock({
                       author={portraitBesideAuthor && row.index === 0 ? author : null}
                       bubbleStyle={style}
                       referenceArtist={referenceArtist}
+                      referenceAlbum={index === 0 ? album : undefined}
                       referencePosition={referencePosition}
                       from={group.from}
                       isEntering={enteringMessageIds.includes(row.message.clientId)}
@@ -2183,12 +2194,7 @@ function estimateMessageGroupHeight(group: MessageGroup) {
     for (const [index, row] of rows.entries()) {
       const gallery = row.kind === "gallery";
       const message = gallery ? row.messages[0] : row.message;
-      if (artist === "jj") {
-        if (index > 0) height += 5;
-        else if (usesFeltBubble(message)) height += 53;
-      } else if (isRecordShopReferenceArtist(artist)) {
-        height += (index > 0 ? 12 : 73) + (message.kind === "audio" ? 0 : 16);
-      }
+      if (isRecordShopReferenceArtist(artist)) height += index > 0 ? 5 : 53;
       if (gallery) {
         const count = row.messages.length;
         height += Math.ceil(Math.min(count, 18) / (count === 2 || count === 4 ? 2 : 3)) * 118 + 3;
@@ -2207,6 +2213,7 @@ interface MessageBubbleRowProps {
   bubbleStyle?: ChatBubbleStyle;
   from: "self" | "other";
   referenceArtist?: RecordShopReferenceArtist;
+  referenceAlbum?: NonNullable<ChatMessage["recordShop"]>["album"];
   referencePosition?: ReferenceBubblePosition;
   isFirstInRun: boolean;
   isEntering: boolean;
@@ -5058,7 +5065,7 @@ function LiveChatsPage({
         currentChatIncoming.forEach(({ message, updated, restored }) => {
           if (updated || restored || message.from !== "other" || visibleThreadIds.has(message.id)) return;
           const artist = referenceBubbleArtist(message);
-          if (artist && (nearBottom || artist === "jj")) triggerMessageEntrance(message.clientId, 620);
+          if (artist) triggerMessageEntrance(message.clientId, 620);
         });
       }
 
@@ -10006,7 +10013,10 @@ function previewMessagesForDemo(
       : kind;
     const message = previewMessage(currentKind === "gallery" ? "image" : currentKind, from, index, config);
     if (config.recordShop) {
-      message.recordShop = offset === 0 ? { ...config.recordShop, album: undefined } : config.recordShop;
+      const decoration = config.recordShop;
+      message.recordShop = offset === 0 && !isRecordShopReferenceArtist(decoration.artist)
+        ? { ...decoration, album: undefined }
+        : decoration;
     }
     if (currentKind === "text" && count > 1) {
       const text = i18n.t(`menu.previewMergedText${Math.min(offset + 1, 3)}` as TranslationKey);

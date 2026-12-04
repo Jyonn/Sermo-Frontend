@@ -1,20 +1,44 @@
-import type { RecordShopDecoration } from "../types";
+import type { RecordShopAlbum, RecordShopDecoration } from "../types";
 import { appearanceAsset } from "./appearanceAsset";
+import { recordShopFeltPortrait, type RecordShopReferenceArtist } from "./recordShopReferenceTheme";
 
 export const recordShopArtists = ["jay", "leehom", "david", "jj", "jolin", "stefanie", "elva", "fish"] as const;
+
+export const recordShopFeltPreviewAlbums: Record<RecordShopReferenceArtist, RecordShopAlbum> = {
+  jay: {
+    id: "jay-fantasy", name: "范特西", title: "简单爱", tier: "gold",
+    cover: "https://api.sermo.jyonn.space/resources/assets/242/display/b4eb6ca55430f2339caf844441d669e894f0ad783e4bb2653f50e8cb7432906a",
+    clip: "https://api.sermo.jyonn.space/resources/assets/464/display/4a41c5e0f7fb1a3a0dcc0e89b10adb5e4ec5cead4317ffb9901ec333b8d02099",
+  },
+  leehom: {
+    id: "leehom-only", name: "唯一", title: "唯一", tier: "gold",
+    cover: "https://api.sermo.jyonn.space/resources/assets/303/display/83f1daf821b9bd58684cbc6e18572d6050827748b77e134245a54828f1100b36",
+    clip: "https://api.sermo.jyonn.space/resources/assets/510/display/b7d66823ad33f3c311be7c7cb1ef636b77039116af01061914aa493627c18d4a",
+  },
+  david: {
+    id: "david-dt", name: "陶喆同名专辑", title: "爱，很简单", tier: "gold",
+    cover: "https://api.sermo.jyonn.space/resources/assets/354/display/794c7f46fc350395db2d8bfae10995efd5cd7b036bfacdfdceea6ebbbac19180",
+    clip: "https://api.sermo.jyonn.space/resources/assets/490/display/6932d9cc2a3a08f9f65456d9be6505e4cc6652b3fba0a86ba50e1f83a2c73762",
+  },
+  jj: {
+    id: "jj-second-heaven", name: "第二天堂", title: "江南", tier: "gold",
+    cover: "https://api.sermo.jyonn.space/resources/assets/391/display/311b156d0687f98235239efb505ab837c1298ca4b5f5eb49e8dc533a32df4aed",
+    clip: "https://api.sermo.jyonn.space/resources/assets/439/display/5a23ce88907d5132cdeb1a95b84f81c21b71297f53347ee764e25f665db3505c",
+  },
+};
 
 export const recordShopPreviews: Record<RecordShopDecoration["artist"], RecordShopDecoration> = {
   jay: {
     artist: "jay",
-    portrait: appearanceAsset("/assets/activity/record-shop/reference/jay-porcelain-bust.webp"),
+    portrait: recordShopFeltPortrait("jay"),
   },
   leehom: {
     artist: "leehom",
-    portrait: appearanceAsset("/assets/activity/record-shop/reference/leehom-comic-portrait.webp"),
+    portrait: recordShopFeltPortrait("leehom"),
   },
   david: {
     artist: "david",
-    portrait: appearanceAsset("/assets/activity/record-shop/reference/david-blueprint-portrait.webp"),
+    portrait: recordShopFeltPortrait("david"),
   },
   jj: {
     artist: "jj",

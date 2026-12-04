@@ -1,19 +1,19 @@
 {
-  "id": "2026.12.04.4",
+  "id": "2026.12.04.5",
   "publishedAt": "2026-12-04",
   "locales": {
     "zh-CN": {
-      "title": "个人名片签名与成长奖章",
+      "title": "毛毡气泡与随身唱片",
       "items": [
-        "个人名片会显示用户的个性签名。",
-        "满级成长纪念换成了横版织章，并保留获得日期。"
+        "周杰伦、王力宏和陶喆换上各有配色与针脚的毛毡气泡。",
+        "四位歌手的人偶在每串新消息开头托起一张唱片，点击有试听的唱片即可播放。"
       ]
     },
     "en": {
-      "title": "Profile signatures and growth badges",
+      "title": "Felt bubbles and chat records",
       "items": [
-        "Profile cards now show each user's signature.",
-        "The Level 18 keepsake is now a woven badge with its original award date."
+        "Jay Chou, Leehom Wang, and David Tao now have felt bubbles with their own colors and stitches.",
+        "At the start of a new message run, the singer holds one record. Tap a record to play its preview when available."
       ]
     }
   }
