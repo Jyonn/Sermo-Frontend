@@ -1,5 +1,5 @@
 import { mergeMessages, preserveStableMediaUri, sortMessages } from "../lib/chatMessageReconciliation";
-import { shouldGroupMessages } from "../lib/chatMessageGrouping";
+import { restoreLegacyFeltForwards, shouldGroupMessages } from "../lib/chatMessageGrouping";
 import {useActivityOverlay} from '../lib/activityOverlay';
 import {gameRoomReturnState} from '../lib/gameNavigation';
 import {MessageLockAttribution} from '../components/MessageLockAttribution';
@@ -1210,7 +1210,8 @@ function canJoinImageGallery(message: ChatMessage) {
   return message.kind === "image" && Boolean(message.payload?.uri) && !message.replyTo;
 }
 
-function messageBubbleRuns(messages: ChatMessage[]): MessageBubbleRun[] {
+function messageBubbleRuns(groupMessages: ChatMessage[]): MessageBubbleRun[] {
+  const messages = restoreLegacyFeltForwards(groupMessages);
   const appearances = messages.map((message) => ({
     style: message.recordShop ? "default" as const : visibleBubbleStyle(message.chatBubbleStyle),
     artist: message.recordShop?.artist,
@@ -7085,6 +7086,9 @@ function LiveChatsPage({
         const additions = result.messages
           .filter((entry) => entry.chat_id === selectedChat.id)
           .map((entry) => mapChatMessage(entry.message, currentUserId));
+        for (const message of additions) {
+          if (referenceBubbleArtist(message)) triggerMessageEntrance(message.clientId, 620);
+        }
         setMessages((current) => ({
           ...current,
           [selectedChat.id]: mergeMessages(current[selectedChat.id] ?? [], additions, { matchLegacyPending: false }),

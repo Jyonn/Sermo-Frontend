@@ -1,6 +1,11 @@
 import type { RecordShopAlbum, RecordShopDecoration } from "../types";
 import { appearanceAsset } from "./appearanceAsset";
-import { recordShopFeltPortrait, type RecordShopReferenceArtist } from "./recordShopReferenceTheme";
+import type { RecordShopReferenceArtist } from "./recordShopReferenceTheme";
+
+export function recordShopFeltPortrait(artist: RecordShopReferenceArtist) {
+  const file = artist === "jj" ? "jj-held-doll" : `${artist}-felt-doll`;
+  return appearanceAsset(`/assets/activity/record-shop/felt/${file}.webp`);
+}
 
 export const recordShopArtists = ["jay", "leehom", "david", "jj", "jolin", "stefanie", "elva", "fish"] as const;
 

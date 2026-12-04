@@ -1,19 +1,17 @@
 {
-  "id": "2026.12.04.5",
+  "id": "2026.12.04.6",
   "publishedAt": "2026-12-04",
   "locales": {
     "zh-CN": {
-      "title": "毛毡气泡与随身唱片",
+      "title": "转发消息的气泡与合并修复",
       "items": [
-        "周杰伦、王力宏和陶喆换上各有配色与针脚的毛毡气泡。",
-        "四位歌手的人偶在每串新消息开头托起一张唱片，点击有试听的唱片即可播放。"
+        "逐条转发会正确显示歌手气泡，并与相邻的同主题消息合并。"
       ]
     },
     "en": {
-      "title": "Felt bubbles and chat records",
+      "title": "Forwarded bubble and grouping fix",
       "items": [
-        "Jay Chou, Leehom Wang, and David Tao now have felt bubbles with their own colors and stitches.",
-        "At the start of a new message run, the singer holds one record. Tap a record to play its preview when available."
+        "Individually forwarded messages render their singer bubble and group with adjacent messages using the same theme."
       ]
     }
   }

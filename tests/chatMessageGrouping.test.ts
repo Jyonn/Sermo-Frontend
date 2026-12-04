@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { shouldGroupMessages } from "../src/lib/chatMessageGrouping.ts";
+import { restoreLegacyFeltForwards, shouldGroupMessages } from "../src/lib/chatMessageGrouping.ts";
 import { mapChatMessageDTO } from "../src/lib/chatMessageMapper.ts";
 import type { ChatMessage, ChatMessageDTO } from "../src/types.ts";
 
@@ -58,4 +58,33 @@ test("anonymous messages group only when viewer ownership and persona both match
   assert.equal(shouldGroupMessages(delivery({ user: { ...anonymous, anonymous_persona: { ...anonymous.anonymous_persona, id: "cat" } }, is_mine: true }), owned), false);
   assert.equal(shouldGroupMessages(delivery(), owned), false);
   assert.equal(shouldGroupMessages(delivery({ user: anonymous }), delivery({ user: anonymous })), false);
+});
+
+test("fills the felt theme of an old individual forward between matching messages", () => {
+  const singer = { artist: "jj", portrait: "https://example.test/jj.webp" } as const;
+  const first = delivery({ message_id: 51, client_message_id: "device:51", record_shop: singer });
+  const forwarded = delivery({ message_id: 52, content: "猪是这样想的", created_at: 102 });
+  const last = delivery({ message_id: 53, client_message_id: "device:53", record_shop: singer, created_at: 104 });
+
+  const restored = restoreLegacyFeltForwards([first, forwarded, last]);
+  assert.deepEqual(restored.map(message => message.recordShop?.artist), ["jj", "jj", "jj"]);
+  assert.equal(restored[1].text, "猪是这样想的");
+  assert.equal(forwarded.recordShop, undefined);
+});
+
+test("does not infer a felt theme across distinct artists, senders, or recorded series", () => {
+  const singer = { artist: "jj", portrait: "", series_start_id: 61 } as const;
+  const first = delivery({ message_id: 61, record_shop: singer });
+  const forwarded = delivery({ message_id: 62, created_at: 102 });
+  const last = delivery({ message_id: 63, record_shop: singer, created_at: 104 });
+
+  for (const messages of [
+    [first, { ...forwarded, clientId: "device:62" }, last],
+    [first, { ...forwarded, userId: 55 }, last],
+    [first, forwarded, { ...last, recordShop: { ...singer, artist: "jay" } }],
+    [first, forwarded, { ...last, recordShop: { ...singer, series_start_id: 63 } }],
+    [first, forwarded, { ...last, createdAt: 404 }],
+  ]) {
+    assert.equal(restoreLegacyFeltForwards(messages)[1].recordShop, undefined);
+  }
 });

@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef, type CSSProperties } from "react";
 import { appearanceAsset } from "../lib/appearanceAsset";
-import { recordShopFeltPortrait, type RecordShopReferenceArtist } from "../lib/recordShopReferenceTheme";
+import type { RecordShopReferenceArtist } from "../lib/recordShopReferenceTheme";
+import { recordShopFeltPortrait } from "../lib/recordShopPreview";
 import type { RecordShopAlbum } from "../types";
 import { RecordShopBubbleDisc } from "./RecordShopAlbum";
 import "./RecordShopReferenceBubble.css";
