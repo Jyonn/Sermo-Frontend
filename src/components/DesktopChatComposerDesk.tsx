@@ -84,8 +84,10 @@ export function DesktopChatComposerDesk({
         role="separator"
         tabIndex={0}
       />
-      {reply ? <div className="desktop-writing-desk-context">{reply}</div> : null}
-      <div className="desktop-writing-desk-input" onClick={focusInput} ref={inputSurfaceRef}>{input}</div>
+      <div className="desktop-writing-desk-input" onClick={focusInput} ref={inputSurfaceRef}>
+        {reply}
+        {input}
+      </div>
     </div>
   );
 }

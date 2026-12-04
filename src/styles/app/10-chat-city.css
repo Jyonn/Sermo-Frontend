@@ -3831,11 +3831,6 @@ html[data-theme="dark"] .composer-action-tile-icon {
   background: var(--chat-input-surface, var(--bg-elevated));
 }
 
-html[data-theme="dark"] .composer-reply-preview {
-  color: var(--text-secondary);
-  background: rgba(39, 53, 46, 0.9);
-}
-
 html[data-theme="dark"] .composer-recording-bar.is-recording {
   border-color: rgba(255, 105, 132, 0.28);
   background:

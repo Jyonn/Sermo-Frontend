@@ -7776,6 +7776,18 @@ function LiveChatsPage({
     </div>
   ) : null;
 
+  const composerReplyPreview = replyingTo ? (
+    <div className="composer-reply-preview">
+      <div>
+        <strong>{t("message.replyTo", { name: quotedAuthor(replyingTo.user) })}</strong>
+        <span>{replyingTo.content}</span>
+      </div>
+      <button aria-label={t("message.cancelReply")} onClick={() => setReplyTarget(null)} type="button">
+        <span className="material-symbols-outlined" aria-hidden="true">close</span>
+      </button>
+    </div>
+  ) : undefined;
+
   const composerMoreButton = <button ref={composerMoreAnchor} type="button" className={`composer-more-trigger${composerMoreOpen ? " is-active" : ""}`} aria-label={t("composer.moreActions")} title={composerMoreOpen ? undefined : t("composer.moreActions")} aria-expanded={composerMoreOpen} aria-controls="chat-composer-more" disabled={composerBusy || groupPersona.pending} onClick={() => {
     if (mobileComposerLayout) suspendMobileComposerInput();
     setEmojiPickerOpen(false); setDesktopComposerTool(null); setMobileVoiceReady(false); setComposerActionSheet(null);
@@ -8177,17 +8189,7 @@ function LiveChatsPage({
                     <AnonymousPersonaBadge persona={anonymousLease.persona} />
                   </button>
                 ) : null}
-                {mobileComposerLayout && replyingTo && !voiceComposer.open ? (
-                  <div className="composer-reply-preview">
-                    <div>
-                      <strong>{t("message.replyTo", { name: quotedAuthor(replyingTo.user) })}</strong>
-                      <span>{replyingTo.content}</span>
-                    </div>
-                    <button aria-label={t("message.cancelReply")} onClick={() => setReplyTarget(null)} type="button">
-                      <span className="material-symbols-outlined">close</span>
-                    </button>
-                  </div>
-                ) : null}
+                {mobileComposerLayout && !voiceComposer.open ? composerReplyPreview : null}
                 {mobileComposerLayout ? (
                   <MobileChatComposer
                     toolCount={selectedChat?.type === "group" ? 6 : 5}
@@ -8243,17 +8245,7 @@ function LiveChatsPage({
                 ) : (
                   <DesktopChatComposerDesk
                     shortcutLabel={t("composer.desktopShortcut", {modifier: /Mac|iPhone|iPad|iPod/.test(navigator.platform) ? 'Command' : 'Ctrl'})}
-                    reply={replyingTo ? (
-                      <div className="composer-reply-preview">
-                        <div>
-                          <strong>{t("message.replyTo", { name: quotedAuthor(replyingTo.user) })}</strong>
-                          <span>{replyingTo.content}</span>
-                        </div>
-                        <button aria-label={t("message.cancelReply")} onClick={() => setReplyTarget(null)} type="button">
-                          <span className="material-symbols-outlined">close</span>
-                        </button>
-                      </div>
-                    ) : undefined}
+                    reply={composerReplyPreview}
                     tools={<>
                       {!anonymousChat ? <span className="desktop-tool-anchor">
                         <button aria-expanded={desktopComposerTool === "voice"} className={`desktop-tool-trigger${desktopComposerTool === "voice" || voiceComposer.open ? " is-active" : ""}`} disabled={composerBusy || voiceComposer.phase === "sending"} onClick={() => { if (requireComposerCapability("chat.message.send.audio", 3, t("message.sendAudio"))) toggleDesktopComposerTool("voice"); }} title={t("audio.record")} type="button"><ComposerSvgIcon kind="mic" /></button>

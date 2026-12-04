@@ -1235,6 +1235,10 @@ html[data-site-theme="liquid-glass"] .desktop-writing-desk-input[data-liquid-gla
   padding-inline: 18px;
 }
 
+html[data-site-theme="liquid-glass"] .desktop-writing-desk-input > .composer-reply-preview {
+  background: color-mix(in srgb, var(--text-primary) 7%, transparent);
+}
+
 html[data-site-theme="liquid-glass"] .square-feed-header-channels .square-workspace-tabs .square-feed-user-close {
   background: transparent;
   border-color: transparent;

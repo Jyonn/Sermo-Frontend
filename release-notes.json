@@ -1,17 +1,19 @@
 {
-  "id": "2026.12.04.1",
+  "id": "2026.12.04.2",
   "publishedAt": "2026-12-04",
   "locales": {
     "zh-CN": {
-      "title": "林俊杰毛毡气泡增加文字留白",
+      "title": "聊天气泡和引用留白优化",
       "items": [
-        "增加毛毡气泡的内边距，文字和缝线之间更宽松。"
+        "林俊杰毛毡气泡增加文字留白。",
+        "输入框上方的引用预览增加留白，关闭按钮更易点按。"
       ]
     },
     "en": {
-      "title": "More room inside JJ Lin felt bubbles",
+      "title": "More room for chat bubbles and replies",
       "items": [
-        "Extra padding gives text more room between the stitched edges."
+        "Extra padding gives text more room inside JJ Lin felt bubbles.",
+        "Reply previews gain breathing room and an easier-to-tap close button."
       ]
     }
   }

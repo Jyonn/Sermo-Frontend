@@ -1672,22 +1672,12 @@ html[data-theme="dark"] .verification-banner-action {
     white-space: nowrap;
   }
 
-  .desktop-writing-desk-context {
-    position: absolute;
-    z-index: 2;
-    top: 59px;
-    left: 0;
-    width: min(360px, 56%);
-  }
-
-  .desktop-writing-desk-context .composer-reply-preview {
-    min-height: 42px;
+  .desktop-writing-desk-input > .composer-reply-preview {
+    align-self: flex-start;
+    flex: none;
+    inline-size: fit-content;
+    max-inline-size: min(100%, 360px);
     margin: 0;
-    padding: 6px 8px 6px 11px;
-    border: 0;
-    border-left: 3px solid var(--brand-primary);
-    border-radius: 4px 10px 10px 4px;
-    background: color-mix(in srgb, var(--brand-primary) 8%, var(--chat-input-surface, var(--bg-soft)));
   }
 
   .desktop-writing-desk-input {
@@ -1700,7 +1690,10 @@ html[data-theme="dark"] .verification-banner-action {
   }
 
   .desktop-writing-desk.has-reply .desktop-writing-desk-input {
-    padding-top: 62px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-block-start: 12px;
   }
 
   .desktop-writing-desk-input .composer-rich-input {
@@ -1719,6 +1712,11 @@ html[data-theme="dark"] .verification-banner-action {
     font-size: .94rem;
     line-height: 1.65;
     caret-color: var(--brand-primary);
+  }
+
+  .desktop-writing-desk.has-reply .composer-rich-input {
+    flex: 1;
+    height: auto;
   }
 
   .desktop-writing-desk-input .composer-mention-picker {

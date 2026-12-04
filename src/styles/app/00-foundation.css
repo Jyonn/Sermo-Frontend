@@ -8564,12 +8564,12 @@ html[data-theme="dark"] .square-chat-record {
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
-  margin: 0 4px 9px;
+  margin: 0 4px 8px;
   padding: 7px 8px 7px 11px;
   color: var(--text-secondary);
-  background: rgba(240, 244, 248, 0.88);
-  border-left: 2px solid var(--brand-primary);
-  border-radius: 7px;
+  background: var(--chat-input-surface, var(--bg-elevated));
+  border: 1px solid var(--chat-chrome-border, var(--line-soft));
+  border-radius: 12px;
 }
 
 .composer-reply-preview > div {
@@ -8596,12 +8596,18 @@ html[data-theme="dark"] .square-chat-record {
 
 .composer-reply-preview button {
   display: grid;
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
   padding: 0;
   place-items: center;
   color: var(--text-muted);
   background: transparent;
+  border-radius: 9px;
+}
+
+.composer-reply-preview button:is(:hover, :focus-visible) {
+  color: var(--text-primary);
+  background: color-mix(in srgb, currentColor 8%, transparent);
 }
 
 .composer-reply-preview .material-symbols-outlined {
