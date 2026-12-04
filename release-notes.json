@@ -1,19 +1,19 @@
 {
-  "id": "2026.12.04.2",
+  "id": "2026.12.04.3",
   "publishedAt": "2026-12-04",
   "locales": {
     "zh-CN": {
-      "title": "聊天气泡和引用留白优化",
+      "title": "个人名片与液态玻璃优化",
       "items": [
-        "林俊杰毛毡气泡增加文字留白。",
-        "输入框上方的引用预览增加留白，关闭按钮更易点按。"
+        "液态玻璃成为默认个人名片，原样式仍可在个性化中选择「经典」。",
+        "名片的「查看发言」更清楚，提醒区更简洁。液态玻璃主题改用中性的银灰配色。"
       ]
     },
     "en": {
-      "title": "More room for chat bubbles and replies",
+      "title": "Refined profile cards and Liquid Glass",
       "items": [
-        "Extra padding gives text more room inside JJ Lin felt bubbles.",
-        "Reply previews gain breathing room and an easier-to-tap close button."
+        "Liquid Glass is the new default profile card. The original design is available as Classic.",
+        "View Posts is easier to read, reminders have a cleaner layout, and Liquid Glass uses a neutral silver palette."
       ]
     }
   }

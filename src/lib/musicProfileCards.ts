@@ -1,7 +1,7 @@
 import { appearanceAsset } from "./appearanceAsset";
 import type { ProfileCardTheme } from "../types";
 
-export const baseProfileCardThemes = ["default", "level-12", "vip", "spider-city", "explorer-romance"] as const;
+export const baseProfileCardThemes = ["default", "classic", "level-12", "vip", "spider-city", "explorer-romance"] as const;
 
 export const musicProfileCards = {
   accusefive: { level: 13, rarity: "rare" },

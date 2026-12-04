@@ -47,19 +47,6 @@ html[data-theme="dark"] .user-profile-panel.profile-theme-spider-city {
   border-color:var(--profile-line);
   background:var(--profile-card);
 }
-.user-profile-panel.profile-theme-spider-city .user-profile-primary-actions .button {
-  border:1px solid var(--spider-accent);
-  color:#fff8f1;
-  background:#ad2f40;
-  box-shadow:0 4px 0 #6f2033;
-}
-.user-profile-panel.profile-theme-spider-city .user-profile-primary-actions .user-profile-statements-action {
-  border-color:var(--profile-line);
-  color:var(--profile-deep);
-  background:var(--profile-card-soft);
-  box-shadow:0 4px 0 color-mix(in srgb,var(--profile-deep) 20%,transparent);
-}
-.user-profile-panel.profile-theme-spider-city .user-profile-primary-actions .button:disabled { opacity:.65; }
 .user-profile-panel.profile-theme-spider-city .user-profile-recent-statement {
   border:1px solid var(--profile-line);
   color:var(--profile-ink);

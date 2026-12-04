@@ -1116,8 +1116,8 @@ html[data-theme="dark"] .chat-item.is-submission-item {
 }
 
 /* Full profile pages need a cinematic cover; compact theme previews stay at 132px. */
-.drawer-body > .user-profile-panel .user-profile-cover,
-.friend-profile-page .user-profile-panel .user-profile-cover {
+.drawer-body > .user-profile-panel:where(:not(.profile-theme-default)) .user-profile-cover,
+.friend-profile-page .user-profile-panel:where(:not(.profile-theme-default)) .user-profile-cover {
   height: clamp(220px, 30dvh, 270px);
 }
 

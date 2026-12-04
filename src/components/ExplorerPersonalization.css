@@ -120,8 +120,6 @@ html:not([data-theme="dark"]) .user-profile-panel.profile-theme-explorer-romance
 .profile-theme-explorer-romance .user-profile-recent-statement { background: var(--profile-card); border-color: var(--profile-line); color: var(--profile-ink); }
 .profile-theme-explorer-romance .user-profile-social-card { background-image: radial-gradient(ellipse at 100% 60%, #ab79641a, transparent 70%), repeating-linear-gradient(0deg, transparent 0 5px, #9a795b04 6px); }
 .profile-theme-explorer-romance .user-profile-facts > span { border: 1px solid #ad806442; background: var(--profile-card); color: var(--profile-ink); box-shadow: 0 2px 0 #a2775414; }
-.profile-theme-explorer-romance .user-profile-primary-actions .button { color: var(--profile-card); background: var(--profile-deep); border-color: var(--profile-deep); }
-.profile-theme-explorer-romance .user-profile-reminders { border-color: var(--profile-line); background: var(--profile-card-soft); }
 :is(.profile-card-theme-option.theme-explorer-romance > span, .profile-card-entry-swatch.theme-explorer-romance) { background: #22394d url("https://api.sermo.jyonn.space/resources/assets/71/display/e872798c26456da5d450f57d3db1e7f4638f94b86de62a5ce0da271b348266ee") right center/cover no-repeat; }
 .profile-card-theme-option.theme-explorer-romance > span::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(115deg, transparent 0 20px, #d8e4ef30 21px 22px, transparent 23px 43px); animation: explorer-rain 3s linear infinite; }
 @keyframes explorer-city-drift { to { transform: scale(1.12) translateX(-6px); } }

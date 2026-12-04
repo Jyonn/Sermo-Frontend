@@ -22,22 +22,22 @@ html[data-site-theme="liquid-glass"] {
   --text-primary: #292c30;
   --text-secondary: #363d45;
   --text-muted: #383e47;
-  --brand-primary: #284c86;
-  --brand-primary-press: #20365d;
-  --brand-accent: #284c86;
+  --brand-primary: #4b4a42;
+  --brand-primary-press: #36352e;
+  --brand-accent: var(--brand-primary);
   --line-soft: #33364025;
   --line-strong: #33364055;
   --control-surface: #fff9ed21;
-  --control-hover: #273c6413;
-  --control-highlight: #273c6421;
+  --control-hover: #4b4a4213;
+  --control-highlight: #4b4a4221;
   --field-tint: #e9e4dc39;
   --field-placeholder: #383e47;
-  --chat-self: #435a84;
+  --chat-self: #52534b;
   --chat-self-text: #fbfaf5;
   --chat-other: #f8f4ea;
   --chat-other-text: #292c30;
   --avatar-bg: #dddde6;
-  --message-self-surface: #435a84;
+  --message-self-surface: var(--chat-self);
   --message-other-surface: #f8f4ea;
   --message-card-border: #33364025;
   --glass-action-ink: #fbfaf5;
@@ -47,11 +47,11 @@ html[data-site-theme="liquid-glass"] {
   --glass-shadow: #35394025;
   --glass-scrim: #3d3e502a;
   --glass-overlay-fill: rgb(249 248 244 / 61%);
-  --glass-overlay-row: rgb(61 67 78 / 7%);
-  --glass-overlay-press: rgb(56 70 95 / 13%);
+  --glass-overlay-row: rgb(66 64 57 / 7%);
+  --glass-overlay-press: rgb(66 64 57 / 13%);
   --glass-overlay-depth: inset 0 1.5px 2px var(--glass-rim), inset 0 -4px 10px var(--glass-bevel), 0 18px 52px var(--glass-shadow);
   --glass-fill: transparent;
-  --glass-active: #32496b25;
+  --glass-active: #4b4a4225;
   --glass-page-tint: color-mix(in srgb, var(--bg-canvas) 60%, transparent);
   --glass-chrome: inset 0 1px 2px var(--glass-rim), inset 0 -3px 7px var(--glass-bevel), 0 4px 12px var(--glass-shadow);
   --glass-radius-soft: 24px;
@@ -77,34 +77,34 @@ html[data-site-theme="liquid-glass"][data-theme="dark"] {
   --text-primary: #fcf8ef;
   --text-secondary: #f8f3e9;
   --text-muted: #f5efe6;
-  --brand-primary: #c1d7fc;
-  --brand-primary-press: #e0ebff;
-  --brand-accent: #c1d7fc;
+  --brand-primary: #dedbcf;
+  --brand-primary-press: #f4f0e5;
+  --brand-accent: var(--brand-primary);
   --line-soft: #e6ecf333;
   --line-strong: #e6ecf35a;
   --control-surface: #eff4fb20;
-  --control-hover: #e2e9ff24;
-  --control-highlight: #e2e9ff32;
+  --control-hover: #dedbcf24;
+  --control-highlight: #dedbcf32;
   --field-tint: #141a2337;
   --field-placeholder: #f5efe6;
-  --chat-self: #394f71;
+  --chat-self: #484940;
   --chat-self-text: #f7f5f0;
   --chat-other: #3d4046;
   --chat-other-text: #fcf8ef;
   --avatar-bg: #4a505b;
-  --message-self-surface: #394f71;
+  --message-self-surface: var(--chat-self);
   --message-other-surface: #3d4046;
   --message-card-border: #e6ecf333;
-  --glass-action-ink: #232936;
+  --glass-action-ink: #282720;
   --glass-rim: #f7faff7c;
   --glass-edge: #e4eaf057;
   --glass-bevel: #1214178c;
   --glass-shadow: #10121855;
   --glass-scrim: #15171d68;
   --glass-overlay-fill: rgb(39 40 45 / 70%);
-  --glass-overlay-row: rgb(236 239 247 / 9%);
-  --glass-overlay-press: rgb(230 238 255 / 17%);
-  --glass-active: #c8d6f134;
+  --glass-overlay-row: rgb(232 228 219 / 9%);
+  --glass-overlay-press: rgb(232 228 219 / 17%);
+  --glass-active: #dedbcf34;
 }
 html[data-site-theme="liquid-glass"] body {
   background: var(--bg-canvas) var(--glass-scene) center top / var(--glass-background-width) auto repeat fixed;
@@ -1235,8 +1235,15 @@ html[data-site-theme="liquid-glass"] .desktop-writing-desk-input[data-liquid-gla
   padding-inline: 18px;
 }
 
-html[data-site-theme="liquid-glass"] .desktop-writing-desk-input > .composer-reply-preview {
-  background: color-mix(in srgb, var(--text-primary) 7%, transparent);
+html[data-site-theme="liquid-glass"] .composer-reply-preview {
+  --composer-reply-ink: var(--chat-readable-text, var(--text-primary));
+  color: var(--composer-reply-ink);
+  border: 1px solid color-mix(in srgb, var(--composer-reply-ink) 22%, transparent);
+  background: color-mix(in srgb, var(--composer-reply-ink) 7%, transparent);
+}
+
+html[data-site-theme="liquid-glass"] .composer-reply-preview :is(strong, button) {
+  color: inherit;
 }
 
 html[data-site-theme="liquid-glass"] .square-feed-header-channels .square-workspace-tabs .square-feed-user-close {
@@ -1333,7 +1340,7 @@ html[data-site-theme="liquid-glass"] .side-drawer.media-drawer.is-dark-media {
   --media-muted: #d8d9df;
   --glass-rim: #f7faff76;
   --glass-edge: #f7faff43;
-  --glass-active: #c8d6f134;
+  --glass-active: #dedbcf34;
 }
 
 html[data-site-theme="liquid-glass"] .media-drawer-top {

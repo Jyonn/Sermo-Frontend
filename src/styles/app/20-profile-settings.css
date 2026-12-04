@@ -176,30 +176,6 @@
 .user-profile-loading-line.is-short {
   width: 44%;
 }
-.user-profile-primary-actions .button:only-child { grid-column: 1 / -1; }
-.user-profile-reminders button:only-child { grid-column: 1 / -1; }
-
-.user-profile-reminders button {
-  min-width: 0;
-  min-height: 68px;
-  display: grid;
-  grid-template-columns: 34px minmax(0, 1fr);
-  align-items: center;
-  gap: 10px;
-  padding: 11px 12px;
-  border: 1px solid var(--line-soft);
-  border-radius: 16px;
-  color: var(--text-primary);
-  background: color-mix(in srgb, var(--bg-elevated) 82%, transparent);
-  box-shadow: none;
-  text-align: left;
-}
-
-.user-profile-reminders button.is-active {
-  border-color: color-mix(in srgb, var(--brand-primary) 28%, transparent);
-  background: color-mix(in srgb, var(--brand-primary) 8%, var(--bg-elevated));
-}
-
 .user-profile-section-head {
   display: flex;
   align-items: center;
@@ -334,31 +310,6 @@
   border-color: rgba(197, 143, 54, .22);
   background: linear-gradient(135deg, #fff3cc, #efd08d);
 }
-.user-profile-statements-action {
-  border: 1px solid color-mix(in srgb, var(--brand-primary) 24%, transparent);
-  box-shadow: none;
-  color: #1dd39a;
-  border-color: rgba(29, 211, 154, .34);
-  background: color-mix(in srgb, var(--profile-deep) 86%, transparent);
-}
-html:not([data-theme="dark"]) .user-profile-statements-action {
-  background: rgba(29, 211, 154, .06);
-}
-.user-profile-recent-statement small { color: #557064; font-size: .72rem; font-weight: 850; }
-.user-profile-recent-statement > span { color: #17684e; font-size: .76rem; font-weight: 850; }
-.user-profile-reminders .material-symbols-outlined { color: var(--brand-primary); font-size: 21px; display: none; }
-.user-profile-reminders button > span:last-child { min-width: 0; gap: 3px; display: contents; }
-.user-profile-reminders strong { align-self: center; font-size: .8rem; }
-.user-profile-reminders small { font-size: 0.7rem;
-  min-width: 82px;
-  padding: 8px 14px;
-  border-radius: 999px;
-  color: var(--profile-muted);
-  background: color-mix(in srgb, var(--profile-line) 38%, transparent);
-  text-align: center;
-}
-.user-profile-reminders button.is-active small { color: #8af0ca; background: rgba(28, 207, 149, .18); }
-html:not([data-theme="dark"]) .user-profile-reminders button.is-active small { color: #126548; }
 .user-profile-section-more {
   padding: 0;
   border: 0;
@@ -407,10 +358,6 @@ html:not([data-theme="dark"]) :is(.user-profile-create-group-icon, .user-profile
   .user-profile-copy { padding-bottom: 18px; }
   .user-profile-copy h2 { font-size: clamp(1.75rem, 8vw, 2.1rem); }
   .user-profile-facts { margin-top: 20px; }
-  .user-profile-recent-statement { min-height: 128px; padding-left: 18px; border-radius: 20px; }
-  .user-profile-reminders button { padding-left: 12px; }
-  .user-profile-reminders button:first-child { padding-right: 12px; }
-  .user-profile-reminders small { min-width: 68px; padding-inline: 10px; }
 }
 
 /* Social profile v2: a single, full-bleed identity card in both themes. */
@@ -528,19 +475,8 @@ html[data-theme="dark"] .user-profile-panel {
   margin: 26px 0 0;
 }
 
-.user-profile-primary-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr));
-  gap: 16px;
-  margin-top: 10px;
-}
-
-.user-profile-primary-actions .button {
-  width: 100%;
-  min-height: 68px;
-  border-radius: 20px;
-  font-size: 1.04rem;
-}
-
 .user-profile-recent-statement strong {
+  grid-column: 1;
   display: -webkit-box;
   overflow: hidden;
   line-height: 1.55;
@@ -647,10 +583,6 @@ html[data-theme="dark"] .user-profile-panel {
   .user-profile-copy p { margin-top: 9px; font-size: 0.78rem; }
   .user-profile-facts { gap: 7px; margin-top: 20px; }
   .user-profile-facts span { min-height: 30px; padding: 5px 10px; font-size: 0.68rem; }
-  .user-profile-primary-actions { gap: 10px; margin-top: 8px; }
-  .user-profile-primary-actions .button { min-height: 56px; border-radius: 17px; font-size: 0.9rem; }
-  .user-profile-reminders strong { font-size: 0.74rem; }
-  .user-profile-reminders small { min-width: 62px; padding: 7px 9px; }
   .user-profile-section { margin-top: 24px; }
   .user-profile-groups { gap: 18px; }
   .user-profile-group-tile { flex-basis: 70px; }

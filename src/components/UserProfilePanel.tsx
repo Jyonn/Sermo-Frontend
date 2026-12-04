@@ -403,37 +403,44 @@ export function UserProfilePanel({ userId, initialUser, initialIsFriend, onSynci
         relationshipLabel={isSelf ? undefined : isFriend ? preview ? t("profile.friend") : friendshipAge(respondedAt) : t("profile.sameSpace")}
       />
 
-      <div className="user-profile-primary-actions">
+      {(!isSelf || squareEnabled) && <div className="user-profile-primary-actions">
         {!isSelf && isFriend === true ? (
-          <button className="button" disabled={preview} onClick={() => void openChat()} type="button">{t("profile.sendMessage")}</button>
+          <button className="user-profile-action is-primary" disabled={preview} onClick={() => void openChat()} type="button">
+            <span className="material-symbols-outlined" aria-hidden="true">chat_bubble</span>
+            {t("profile.sendMessage")}
+          </button>
         ) : !isSelf && isFriend === false ? (
-          <button className="button" disabled={preview || requestState !== "idle"} onClick={() => void sendRequest()} type="button">
+          <button className="user-profile-action is-primary" disabled={preview || requestState !== "idle"} onClick={() => void sendRequest()} type="button">
+            <span className="material-symbols-outlined" aria-hidden="true">person_add</span>
             {requestState === "sending" ? t("profile.sending") : requestState === "sent" ? t("profile.sent") : t("profile.addFriend")}
           </button>
         ) : null}
-        {squareEnabled && <button className="button user-profile-statements-action" onClick={openStatements} type="button">{t("profile.viewStatements")}</button>}
-      </div>
+        {squareEnabled && <button className="user-profile-action" onClick={openStatements} type="button">
+          <span className="material-symbols-outlined" aria-hidden="true">article</span>
+          {t("profile.viewStatements")}
+        </button>}
+      </div>}
 
       <ChronelleCalendar key={`${cacheScope}:${userId}:${previewAudience||''}`} ownerId={userId} previewAudience={previewAudience} />
 
-      {squareEnabled && <button className={`user-profile-recent-statement${recentStatement ? "" : " is-empty"}`} disabled={recentState === "loading" && !recentStatement} onClick={recentState === "error" ? () => setRecentReload((value) => value + 1) : recentStatement ? openRecentStatement : openStatements} type="button">
-        <small>
+      {squareEnabled && <button className="user-profile-recent-statement" disabled={recentState === "loading" && !recentStatement} onClick={recentState === "error" ? () => setRecentReload((value) => value + 1) : recentStatement ? openRecentStatement : openStatements} type="button">
+        <small className="user-profile-recent-label">
+          <span className="material-symbols-outlined" aria-hidden="true">campaign</span>
           {t("profile.recentStatement")}
           {recentStatement ? ` · ${formatRelativeTime(recentStatement.created_at)}` : ""}
         </small>
         <strong>{recentStatement ? recentStatement.text || t("profile.mediaStatement") : t(recentState === "loading" ? "common.loading" : recentState === "error" ? "profile.loadFailed" : "profile.noRecentStatement")}</strong>
-        <span>{t(recentState === "error" ? "common.retry" : recentStatement ? "profile.enterStatement" : "profile.viewStatements")} ›</span>
-        <i className="material-symbols-outlined" aria-hidden="true">campaign</i>
+        <i className="material-symbols-outlined" aria-hidden="true">{recentState === "error" ? "refresh" : "chevron_right"}</i>
       </button>}
 
       {isFriend === true ? (
         <section className="user-profile-reminders" aria-label={t("profile.reminders")}>
-          <button className={onlineReminder ? "is-active" : ""} disabled={preview || reminderSaving !== null} onClick={() => void updateReminder("online", !onlineReminder)} type="button">
-            <span className="material-symbols-outlined">notifications_active</span>
+          <button aria-pressed={onlineReminder} disabled={preview || reminderSaving !== null} onClick={() => void updateReminder("online", !onlineReminder)} type="button">
+            <span className="material-symbols-outlined" aria-hidden="true">notifications</span>
             <span><strong>{t("profile.onlineReminder")}</strong><small>{t(onlineReminder ? "profile.enabled" : "profile.disabled")}</small></span>
           </button>
-          {squareEnabled && <button className={statementReminder ? "is-active" : ""} disabled={preview || reminderSaving !== null} onClick={() => void updateReminder("statement", !statementReminder)} type="button">
-            <span className="material-symbols-outlined">campaign</span>
+          {squareEnabled && <button aria-pressed={statementReminder} disabled={preview || reminderSaving !== null} onClick={() => void updateReminder("statement", !statementReminder)} type="button">
+            <span className="material-symbols-outlined" aria-hidden="true">campaign</span>
             <span><strong>{t("profile.statementReminder")}</strong><small>{t(statementReminder ? "profile.enabled" : "profile.disabled")}</small></span>
           </button>}
         </section>
