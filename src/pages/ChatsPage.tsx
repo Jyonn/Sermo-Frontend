@@ -94,9 +94,10 @@ import { ContentDatePicker } from "../components/ContentDatePicker";
 import { CloudFilePickerSheet } from "../components/CloudFilePickerSheet";
 import { FeedbackState } from "../components/FeedbackState";
 import { FriendenLivingWallpaper } from "../components/FriendenLivingWallpaper";
-import { homeCityLabel, isWeatherBackgroundStyle, type WeatherCondition } from "../lib/cityWeather";
+import { homeCityLabel, isWeatherBackgroundStyle, type ChatWeatherCity, type ChatWeatherReply, type WeatherCondition } from "../lib/cityWeather";
 import { useInterfacePreferences } from "../lib/interfacePreferences";
-import { useChatPeerWeather, useHomeWeather } from "../lib/useHomeWeather";
+import { useChatWeatherCity } from "../lib/useHomeWeather";
+import { ChatWeatherCityDialog, ChatWeatherResponseDialog } from "../components/ChatWeatherCityDialog";
 import { HeaderSyncIndicator } from "../components/HeaderSyncIndicator";
 import { AccountRoleBadge } from "../components/AccountRoleBadge";
 import { MediaLightbox } from "../components/ImageLightbox";
@@ -1848,6 +1849,7 @@ const MessageGroupBlock = memo(function MessageGroupBlock({
   onOpenAuthorProfile,
   onOpenSelfProfile,
   onRevealSystemMessage,
+  onOpenWeatherRequest,
   onRetry,
   onToggleGroupSelection,
   onToggleSelection,
@@ -1873,6 +1875,7 @@ const MessageGroupBlock = memo(function MessageGroupBlock({
         else onOpenAuthorProfile(userId);
       })}
       onJumpToMessage={onRevealSystemMessage}
+      onOpenWeatherRequest={onOpenWeatherRequest}
     />;
     const isBgmEntrance = systemMessage.payload?.bgm_entrance || systemMessage.payload?.event === "bgm_entrance";
     const row = (
@@ -2245,6 +2248,7 @@ interface MessageGroupBlockProps {
   onOpenAuthorProfile?: (userId: number) => void;
   onOpenSelfProfile?: () => void;
   onRevealSystemMessage?: (messageId: number) => void;
+  onOpenWeatherRequest?: (messageId: number) => void;
   onRetry: (message: ChatMessage) => void;
   onToggleGroupSelection: (messages: ChatMessage[]) => void;
   onToggleSelection: (message: ChatMessage) => void;
@@ -3573,15 +3577,14 @@ function LiveChatsPage({
   );
   const submissionStatusLabel = (status?: SubmissionStatus) => status ? t(`submission.status.${status}` as TranslationKey) : "";
   const selectedChatId = selectedChat && selectedChat.id > 0 ? selectedChat.id : null;
-  const weatherUser = currentUserMe?.user_id === currentUserId ? currentUserMe : null;
-  const homeWeather = useHomeWeather(weatherUser,
-    pageActive && !christmasOverridesBackground && isWeatherBackgroundStyle(currentUserMe?.chat_background_theme));
-  const weatherPeerChatId = pageActive && showChatWallpaper && !christmasOverridesBackground && !submissionMode
-    && preferences.weather_background_source === "peer" && selectedChat?.type === "direct"
-    && isWeatherBackgroundStyle(weatherUser?.chat_background_theme) ? selectedChatId : null;
-  const peerWeather = useChatPeerWeather(weatherPeerChatId, session ? `${session.user.space_id}:${session.user.user_id}` : null);
-  const chatWeather = peerWeather?.weather ?? homeWeather;
-  const weatherCity = peerWeather?.city ?? weatherUser?.home_city;
+  const weatherScope = session ? `${session.user.space_id}:${session.user.user_id}` : null;
+  const weatherScopeRef = useRef(weatherScope);
+  weatherScopeRef.current = weatherScope;
+  const [weatherPanel, setWeatherPanel] = useState<{ chatId: number; scope: string; messageId?: number } | null>(null);
+  useEffect(() => setWeatherPanel(null), [selectedChatId, weatherScope]);
+  const [weatherRevision, setWeatherRevision] = useState(0);
+  const refreshChatWeather = () => setWeatherRevision(previous => previous + 1);
+  const myWeatherCity = currentUserMe && currentUserMe.user_id === currentUserId ? currentUserMe.home_city : null;
   const threadVoicePlayer = useThreadVoicePlayback(
     selectedChat && !isClosingChatView ? `${cacheScope}:${selectedChat.id}` : undefined,
     voicePreviewAudioRef,
@@ -3709,6 +3712,53 @@ function LiveChatsPage({
     () => (displayedChat ? sortMessages(messages[displayedChat.id] ?? []) : []),
     [displayedChat, messages]
   );
+  const activeWeatherPanel = weatherPanel?.chatId === selectedChatId && weatherPanel.scope === weatherScope ? weatherPanel : null;
+  const openWeatherPanel = (messageId?: number) => {
+    if (selectedChatId && weatherScope) setWeatherPanel({ chatId: selectedChatId, scope: weatherScope, messageId });
+  };
+  const weatherSystemMessage = selectedMessages.filter(message => message.payload?.event === "weather_city_request" && message.from === "self").pop();
+  const personalChatBackgroundTheme = currentUserMe?.chat_background_theme ?? "default";
+  const sharedGroupBackground = selectedChat?.type === "group" && !selectedChat.usePersonalBackground
+    ? selectedChat.groupBackgroundTheme : null;
+  const preferredChatBackgroundTheme = sharedGroupBackground && !isWeatherBackgroundStyle(sharedGroupBackground)
+    ? sharedGroupBackground : personalChatBackgroundTheme;
+  const weatherSettingsEnabled = !submissionMode && isWeatherBackgroundStyle(preferredChatBackgroundTheme);
+  const weatherCityState = useChatWeatherCity(pageActive && weatherSettingsEnabled ? selectedChatId : null, weatherScope,
+    showChatWallpaper && !christmasOverridesBackground,
+    `${weatherRevision}:${weatherSystemMessage?.id}:${weatherSystemMessage?.payload?.weather_city_status}:${myWeatherCity?.id}`);
+  const weatherReport = weatherCityState?.report ?? null;
+  const chatWeather = weatherReport?.weather ?? null;
+  const weatherCity = weatherReport ? weatherReport.city : myWeatherCity;
+
+  const finishWeatherChange = (panel: NonNullable<typeof weatherPanel>, dto?: ChatMessageDTO) => {
+    if (weatherScopeRef.current !== panel.scope) return;
+    if (dto) {
+      const message = mapChatMessage(dto, currentUserId);
+      setMessages(previous => ({ ...previous, [panel.chatId]: mergeMessages(previous[panel.chatId] ?? [], [message]) }));
+      const item = { chatId: panel.chatId, message, updated: message.payload?.weather_city_status !== "pending" };
+      setChats(previous => sortChats(previous.map(chat => chat.id === panel.chatId
+        ? { ...chat, ...latestChatListPreview([item], chat, formatChatListTime) } : chat)));
+    }
+    refreshChatWeather();
+    setWeatherPanel(previous => previous === panel ? null : previous);
+  };
+  const saveWeatherCity = async (panel: NonNullable<typeof weatherPanel>, source: ChatWeatherCity["source"], cityId?: string) => {
+    await api.setChatWeatherCity(panel.chatId, { source, city_id: cityId }, panel.scope);
+    finishWeatherChange(panel);
+  };
+  const requestWeatherCity = async (panel: NonNullable<typeof weatherPanel>) => {
+    const result = await api.requestChatWeatherCity(panel.chatId, panel.scope);
+    finishWeatherChange(panel, result.message);
+    if (weatherScopeRef.current === panel.scope && selectedChatIdRef.current === panel.chatId) {
+      stickToBottomRef.current = true;
+      setDetailsSheetOpen(false);
+      showToast(t("weather.chat.requestSent"));
+    }
+  };
+  const respondWeatherCity = async (panel: NonNullable<typeof weatherPanel>, messageId: number, reply: ChatWeatherReply) => {
+    const result = await api.respondToChatWeatherCity(panel.chatId, messageId, reply, panel.scope);
+    finishWeatherChange(panel, result.message);
+  };
   const orderedPinnedMessages = useMemo(
     () => pinnedScope === `${currentUserId}:${displayedChat?.id}` ? [...pinnedMessages].sort((left, right) => right.pinned_at - left.pinned_at || right.pin_id - left.pin_id) : [],
     [pinnedMessages, pinnedScope, currentUserId, displayedChat?.id]
@@ -7729,11 +7779,6 @@ function LiveChatsPage({
     </>
   );
 
-  const personalChatBackgroundTheme = currentUserMe?.chat_background_theme ?? "default";
-  const sharedGroupBackground = selectedChat?.type === "group" && !selectedChat.usePersonalBackground
-    ? selectedChat.groupBackgroundTheme : null;
-  const preferredChatBackgroundTheme = sharedGroupBackground && !isWeatherBackgroundStyle(sharedGroupBackground)
-    ? sharedGroupBackground : personalChatBackgroundTheme;
   const chatBackgroundTheme = showChatWallpaper && !christmasOverridesBackground
     ? preferredChatBackgroundTheme : "default";
   const hasDecorativeChatBackground = chatBackgroundTheme !== "default";
@@ -8118,6 +8163,7 @@ function LiveChatsPage({
                       onOpenAuthorProfile={setProfileDrawerUserId}
                       onOpenSelfProfile={() => setMyCardOpen(true)}
                       onRevealSystemMessage={revealSystemMessage}
+                      onOpenWeatherRequest={messageSelectionMode ? undefined : openWeatherPanel}
                       onRetry={retryFailedMessage}
                       onToggleGroupSelection={toggleMessageGroupSelection}
                       onToggleSelection={toggleMessageSelection}
@@ -8647,7 +8693,7 @@ function LiveChatsPage({
           <ChatPreview
             backgroundTheme={currentUserMe?.chat_background_theme ?? "default"}
             backgroundUri={paintedChatBackgroundUri}
-            weather={homeWeather}
+            weather={chatWeather}
             className="forward-bundle-chat-preview"
             firstPersonUserId={currentUserId || null}
             messages={forwardBundleItemsAsMessages(forwardBundlePreview?.items ?? [])}
@@ -8670,7 +8716,7 @@ function LiveChatsPage({
         <ChatPreview
           backgroundTheme={currentUserMe?.chat_background_theme ?? "default"}
           backgroundUri={paintedChatBackgroundUri}
-          weather={homeWeather}
+          weather={chatWeather}
           className="pinned-message-chat-preview"
           firstPersonUserId={currentUserId}
           initialScrollToEnd={pinnedDrawerOpen}
@@ -8725,6 +8771,17 @@ function LiveChatsPage({
           </div>
         </div>
       </BottomSheet>
+
+      {activeWeatherPanel ? activeWeatherPanel.messageId === undefined ? (
+        <ChatWeatherCityDialog key={`${activeWeatherPanel.scope}:${activeWeatherPanel.chatId}`} report={weatherReport}
+          failed={weatherCityState?.failed} home={myWeatherCity}
+          canRequest={selectedChat?.type === "direct" && selectedChat.purpose === "normal"}
+          save={(source, cityId) => saveWeatherCity(activeWeatherPanel, source, cityId)}
+          request={() => requestWeatherCity(activeWeatherPanel)} retry={refreshChatWeather} onClose={() => setWeatherPanel(null)} />
+      ) : (
+        <ChatWeatherResponseDialog key={`${activeWeatherPanel.scope}:${activeWeatherPanel.messageId}`} home={myWeatherCity}
+          onReply={reply => respondWeatherCity(activeWeatherPanel, activeWeatherPanel.messageId!, reply)} onClose={() => setWeatherPanel(null)} />
+      ) : null}
 
       <SideDrawer
         historyKey="chat-details"
@@ -8833,6 +8890,12 @@ function LiveChatsPage({
                   description={t("messageSearch.hint")}
                   title={t("messageSearch.action")}
                 />
+                {weatherSettingsEnabled ? <SettingRow
+                  icon={<span className="material-symbols-outlined" aria-hidden="true">partly_cloudy_day</span>}
+                  onClick={() => openWeatherPanel()}
+                  title={t("weather.chat.title")}
+                  value={weatherCity ? homeCityLabel(weatherCity, language) : t("weather.unset")}
+                /> : null}
               </SettingGroup>
             </section> : null}
 

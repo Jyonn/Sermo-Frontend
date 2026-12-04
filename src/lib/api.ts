@@ -1,6 +1,6 @@
 import { createResearchApi } from "./researchApi";
 import { isRecordShopReferenceArtist } from "./recordShopReferenceTheme";
-import type { ChatPeerWeather, HomeCity, WeatherCondition } from "./cityWeather";
+import type { ChatWeatherCity, ChatWeatherReply, HomeCity, WeatherCondition } from "./cityWeather";
 import { rememberAvatarFrames } from "./avatarFrameCache";
 import { mergeSessionUser } from "./sessionUser";
 import {applySquareSync,rememberSquareResponse,squareSyncRevision,type SquareSyncResult} from './squareSync';
@@ -2362,10 +2362,20 @@ export const api = {
     });
   },
 
-  getChatPeerWeather(chatId: number, expectedScope: string, signal: AbortSignal) {
-    return request<ChatPeerWeather | null>(`/chats/${chatId}/peer-weather`, {
-      auth: true, signal, cache: "no-store", expectedScope,
-    });
+  getChatWeatherCity(chatId: number, live: boolean, expectedScope: string, signal: AbortSignal) {
+    return request<ChatWeatherCity>(`/chats/${chatId}/weather-city`, { auth: true, query: live ? { live: 1 } : undefined, signal, cache: "no-store", expectedScope });
+  },
+
+  setChatWeatherCity(chatId: number, selection: { source: ChatWeatherCity["source"]; city_id?: string }, expectedScope: string) {
+    return request<ChatWeatherCity>(`/chats/${chatId}/weather-city`, { method: "POST", auth: true, body: selection, expectedScope });
+  },
+
+  requestChatWeatherCity(chatId: number, expectedScope: string) {
+    return request<{ message: import("../types").ChatMessageDTO }>(`/chats/${chatId}/weather-city/request`, { method: "POST", auth: true, expectedScope });
+  },
+
+  respondToChatWeatherCity(chatId: number, messageId: number, body: ChatWeatherReply, expectedScope: string) {
+    return request<{ message: import("../types").ChatMessageDTO }>(`/chats/${chatId}/weather-city/request/${messageId}`, { method: "POST", auth: true, body, expectedScope });
   },
 
   setPersonalization(payload: PersonalizationDTO) {

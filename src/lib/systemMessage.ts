@@ -31,6 +31,8 @@ export function systemMessageParts(
       actor: `<@${actor}>`,
       message: `<#${linkTarget}>`,
     });
+  } else if (event === "weather_city_request" && actor) {
+    text = t(payload?.weather_city_recipient_id === viewer ? "weather.chat.askedYou" : "weather.chat.asked", { actor: `<@${actor}>` });
   } else if (event === "travel_map_shared" || payload?.kind === "map_access" && payload.chat_grant) {
     const recipient = actor === viewer ? context.peer?.user_id : viewer;
     text = t("message.system.footprintsShared", {

@@ -18,10 +18,15 @@ export interface HomeCity {
   city?: string;
 }
 
-export interface ChatPeerWeather {
-  city: HomeCity;
-  weather: WeatherCondition;
+export interface ChatWeatherCity {
+  source: "self" | "custom" | "shared";
+  city: HomeCity | null;
+  shared_city: HomeCity | null;
+  pending_request_id: number | null;
+  weather: WeatherCondition | null;
 }
+
+export type ChatWeatherReply = { action: "decline" } | { action: "home" | "location"; city_id: string };
 
 export function isWeatherStyle(value: unknown): value is WeatherStyle {
   return weatherStyles.some(style => style === value);

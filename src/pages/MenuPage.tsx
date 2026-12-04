@@ -96,7 +96,7 @@ import { PwaInstallSheet } from "../components/PwaInstallSheet";
 import { UpdateCheckDialog } from "../components/UpdateCheckDialog";
 import {SquareEntryDialog} from '../components/SquareEntryDialog';
 import {useSquareEntry, useSquareLayoutUnified} from '../lib/useSquareFeedLayout';
-import {useInterfacePreferences, type OfflineDisplay, type WeatherBackgroundSource} from '../lib/interfacePreferences';
+import {useInterfacePreferences, type OfflineDisplay} from '../lib/interfacePreferences';
 import { buildTabCacheScope, readTabCache, writeTabCache } from "../lib/tabCache";
 import { isStandalonePwa } from "../lib/pwaInstall";
 import { useSpaceFeatures } from "../lib/spaceFeatures";
@@ -554,8 +554,6 @@ export default function MenuPage() {
   const [chatWeatherOptionsOpen, setChatWeatherOptionsOpen] = useState(false);
   const [chatWeatherPreview, setChatWeatherPreview] = useState<ChatWeatherSample>("live");
   const chatWeatherOptionsTrigger = useRef<HTMLButtonElement | null>(null);
-  const [chatWeatherSourceDraft, setChatWeatherSourceDraft] = useState<WeatherBackgroundSource | null>(null);
-  const [chatWeatherSharingDraft, setChatWeatherSharingDraft] = useState<boolean | null>(null);
   const [chatPreviewDemoKind, setChatPreviewDemoKind] = useState<ChatPreviewDemoKind>("text");
   const [chatBackgroundRarity, setChatBackgroundRarity] = useState<ChatPersonalizationRarity>("common");
   const [chatBubbleRarity, setChatBubbleRarity] = useState<GrowthRewardDTO["rarity"]>("common");
@@ -773,11 +771,7 @@ export default function MenuPage() {
     : visibleBubbleCatalog[0]?.[0];
   const savedRecordShopSinger = me?.record_shop_bubbles?.equipped || null;
   const weatherBackgroundSelected = isWeatherBackgroundStyle(chatBackgroundDraft);
-  const weatherSource = interfacePreferences.weather_background_source ?? "self";
   const weatherSharing = interfacePreferences.share_home_weather ?? false;
-  const selectedWeatherSource = chatWeatherSourceDraft ?? weatherSource;
-  const selectedWeatherSharing = chatWeatherSharingDraft ?? weatherSharing;
-  const weatherSettingsChanged = weatherBackgroundSelected && (selectedWeatherSource !== weatherSource || selectedWeatherSharing !== weatherSharing);
   useEffect(() => {
     if (weatherBackgroundSelected) return;
     setChatWeatherOptionsOpen(false);
@@ -1776,7 +1770,7 @@ export default function MenuPage() {
     if (!me || personalizationSaving || chatBackgroundSaving) return;
     const backgroundChanged = chatBackgroundDraft !== (me.chat_background_theme ?? "default");
     const bubbleChanged = chatBubbleChanged;
-    if (!backgroundChanged && !bubbleChanged && !weatherSettingsChanged) return;
+    if (!backgroundChanged && !bubbleChanged) return;
     if (backgroundChanged && isWeatherBackgroundStyle(chatBackgroundDraft) && !me.home_city) {
       setHomeCityDialog("weather");
       return;
@@ -1823,12 +1817,6 @@ export default function MenuPage() {
           record_shop_singer: recordShopPreviewArtist ?? "",
         });
       }
-      if (weatherSettingsChanged) {
-        await saveInterfacePreferences({
-          ...(selectedWeatherSource !== weatherSource ? { weather_background_source: selectedWeatherSource } : {}),
-          ...(selectedWeatherSharing !== weatherSharing ? { share_home_weather: selectedWeatherSharing } : {}),
-        });
-      }
       setMe(nextMe);
       patchSessionUser(nextMe);
       showToast(t("personalization.updated"));
@@ -1849,8 +1837,6 @@ export default function MenuPage() {
     setChatPreviewDemoOpen(false);
     setChatWeatherOptionsOpen(false);
     setChatWeatherPreview("live");
-    setChatWeatherSourceDraft(null);
-    setChatWeatherSharingDraft(null);
   };
 
   const handleChatBackgroundChange = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -2604,7 +2590,7 @@ export default function MenuPage() {
             </button> : null}
             <button className="simple-row menu-link-row" onClick={()=>setSignatureOpen(true)} type="button"><div className="row-main menu-key-cell"><strong>{t('signature.title')}</strong></div><div className="menu-detail-value menu-detail-text menu-summary-clamp">{(me?.signature??session?.user.signature)||t('signature.unset')}</div><span className="material-symbols-outlined">chevron_right</span></button>
             <SettingRow title={t("weather.myCity")} value={me?.home_city ? homeCityLabel(me.home_city, language) : t("weather.unset")} onClick={() => setHomeCityDialog("profile")} />
-            {(me?.home_city || weatherSharing) && <SettingToggleSelect label={t("weather.shareWithFriends")}
+            {weatherSharing && <SettingToggleSelect label={t("weather.shareWithFriends")}
               checked={weatherSharing} disabled={!interfacePreferencesLoaded}
               enabledDescription={t("weather.shareWithFriendsHint")}
               disabledDescription={t("weather.shareDisabledHint")}
@@ -2817,7 +2803,7 @@ export default function MenuPage() {
             <OverlayIconButton icon={chatBackgroundSaving || personalizationSaving ? "hourglass_top" : "check"}
               aria-label={t("common.save")} title={t("common.save")}
               disabled={chatBackgroundSaving || personalizationSaving || recordShopSelectionLocked || (
-                chatBackgroundDraft === (me?.chat_background_theme ?? "default") && !chatBubbleChanged && !weatherSettingsChanged
+                chatBackgroundDraft === (me?.chat_background_theme ?? "default") && !chatBubbleChanged
               )}
               onClick={() => void saveChatPagePersonalization()} />
           </>
@@ -2850,8 +2836,7 @@ export default function MenuPage() {
             </section>
           </div>}
           {weatherBackgroundSelected && chatWeatherOptionsOpen && <div className="chat-personalization-options">
-            <ChatWeatherOptions sample={chatWeatherPreview} source={selectedWeatherSource} sharing={selectedWeatherSharing}
-              onSource={setChatWeatherSourceDraft} onSharing={setChatWeatherSharingDraft}
+            <ChatWeatherOptions sample={chatWeatherPreview}
               onSample={(sample) => {
                 setChatWeatherPreview(sample);
                 setChatWeatherOptionsOpen(false);

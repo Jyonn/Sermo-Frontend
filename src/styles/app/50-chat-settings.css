@@ -802,23 +802,17 @@ html[data-theme="dark"] .chat-personalization-demo-sides button.is-active {
   border: 0;
 }
 
-.chat-weather-options legend,
-.chat-weather-sharing strong {
+.chat-weather-options legend {
   margin-block-end: 6px;
   color: var(--text-primary);
   font-size: .78rem;
   font-weight: 750;
 }
 
-.chat-weather-samples,
-.chat-weather-sources {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 5px;
-}
-
 .chat-weather-samples {
+  display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
 }
 
 .chat-weather-options button {
@@ -845,22 +839,6 @@ html[data-theme="dark"] .chat-personalization-demo-sides button.is-active {
 }
 
 .chat-weather-samples .material-symbols-outlined { font-size: 18px; }
-.chat-weather-options p,
-.chat-weather-sharing small { margin: 6px 0 0; color: var(--text-muted); font-size: .7rem; line-height: 1.4; }
-
-.chat-weather-sharing {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding-block-start: 10px;
-  border-block-start: 1px solid var(--line-soft);
-  cursor: pointer;
-}
-
-.chat-weather-sharing strong,
-.chat-weather-sharing small { display: block; margin: 0; }
-.chat-weather-sharing input { width: 20px; height: 20px; flex: none; accent-color: var(--brand-primary); }
 
 .chat-personalization-demo-kinds {
   grid-template-columns: repeat(7, minmax(0, 1fr));

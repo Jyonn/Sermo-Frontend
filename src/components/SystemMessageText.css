@@ -22,3 +22,8 @@ button.message-system-reference:focus-visible { outline: 2px solid currentColor;
 .message-system-view>.material-symbols-outlined{font-size:17px}
 .message-system-view:hover{background:color-mix(in srgb,var(--brand-primary) 8%,transparent)}
 .message-system-view:focus-visible{outline:2px solid var(--brand-primary);outline-offset:3px}
+.message-system-city-action,
+.message-system-city-status {
+  margin-inline-start: .55em;
+  white-space: nowrap;
+}

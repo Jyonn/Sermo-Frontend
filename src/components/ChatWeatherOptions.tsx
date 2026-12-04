@@ -1,5 +1,4 @@
 import type { WeatherCondition } from "../lib/cityWeather";
-import type { WeatherBackgroundSource } from "../lib/interfacePreferences";
 import { useI18n } from "../lib/language";
 
 const samples = {
@@ -21,13 +20,9 @@ export function chatWeatherSample(sample: ChatWeatherSample): WeatherCondition |
   return { code, daylight, expires_at: Number.MAX_SAFE_INTEGER };
 }
 
-export function ChatWeatherOptions({ sample, source, sharing, onSample, onSource, onSharing }: {
+export function ChatWeatherOptions({ sample, onSample }: {
   sample: ChatWeatherSample;
-  source: WeatherBackgroundSource;
-  sharing: boolean;
   onSample: (sample: ChatWeatherSample) => void;
-  onSource: (source: WeatherBackgroundSource) => void;
-  onSharing: (sharing: boolean) => void;
 }) {
   const { t } = useI18n();
   return <div className="chat-weather-options">
@@ -40,18 +35,5 @@ export function ChatWeatherOptions({ sample, source, sharing, onSample, onSource
         </button>)}
       </div>
     </fieldset>
-    <fieldset>
-      <legend>{t("weather.backgroundSource")}</legend>
-      <div className="chat-weather-sources">
-        {(["self", "peer"] as const).map(choice => <button type="button" key={choice} aria-pressed={source === choice} onClick={() => onSource(choice)}>
-          {t(`weather.source.${choice}`)}
-        </button>)}
-      </div>
-      {source === "peer" && <p>{t("weather.peerFallback")}</p>}
-    </fieldset>
-    <label className="chat-weather-sharing">
-      <span><strong>{t("weather.shareWithFriends")}</strong><small>{t("weather.shareWithFriendsHint")}</small></span>
-      <input type="checkbox" role="switch" checked={sharing} onChange={event => onSharing(event.currentTarget.checked)} />
-    </label>
   </div>;
 }

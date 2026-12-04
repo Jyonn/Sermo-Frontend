@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import type { UserMeDTO } from "../types";
 import { api } from "./api";
-import { currentWeather, type ChatPeerWeather, type WeatherCondition } from "./cityWeather";
+import { currentWeather, type ChatWeatherCity, type WeatherCondition } from "./cityWeather";
 
 const retryMs = 120_000;
 const maxStaleMs = 45 * 60_000;
@@ -95,29 +95,32 @@ export function useHomeWeather(user: UserMeDTO | null | undefined, enabled: bool
   return useSyncExternalStore(subscribe, snapshot, () => null);
 }
 
-export function useChatPeerWeather(chatId: number | null, scope: string | null) {
+export function useChatWeatherCity(chatId: number | null, scope: string | null, live: boolean, revision: string) {
   const key = chatId && scope ? `${scope}:${chatId}` : null;
-  const [current, setCurrent] = useState<{ key: string; report: ChatPeerWeather } | null>(null);
+  const [current, setCurrent] = useState<{ key: string; report: ChatWeatherCity | null; failed: boolean } | null>(null);
 
   useEffect(() => {
     if (!chatId || !scope || !key) return;
     const controller = new AbortController();
     let timeout = 0;
     const refresh = async () => {
-      const report = await api.getChatPeerWeather(chatId, scope, controller.signal).catch(() => null);
+      const report = await api.getChatWeatherCity(chatId, live, scope, controller.signal).catch(() => null);
       if (controller.signal.aborted) return;
       const weather = currentWeather(report?.weather);
-      setCurrent(report && weather ? { key, report: { city: report.city, weather } } : null);
-      // Recheck sharing while the chat is visible, even if the forecast is still fresh.
+      setCurrent(previous => {
+        const old = previous?.key === key ? previous.report : null;
+        if (!report) return { key, report: old, failed: true };
+        const stillFresh = old?.city?.id === report.city?.id ? currentWeather(old?.weather) : null;
+        return { key, report: { ...report, weather: live ? weather ?? stillFresh : null }, failed: false };
+      });
       timeout = window.setTimeout(refresh, weather ? Math.min(retryMs, weather.expires_at * 1000 - Date.now() + 1000) : retryMs);
     };
     void refresh();
     return () => {
       window.clearTimeout(timeout);
       controller.abort();
-      setCurrent(previous => previous?.key === key ? null : previous);
     };
-  }, [chatId, scope, key]);
+  }, [chatId, scope, key, live, revision]);
 
-  return current?.key === key ? current.report : null;
+  return current?.key === key ? current : null;
 }

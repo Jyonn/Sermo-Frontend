@@ -18,13 +18,22 @@ function getCoordinates(): Promise<GeolocationCoordinates> {
   });
 }
 
-export function HomeCityDialog({ city, onClose, onSave, forWeather, willResetWeather }: {
+export async function locateCurrentCity(signal?: AbortSignal) {
+  const coords = await getCoordinates();
+  signal?.throwIfAborted();
+  return api.locateHomeCity(Math.round(coords.latitude * 1000) / 1000, Math.round(coords.longitude * 1000) / 1000, signal);
+}
+
+type HomeCityDialogProps = {
   city?: HomeCity | null;
   onClose: () => void;
-  onSave: (next: UserMeDTO) => void;
-  forWeather: boolean;
-  willResetWeather: boolean;
-}) {
+} & (
+  { onSave: (next: UserMeDTO) => void; forWeather: boolean; willResetWeather: boolean; onPick?: never }
+  | { onPick: (city: HomeCity) => Promise<void>; title: string; description: string }
+);
+
+export function HomeCityDialog(props: HomeCityDialogProps) {
+  const { city, onClose } = props;
   const { t, language } = useI18n();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<{ query: string; places: HomeCity[] }>();
@@ -61,9 +70,7 @@ export function HomeCityDialog({ city, onClose, onSave, forWeather, willResetWea
     setError("");
     setStatus("locating");
     try {
-      const coords = await getCoordinates();
-      if (signal?.aborted) return;
-      const place = await api.locateHomeCity(Math.round(coords.latitude * 1000) / 1000, Math.round(coords.longitude * 1000) / 1000, signal);
+      const place = await locateCurrentCity(signal);
       if (signal?.aborted) return;
       if (!place) {
         setError(t("weather.locationNoMatch"));
@@ -85,8 +92,11 @@ export function HomeCityDialog({ city, onClose, onSave, forWeather, willResetWea
     setError("");
     setStatus("saving");
     try {
-      const next = clear ? await api.clearHomeCity() : await api.setHomeCity(selected!.id);
-      if (!signal?.aborted) onSave(next);
+      if (props.onPick && selected) await props.onPick(selected);
+      else if ("onSave" in props) {
+        const next = clear ? await api.clearHomeCity() : await api.setHomeCity(selected!.id);
+        if (!signal?.aborted) props.onSave(next);
+      }
     } catch {
       if (!signal?.aborted) setError(t("weather.saveFailed"));
     } finally {
@@ -96,9 +106,9 @@ export function HomeCityDialog({ city, onClose, onSave, forWeather, willResetWea
   const busy = status !== "idle";
   const places = results?.query === term ? results.places : null;
   return (
-    <SettingsDialog className="home-city-dialog" open onClose={() => { if (status !== "saving") onClose(); }} title={t("weather.myCity")}>
+    <SettingsDialog className="home-city-dialog" open onClose={() => { if (status !== "saving") onClose(); }} title={"title" in props ? props.title : t("weather.myCity")}>
       <div className="home-city-form">
-        <p>{t(forWeather ? "weather.cityRequired" : "weather.cityPrivacy")}</p>
+        <p>{"description" in props ? props.description : t(props.forWeather ? "weather.cityRequired" : "weather.cityPrivacy")}</p>
         <button className="button secondary home-city-locate" disabled={busy} onClick={() => void locate()} type="button">
           <span className="material-symbols-outlined" aria-hidden="true">my_location</span>
           {t(status === "locating" ? "weather.locating" : "weather.locate")}
@@ -119,9 +129,9 @@ export function HomeCityDialog({ city, onClose, onSave, forWeather, willResetWea
         ) : null}
         {selected ? <div className="home-city-selection" aria-live="polite"><span className="material-symbols-outlined" aria-hidden="true">location_on</span><strong>{homeCityLabel(selected, language)}</strong></div> : null}
         {error ? <p className="home-city-error" role="alert">{error}</p> : null}
-        {confirmClear ? <p role="status">{t(willResetWeather ? "weather.clearResets" : "weather.clearConfirm")}</p> : null}
+        {confirmClear ? <p role="status">{t("willResetWeather" in props && props.willResetWeather ? "weather.clearResets" : "weather.clearConfirm")}</p> : null}
         <footer>
-          {city ? <button className="button secondary" disabled={busy} onClick={() => confirmClear ? void save(true) : setConfirmClear(true)} type="button">{t(confirmClear ? "weather.confirmClear" : "weather.clearCity")}</button> : null}
+          {city && !props.onPick ? <button className="button secondary" disabled={busy} onClick={() => confirmClear ? void save(true) : setConfirmClear(true)} type="button">{t(confirmClear ? "weather.confirmClear" : "weather.clearCity")}</button> : null}
           <button className="button primary" disabled={!selected || busy || selected.id === city?.id} onClick={() => void save()} type="button">{t(status === "saving" ? "common.processing" : "common.save")}</button>
         </footer>
       </div>

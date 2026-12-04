@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.04.8",
-  "publishedAt": "2026-12-04",
+  "id": "2026.12.05.1",
+  "publishedAt": "2026-12-05",
   "locales": {
     "zh-CN": {
-      "title": "聊天多选标题优化",
+      "title": "每个会话都能选天气城市",
       "items": [
-        "聊天多选时，消息计数居中显示，液态玻璃主题使用紧凑的圆角标题。"
+        "天气背景可以按会话选择城市。私聊里也可以询问对方，对方能分享城市或拒绝。"
       ]
     },
     "en": {
-      "title": "Refined chat selection header",
+      "title": "Weather cities for each chat",
       "items": [
-        "The message selection count is centered in chat, with a compact rounded title in Liquid Glass."
+        "Choose a city for each conversation’s weather wallpaper, or ask someone in a private chat to share theirs."
       ]
     }
   }

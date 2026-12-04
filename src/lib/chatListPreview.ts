@@ -125,6 +125,8 @@ export function chatListPreview(message: PreviewMessage): Preview {
     tag = ["chronelle.friendInvite.responseCard", "event_available"];
   } else if (kind === "submission_invite" && payload?.invitation?.project) {
     tag = ["research.invitation", "science"];
+  } else if (kind === "system" && payload?.event === "weather_city_request") {
+    tag = ["weather.chat.requestLabel", "person_pin_circle"];
   }
   const previewMessageId = message.id;
   if (!tag) return {preview: text || i18n.t("chat.noMessages"), previewBadge: null, previewMessageId};

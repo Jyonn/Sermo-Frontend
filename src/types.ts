@@ -1369,6 +1369,8 @@ export interface ChatMessagePayloadDTO {
   reference_text?: string;
   reference_users?: Array<{user_id:number;name:string}>;
   target_message_id?: number;
+  weather_city_recipient_id?: number;
+  weather_city_status?: "pending" | "shared" | "declined";
   invitation?: SubmissionInviteDTO | null;
   calendar_invitation?: import("./lib/chronelleProfile").ChronelleChatInvitation;
   old_title?: string;
