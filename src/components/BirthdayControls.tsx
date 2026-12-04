@@ -64,5 +64,5 @@ export function BirthdayReminder(){
   const userId=session?.user.user_id;
   if(!userId||!session?.user.verified||!birthday.status||birthday.status.month&&!birthday.status.active||birthday.reminderDismissed)return null;
   const active=birthday.status.active;
-  return <><button className="verification-banner" type="button" onClick={()=>active?birthday.openWelcome():setOpen(true)}><div className={`verification-banner-copy${active?' birthday-banner-sentence':''}`}><strong>{t(active?'birthday.openWishes':'birthday.title')}</strong>{!active?<span>{t('birthday.reminderHint')}</span>:null}</div><ForwardArrowIcon className="verification-banner-action"/></button><BirthdayEditor key={userId} open={open} onClose={()=>setOpen(false)}/></>;
+  return <><button className={`verification-banner${active?' birthday-reminder-banner':''}`} type="button" onClick={()=>active?birthday.openWelcome():setOpen(true)}><div className={`verification-banner-copy${active?' birthday-banner-sentence':''}`}><strong>{t(active?'birthday.openWishes':'birthday.title')}</strong>{!active?<span>{t('birthday.reminderHint')}</span>:null}</div><ForwardArrowIcon className="verification-banner-action"/></button><BirthdayEditor key={userId} open={open} onClose={()=>setOpen(false)}/></>;
 }

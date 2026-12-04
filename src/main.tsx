@@ -27,7 +27,7 @@ import {PersonalThemeProvider} from './lib/personalTheme';
 import { BgmPlaybackProvider } from './lib/bgmPlayback';
 import './styles/tab-surfaces.css';
 import './styles/liquid-glass.css';
-import './styles/liquid-glass-christmas.css';
+import './styles/liquid-glass-seasonal.css';
 
 const PAGE_RELOAD_REASON_KEY = "sermo:diagnostics:reload-reason";
 const navigationEntry = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;

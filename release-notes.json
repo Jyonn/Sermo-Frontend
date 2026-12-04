@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.05.4",
+  "id": "2026.12.05.5",
   "publishedAt": "2026-12-05",
   "locales": {
     "zh-CN": {
-      "title": "液态玻璃 · 圣诞压纹",
+      "title": "液态玻璃 · 花间来日",
       "items": [
-        "圣诞压纹的玻璃边缘融入了松枝和雪晶，切换标签时，莓红折光会随选中项滑动。"
+        "生日庆祝期间，可以在液态玻璃中选择「生日 · 花间来日」底纹。花瓣、丝带与烛光融入玻璃边缘，庆祝结束后自动恢复原底纹。"
       ]
     },
     "en": {
-      "title": "Embossed Christmas for Liquid Glass",
+      "title": "Birthday in Bloom for Liquid Glass",
       "items": [
-        "Embossed Christmas now brings cut pine and frost crystals to the glass edges, with ruby reflections that slide between tabs."
+        "Choose Birthday · In Bloom in Liquid Glass during your celebration. Petals, ribbons, and candlelight meet the glass, and your usual material returns when the celebration ends."
       ]
     }
   }

@@ -28,7 +28,10 @@ function useThemeState(){
   const birthdayActive=Boolean(status?.active&&(!status.ends_at||now<status.ends_at*1000));
   const unlocks=availablePersonalThemes(now,birthdayActive,status?.celebration_id,session?{id:session.user.space_id,theme:features.siteTheme}:undefined);
   const theme=selectedPersonalTheme(unlocks,loaded ? preferences.personal_theme ?? null : undefined);
-  const liquidGlassMaterial=resolveLiquidGlassMaterial(preferences.liquid_glass_material);
+  const birthdayToken = unlocks.find(item => item.theme === 'birthday-botanical')?.token;
+  const liquidGlassMaterial = resolveLiquidGlassMaterial(
+    preferences.liquid_glass_material, birthdayToken, preferences.liquid_glass_birthday_token,
+  );
   const overrideBackground=christmasBackgroundOverride({christmasBackgroundOverride:preferences.christmas_background_override});
   const unseen=unlocks.filter(item=>item.theme!=='default'&&!preferences.seen_theme_tokens?.includes(item.token));
   const pending=loaded&&unseen.length>0;
@@ -41,7 +44,14 @@ function useThemeState(){
     scope,theme,unlocks,pending,loaded,
     hasSavedTheme: Boolean(preferences.personal_theme),
     liquidGlassMaterial,
-    setLiquidGlassMaterial:(material:LiquidGlassMaterial)=>persist({liquid_glass_material:material}),
+    birthdayMaterialAvailable: Boolean(birthdayToken),
+    setLiquidGlassMaterial: (material: LiquidGlassMaterial) => {
+      if (material === 'birthday') {
+        if (birthdayToken) persist({liquid_glass_birthday_token: birthdayToken});
+      } else {
+        persist({liquid_glass_material: material, liquid_glass_birthday_token: null});
+      }
+    },
     christmasBackgroundOverride:overrideBackground,
     setChristmasBackgroundOverride:(value:boolean)=>persist({christmas_background_override:value}),
     select:(next:PersonalTheme)=>{

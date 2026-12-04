@@ -1,7 +1,7 @@
 import {createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode} from 'react';
 import {api} from './api';
 import {useAuth} from './auth';
-import type {LiquidGlassMaterial, PersonalTheme} from './personalThemePolicy';
+import type {StoredLiquidGlassMaterial, PersonalTheme} from './personalThemePolicy';
 import type {SquareFeedLayout} from './squareFeedLayout';
 
 export type AppearancePreference = 'system' | 'light' | 'dark';
@@ -24,7 +24,8 @@ export interface InterfacePreferences {
   square_layout_friends?: SquareFeedLayout;
   square_layout_user?: SquareFeedLayout;
   personal_theme?: {theme: PersonalTheme; period: string};
-  liquid_glass_material?: LiquidGlassMaterial;
+  liquid_glass_material?: StoredLiquidGlassMaterial;
+  liquid_glass_birthday_token?: string | null;
   christmas_background_override?: boolean;
   weather_background_source?: WeatherBackgroundSource;
   share_home_weather?: boolean;

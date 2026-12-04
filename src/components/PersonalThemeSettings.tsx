@@ -17,6 +17,7 @@ const materials: Record<LiquidGlassMaterial, TranslationKey> = {
   paper: 'menu.liquidGlassMaterialPaper',
   ink: 'menu.liquidGlassMaterialInk',
   christmas: 'menu.liquidGlassMaterialChristmas',
+  birthday: 'menu.themeBirthday',
 };
 
 function isConfigurable(theme: PersonalTheme): theme is ConfigurableTheme {
@@ -32,7 +33,7 @@ function ThemeSelectionMark({selected}: {selected: boolean}) {
 export function PersonalThemeSettings(){
   const {
     scope,theme,unlocks,select,acknowledge,loaded,christmasBackgroundOverride,setChristmasBackgroundOverride,
-    liquidGlassMaterial,setLiquidGlassMaterial,
+    liquidGlassMaterial,setLiquidGlassMaterial,birthdayMaterialAvailable,
   }=usePersonalTheme();
   const {t}=useI18n();
   const [more,setMore]=useState<{scope:string;theme:ConfigurableTheme}|null>(null);
@@ -60,7 +61,7 @@ export function PersonalThemeSettings(){
         })}
       </div>}
       {activeSettings==='liquid-glass' && <div className="personal-theme-options" role="radiogroup" aria-label={t(themeSettingsTitles['liquid-glass'])}>
-        {(Object.entries(materials) as [LiquidGlassMaterial,TranslationKey][]).map(([material,label])=>
+        {(Object.entries(materials) as [LiquidGlassMaterial,TranslationKey][]).filter(([material])=>material!=='birthday'||birthdayMaterialAvailable).map(([material,label])=>
           <label className="personal-theme-option" key={material}>
             <input className="personal-theme-radio" type="radio" name={groupName} value={material}
               checked={liquidGlassMaterial===material} onChange={()=>setLiquidGlassMaterial(material)}/>
