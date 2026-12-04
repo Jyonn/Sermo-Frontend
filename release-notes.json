@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.05.2",
+  "id": "2026.12.05.3",
   "publishedAt": "2026-12-05",
   "locales": {
     "zh-CN": {
-      "title": "液态玻璃新增圣诞松枝",
+      "title": "液态玻璃 · 圣诞压纹",
       "items": [
-        "在液态玻璃的底纹设置里，可以选择带霜松枝、红果和玻璃挂饰的圣诞背景。"
+        "在液态玻璃的底纹设置里，可以选择圣诞压纹。松柏、结带和星芒融入底纹，导航和弹窗边缘也有细线刻纹。"
       ]
     },
     "en": {
-      "title": "Christmas Sprigs for Liquid Glass",
+      "title": "Embossed Christmas for Liquid Glass",
       "items": [
-        "Choose Christmas Sprigs in Liquid Glass backgrounds for frosted greenery, red berries, and glass ornaments."
+        "Choose Embossed Christmas in Liquid Glass to bring pressed firs, ribbons, and stars to the background, with fine etching on navigation and dialog edges."
       ]
     }
   }
