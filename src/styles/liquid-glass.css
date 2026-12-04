@@ -1024,6 +1024,16 @@ html[data-site-theme="liquid-glass"][data-theme] body :is([data-liquid-glass="co
   box-shadow: var(--glass-chrome);
 }
 
+html[data-site-theme="liquid-glass"] .message-selection-topbar {
+  --message-selection-control-size: var(--glass-action-size);
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body .message-selection-title[data-liquid-glass="control"] {
+  --liquid-glass-backdrop: var(--liquid-glass-lens, blur(0px)) blur(10px);
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--bg-elevated) 60%, var(--glass-fill));
+}
+
 html[data-site-theme="liquid-glass"][data-theme] body .action-sheet-cancel[data-liquid-glass="control"] {
   --liquid-glass-backdrop: var(--liquid-glass-lens, blur(0px)) blur(11px);
   border-radius: 999px;

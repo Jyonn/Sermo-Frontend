@@ -1,19 +1,17 @@
 {
-  "id": "2026.12.04.7",
+  "id": "2026.12.04.8",
   "publishedAt": "2026-12-04",
   "locales": {
     "zh-CN": {
-      "title": "会话转发与日程邀约优化",
+      "title": "聊天多选标题优化",
       "items": [
-        "逐条转发会正确显示歌手气泡，并与相邻的同主题消息合并。",
-        "私聊中发起、接受和拒绝日程邀约时，日程操作直接由 Chronelle 处理。"
+        "聊天多选时，消息计数居中显示，液态玻璃主题使用紧凑的圆角标题。"
       ]
     },
     "en": {
-      "title": "Chat forwarding and calendar invitations",
+      "title": "Refined chat selection header",
       "items": [
-        "Individually forwarded messages render their singer bubble and group with adjacent messages using the same theme.",
-        "Chronelle now handles calendar invitation creation, acceptance, and declines directly from private chats."
+        "The message selection count is centered in chat, with a compact rounded title in Liquid Glass."
       ]
     }
   }

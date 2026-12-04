@@ -8220,21 +8220,50 @@ html[data-theme="dark"] .chat-detail-scene.chat-background-custom::before {
 }
 
 .message-selection-topbar {
+  --message-selection-control-size: 44px;
   min-width: 0;
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  grid-template-columns: var(--message-selection-control-size) minmax(0, 1fr) var(--message-selection-control-size);
   align-items: center;
   gap: 8px;
   width: 100%;
 }
 
-.message-selection-topbar strong {
+.topbar.conversation-topbar:has(.message-selection-topbar) > .topbar-leading {
+  flex: 1;
+}
+
+.topbar.conversation-topbar:has(.message-selection-topbar) > :is(.page-head-collapsed, .topbar-actions:empty) {
+  display: none;
+}
+
+.message-selection-topbar .chat-back-button {
+  inline-size: var(--message-selection-control-size);
+  block-size: var(--message-selection-control-size);
+  border-radius: 50%;
+}
+
+.message-selection-next {
+  grid-column: 3;
+  justify-self: end;
+}
+
+.message-selection-title {
   grid-column: 2;
+  justify-self: center;
   min-width: 0;
-  color: var(--text-primary);
+  max-inline-size: 100%;
+  padding: 10px clamp(12px, 3vw, 20px);
+  overflow: hidden;
+  border-radius: 999px;
+  color: inherit;
   text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-family: var(--font-heading);
   font-size: 0.98rem;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
 }
 
 .message-selection-delete {

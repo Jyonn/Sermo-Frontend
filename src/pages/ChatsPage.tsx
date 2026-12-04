@@ -7872,6 +7872,19 @@ function LiveChatsPage({
   const hasQuickActions = effectiveQuickActions.length > 0 || quickActionsLoading;
   const showQuickActions = !messageSelectionMode && hasQuickActions && (!shortComposerLayout || quickActionsExpanded);
   const quickActionsHeaderButton = shortComposerLayout && hasQuickActions ? <button className={`chat-details-button quick-actions-toggle${quickActionsExpanded ? " is-expanded" : ""}`} type="button" aria-label={t("quickActions.title")} aria-expanded={quickActionsExpanded} onClick={() => setQuickActionsExpanded(value => !value)}><span className="material-symbols-outlined">dashboard_customize</span></button> : null;
+  const messageSelectionHeader = messageSelectionMode ? (
+    <div className="message-selection-topbar">
+      <button aria-label={t("common.cancel")} className="chat-back-button" onClick={cancelMessageSelection} type="button">
+        <span aria-hidden="true" className="material-symbols-outlined">close</span>
+      </button>
+      <strong className="message-selection-title" role="status">{t("message.selectedCount", { count: selectedMessageClientIds.length })}</strong>
+      {submissionPublishSelection ? (
+        <button aria-label={t("common.next")} className="chat-back-button message-selection-next" disabled={!selectedMessageClientIds.length} onClick={composeSubmissionForSquare} type="button">
+          <span aria-hidden="true" className="material-symbols-outlined">arrow_forward</span>
+        </button>
+      ) : null}
+    </div>
+  ) : null;
 
   return (
     <ThreadVoicePlaybackContext.Provider value={threadVoicePlayer}>
@@ -7887,14 +7900,7 @@ function LiveChatsPage({
       topbarProgress={displayedChat ? sendProgress : null}
       topbarLeading={
         displayedChat ? (
-          messageSelectionMode ? (
-            <div className="message-selection-topbar">
-              <button aria-label={t("common.cancel")} className="chat-back-button" onClick={cancelMessageSelection} type="button">
-                <span className="material-symbols-outlined">close</span>
-              </button>
-              <strong>{t("message.selectedCount", { count: selectedMessageClientIds.length })}</strong>
-            </div>
-          ) : <div className="chat-conversation-topbar">
+          messageSelectionHeader ?? <div className="chat-conversation-topbar">
             <button
               aria-label={otherChatsUnreadCount ? t("chat.backWithUnread", { count: otherChatsUnreadCount }) : t("common.back")}
               className="chat-back-button"
@@ -7911,11 +7917,7 @@ function LiveChatsPage({
         ) : undefined
       }
       topbarAction={
-        displayedChat && messageSelectionMode && submissionPublishSelection ? (
-          <button aria-label={t("common.next")} className="icon-button submission-next-button" disabled={!selectedMessageClientIds.length} onClick={composeSubmissionForSquare} type="button">
-            <span className="material-symbols-outlined">arrow_forward</span>
-          </button>
-        ) : displayedChat && !messageSelectionMode ? (
+        displayedChat && !messageSelectionMode ? (
           <div className="button-row message-actions">
             {!submissionMode && !embeddedChat && <InvisiblePresenceCountdown standalone />}
             {quickActionsHeaderButton}
@@ -7978,19 +7980,11 @@ function LiveChatsPage({
             <>
               <header ref={desktopChatHeaderRef} className={`desktop-conversation-header chat-background-${chatBackgroundTheme}${submissionWorkflowBar ? " has-submission-workflow" : ""}`}>
                 <div className="conversation-header-primary">
-                {messageSelectionMode ? (
-                  <div className="message-selection-topbar">
-                    <button aria-label={t("common.cancel")} className="chat-back-button" onClick={cancelMessageSelection} type="button">
-                      <span className="material-symbols-outlined">close</span>
-                    </button>
-                    <strong>{t("message.selectedCount", { count: selectedMessageClientIds.length })}</strong>
-                  </div>
-                ) : <div className="chat-conversation-topbar desktop-chat-conversation-topbar">
+                {messageSelectionHeader ?? <div className="chat-conversation-topbar desktop-chat-conversation-topbar">
                   <button aria-label={t("common.back")} className="chat-back-button native-panel-back" onClick={closeChatView} type="button"><span className="material-symbols-outlined">arrow_back</span></button>
                   <ChatConversationIdentity chat={displayedChat} submissionStatus={submissionStatusLabel(displayedChat.submission?.status)} inlineAvatar={personalTheme === "liquid-glass"}/>
                 </div>}
-                {messageSelectionMode && submissionPublishSelection ? <button aria-label={t("common.next")} className="icon-button submission-next-button" disabled={!selectedMessageClientIds.length} onClick={composeSubmissionForSquare} type="button"><span className="material-symbols-outlined">arrow_forward</span></button>
-                  : !messageSelectionMode ? <div className="conversation-header-actions">
+                {!messageSelectionMode ? <div className="conversation-header-actions">
                     {!submissionMode && !embeddedChat && <InvisiblePresenceCountdown standalone />}
                     {quickActionsHeaderButton}
                     <ChatDetailsButton label={displayedChat.purpose === "submission" ? t("submission.detailsTitle") : t("chat.details")} onClick={() => setDetailsSheetOpen(true)} /><button aria-label={t("common.close")} className="chat-back-button native-panel-close" onClick={closeChatView} type="button"><span className="material-symbols-outlined">close</span></button></div> : null}
