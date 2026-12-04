@@ -468,6 +468,36 @@ function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   return waitForSharedRequest(shared, signal);
 }
 
+const chronelleOrigins = new Set(["https://chronelle.jyonn.space", "https://chronelle.6-79.cn"]);
+
+async function requestChronelleChatWrite<T>(path: string, body: unknown, expectedScope: string): Promise<T> {
+  const { url, client_id, ticket } = await requestCore<{ url: string; client_id: string; ticket: string }>(path, {
+    method: "POST", query: { transport: "direct" }, auth: true, body, expectedScope,
+  });
+  const destination = new URL(url);
+  if (!chronelleOrigins.has(destination.origin) || destination.pathname !== "/api/oauth/chat-invitations/"
+    || destination.username || destination.password || destination.search || destination.hash || !client_id || !ticket) {
+    throw new ApiError("chronelle_unavailable", "CHRONELLE_CHAT_INVITATION", 503);
+  }
+  const session = authConfig.getSession();
+  if (!session || expectedScope !== `${session.user.space_id}:${session.user.user_id}`) {
+    throw new DOMException("Account changed", "AbortError");
+  }
+  const response = await fetch(destination, {
+    method: "POST", credentials: "omit", cache: "no-store", redirect: "error",
+    headers: { "Content-Type": "application/json" }, body: JSON.stringify({ client_id, ticket }),
+  });
+  if (!response.ok) {
+    const problem = await response.json().catch(() => null);
+    const bindingChanged = response.status === 401;
+    const message = bindingChanged ? "binding_superseded" : typeof problem?.code === "string" ? problem.code : "chronelle_unavailable";
+    throw new ApiError(message, "CHRONELLE_CHAT_INVITATION", bindingChanged ? 409 : response.status);
+  }
+  const result: T = await response.json();
+  window.dispatchEvent(new CustomEvent("sermo:growth-refresh"));
+  return result;
+}
+
 export const api = {
   issueAnonymousPersona(target: { chat_id: number; rotate?: 1 } | { statement_id: number }, expectedScope: string) {
     return request<import("../types").AnonymousPersonaLease>("/users/me/anonymous-identity", {
@@ -548,13 +578,13 @@ export const api = {
     return request<import('./chronelleProfile').ChronelleFriendInviteOptions>(`/users/${userId}/chronelle/invitations?options=1`, { auth: true, signal });
   },
   sendChronelleFriendInvite(userId: number, body: import('./chronelleProfile').ChronelleFriendInviteDraft, expectedScope: string) {
-    return request<{ id: string; message_id: number }>(`/users/${userId}/chronelle/invitations`, { method: 'POST', auth: true, body, expectedScope });
+    return requestChronelleChatWrite<{ id: string; message_id: number }>(`/users/${userId}/chronelle/invitations`, body, expectedScope);
   },
   chronelleChatInvitation(messageId: number, expectedScope: string, signal?: AbortSignal) {
     return request<import('./chronelleProfile').ChronelleChatInvitationDetails>(`/users/chronelle/invitations/${messageId}`, { auth: true, expectedScope, signal });
   },
   respondToChronelleChatInvitation(messageId: number, body: import('./chronelleProfile').ChronelleChatInvitationResponse, expectedScope: string) {
-    return request<import('./chronelleProfile').ChronelleChatInvitationDetails>(`/users/chronelle/invitations/${messageId}`, { method: 'POST', auth: true, body, expectedScope });
+    return requestChronelleChatWrite<import('./chronelleProfile').ChronelleChatInvitationDetails>(`/users/chronelle/invitations/${messageId}`, body, expectedScope);
   },
   chronelleAccount(action?:string,confirmed?:boolean,callback?:{code?:string;state:string;error?:string}, options?: {signal?: AbortSignal; scope?: string}) { return request<{status:string;authorize_url?:string;rebind_required?:boolean;permissions_review_required?:boolean}>('/users/me/chronelle/account',{auth:true,signal:options?.signal,expectedScope:options?.scope,...(action?{method:'POST',body:{action,confirmed,...callback}}:{})}); },
   authorizeChronelle(context: { entry: "menu" | "profile" } | { entry: "research"; project: number; onboarding: boolean } | { entry: "activity"; activity: string; page: "menu" | "square" }) {

@@ -1,17 +1,19 @@
 {
-  "id": "2026.12.04.6",
+  "id": "2026.12.04.7",
   "publishedAt": "2026-12-04",
   "locales": {
     "zh-CN": {
-      "title": "转发消息的气泡与合并修复",
+      "title": "会话转发与日程邀约优化",
       "items": [
-        "逐条转发会正确显示歌手气泡，并与相邻的同主题消息合并。"
+        "逐条转发会正确显示歌手气泡，并与相邻的同主题消息合并。",
+        "私聊中发起、接受和拒绝日程邀约时，日程操作直接由 Chronelle 处理。"
       ]
     },
     "en": {
-      "title": "Forwarded bubble and grouping fix",
+      "title": "Chat forwarding and calendar invitations",
       "items": [
-        "Individually forwarded messages render their singer bubble and group with adjacent messages using the same theme."
+        "Individually forwarded messages render their singer bubble and group with adjacent messages using the same theme.",
+        "Chronelle now handles calendar invitation creation, acceptance, and declines directly from private chats."
       ]
     }
   }
