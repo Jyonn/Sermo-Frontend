@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.03.13",
-  "publishedAt": "2026-12-03",
+  "id": "2026.12.04.1",
+  "publishedAt": "2026-12-04",
   "locales": {
     "zh-CN": {
-      "title": "接收林俊杰气泡时也有下落动画",
+      "title": "林俊杰毛毡气泡增加文字留白",
       "items": [
-        "收到林俊杰毛毡气泡时，每条新气泡都会从上方落下。"
+        "增加毛毡气泡的内边距，文字和缝线之间更宽松。"
       ]
     },
     "en": {
-      "title": "Drop animation for incoming JJ Lin bubbles",
+      "title": "More room inside JJ Lin felt bubbles",
       "items": [
-        "Each incoming JJ Lin felt bubble now drops into the conversation."
+        "Extra padding gives text more room between the stitched edges."
       ]
     }
   }

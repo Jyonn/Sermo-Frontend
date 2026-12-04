@@ -49,7 +49,7 @@
 .reference-bubble-chain[data-record-reference-artist="jj"] {
   --reference-bubble-anchor: min(50%, 24px);
   --reference-bubble-edges: 16px 20px 18px;
-  --reference-bubble-padding: 11px 15px 14px;
+  --reference-bubble-padding: 15px 22px 18px;
   --reference-bubble-height: 46px;
   --reference-bubble-radius: 17px;
   --reference-bubble-margin: 5px;
