@@ -1,0 +1,135 @@
+html[data-site-theme="liquid-glass"][data-liquid-glass-material="christmas"][data-theme] {
+  --bg-canvas: var(--glass-christmas-canvas);
+  --glass-scene: var(--liquid-glass-christmas);
+  --glass-background-width: 590px;
+  --glass-rim: #fffae6;
+  --glass-edge: #53684f68;
+  --glass-bevel: #3c63483d;
+  --glass-shadow: #37443124;
+  --glass-active: #526f4d28;
+  --glass-overlay-fill: rgb(250 246 231 / 83%);
+  --glass-overlay-row: #53664a16;
+  --glass-overlay-press: #53664a2a;
+  --christmas-pine-cut: url("/themes/liquid-glass/christmas-cut-pine.webp");
+  --christmas-crystal-cut: url("/themes/liquid-glass/christmas-cut-crystal.webp");
+  --christmas-gold: #c59a4e8c;
+  --christmas-frost: #fff9dce6;
+  --christmas-fir: #6ba47c59;
+  --christmas-garnet: #a5475991;
+  --christmas-selected-ink: #4f2030;
+  --christmas-glass-fold: linear-gradient(126deg, var(--christmas-frost) 0%, transparent 25% 76%, var(--christmas-fir) 100%);
+  --christmas-glass-ribbon:
+    radial-gradient(ellipse at 89% 118%, var(--christmas-garnet), transparent 68%),
+    linear-gradient(156deg, var(--christmas-frost), #bc627433 49%, #a7425838 100%);
+  --christmas-selected-rim: inset 0 1px 1px var(--christmas-frost), inset 0 -1px 2px var(--christmas-garnet);
+}
+
+html[data-site-theme="liquid-glass"][data-liquid-glass-material="christmas"][data-theme="dark"] {
+  --glass-rim: #f7dfacb2;
+  --glass-edge: #98c0a566;
+  --glass-bevel: #061911b2;
+  --glass-shadow: #0818114d;
+  --glass-active: #97c3a641;
+  --glass-overlay-fill: rgb(31 49 41 / 87%);
+  --glass-overlay-row: #b9cdb520;
+  --glass-overlay-press: #b9cdb531;
+  --christmas-gold: #e2b871b8;
+  --christmas-frost: #f4dba67a;
+  --christmas-fir: #44896466;
+  --christmas-garnet: #ab4856b0;
+  --christmas-selected-ink: #fff5e4;
+  --christmas-glass-ribbon:
+    radial-gradient(ellipse at 90% 114%, #b35366a8, transparent 74%),
+    linear-gradient(156deg, #9f645985, #682b38b5 47%, #471c2cd9);
+}
+
+/* Edge cuts and colored light share the existing glass surface. */
+html[data-site-theme="liquid-glass"][data-liquid-glass-material="christmas"][data-theme] body :is(
+  .app-nav-routes, .square-feed-header-channels
+)[data-liquid-glass="field"] {
+  background-image: var(--christmas-pine-cut), var(--christmas-crystal-cut), var(--christmas-glass-fold);
+  background-position: left -5px bottom -6px, right -9px top -12px, center;
+  background-size: clamp(57px, 27%, 102px) auto, 42px auto, 100% 100%;
+  background-repeat: no-repeat;
+}
+
+html[data-site-theme="liquid-glass"][data-liquid-glass-material="christmas"][data-theme] body
+  :is(.app-nav-routes, .square-workspace-tab-group) > .sliding-glass-selection[data-positioned],
+html[data-site-theme="liquid-glass"][data-liquid-glass-material="christmas"][data-theme] body
+  :is(.app-nav-routes, .square-workspace-tab-group):not(:has(> [data-positioned])) > :is(.nav-button.active, .is-active) {
+  background-image: var(--christmas-glass-ribbon);
+  box-shadow: var(--christmas-selected-rim);
+}
+
+html[data-site-theme="liquid-glass"][data-liquid-glass-material="christmas"][data-theme] body
+  :is(.app-nav-routes, .square-workspace-tab-group) > :is(.nav-button.active, .is-active) {
+  color: var(--christmas-selected-ink);
+}
+
+@media (min-width: 720px) {
+  html[data-site-theme="liquid-glass"][data-liquid-glass-material="christmas"][data-theme] body
+    .app-nav-routes > .nav-button.active {
+    background-image: var(--christmas-pine-cut), var(--christmas-glass-ribbon);
+    background-position: right -6px bottom -3px, center, center;
+    background-size: 80px auto, 100% 100%, 100% 100%;
+    background-repeat: no-repeat;
+    box-shadow: var(--christmas-selected-rim);
+  }
+
+  html[data-site-theme="liquid-glass"][data-liquid-glass-material="christmas"][data-desktop-nav="collapsed"][data-theme] body
+    .app-nav-routes > .nav-button.active {
+    background-image: var(--christmas-glass-ribbon);
+    background-position: center;
+    background-size: 100% 100%;
+  }
+}
+
+html[data-site-theme="liquid-glass"][data-liquid-glass-material="christmas"][data-theme] body :is(
+  .tab-header-surface .panel-title, .chat-conversation-topbar .chat-topbar-meta
+)[data-liquid-glass="control"] {
+  padding-inline-end: 25px;
+  background-image: var(--christmas-crystal-cut), var(--christmas-glass-fold);
+  background-position: right -7px bottom -7px, center;
+  background-size: 30px, 100% 100%;
+  background-repeat: no-repeat;
+}
+
+html[data-site-theme="liquid-glass"][data-liquid-glass-material="christmas"][data-theme] body :is(
+  .mobile-quiet-tool-row, .desktop-writing-desk-tools
+)[data-liquid-glass="field"] {
+  background-image: var(--christmas-pine-cut), var(--christmas-glass-fold);
+  background-position: left 1px bottom -5px, center;
+  background-size: 67px auto, 100% 100%;
+  background-repeat: no-repeat;
+}
+
+html[data-site-theme="liquid-glass"][data-liquid-glass-material="christmas"][data-theme] body :is(
+  .option-picker-dialog, .input-dialog, .confirm-dialog, .async-dialog, .bottom-sheet
+)[data-liquid-glass="overlay"] {
+  background-image: var(--christmas-crystal-cut), var(--christmas-pine-cut), var(--christmas-glass-fold);
+  background-position: right 48px top -57px, left -13px bottom -15px, center;
+  background-size: 101px, 154px auto, 100% 100%;
+  background-repeat: no-repeat;
+}
+
+/* Let the active theme picker own the glass when its parent is still mounted. */
+html[data-site-theme="liquid-glass"][data-liquid-glass-material="christmas"] body >
+  .settings-dialog-backdrop:has(> .personal-theme-dialog):has(~ .settings-dialog-backdrop > .personal-theme-details-dialog) {
+  visibility: hidden;
+}
+
+html[data-site-theme="liquid-glass"][data-liquid-glass-material="christmas"][data-theme] body
+  .side-drawer:not(.activity-drawer, .media-drawer, .chat-personalization-drawer, .is-fullscreen)
+  > :is(.drawer-topbar, .drawer-floating-toolbar) {
+  background-image: var(--christmas-pine-cut), linear-gradient(90deg, transparent, var(--christmas-gold), transparent);
+  background-position: right 53px bottom -3px, center bottom;
+  background-size: min(32%, 132px) auto, 94% 1px;
+  background-repeat: no-repeat;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  html[data-site-theme="liquid-glass"][data-liquid-glass-material="christmas"][data-theme] {
+    --glass-overlay-fill: var(--bg-panel-strong);
+    --christmas-glass-fold: none;
+  }
+}

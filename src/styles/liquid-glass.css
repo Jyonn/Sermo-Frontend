@@ -3,7 +3,6 @@
   --liquid-glass-paper: url("/themes/liquid-glass/paper-light.webp");
   --liquid-glass-ink: url("/themes/liquid-glass/ink-light.webp");
   --liquid-glass-christmas: url("/themes/liquid-glass/christmas-light.webp");
-  --liquid-glass-christmas-filigree: url("/themes/liquid-glass/christmas-filigree-light.webp");
   --glass-christmas-canvas: #f2eee1;
 }
 
@@ -12,7 +11,6 @@
   --liquid-glass-paper: url("/themes/liquid-glass/paper-dark.webp");
   --liquid-glass-ink: url("/themes/liquid-glass/ink-dark.webp");
   --liquid-glass-christmas: url("/themes/liquid-glass/christmas-dark.webp");
-  --liquid-glass-christmas-filigree: url("/themes/liquid-glass/christmas-filigree-dark.webp");
   --glass-christmas-canvas: #26332e;
 }
 
@@ -114,25 +112,6 @@ html[data-site-theme="liquid-glass"][data-theme="dark"] {
 }
 html[data-site-theme="liquid-glass"] body {
   background: var(--bg-canvas) var(--glass-scene) center top / var(--glass-background-width) auto repeat fixed;
-}
-
-html[data-site-theme="liquid-glass"][data-liquid-glass-material="christmas"][data-theme] {
-  --bg-canvas: var(--glass-christmas-canvas);
-  --glass-scene: var(--liquid-glass-christmas);
-  --glass-background-width: 590px;
-  --glass-rim: #fff9e6e0;
-  --glass-edge: #44574646;
-  --glass-bevel: #49584135;
-  --glass-active: #53664a24;
-  --glass-overlay-fill: rgb(249 246 233 / 63%);
-}
-
-html[data-site-theme="liquid-glass"][data-liquid-glass-material="christmas"][data-theme="dark"] {
-  --glass-rim: #fff2cc85;
-  --glass-edge: #d0e3d454;
-  --glass-bevel: #0b1d178c;
-  --glass-active: #b9d2b936;
-  --glass-overlay-fill: rgb(38 52 46 / 72%);
 }
 
 html[data-site-theme="liquid-glass"] .shell-authenticated {
@@ -1611,25 +1590,6 @@ html[data-site-theme="liquid-glass"] .chat-personalization-dock {
 
 .personal-theme-swatch[data-material="christmas"] {
   background: var(--glass-christmas-canvas) var(--liquid-glass-christmas) 10% 7% / 122px auto;
-}
-
-/* Etch the existing glass surfaces at the edge, clear of labels and controls. */
-html[data-site-theme="liquid-glass"][data-liquid-glass-material="christmas"][data-theme] body
-  :is(.app-nav-routes, .square-feed-header-channels)[data-liquid-glass="field"] {
-  background-image: var(--liquid-glass-christmas-filigree);
-  background-position: center bottom 1px;
-  background-size: 78px auto;
-  background-repeat: no-repeat;
-}
-
-html[data-site-theme="liquid-glass"][data-liquid-glass-material="christmas"] :is(
-  .option-picker-dialog[data-liquid-glass="overlay"] > header,
-  .bottom-sheet[data-liquid-glass="overlay"] > .sheet-header
-) {
-  background-image: var(--liquid-glass-christmas-filigree);
-  background-position: center bottom;
-  background-size: 100px auto;
-  background-repeat: no-repeat;
 }
 
 @media (prefers-reduced-transparency: reduce) {

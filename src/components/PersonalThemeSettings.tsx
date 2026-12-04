@@ -43,7 +43,7 @@ export function PersonalThemeSettings(){
   return <>
     <PersonalThemeChoices theme={theme} unlocks={unlocks} select={select} material={liquidGlassMaterial}
       onMore={next=>{if (scope) setMore({scope,theme:next});}}/>
-    <SettingsDialog className="personal-theme-dialog" open={activeSettings!==null} title={activeSettings ? t(themeSettingsTitles[activeSettings]) : ''}
+    <SettingsDialog className="personal-theme-dialog personal-theme-details-dialog" open={activeSettings!==null} title={activeSettings ? t(themeSettingsTitles[activeSettings]) : ''}
       onClose={()=>setMore(null)}>
       {activeSettings==='christmas-2026' && <div className="personal-theme-options" role="radiogroup" aria-label={t('menu.christmasBackgroundOverride')}>
         {[true, false].map((override) => {

@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.05.3",
+  "id": "2026.12.05.4",
   "publishedAt": "2026-12-05",
   "locales": {
     "zh-CN": {
       "title": "液态玻璃 · 圣诞压纹",
       "items": [
-        "在液态玻璃的底纹设置里，可以选择圣诞压纹。松柏、结带和星芒融入底纹，导航和弹窗边缘也有细线刻纹。"
+        "圣诞压纹的玻璃边缘融入了松枝和雪晶，切换标签时，莓红折光会随选中项滑动。"
       ]
     },
     "en": {
       "title": "Embossed Christmas for Liquid Glass",
       "items": [
-        "Choose Embossed Christmas in Liquid Glass to bring pressed firs, ribbons, and stars to the background, with fine etching on navigation and dialog edges."
+        "Embossed Christmas now brings cut pine and frost crystals to the glass edges, with ruby reflections that slide between tabs."
       ]
     }
   }
