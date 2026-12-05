@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.05.12",
+  "id": "2026.12.05.13",
   "publishedAt": "2026-12-05",
   "locales": {
     "zh-CN": {
-      "title": "通讯状态与聊天签名",
+      "title": "聊天天气城市入口",
       "items": [
-        "打开通讯或聊天时，先显示上次获取的好友在线状态或个性签名，并在后台更新。"
+        "使用天气背景的会话，可以从输入框旁的「＋」直接设置天气城市。"
       ]
     },
     "en": {
-      "title": "Contact status and chat signatures",
+      "title": "Chat weather city shortcut",
       "items": [
-        "Contacts and chats show the last known presence or profile signature while refreshing in the background."
+        "In chats with a weather background, open the plus menu by the message box to set the weather city."
       ]
     }
   }

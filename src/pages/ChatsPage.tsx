@@ -3812,7 +3812,6 @@ function LiveChatsPage({
     finishWeatherChange(panel, result.message);
     if (weatherScopeRef.current === panel.scope && selectedChatIdRef.current === panel.chatId) {
       stickToBottomRef.current = true;
-      setDetailsSheetOpen(false);
       showToast(t("weather.chat.requestSent"));
     }
   };
@@ -8034,6 +8033,7 @@ function LiveChatsPage({
     onDrop={!anonymousChat && !submissionMode && !embeddedChat && selectedChatId ? () => { setComposerMoreOpen(false); setDropPicker(pockloPickerKey); } : undefined}
     onCall={!anonymousChat && canVoiceCall ? startVoiceCall : undefined}
     onFootprint={() => void openComposerFootprintActions()} compact={mobileComposerLayout}
+    onWeatherCity={weatherSettingsEnabled && selectedChatId ? () => { setComposerMoreOpen(false); openWeatherPanel(); } : undefined}
     anonymous={anonymousChat} onAnonymous={canSendAnonymously ? openAnonymousIdentity : undefined}
     onToggleLayout={narrowComposerLayout ? undefined : () => { setCompactComposerOverride(!mobileComposerLayout); setComposerMoreOpen(false); setDesktopComposerTool(null); setMobileVoiceReady(false); setEmojiPickerOpen(false); }} />;
 
@@ -9049,12 +9049,6 @@ function LiveChatsPage({
                   description={t("messageSearch.hint")}
                   title={t("messageSearch.action")}
                 />
-                {weatherSettingsEnabled ? <SettingRow
-                  icon={<span className="material-symbols-outlined" aria-hidden="true">partly_cloudy_day</span>}
-                  onClick={() => openWeatherPanel()}
-                  title={t("weather.chat.title")}
-                  value={weatherCity ? homeCityLabel(weatherCity, language) : t("weather.unset")}
-                /> : null}
               </SettingGroup>
             </section> : null}
 

@@ -56,6 +56,10 @@ test("more actions use the startup stylesheet and balance the seven-action deskt
   assert.match(css, /min-width: 460px[\s\S]*?--composer-max-columns: 5/);
   const sevenActions = render({ onDrop() {}, onCall() {}, onStillfolio() {}, onAnonymous() {}, onToggleLayout() {} });
   assert.match(sevenActions, /--composer-action-count:7;--composer-desktop-columns:4/);
+  const weatherActions = render({ onDrop() {}, onCall() {}, onStillfolio() {}, onAnonymous() {}, onToggleLayout() {}, onWeatherCity() {} });
+  assert.match(weatherActions, /--composer-action-count:8;--composer-desktop-columns:4/);
+  assert.match(weatherActions, /<strong>weather.chat.title<\/strong>/);
+  assert.doesNotMatch(sevenActions, /weather.chat.title/);
   const anonymousActions = render({ anonymous: true, footprintEnabled: false, onAnonymous() {}, onToggleLayout() {} });
   assert.match(anonymousActions, /--composer-action-count:3;--composer-desktop-columns:3/);
   assert.match(anonymousActions, /composer.anonymousIdentity/);

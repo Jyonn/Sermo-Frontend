@@ -5,17 +5,18 @@ import {ChatActionIcon} from './ChatActionIcon';
 import stillfolioMark from "../assets/stillfolio-mark.svg";
 import {DROP_ICON} from '../lib/dropPicker';
 
-export function ComposerMoreActions({ open, disabled, footprintEnabled, footprintBusy, onFile, onStillfolio, onDrop, onFootprint, onCall, compact, onToggleLayout, anonymous, onAnonymous, id = "chat-composer-more" }: {
+export function ComposerMoreActions({ open, disabled, footprintEnabled, footprintBusy, onFile, onStillfolio, onDrop, onFootprint, onCall, onWeatherCity, compact, onToggleLayout, anonymous, onAnonymous, id = "chat-composer-more" }: {
   open: boolean; disabled: boolean; footprintEnabled?: boolean; footprintBusy?: boolean;
   onFile?: () => void; onFootprint?: () => void; id?: string;
   anonymous?: boolean; onAnonymous?: () => void;
   onStillfolio?: () => void;
   onDrop?:()=>void;
   onCall?: () => void;
+  onWeatherCity?: () => void;
   compact?: boolean; onToggleLayout?: () => void;
 }) {
   const { t } = useI18n();
-  const count = [onDrop, onFile, onCall, onStillfolio, footprintEnabled, onAnonymous, onToggleLayout].filter(Boolean).length;
+  const count = [onDrop, onFile, onCall, onStillfolio, footprintEnabled, onWeatherCity, onAnonymous, onToggleLayout].filter(Boolean).length;
   const sizing = {
     "--composer-action-count": Math.max(1, count),
     "--composer-desktop-columns": Math.max(1, count > 6 ? Math.ceil(count / 2) : count),
@@ -29,6 +30,9 @@ export function ComposerMoreActions({ open, disabled, footprintEnabled, footprin
         {onStillfolio && <button type="button" disabled={disabled || !open} tabIndex={open ? 0 : -1} onClick={onStillfolio}
           aria-label={t("apps.pickStillfolio")} title={t("apps.pickStillfolioHint")}><span><img src={stillfolioMark} alt="" width={22} height={22} /></span><strong>{t("stillfolio.shortName")}</strong></button>}
         {footprintEnabled ? <button type="button" disabled={disabled || footprintBusy || !open} tabIndex={open ? 0 : -1} onClick={onFootprint}><span><ComposerSvgIcon kind="map" /></span><strong>{t("travelMap.actionShort")}</strong></button> : null}
+        {onWeatherCity ? <button type="button" disabled={disabled || !open} tabIndex={open ? 0 : -1} aria-haspopup="dialog" onClick={onWeatherCity}>
+          <span className="material-symbols-outlined" aria-hidden="true">partly_cloudy_day</span><strong>{t("weather.chat.title")}</strong>
+        </button> : null}
         {onAnonymous ? <button type="button" disabled={disabled || !open} tabIndex={open ? 0 : -1} aria-haspopup="dialog" onClick={onAnonymous}><span className="material-symbols-outlined" aria-hidden="true">person_off</span><strong>{t(anonymous ? "composer.anonymousIdentity" : "composer.startAnonymous")}</strong></button> : null}
         {onToggleLayout ? <button type="button" disabled={disabled || !open} tabIndex={open ? 0 : -1} onClick={onToggleLayout}><span><ComposerSvgIcon kind={compact ? "expand" : "collapse"} /></span><strong>{t(compact ? "composer.expandLayout" : "composer.collapseLayout")}</strong></button> : null}
       </div>
