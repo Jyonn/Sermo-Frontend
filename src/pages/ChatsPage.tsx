@@ -114,6 +114,7 @@ import { RelativeDateSections } from "../components/RelativeDateSections";
 import { ResourceFileRow } from "../components/ResourceFileRow";
 import { SearchAudioTile } from "../components/SearchAudioPlayer";
 import { ScrollToTopButton } from "../components/ScrollToTopButton";
+import { SlidingGlassSelection } from "../components/SlidingGlassSelection";
 import { MentionComposerInput, type MentionComposerHandle } from "../components/MentionComposerInput";
 import { getChatLayoutDiagnostics, recordChatLayout } from "../lib/chatLayoutDiagnostics";
 import { NearbyLocationPicker, type SelectedLocation } from "../components/NearbyLocationPicker";
@@ -9195,7 +9196,7 @@ function LiveChatsPage({
                 </button>
               ) : null}
             </label>
-            <button className="message-search-date-trigger" onClick={() => {
+            <button className="message-search-date-trigger" aria-haspopup="dialog" aria-expanded={messageSearchCalendarOpen} onClick={() => {
               const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit" }).formatToParts(new Date());
               const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
               messageSearchCalendarInitialLoadRef.current = true;
@@ -9203,11 +9204,12 @@ function LiveChatsPage({
               setMessageSearchCalendar(null);
               setMessageSearchCalendarOpen(true);
             }} type="button">
-              <span className="material-symbols-outlined">calendar_month</span>
+              <span className="material-symbols-outlined" aria-hidden="true">calendar_month</span>
               <span>{t("messageSearch.byDate")}</span>
-              <span className="material-symbols-outlined">chevron_right</span>
+              <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
             </button>
             <div className="message-search-filters" role="tablist" aria-label={t("messageSearch.filter") }>
+              <SlidingGlassSelection activeKey={String(messageSearchType ?? "all")} />
               {MESSAGE_SEARCH_TYPES.map((filter) => (
                 <button
                   aria-selected={messageSearchType === filter.value}

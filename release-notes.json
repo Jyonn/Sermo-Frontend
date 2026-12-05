@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.06.4",
+  "id": "2026.12.06.5",
   "publishedAt": "2026-12-06",
   "locales": {
     "zh-CN": {
-      "title": "聊天天气背景",
+      "title": "液态玻璃按钮",
       "items": [
-        "聊天背景只展示天气画面，可通过「更多操作 → 天气城市」查看当前使用的城市。"
+        "广场和聊天记录搜索的返回顶部按钮，以及搜索筛选等操作，适配液态玻璃主题。"
       ]
     },
     "en": {
-      "title": "Weather wallpapers in chat",
+      "title": "Liquid Glass controls",
       "items": [
-        "Weather wallpapers leave the conversation clear. Open More actions → Weather city to see which city is in use."
+        "Back-to-top buttons in Square and chat history search now use Liquid Glass, along with the search filters and actions."
       ]
     }
   }

@@ -275,7 +275,7 @@ html[data-site-theme="liquid-glass"] .square-feed-header .square-workspace-tab-g
     width 300ms cubic-bezier(.22, 1, .36, 1), height 300ms cubic-bezier(.22, 1, .36, 1);
 }
 
-html[data-site-theme="liquid-glass"] .square-workspace-tab-group > .sliding-glass-selection[data-positioned] {
+html[data-site-theme="liquid-glass"] :is(.square-workspace-tab-group, .message-search-filters) > .sliding-glass-selection[data-positioned] {
   display: block;
 }
 
@@ -1119,6 +1119,67 @@ html[data-site-theme="liquid-glass"][data-theme] body [data-liquid-glass="contro
 
 html[data-site-theme="liquid-glass"][data-theme] body [data-liquid-glass="field"]:focus-within {
   border-color: var(--line-strong);
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body :is(
+  .scroll-to-top-button, .message-search-date-trigger, .message-search-result-jump
+)[data-liquid-glass="control"] {
+  color: var(--text-primary);
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body .message-search-controls {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html[data-site-theme="liquid-glass"] .message-search-controls :is(.message-search-input-wrap, .message-search-date-trigger) {
+  border-radius: 999px;
+}
+
+html[data-site-theme="liquid-glass"] .message-search-date-trigger > .material-symbols-outlined {
+  color: var(--text-muted);
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body .message-search-filters[data-liquid-glass="field"] {
+  position: relative;
+  min-width: 0;
+  gap: 3px;
+  padding: 4px;
+  border-radius: 999px;
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body .message-search-filters > button {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  min-height: 36px;
+  border-color: transparent;
+  color: var(--text-muted);
+  background: transparent;
+  box-shadow: none;
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body .message-search-filters > button[aria-selected="true"] {
+  color: var(--text-primary);
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body .message-search-filters:not(:has(> [data-positioned])) > button[aria-selected="true"] {
+  background: var(--glass-active);
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body .message-search-filters > button:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: -2px;
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body .message-search-audio-tile > button[data-liquid-glass="control"] {
+  color: var(--text-primary);
+  background: var(--glass-overlay-fill);
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body .message-search-audio-tile > button[data-liquid-glass="control"]:is(:hover, :active) {
+  background: color-mix(in srgb, var(--glass-overlay-fill) 78%, var(--bg-panel-strong));
 }
 
 html[data-site-theme="liquid-glass"][data-theme] body :is(.mobile-quiet-input-row, .desktop-writing-desk-input)[data-liquid-glass="field"] {
