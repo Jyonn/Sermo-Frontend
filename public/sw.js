@@ -162,11 +162,11 @@ async function fetchFullMedia(request, identity) {
 }
 
 async function handleMediaRequest(request, identity) {
-  const cache = await caches.open(MEDIA_CACHE_NAME);
+  const cache = await caches.open(MEDIA_CACHE_NAME).catch(() => null);
   const key = mediaCacheRequest(identity);
   const retry = new URL(request.url).searchParams.has("sermo_retry");
-  if (retry) await cache.delete(key);
-  const cached = retry ? null : await cache.match(key);
+  if (retry) await cache?.delete(key).catch(() => undefined);
+  const cached = retry ? null : await cache?.match(key).catch(() => undefined);
   if (cached) {
     return {
       response: rangedMediaResponse(cached, request.headers.get("Range")),
@@ -187,8 +187,79 @@ async function handleMediaRequest(request, identity) {
   };
 }
 
+function staticResourceIsUsable(response, destination) {
+  if (!response?.ok || response.status === 206) return false;
+  const type = (response.headers.get("Content-Type") || "").toLowerCase();
+  if (destination === "script") return /(?:java|ecma)script/.test(type);
+  if (destination === "style") return type.startsWith("text/css");
+  return !type.includes("text/html");
+}
+
+async function storedShell(response) {
+  if (!response || ![200, 404].includes(response.status) || !response.headers.get("Content-Type")?.includes("text/html")) return false;
+  try {
+    const html = await response.clone().text();
+    return /name="frienden-release"\s+content="\d{4}\.\d{2}\.\d{2}\.\d+"/.test(html);
+  } catch {
+    return false;
+  }
+}
+
+async function cacheShell(cache, response) {
+  if (cache && await storedShell(response)) await cache.put("/", response).catch(() => undefined);
+}
+
+async function serveNavigation(request) {
+  const cache = await caches.open(CACHE_NAME).catch(() => null);
+  const cached = await cache?.match("/").catch(() => undefined);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), cached ? 4_000 : 14_000);
+  let networkResponse;
+  try {
+    networkResponse = await fetch(request, { cache: "no-store", signal: controller.signal });
+    if (networkResponse.ok || ![408, 429].includes(networkResponse.status) && networkResponse.status < 500) {
+      return { response: networkResponse, maintenance: cacheShell(cache, networkResponse.clone()) };
+    }
+  } catch {
+    // A previously validated app entry can still start on an intermittent connection.
+  } finally {
+    clearTimeout(timer);
+  }
+  if (await storedShell(cached)) {
+    const headers = new Headers(cached.headers);
+    headers.set("X-Frienden-Offline", "1");
+    return { response: new Response(cached.body, { headers }), maintenance: undefined };
+  }
+  return { response: networkResponse || Response.error(), maintenance: undefined };
+}
+
+async function serveStaticResource(request) {
+  const cache = await caches.open(CACHE_NAME).catch(() => null);
+  const cached = await cache?.match(request).catch(() => undefined);
+  if (staticResourceIsUsable(cached, request.destination)) return { response: cached, maintenance: undefined };
+  const code = request.destination === "script" || request.destination === "style";
+  let response;
+  for (let attempt = 0; attempt < (code ? 2 : 1); attempt++) {
+    try {
+      response = await fetch(request, attempt ? { cache: "reload" } : undefined);
+    } catch (error) {
+      if (!code || attempt) throw error;
+    }
+    if (staticResourceIsUsable(response, request.destination) || response?.status === 404) break;
+    if (code && !attempt) await new Promise(resolve => setTimeout(resolve, 180));
+  }
+  const maintenance = cache && staticResourceIsUsable(response, request.destination)
+    ? cache.put(request, response.clone()).catch(() => undefined)
+    : cached && cache?.delete(request).catch(() => undefined);
+  return { response: response || Response.error(), maintenance };
+}
+
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL)));
+  event.waitUntil(caches.open(CACHE_NAME).then(cache => Promise.allSettled(SHELL.map(async url => {
+    const response = await fetch(url, { cache: "reload" });
+    if (url === "/") return cacheShell(cache, response);
+    if (staticResourceIsUsable(response)) await cache.put(url, response);
+  }))).catch(() => undefined));
 });
 
 self.addEventListener("message", (event) => {
@@ -236,33 +307,15 @@ self.addEventListener("fetch", (event) => {
   }
   if (url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
   if (event.request.mode === "navigate") {
-    event.respondWith(
-      fetch(event.request, { cache: "no-store" })
-        .then((response) => {
-          const copy = response.clone();
-          void caches.open(CACHE_NAME).then((cache) => cache.put("/", copy));
-          return response;
-        })
-        .catch(async () => {
-          const cached = await caches.match("/");
-          if (!cached) return Response.error();
-          const headers = new Headers(cached.headers);
-          headers.set("X-Frienden-Offline", "1");
-          return new Response(cached.body, { status: cached.status, headers });
-        })
-    );
+    const task = serveNavigation(event.request);
+    event.respondWith(task.then(result => result.response));
+    event.waitUntil(task.then(result => result.maintenance));
     return;
   }
   if (!["script", "style", "image", "font"].includes(event.request.destination)) return;
-  event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request).then((response) => {
-      if (response.ok) {
-        const copy = response.clone();
-        void caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-      }
-      return response;
-    }))
-  );
+  const task = serveStaticResource(event.request);
+  event.respondWith(task.then(result => result.response));
+  event.waitUntil(task.then(result => result.maintenance).catch(() => undefined));
 });
 
 function reportPushReceipt(token, phase, error = '') {

@@ -2,7 +2,7 @@ import { useLocation } from "react-router-dom";
 
 import { useI18n } from "../lib/language";
 
-export function RouteResourceState({ status }: { status: "loading" | "error" }) {
+export function RouteResourceState({ status, onRetry }: { status: "loading" | "error"; onRetry?: () => void }) {
   const { t } = useI18n();
   const location = useLocation();
   const isAppRoute = location.pathname.startsWith("/app");
@@ -18,7 +18,7 @@ export function RouteResourceState({ status }: { status: "loading" | "error" }) 
         <div className="route-resource-error" role="alert">
           <strong>{t("common.resourceLoadFailed")}</strong>
           <p>{t("common.resourceLoadFailedHint")}</p>
-          <button onClick={() => window.location.reload()} type="button">{t("common.retry")}</button>
+          <button onClick={onRetry ?? (() => window.location.reload())} type="button">{t("common.retry")}</button>
         </div>
       )}
     </main>

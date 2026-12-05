@@ -11,7 +11,7 @@ import { AuthProvider } from "./lib/auth";
 import { AdminAuthProvider } from "./lib/adminAuth";
 import { restoreLastInstalledSpace, setupSpacePwaIdentity } from "./lib/pwaIdentity";
 import { LanguageProvider } from "./lib/language";
-import { activateLanguage, getBrowserJoinLanguage } from "./lib/i18n";
+import { i18nReady } from "./lib/i18n";
 import { initializeTheme, ThemeProvider } from "./lib/theme";
 import {InterfacePreferencesProvider} from './lib/interfacePreferences';
 import { getSpaceRouterBasename } from "./lib/spaceEntry";
@@ -31,8 +31,11 @@ import './styles/liquid-glass-seasonal.css';
 
 const PAGE_RELOAD_REASON_KEY = "sermo:diagnostics:reload-reason";
 const navigationEntry = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
-const recordedReloadReason = window.sessionStorage.getItem(PAGE_RELOAD_REASON_KEY);
-window.sessionStorage.removeItem(PAGE_RELOAD_REASON_KEY);
+let recordedReloadReason: string | null = null;
+try {
+  recordedReloadReason = window.sessionStorage.getItem(PAGE_RELOAD_REASON_KEY);
+  window.sessionStorage.removeItem(PAGE_RELOAD_REASON_KEY);
+} catch { /* Diagnostics must not block startup. */ }
 console.info("[sermo:page-lifecycle] app-start", {
   navigationType: navigationEntry?.type ?? "unknown",
   recordedReloadReason: recordedReloadReason ?? "none",
@@ -85,11 +88,14 @@ function initializeMaterialSymbols(attempt = 0) {
 
 initializeMaterialSymbols();
 
-// Keep optional font CSS outside the bootstrap HTML for legacy update validators.
-const optionalFonts = document.createElement("link");
-optionalFonts.rel = "stylesheet";
-optionalFonts.href = "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Noto+Sans+SC:wght@400;500;700&family=Space+Grotesk:wght@500;600;700&display=swap";
-document.head.appendChild(optionalFonts);
+window.addEventListener("load", () => {
+  const optionalFonts = document.createElement("link");
+  optionalFonts.rel = "stylesheet";
+  optionalFonts.media = "print";
+  optionalFonts.onload = () => { optionalFonts.media = "all"; };
+  optionalFonts.href = "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Noto+Sans+SC:wght@400;500;700&family=Space+Grotesk:wght@500;600;700&display=swap";
+  document.head.appendChild(optionalFonts);
+}, { once: true });
 
 const zoomWindow = window as Window & { __sermoPageZoomController?: AbortController };
 zoomWindow.__sermoPageZoomController?.abort();
@@ -104,7 +110,7 @@ window.addEventListener("wheel", (event) => {
 }, { passive: false, signal: pageZoomController.signal });
 
 async function renderApp() {
-  await activateLanguage(getBrowserJoinLanguage()).catch(() => activateLanguage("en"));
+  await i18nReady;
   ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
     <BrowserRouter basename={routerBasename}>

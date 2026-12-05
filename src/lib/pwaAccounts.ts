@@ -1,6 +1,7 @@
 import type { AuthSession } from "../types";
-import { ApiError, refreshDetachedAuthSession } from "./api";
+import { isRenewalRejected, refreshDetachedAuthSession } from "./api";
 import { listRecentSpaces } from "./recentSpaces";
+import { needsSessionRenewal } from "./sessionRenewal";
 
 const AUTH_STORAGE_PREFIX = "sermo.auth.session:";
 const PWA_DEFAULT_ACCOUNT_KEY = "sermo:pwa:default-account:v1";
@@ -107,44 +108,36 @@ export async function refreshPwaCachedAccounts(signal?: AbortSignal): Promise<Pw
 
 async function performAccountRefresh(): Promise<PwaCachedAccount[]> {
   const currentAccounts = listPwaCachedAccounts();
-  const refreshed = await Promise.all(currentAccounts.map(async (account) => {
+  const candidates = currentAccounts.filter(account => needsSessionRenewal(account.session));
+  if (!candidates.length) return currentAccounts;
+  const refreshed = await Promise.all(candidates.map(async (account) => {
     try {
       const session = await refreshDetachedAuthSession(account.session);
-      return { ...account, key: `${account.slug}:${session.user.user_id}`, session };
+      return { account, session };
     } catch (error) {
-      if (error instanceof ApiError && error.status === 401) {
-        const storageKey = `${AUTH_STORAGE_PREFIX}${account.slug}`;
-        try {
-          const scoped = JSON.parse(window.localStorage.getItem(storageKey) || "null") as AuthSession | null;
-          if (scoped?.refreshToken === account.session.refreshToken) window.localStorage.removeItem(storageKey);
-        } catch { /* Leave malformed scoped storage to the regular login flow. */ }
-        return null;
-      }
-      return account;
+      return { account, session: isRenewalRejected(error) ? null : undefined };
     }
   }));
 
-  const accountMap = new Map<string, PwaCachedAccount>();
-  refreshed.forEach((account) => {
-    if (!account) return;
-    const existing = accountMap.get(account.key);
-    if (!existing || account.lastVisitedAt >= existing.lastVisitedAt) accountMap.set(account.key, account);
-  });
-  const accounts = Array.from(accountMap.values());
-  writeAccountVault(accounts.map(({ key, slug, session, lastVisitedAt }) => ({ key, slug, session, lastVisitedAt })));
-
-  for (const account of accounts) {
+  // Login, logout and another tab's renewal may have updated the vault during these requests.
+  const accountMap = new Map(listPwaCachedAccounts().map(account => [account.key, account]));
+  for (const { account, session } of refreshed) {
+    if (session === undefined || accountMap.get(account.key)?.session.refreshToken !== account.session.refreshToken) continue;
+    if (session) accountMap.set(account.key, { ...account, session });
+    else accountMap.delete(account.key);
     const storageKey = `${AUTH_STORAGE_PREFIX}${account.slug}`;
     try {
       const scopedSession = JSON.parse(window.localStorage.getItem(storageKey) || "null") as AuthSession | null;
-      if (scopedSession?.user.user_id === account.session.user.user_id) {
-        window.localStorage.setItem(storageKey, JSON.stringify(account.session));
+      if (scopedSession?.refreshToken === account.session.refreshToken) {
+        if (session) window.localStorage.setItem(storageKey, JSON.stringify(session));
+        else window.localStorage.removeItem(storageKey);
       }
     } catch {
       // The refreshed account vault is still valid if an old scoped session is malformed.
     }
   }
 
+  writeAccountVault(Array.from(accountMap.values(), ({ key, slug, session, lastVisitedAt }) => ({ key, slug, session, lastVisitedAt })));
   return listPwaCachedAccounts();
 }
 

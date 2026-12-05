@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { GestureUnlockScreen } from "../components/GestureLock";
-import { ApiError, api, configureApiAuth, refreshAuthSession } from "./api";
+import { RouteResourceState } from "../components/RouteResourceState";
+import { api, configureApiAuth, isRenewalRejected, refreshAuthSession } from "./api";
 import {
   clearGestureUnlock,
   cacheGestureLockPreference,
@@ -25,6 +26,7 @@ import { i18n } from "./i18n";
 import { reconcileWebPushSubscription } from "./webPush";
 import { usePageActive } from "./pageActivity";
 import { applySessionUserPatch } from "./sessionUser";
+import { needsSessionRenewal, sameSessionAccount, sessionRenewalId } from "./sessionRenewal";
 
 interface AuthContextValue {
   ready: boolean;
@@ -55,48 +57,46 @@ function toSession(payload: JoinResponseDTO): AuthSession {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const pageActive = usePageActive();
   const [session, setSessionState] = useState<AuthSession | null>(() => authStorage.get());
-  const [ready, setReady] = useState(false);
-
-  configureApiAuth({
-    getSession: () => authStorage.get(),
-    setSession: (nextSession) => {
-      authStorage.set(nextSession);
-      setSessionState(nextSession);
-    },
-  });
-
-  useEffect(() => {
-    authStorage.set(session);
-    const slug = getDetectedSpaceSlug();
-    if (session && slug) rememberPwaAccountSession(session, slug);
-  }, [session]);
+  // Restoring the local identity is synchronous; renewal only refreshes its API credential.
+  const ready = true;
 
   const setSession = useCallback((nextSession: AuthSession | null) => {
     authStorage.set(nextSession);
     setSessionState(nextSession);
   }, []);
 
+  configureApiAuth({
+    getSession: () => authStorage.get(),
+    setSession: (nextSession) => {
+      if (!nextSession) {
+        const slug = getDetectedSpaceSlug();
+        if (slug) forgetPwaAccountSession(authStorage.get(), slug);
+      }
+      setSession(nextSession);
+    },
+  });
+
+  useEffect(() => authStorage.subscribe(setSessionState), []);
+
+  useEffect(() => {
+    const slug = getDetectedSpaceSlug();
+    const latest = authStorage.get();
+    if (session && slug && latest?.refreshToken === session.refreshToken) rememberPwaAccountSession(latest, slug);
+  }, [session]);
+
   const patchSessionUser = useCallback((patch: Partial<AuthSession["user"]>) => {
-    setSessionState((current) => {
-      if (!current) return current;
-      const entries = Object.entries(patch) as Array<[keyof AuthSession["user"], AuthSession["user"][keyof AuthSession["user"]]]>;
-      if (entries.every(([key, value]) => current.user[key] === value)) return current;
-      const nextSession = {
-        ...current,
-        user: applySessionUserPatch(current.user, patch),
-      };
-      authStorage.set(nextSession);
-      return nextSession;
-    });
-  }, []);
+    const current = authStorage.get();
+    if (!current || !session || !sameSessionAccount(current, session)) return;
+    const entries = Object.entries(patch) as Array<[keyof AuthSession["user"], AuthSession["user"][keyof AuthSession["user"]]]>;
+    if (entries.every(([key, value]) => current.user[key] === value)) return;
+    setSession({ ...current, user: applySessionUserPatch(current.user, patch) });
+  }, [session?.user.user_id, session?.user.space_id, setSession]);
 
   const loginFromJoin = useCallback((payload: JoinResponseDTO) => {
     rememberRecentSpace(payload.space);
     const nextSession = toSession(payload);
-    authStorage.set(nextSession);
-    setSessionState(nextSession);
-    setReady(true);
-  }, []);
+    setSession(nextSession);
+  }, [setSession]);
 
   useEffect(() => {
     if (!ready || !session || session.user.avatar_uri !== undefined) return;
@@ -111,60 +111,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     const current = authStorage.get();
     const slug = getDetectedSpaceSlug();
-    if (current?.refreshToken) {
-      try {
-        await api.logout(current.refreshToken);
-      } catch {
-        // Best-effort logout; local cleanup still proceeds.
-      }
-    }
     if (slug) forgetPwaAccountSession(current, slug);
     if(current){try{sessionStorage.removeItem(`chronelle:rebind-dismissed:${current.user.user_id}`);}catch{/* Logout must remain available if browser storage is blocked. */}}
-    authStorage.set(null);
-    setSessionState(null);
-    setReady(true);
-  }, []);
+    setSession(null);
+    if (current?.refreshToken) {
+      try {
+        await api.logout(current.refreshToken, sessionRenewalId(current, false));
+      } catch {
+        // The browser has already cleared its session.
+      }
+    }
+  }, [setSession]);
 
   useEffect(() => {
     let cancelled = false;
     const storedSession = authStorage.get();
-
-    if (!storedSession?.refreshToken) {
-      setReady(true);
-      return;
-    }
-
-    refreshAuthSession(storedSession)
-      .then((nextSession) => {
-        if (cancelled) return;
-        authStorage.set(nextSession);
-        setSessionState(nextSession);
-      })
-      .catch((error: unknown) => {
-        if (cancelled) return;
-        if (error instanceof ApiError && error.status === 401) {
-          const latestSession = authStorage.get();
-          if (latestSession?.refreshToken !== storedSession.refreshToken) {
-            setSessionState(latestSession);
-            return;
-          }
-          const slug = getDetectedSpaceSlug();
-          if (slug) forgetPwaAccountSession(storedSession, slug);
-          authStorage.set(null);
-          setSessionState(null);
-          return;
-        }
-        setSessionState(storedSession);
-      })
-      .finally(() => {
-        if (cancelled) return;
-        setReady(true);
-      });
+    if (!storedSession?.refreshToken || !needsSessionRenewal(storedSession)) return;
+    void refreshAuthSession(storedSession).catch((error: unknown) => {
+      if (cancelled || !isRenewalRejected(error) || authStorage.get()?.refreshToken !== storedSession.refreshToken) return;
+      const slug = getDetectedSpaceSlug();
+      if (slug) forgetPwaAccountSession(storedSession, slug);
+      setSession(null);
+    });
 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [setSession]);
 
   useEffect(() => {
     if (!ready || !session || !pageActive) return;
@@ -213,13 +186,15 @@ export function useAuth() {
 }
 
 export function RequireAuth({ children }: { children: JSX.Element }) {
-  const { ready, session, logout } = useAuth();
+  const { session, logout } = useAuth();
   const location = useLocation();
   const gestureScope = getGestureLockScope(session);
   const initialGestureCache = readCachedGestureLockPreference(gestureScope);
   const [gestureUnlocked, setGestureUnlocked] = useState(() => isGestureUnlocked(gestureScope));
   const [gesturePreference, setGesturePreference] = useState<GestureLockPreferenceDTO | null>(initialGestureCache.preference);
   const [gesturePreferenceReady, setGesturePreferenceReady] = useState(initialGestureCache.found || gestureUnlocked);
+  const [gesturePreferenceError, setGesturePreferenceError] = useState(false);
+  const [gestureRetry, setGestureRetry] = useState(0);
   const gesturePreferenceSnapshot = useRef({ scope: gestureScope, ...initialGestureCache });
 
   useEffect(() => {
@@ -242,12 +217,14 @@ export function RequireAuth({ children }: { children: JSX.Element }) {
     gesturePreferenceSnapshot.current = { scope: gestureScope, ...cached };
     setGesturePreference(cached.preference);
     setGesturePreferenceReady(cached.found || isGestureUnlocked(gestureScope));
+    setGesturePreferenceError(false);
     const loadPreference = (nextPreference?: GestureLockPreferenceDTO) => {
       if (nextPreference) {
         gesturePreferenceSnapshot.current = { scope: gestureScope, found: true, preference: nextPreference };
         cacheGestureLockPreference(gestureScope, nextPreference);
         setGesturePreference(nextPreference);
         setGesturePreferenceReady(true);
+        setGesturePreferenceError(false);
         return;
       }
       api
@@ -257,15 +234,12 @@ export function RequireAuth({ children }: { children: JSX.Element }) {
           gesturePreferenceSnapshot.current = { scope: gestureScope, found: true, preference };
           cacheGestureLockPreference(gestureScope, preference);
           setGesturePreference(preference);
+          setGesturePreferenceReady(true);
+          setGesturePreferenceError(false);
         })
         .catch(() => {
           if (cancelled) return;
-          if (!cached.found) setGesturePreference(null);
-        })
-        .finally(() => {
-          if (cancelled) return;
-          gesturePreferenceSnapshot.current = { ...gesturePreferenceSnapshot.current, found: true };
-          setGesturePreferenceReady(true);
+          if (!cached.found && !isGestureUnlocked(gestureScope)) setGesturePreferenceError(true);
         });
     };
 
@@ -276,7 +250,7 @@ export function RequireAuth({ children }: { children: JSX.Element }) {
       cancelled = true;
       cleanupPreferenceListener();
     };
-  }, [gestureScope, session?.accessToken]);
+  }, [gestureScope, session?.accessToken, gestureRetry]);
 
   useEffect(() => {
     if (!gestureScope || !gestureUnlocked || !isGestureLockPreferenceEnabled(gesturePreference)) return;
@@ -340,23 +314,13 @@ export function RequireAuth({ children }: { children: JSX.Element }) {
     markGestureLocked(gestureScope);
   }, [gesturePreference, gestureScope, gestureUnlocked]);
 
-  if (!ready && !session) {
-    return (
-      <main className="auth-restore-screen">
-        <div className="auth-restore-inline" role="status">
-          <span className="auth-restore-spinner" aria-hidden="true" />
-          <span>{i18n.t("auth.restoring")}</span>
-        </div>
-      </main>
-    );
-  }
-
   if (!session) {
     const detectedSlug = getDetectedSpaceSlug();
     return <Navigate replace state={{ from: location.pathname + location.search }} to={detectedSlug ? "/" : "/space"} />;
   }
 
   if (!gesturePreferenceReady) {
+    if (gesturePreferenceError) return <RouteResourceState status="error" onRetry={() => setGestureRetry(current => current + 1)} />;
     return (
       <main className="auth-restore-screen">
         <div className="auth-restore-inline" role="status">
@@ -383,14 +347,5 @@ export function RequireAuth({ children }: { children: JSX.Element }) {
     );
   }
 
-  return (
-    <>
-      {children}
-      {!ready ? (
-        <div className="session-refresh-indicator" aria-label={i18n.t("auth.restoring")} role="status">
-          <span />
-        </div>
-      ) : null}
-    </>
-  );
+  return children;
 }

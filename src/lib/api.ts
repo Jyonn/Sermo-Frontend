@@ -3,6 +3,7 @@ import { isRecordShopReferenceArtist } from "./recordShopReferenceTheme";
 import type { ChatWeatherCity, ChatWeatherReply, HomeCity, WeatherCondition } from "./cityWeather";
 import { rememberAvatarFrames } from "./avatarFrameCache";
 import { mergeSessionUser } from "./sessionUser";
+import { sameSessionAccount, sessionRenewalId, withRequestDeadline } from "./sessionRenewal";
 import {applySquareSync,rememberSquareResponse,squareSyncRevision,type SquareSyncResult} from './squareSync';
 import {buildTabCacheScope} from './tabCache';
 import type { DuelLobby, DuelMatch, DuelInvitation } from "./numberDuel";
@@ -160,7 +161,7 @@ let platformAdminAuthConfig: PlatformAdminAuthConfig = {
   getSession: () => null,
   setSession: () => undefined,
 };
-let refreshInFlight: Promise<AuthSession> | null = null;
+const refreshInFlight = new Map<string, Promise<AuthSession>>();
 const getRequestsInFlight = new Map<string, Promise<unknown>>();
 
 export function configureApiAuth(config: AuthConfig) {
@@ -233,55 +234,72 @@ async function parseOAuthResponse<T>(response: Response): Promise<T> {
   return payload as T;
 }
 
-async function refreshSession(currentSession: AuthSession) {
-  const response = await fetch(`${API_BASE_URL}/users/refresh`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ refresh: currentSession.refreshToken }),
-  });
+export function isRenewalRejected(error: unknown) {
+  return error instanceof ApiError && error.status === 401
+    && (error.identifier === "AUTH@REVOKED" || error.identifier === "AUTH@EXPIRED");
+}
 
-  const body = await parseEnvelope<LoginAuthDTO>(response);
-  const nextSession = await completeSessionAvatar({
+async function requestSessionRenewal(currentSession: AuthSession, signal?: AbortSignal): Promise<AuthSession> {
+  const renewalId = sessionRenewalId(currentSession);
+  const body = await withRequestDeadline(10_000, async deadline => {
+    const response = await fetch(`${API_BASE_URL}/users/refresh`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ refresh: currentSession.refreshToken, renewal_id: renewalId }),
+      cache: "no-store",
+      signal: deadline,
+    });
+    return parseEnvelope<LoginAuthDTO>(response);
+  }, signal);
+  if (!body || typeof body.auth !== "string" || typeof body.refresh !== "string"
+    || !body.data || body.data.user_id !== currentSession.user.user_id
+    || body.data.space_id !== currentSession.user.space_id) {
+    throw new ApiError("Invalid session renewal response", "INVALID_RENEWAL_RESPONSE", 502);
+  }
+  return {
     accessToken: body.auth,
     refreshToken: body.refresh,
     user: mergeSessionUser(currentSession.user, body.data),
-  });
+  };
+}
+
+function currentAccountSession(currentSession: AuthSession): AuthSession {
   const latestSession = authConfig.getSession();
-  if (!latestSession) {
-    throw new ApiError(i18n.t("auth.sessionExpired"), "UNAUTHORIZED", 401);
-  }
-  if (latestSession.refreshToken !== currentSession.refreshToken) {
-    return latestSession;
-  }
-  authConfig.setSession(nextSession);
-  return nextSession;
+  if (!latestSession || !sameSessionAccount(latestSession, currentSession)) throw new DOMException("Account changed", "AbortError");
+  return latestSession;
+}
+
+function withSessionRenewalLock(currentSession: AuthSession, run: () => Promise<AuthSession>, signal?: AbortSignal) {
+  if (typeof navigator === "undefined" || !navigator.locks) return run();
+  const lockName = `sermo:auth-refresh:${currentSession.user.space_id}:${currentSession.user.user_id}`;
+  return withRequestDeadline(14_000, deadline => navigator.locks.request(lockName, { signal: deadline }, run), signal);
 }
 
 async function refreshSessionCoordinated(currentSession: AuthSession) {
   const run = async () => {
-    const latestSession = authConfig.getSession();
-    if (!latestSession) throw new ApiError(i18n.t("auth.sessionExpired"), "UNAUTHORIZED", 401);
+    const latestSession = currentAccountSession(currentSession);
     if (latestSession.refreshToken !== currentSession.refreshToken) return latestSession;
-    return refreshSession(currentSession);
+    const renewed = await requestSessionRenewal(currentSession);
+    const confirmed = currentAccountSession(currentSession);
+    if (confirmed.refreshToken !== currentSession.refreshToken) return confirmed;
+    authConfig.setSession(renewed);
+    return renewed;
   };
 
-  if (typeof navigator !== "undefined" && navigator.locks) {
-    const lockName = `sermo:auth-refresh:${currentSession.user.space_id}:${currentSession.user.user_id}`;
-    return navigator.locks.request(lockName, run);
-  }
-  return run();
+  return withSessionRenewalLock(currentSession, run);
 }
 
 function refreshSessionSingleFlight(currentSession: AuthSession) {
-  if (!refreshInFlight) {
-    refreshInFlight = refreshSessionCoordinated(currentSession).finally(() => {
-      refreshInFlight = null;
+  const key = currentSession.refreshToken;
+  let pending = refreshInFlight.get(key);
+  if (!pending) {
+    pending = refreshSessionCoordinated(currentSession).finally(() => {
+      refreshInFlight.delete(key);
     });
+    refreshInFlight.set(key, pending);
   }
 
-  return refreshInFlight;
+  return pending;
 }
 
 export function refreshAuthSession(currentSession: AuthSession) {
@@ -289,20 +307,12 @@ export function refreshAuthSession(currentSession: AuthSession) {
 }
 
 export async function refreshDetachedAuthSession(currentSession: AuthSession, signal?: AbortSignal) {
-  const response = await fetch(`${API_BASE_URL}/users/refresh`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ refresh: currentSession.refreshToken }),
-    signal,
-  });
-  const body = await parseEnvelope<LoginAuthDTO>(response);
-  return completeSessionAvatar({
-    accessToken: body.auth,
-    refreshToken: body.refresh,
-    user: mergeSessionUser(currentSession.user, body.data),
-  });
+  const active = authConfig.getSession();
+  if (active && sameSessionAccount(active, currentSession)) {
+    if (active.refreshToken !== currentSession.refreshToken) return active;
+    return waitForSharedRequest(refreshSessionSingleFlight(active), signal);
+  }
+  return withSessionRenewalLock(currentSession, () => requestSessionRenewal(currentSession, signal), signal);
 }
 
 export async function getDetachedOAuthAdminStatus(session: AuthSession, signal?: AbortSignal) {
@@ -313,20 +323,12 @@ export async function getDetachedOAuthAdminStatus(session: AuthSession, signal?:
   return result.space_admin === true;
 }
 
-async function completeSessionAvatar(session: AuthSession): Promise<AuthSession> {
-  if (session.user.avatar_uri !== undefined) return session;
-  try {
-    const response = await fetch(`${API_BASE_URL}/users/me`, { headers: { Authorization: `Bearer ${session.accessToken}` } });
-    const user = await parseEnvelope<UserMeDTO>(response);
-    if (user.user_id !== session.user.user_id) return session;
-    return { ...session, user: { ...session.user, avatar_type: user.avatar_type, avatar_uri: user.avatar_uri, avatar_cache_key: user.avatar_cache_key, avatar_frame_style: user.avatar_frame_style } };
-  } catch {
-    // Avatar hydration must not prevent restoring a valid login on older servers.
-    return session;
-  }
+function requestCore<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  if ((options.method ?? "GET") !== "GET") return executeRequest<T>(path, options);
+  return withRequestDeadline(20_000, signal => executeRequest<T>(path, { ...options, signal }), options.signal);
 }
 
-async function requestCore<T>(path: string, options: RequestOptions = {}): Promise<T> {
+async function executeRequest<T>(path: string, options: RequestOptions): Promise<T> {
   const { method = "GET", body, query, auth = false, adminAuth = false, platformAdminAuth = false, retryOn401 = true, signal, responseFormat = "envelope" } = options;
   const parseResponse = responseFormat === "oauth" ? parseOAuthResponse<T> : async (response: Response) => {
     if (responseFormat !== "image") return parseEnvelope<T>(response);
@@ -386,34 +388,29 @@ async function requestCore<T>(path: string, options: RequestOptions = {}): Promi
   }
 
   if (response.status === 401 && auth && retryOn401 && session?.refreshToken) {
+    let nextSession: AuthSession;
     try {
-      const latestSession = authConfig.getSession();
-      const nextSession =
-        latestSession?.refreshToken && latestSession.refreshToken !== session.refreshToken
+      const latestSession = currentAccountSession(session);
+      nextSession =
+        latestSession.refreshToken !== session.refreshToken
           ? latestSession
-          : await refreshSessionSingleFlight(session);
-      const retryHeaders = new Headers(headers);
-      if (options.expectedScope !== undefined && options.expectedScope !== `${nextSession.user.space_id}:${nextSession.user.user_id}`) throw new DOMException('Account changed', 'AbortError');
-      retryHeaders.set("Authorization", `Bearer ${nextSession.accessToken}`);
-      const retryResponse = await fetch(`${API_BASE_URL}${withQuery(path, query)}`, {
-        method,
-        headers: retryHeaders,
-        body: requestBody,
-        signal,
-        cache: options.cache,
-      });
-      return parseResponse(retryResponse).then(rememberAvatarFrames).then(rememberSquare).catch(rememberSquareError);
+          : await waitForSharedRequest(refreshSessionSingleFlight(session), signal);
     } catch (error) {
-      const latestSession = authConfig.getSession();
-      if (
-        error instanceof ApiError
-        && error.status === 401
-        && latestSession?.refreshToken === session.refreshToken
-      ) {
+      if (!isRenewalRejected(error)) throw error;
+      // Another browser window may have completed renewal as this request ran.
+      const latestSession = currentAccountSession(session);
+      if (latestSession.refreshToken === session.refreshToken) {
         authConfig.setSession(null);
+        throw error;
       }
-      throw error;
+      nextSession = latestSession;
     }
+    currentAccountSession(session);
+    headers.set("Authorization", `Bearer ${nextSession.accessToken}`);
+    const retryResponse = await fetch(`${API_BASE_URL}${withQuery(path, query)}`, {
+      method, headers, body: requestBody, signal, cache: options.cache,
+    });
+    return parseResponse(retryResponse).then(rememberAvatarFrames).then(rememberSquare).catch(rememberSquareError);
   }
 
   return parseResponse(response).then(rememberAvatarFrames).then(rememberSquare).catch(rememberSquareError);
@@ -968,14 +965,17 @@ export const api = {
   },
 
   heartbeat(signal?: AbortSignal) {
-    return request<Record<string, never>>("/users/heartbeat", { auth: true, method: "POST", signal });
+    return withRequestDeadline(8_000, deadline => request<Record<string, never>>(
+      "/users/heartbeat", { auth: true, method: "POST", signal: deadline },
+    ), signal);
   },
 
-  logout(refresh: string) {
-    return request<Record<string, never>>("/users/logout", {
+  logout(refresh: string, renewalId?: string) {
+    return withRequestDeadline(6_000, signal => request<Record<string, never>>("/users/logout", {
       method: "POST",
-      body: { refresh },
-    });
+      body: { refresh, renewal_id: renewalId },
+      signal,
+    }));
   },
 
   getChats(signal?: AbortSignal, purpose: "normal" | "submission" = "normal", role?: "author" | "reviewer") {

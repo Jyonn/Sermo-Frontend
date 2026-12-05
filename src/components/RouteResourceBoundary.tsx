@@ -34,11 +34,11 @@ class RouteResourceErrorBoundary extends Component<BoundaryProps, BoundaryState>
   }
 }
 
-export function RouteResourceBoundary({ children }: { children: ReactNode }) {
+export function RouteResourceBoundary({ children, optional = false }: { children: ReactNode; optional?: boolean }) {
   const location = useLocation();
   return (
     <RouteResourceErrorBoundary
-      fallback={<RouteResourceState status="error" />}
+      fallback={optional ? null : <RouteResourceState status="error" />}
       resetKey={`${location.pathname}${location.search}`}
     >
       {children}

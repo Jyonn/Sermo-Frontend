@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { Navigate, Route, Routes, useLocation,useParams } from "react-router-dom";
 import {ActivityOverlayProvider} from './lib/activityOverlay';
-import {RecordShopDiscoveries} from './components/RecordShopAlbum';
 import {FeatureUnavailablePage} from './components/FeatureUnavailablePage';
 import {useI18n} from './lib/language';
 import {availableAppHome} from './lib/availableAppHome';
@@ -13,10 +12,8 @@ import { isChronelleReturn } from './lib/chronelleReturn';
 import { DocumentTitle } from "./components/DocumentTitle";
 import { FeedbackState } from "./components/FeedbackState";
 import { GlobalMessageSync } from "./components/GlobalMessageSync";
-import {GlobalVoiceCalls} from './components/GlobalVoiceCalls';
 import {voiceCallsEnabled} from './lib/voiceCalls';
 import { GlobalMediaLocationMap } from "./components/GlobalMediaLocationMap";
-import { GlobalChatLayoutDiagnostics } from "./components/GlobalChatLayoutDiagnostics";
 import { PwaRecommendation } from "./components/PwaRecommendation";
 import { SiteMigrationNotice } from "./components/SiteMigrationNotice";
 import { RouteResourceBoundary } from "./components/RouteResourceBoundary";
@@ -25,25 +22,28 @@ import { RequireAdminAuth } from "./lib/adminAuth";
 import { RequireAuth, useAuth } from "./lib/auth";
 import {useInterfacePreferences} from './lib/interfacePreferences';
 import FriendInvitePage from "./pages/FriendInvitePage";
-import JoinSpacePage from "./pages/JoinSpacePage";
-import LandingPage from "./pages/LandingPage";
-import OfficialLoginPage from "./pages/OfficialLoginPage";
-import AccountSwitchPage from "./pages/AccountSwitchPage";
 const HistoryManagerPage = lazy(() => import("./pages/HistoryManagerPage"));
-import PwaAccountEntryPage from "./pages/PwaAccountEntryPage";
 import { getDetectedSpaceSlug } from "./lib/spaceEntry";
 import { refreshSpaceFeatures, useSpaceFeatures } from "./lib/spaceFeatures";
 import { applySiteTheme } from './lib/siteTheme';
 import { mountLiquidGlass } from './lib/liquidGlass';
 import {usePersonalTheme} from './lib/personalTheme';
 import {useBirthday} from './lib/birthday';
-import {BirthdayExperience} from './components/BirthdayExperience';
 import {birthdayAssets} from './lib/birthdayAssets';
 import { legacySubmissionDestination } from "./lib/submissionRouting";
-import { routeResources } from "./lib/routeResources";
+import { preloadRouteForPath, routeResources } from "./lib/routeResources";
 import { readOAuthRequest, isOAuthLoginPending } from "./lib/oauthPending";
 
 const AdminSpacePage = lazy(() => import("./pages/AdminSpacePage"));
+const JoinSpacePage = lazy(() => import("./pages/JoinSpacePage"));
+const LandingPage = lazy(() => import("./pages/LandingPage"));
+const OfficialLoginPage = lazy(() => import("./pages/OfficialLoginPage"));
+const AccountSwitchPage = lazy(() => import("./pages/AccountSwitchPage"));
+const PwaAccountEntryPage = lazy(() => import("./pages/PwaAccountEntryPage"));
+const BirthdayExperience = lazy(() => import("./components/BirthdayExperience").then(module => ({ default: module.BirthdayExperience })));
+const GlobalVoiceCalls = lazy(() => import("./components/GlobalVoiceCalls").then(module => ({ default: module.GlobalVoiceCalls })));
+const RecordShopDiscoveries = lazy(() => import("./components/RecordShopAlbum").then(module => ({ default: module.RecordShopDiscoveries })));
+const GlobalChatLayoutDiagnostics = lazy(() => import("./components/GlobalChatLayoutDiagnostics").then(module => ({ default: module.GlobalChatLayoutDiagnostics })));
 const NumberDuelRoomPage = lazy(() => import("./pages/NumberDuelRoomPage"));
 const GrowthLevelCelebration = lazy(() => import("./components/GrowthLevelCelebration").then((module) => ({ default: module.GrowthLevelCelebration })));
 const ChatsPage = lazy(routeResources.chats);
@@ -63,6 +63,12 @@ const InteractionPatternsPage = lazy(() => import("./pages/InteractionPatternsPa
 const ComponentAtlasPage = lazy(() => import("./pages/ComponentAtlasPage"));
 const ExplorerActivityLabPage = lazy(() => import("./pages/ExplorerActivityLabPage"));
 const OAuthAuthorizePage = lazy(() => import("./pages/OAuthAuthorizePage"));
+
+function OptionalAppFeature({ children }: { children: ReactNode }) {
+  return <RouteResourceBoundary optional>
+    <Suspense fallback={null}>{children}</Suspense>
+  </RouteResourceBoundary>;
+}
 
 function RootEntryRedirect() {
   const detectedSlug = getDetectedSpaceSlug();
@@ -120,6 +126,10 @@ export default function App() {
   const { theme: personalTheme, loaded: themePreferencesLoaded, hasSavedTheme, liquidGlassMaterial, christmasBackgroundOverride } = usePersonalTheme();
   const birthday=useBirthday();
   const inApp = location.pathname.startsWith('/app/');
+  const hasSession = Boolean(session);
+  useEffect(() => {
+    if (hasSession && inApp) preloadRouteForPath(location.pathname);
+  }, [hasSession, inApp, location.pathname]);
   const birthdayActive=Boolean(birthday.status?.active&&inApp);
   const spaceId = session?.user.space_id;
   const siteTheme = !spaceId || !inApp || !themePreferencesLoaded ? 'default'
@@ -165,9 +175,9 @@ export default function App() {
 
   return (
     <ActivityOverlayProvider>
-      <RecordShopDiscoveries/>
+      {ready&&session&&inApp&&<OptionalAppFeature><RecordShopDiscoveries/></OptionalAppFeature>}
       {ready&&session&&<ChronelleBindingGate key={session.user.user_id} userId={session.user.user_id}/>}
-      {ready&&session&&birthdayActive&&<BirthdayExperience/>}
+      {ready&&session&&birthdayActive&&<OptionalAppFeature><BirthdayExperience/></OptionalAppFeature>}
       <RouteResourceBoundary>
         <Suspense fallback={<RouteResourceState status="loading" />}>
           <Routes location={routeLocation}>
@@ -329,10 +339,10 @@ export default function App() {
       ) : null}
       {ready && !isPlatformAdmin && !isDesignLab ? <DocumentTitle /> : null}
       {ready && !isPlatformAdmin && !isDesignLab ? <GlobalMessageSync /> : null}
-      {ready && session && !isPlatformAdmin && !isDesignLab && voiceCallsEnabled ? <GlobalVoiceCalls/>:null}
+      {ready && session && !isPlatformAdmin && !isDesignLab && voiceCallsEnabled ? <OptionalAppFeature><GlobalVoiceCalls/></OptionalAppFeature>:null}
       {ready && session && !isPlatformAdmin && !isDesignLab ? <GlobalMediaLocationMap /> : null}
-      {ready && session && !isPlatformAdmin && !isDesignLab ? <GlobalChatLayoutDiagnostics /> : null}
-      {ready && !isPlatformAdmin && !isDesignLab ? <GrowthLevelCelebration /> : null}
+      {ready && session && !isPlatformAdmin && !isDesignLab ? <OptionalAppFeature><GlobalChatLayoutDiagnostics /></OptionalAppFeature> : null}
+      {ready && session && !isPlatformAdmin && !isDesignLab ? <OptionalAppFeature><GrowthLevelCelebration /></OptionalAppFeature> : null}
       {ready && !isPlatformAdmin && !isDesignLab && !location.pathname.startsWith("/app/number-duel/") && !/^\/app\/chats\/\d+\/history$/.test(location.pathname) ? <AppBottomNav /> : null}
       {ready && !isPlatformAdmin && !isDesignLab ? <PwaRecommendation /> : null}
       {ready && !isPlatformAdmin && !isDesignLab && location.pathname !== "/oauth/authorize" ? <SiteMigrationNotice /> : null}

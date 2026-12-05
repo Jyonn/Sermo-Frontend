@@ -1,17 +1,19 @@
 {
-  "id": "2026.12.05.5",
+  "id": "2026.12.05.6",
   "publishedAt": "2026-12-05",
   "locales": {
     "zh-CN": {
-      "title": "液态玻璃 · 花间来日",
+      "title": "网站启动与登录稳定性",
       "items": [
-        "生日庆祝期间，可以在液态玻璃中选择「生日 · 花间来日」底纹。花瓣、丝带与烛光融入玻璃边缘，庆祝结束后自动恢复原底纹。"
+        "首屏优先加载当前页面。网络波动和多窗口切换时，登录状态更稳定。",
+        "发布时保留近期版本的页面资源，减少已打开页面切换时的加载失败。"
       ]
     },
     "en": {
-      "title": "Birthday in Bloom for Liquid Glass",
+      "title": "Reliable startup and sign-in",
       "items": [
-        "Choose Birthday · In Bloom in Liquid Glass during your celebration. Petals, ribbons, and candlelight meet the glass, and your usual material returns when the celebration ends."
+        "The current page loads first, and sessions recover more reliably across tabs or interrupted connections.",
+        "Recent page assets stay available during releases so open tabs can continue navigating."
       ]
     }
   }

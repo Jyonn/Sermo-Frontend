@@ -33,6 +33,16 @@ export const authStorage = {
     }
     window.localStorage.setItem(scopedKey(AUTH_STORAGE_KEY), JSON.stringify(session));
   },
+
+  subscribe(listener: (session: AuthSession | null) => void) {
+    const onStorage = (event: StorageEvent) => {
+      if (event.storageArea === window.localStorage && (event.key === null || event.key === scopedKey(AUTH_STORAGE_KEY))) {
+        listener(authStorage.get());
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  },
 };
 
 export const adminAuthStorage = {

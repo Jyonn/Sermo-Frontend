@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
+import { createContext, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "./api";
 import { useAuth } from "./auth";
 import {
   getBrowserJoinLanguage,
-  activateLanguage,
+  ensureLanguageLoaded,
   i18n,
   localeForLanguage,
   resolveJoinLanguage,
@@ -54,16 +54,21 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   );
   const [saving, setSaving] = useState(false);
   const [loadingLanguage, setLoadingLanguage] = useState<SupportedLanguage | null>(null);
+  const languageRequest = useRef(0);
 
   const applyLanguage = async (nextLanguage: SupportedLanguage) => {
+    const request = ++languageRequest.current;
     setLoadingLanguage(nextLanguage);
     try {
-      await activateLanguage(nextLanguage);
+      await ensureLanguageLoaded(nextLanguage);
+      if (request !== languageRequest.current) return;
+      await i18n.changeLanguage(nextLanguage);
+      if (request !== languageRequest.current) return;
       activeLanguage = nextLanguage;
       document.documentElement.lang = nextLanguage;
       setLanguage(nextLanguage);
     } finally {
-      setLoadingLanguage(null);
+      if (request === languageRequest.current) setLoadingLanguage(null);
     }
   };
 
@@ -71,24 +76,27 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
     if (!session) {
       const guestPreference = readGuestLanguagePreference();
       setPreferenceState(guestPreference);
-      void applyLanguage(resolveJoinLanguage(guestPreference === "system" ? systemLanguage : guestPreference));
+      void applyLanguage(resolveJoinLanguage(guestPreference === "system" ? systemLanguage : guestPreference)).catch(() => undefined);
       return;
     }
 
     let cancelled = false;
+    const sessionLanguage = resolveJoinLanguage(session.user.language ?? systemLanguage);
+    const initialLanguage = applyLanguage(sessionLanguage).catch(() => undefined);
+    setPreferenceState(session.user.language_preference ?? "system");
     void api.getUserMe().then((user) => {
       if (cancelled) return;
       const nextPreference = user.language_preference ?? "system";
       setPreferenceState(nextPreference);
-      void applyLanguage(resolveJoinLanguage(user.language ?? systemLanguage));
+      const currentLanguage = resolveJoinLanguage(user.language ?? systemLanguage);
+      if (currentLanguage !== sessionLanguage) void initialLanguage.then(() => {
+        if (!cancelled) return applyLanguage(currentLanguage);
+      }).catch(() => undefined);
       patchSessionUser({
         language: user.language,
         language_preference: nextPreference,
       });
-    }).catch(() => {
-      if (cancelled) return;
-      void applyLanguage(resolveJoinLanguage(session.user.language ?? systemLanguage));
-    });
+    }).catch(() => undefined);
     return () => {
       cancelled = true;
     };

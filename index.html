@@ -15,11 +15,41 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/frienden-app-32-v3.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/frienden-app-180-v3.png" />
     <link rel="preload" href="/fonts/material-symbols-outlined.woff2?v=1" as="font" type="font/woff2" crossorigin />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <style>
+      #app-start { position: fixed; inset: 0; display: grid; place-content: center; gap: 12px; padding: 24px; text-align: center; background: #f7f4ec; color: #24352c; font: 500 15px/1.5 system-ui, sans-serif; }
+      #app-start button { justify-self: center; padding: 8px 16px; border: 1px solid currentColor; border-radius: 999px; background: transparent; color: inherit; font: inherit; }
+      @media (prefers-color-scheme: dark) { #app-start { background: #161d18; color: #f3eee3; } }
+    </style>
     <script type="module" src="/src/main.tsx"></script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="app-start">
+        <span role="status">正在加载…</span>
+        <button type="button" hidden>重试</button>
+      </div>
+    </div>
+    <script>
+      (() => {
+        const startup = document.querySelector("#app-start");
+        const message = startup.querySelector("[role=status]");
+        const retry = startup.querySelector("button");
+        const chinese = navigator.language?.toLowerCase().startsWith("zh");
+        message.textContent = chinese ? "正在加载…" : "Loading…";
+        retry.textContent = chinese ? "重试" : "Retry";
+        retry.onclick = () => location.reload();
+        const offerRetry = (failed) => {
+          if (!startup.isConnected) return;
+          message.textContent = failed
+            ? (chinese ? "页面资源加载失败" : "This page could not be loaded")
+            : (chinese ? "加载时间较长" : "Loading is taking longer than expected");
+          retry.hidden = false;
+        };
+        window.addEventListener("error", (event) => {
+          if (event.target instanceof HTMLScriptElement && event.target.type === "module") offerRetry(true);
+        }, true);
+        setTimeout(() => offerRetry(false), 15000);
+      })();
+    </script>
   </body>
 </html>
