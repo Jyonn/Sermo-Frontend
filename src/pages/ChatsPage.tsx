@@ -2833,6 +2833,8 @@ function LiveChatsPage({
   const [messages, setMessages] = useState<Record<number, ChatMessage[]>>({});
   const messagesByChatRef = useRef(messages);
   messagesByChatRef.current = messages;
+  const newMessagesRef = useRef({ key: "", latestKnownId: 0, pending: new Map<number, ChatMessage>() });
+  const [newMessageNotice, setNewMessageNotice] = useState<{ key: string; count: number } | null>(null);
   const [hasOlderMessages, setHasOlderMessages] = useState(false);
   const [hasNewerMessages, setHasNewerMessages] = useState(false);
   const [olderState, setOlderState] = useState<"idle" | "loading">("idle");
@@ -3718,6 +3720,55 @@ function LiveChatsPage({
     () => (displayedChat ? sortMessages(messages[displayedChat.id] ?? []) : []),
     [displayedChat, messages]
   );
+  const newMessageNoticeKey = baseCacheScope && selectedChatId ? `${baseCacheScope}:${selectedChatId}` : "";
+  const newMessageCount = newMessageNotice?.key === newMessageNoticeKey ? newMessageNotice.count : 0;
+
+  useLayoutEffect(() => {
+    if (newMessagesRef.current.key !== newMessageNoticeKey) {
+      newMessagesRef.current = {
+        key: newMessageNoticeKey,
+        latestKnownId: typeof selectedChat?.previewMessageId === "number" ? selectedChat.previewMessageId : 0,
+        pending: new Map(),
+      };
+      setNewMessageNotice(null);
+    }
+    if (!hasNewerMessagesRef.current) {
+      const notice = newMessagesRef.current;
+      for (const message of selectedMessages) {
+        if (typeof message.id === "number") notice.latestKnownId = Math.max(notice.latestKnownId, message.id);
+      }
+    }
+  }, [newMessageNoticeKey, selectedChat?.previewMessageId, selectedMessages, hasNewerMessages]);
+
+  const clearNewMessageNotice = () => {
+    const notice = newMessagesRef.current;
+    if (notice.key !== newMessageNoticeKey || !notice.pending.size) return;
+    notice.pending.clear();
+    setNewMessageNotice(null);
+  };
+
+  const trackNewMessages = (
+    arrivals: ChatMessage[],
+    updates: ChatMessage[] = [],
+    removed: { chatId: number; messageId: number }[] = [],
+  ) => {
+    const notice = newMessagesRef.current;
+    if (!newMessageNoticeKey || notice.key !== newMessageNoticeKey) return;
+    const previousCount = notice.pending.size;
+    for (const message of arrivals) {
+      if (message.from === "other" && typeof message.id === "number") notice.pending.set(message.id, message);
+    }
+    for (const message of updates) {
+      if (typeof message.id === "number" && notice.pending.has(message.id)) notice.pending.set(message.id, message);
+    }
+    for (const item of removed) {
+      if (item.chatId === selectedChatId) notice.pending.delete(item.messageId);
+    }
+    if (notice.pending.size !== previousCount) {
+      setNewMessageNotice(notice.pending.size ? { key: notice.key, count: notice.pending.size } : null);
+    }
+  };
+
   const activeWeatherPanel = weatherPanel?.chatId === selectedChatId && weatherPanel.scope === weatherScope ? weatherPanel : null;
   const openWeatherPanel = (messageId?: number) => {
     if (selectedChatId && weatherScope) setWeatherPanel({ chatId: selectedChatId, scope: weatherScope, messageId });
@@ -4430,15 +4481,25 @@ function LiveChatsPage({
     if (latestWindowRequestRef.current) return latestWindowRequestRef.current;
 
     const chatId = selectedChat.id;
+    const notice = newMessagesRef.current;
     const task = (async () => {
       try {
         setNewerState("loading");
         const rows = await api.getMessages({ chat_id: chatId, limit: MESSAGE_PAGE_SIZE + 1 });
-        if (selectedChatIdRef.current !== chatId) return false;
+        if (selectedChatIdRef.current !== chatId || notice !== newMessagesRef.current) return false;
         const normalized = sortMessages(
           rows.slice(0, MESSAGE_PAGE_SIZE).map((row) => mapChatMessage(row, currentUserId)),
         );
-        const latestMessages = mergeMessages([], latestWindowCandidates(selectedMessages, normalized));
+        const firstLatestId = normalized.reduce(
+          (first, message) => typeof message.id === "number" ? Math.min(first, message.id) : first,
+          Number.POSITIVE_INFINITY,
+        );
+        const latestIds = new Set(normalized.map(message => message.id));
+        const arrivals = [...notice.pending.entries()]
+          .filter(([id]) => (!normalized.length || id >= firstLatestId) && !latestIds.has(id))
+          .map(([, message]) => message);
+        const existing = messagesByChatRef.current[chatId] ?? [];
+        const latestMessages = mergeMessages(mergeMessages([], latestWindowCandidates(existing, normalized)), arrivals);
         const hasOlder = rows.length > MESSAGE_PAGE_SIZE;
         setMessages((current) => ({ ...current, [chatId]: latestMessages }));
         setHasOlderMessages(hasOlder);
@@ -4475,6 +4536,32 @@ function LiveChatsPage({
     } finally {
       if (latestWindowRequestRef.current === task) latestWindowRequestRef.current = null;
     }
+  };
+
+  const jumpToNewMessages = async () => {
+    const chatId = selectedChatId;
+    const notice = newMessagesRef.current;
+    if (!chatId || !await moveToLatestMessageWindow() || notice !== newMessagesRef.current) return;
+    cancelScrollAnimationRef.current?.();
+    revealAnimatingRef.current = false;
+    const jumpId = ++messageRevealRequestRef.current;
+    initialBottomAnchorRef.current = chatId;
+    stickToBottomRef.current = true;
+    clearNewMessageNotice();
+
+    const settleUntil = performance.now() + 320;
+    const settleAtLatest = () => {
+      if (notice !== newMessagesRef.current || initialBottomAnchorRef.current !== chatId) return;
+      const element = messageScrollRef.current;
+      if (!element || messageRevealRequestRef.current !== jumpId) {
+        initialBottomAnchorRef.current = null;
+        return;
+      }
+      if (!isNearThreadBottom(element, 2)) scrollThreadToBottom(element, virtualMessageListRef, true);
+      if (performance.now() < settleUntil) requestAnimationFrame(settleAtLatest);
+      else initialBottomAnchorRef.current = null;
+    };
+    requestAnimationFrame(settleAtLatest);
   };
 
   useEffect(() => {
@@ -5098,12 +5185,27 @@ function LiveChatsPage({
       if (!detail || (detail.scope && detail.scope !== baseCacheScope)) return;
       if (!detail.items.length && !detail.removed?.length && !detail.chatStates?.length && !detail.threadWindows?.length) return;
 
-      const activeWindow = !hasNewerMessagesRef.current && detail.threadWindows?.find(window => window.chatId === selectedChat?.id);
+      const viewingLatest = shouldFollowLatestWindow(hasNewerMessagesRef.current, isNearThreadBottom(messageScrollRef.current));
+      const activeWindow = detail.threadWindows?.find(window => window.chatId === selectedChat?.id);
       if (activeWindow) {
         const { chatId, messages: latest, hasOlderMessages: hasOlder } = activeWindow;
+        if (hasNewerMessagesRef.current) {
+          const latestKnownId = newMessagesRef.current.latestKnownId;
+          if (latestKnownId) trackNewMessages(latest.filter(message => typeof message.id === "number" && message.id > latestKnownId));
+          return;
+        }
         const repair = latestWindowRepair(messagesByChatRef.current[chatId] ?? [], latest);
         if (!repair.missing.length) return;
-        if (isNearThreadBottom(messageScrollRef.current, 120)) stickToBottomRef.current = true;
+        if (viewingLatest) {
+          stickToBottomRef.current = true;
+        } else {
+          trackNewMessages(repair.missing);
+          if (repair.replace) {
+            hasNewerMessagesRef.current = true;
+            setHasNewerMessages(true);
+            return;
+          }
+        }
         if (repair.replace) setHasOlderMessages(hasOlder);
         setMessages(current => {
           const existing = current[chatId] ?? [];
@@ -5129,12 +5231,15 @@ function LiveChatsPage({
       });
 
       const currentChatIncoming = selectedChat ? grouped.get(selectedChat.id) : undefined;
-      const nearBottom = isNearThreadBottom(messageScrollRef.current, 120);
-      if (nearBottom && currentChatIncoming?.some(item => !item.updated)) stickToBottomRef.current = true;
+      const visibleThreadIds = new Set(selectedMessages.map(message => message.id));
+      const newArrivals = (currentChatIncoming ?? []).filter(({ message, updated, restored }) =>
+        !updated && !restored && !visibleThreadIds.has(message.id));
+      if (viewingLatest && newArrivals.length) stickToBottomRef.current = true;
+      trackNewMessages(viewingLatest ? [] : newArrivals.map(item => item.message),
+        currentChatIncoming?.map(item => item.message), detail.removed);
       if (pageActive && !hasNewerMessagesRef.current && currentChatIncoming?.length) {
-        const visibleThreadIds = new Set(selectedMessages.map(message => message.id));
-        currentChatIncoming.forEach(({ message, updated, restored }) => {
-          if (updated || restored || message.from !== "other" || visibleThreadIds.has(message.id)) return;
+        newArrivals.forEach(({ message }) => {
+          if (message.from !== "other") return;
           const artist = referenceBubbleArtist(message);
           if (artist) triggerMessageEntrance(message.clientId, 620);
         });
@@ -5193,7 +5298,7 @@ function LiveChatsPage({
     return () => {
       window.removeEventListener(CHAT_SYNC_EVENT, handleSync as EventListener);
     };
-  }, [baseCacheScope, pageActive, selectedChat, selectedMessages]);
+  }, [baseCacheScope, newMessageNoticeKey, pageActive, selectedChat, selectedMessages]);
 
   useEffect(() => {
     if (!cacheScope || !chats.length) return;
@@ -7684,7 +7789,7 @@ function LiveChatsPage({
       setNewerState("loading");
       const pageSize = MESSAGE_PAGE_SIZE;
       const rows = await api.getMessages({ chat_id: chatId, limit: pageSize + 1, after: newestId });
-      if (selectedChatIdRef.current !== chatId) return;
+      if (selectedChatIdRef.current !== chatId || !hasNewerMessagesRef.current) return;
       const normalized = sortMessages(rows.slice(0, pageSize).map((row) => mapChatMessage(row, currentUserId)));
       // This extends a historical window, so keep the reader anchored at the
       // previous end instead of treating the appended page as live messages.
@@ -7809,6 +7914,20 @@ function LiveChatsPage({
       ? " is-dark-wallpaper" : " is-light-wallpaper"
     : "";
   const usesPersonalCustomBackground = chatBackgroundTheme === "custom";
+  const newMessageCountLabel = newMessageCount ? t("chat.newMessageCount", { count: newMessageCount }) : "";
+  const newMessagesButton = newMessageCount ? (
+    <button
+      aria-label={`${newMessageCountLabel} · ${t("chat.jumpToLatest")}`}
+      className="chat-new-messages"
+      data-liquid-glass="control"
+      disabled={newerState === "loading" && Boolean(latestWindowRequestRef.current)}
+      onClick={() => void jumpToNewMessages()}
+      type="button"
+    >
+      <span className="material-symbols-outlined" aria-hidden="true">keyboard_double_arrow_down</span>
+      <span aria-live="polite">{newMessageCountLabel}</span>
+    </button>
+  ) : null;
   const chatLayoutStyle = selectedChat
     ? ({
         "--chat-composer-height": `${composerHeight}px`,
@@ -8089,7 +8208,10 @@ function LiveChatsPage({
                 className="message-scroll"
                 tabIndex={0}
                 onWheelCapture={(event) => {
-                  if (event.deltaY < 0) historyPagingIntentRef.current.arm();
+                  if (event.deltaY < 0) {
+                    initialBottomAnchorRef.current = null;
+                    historyPagingIntentRef.current.arm();
+                  }
                   else if (event.deltaY > 0) historyPagingIntentRef.current.reset();
                   if (event.deltaY < 0 && hasOlderMessages && olderState === "idle" && historyPagingIntentRef.current.consume(event.currentTarget.scrollTop)) void loadOlderMessages();
                 }}
@@ -8098,7 +8220,10 @@ function LiveChatsPage({
                   const y = event.touches[0]?.clientY;
                   const previous = historyTouchYRef.current;
                   if (y !== undefined && previous !== null) {
-                    if (y > previous) historyPagingIntentRef.current.arm();
+                    if (y > previous) {
+                      initialBottomAnchorRef.current = null;
+                      historyPagingIntentRef.current.arm();
+                    }
                     else if (y < previous) historyPagingIntentRef.current.reset();
                     if (y > previous && hasOlderMessages && olderState === "idle" && historyPagingIntentRef.current.consume(event.currentTarget.scrollTop)) void loadOlderMessages();
                   }
@@ -8106,13 +8231,19 @@ function LiveChatsPage({
                 }}
                 onKeyDownCapture={(event) => {
                   if (event.target !== event.currentTarget) return;
-                  if (["ArrowUp", "PageUp", "Home"].includes(event.key)) historyPagingIntentRef.current.arm();
+                  if (["ArrowUp", "PageUp", "Home"].includes(event.key)) {
+                    initialBottomAnchorRef.current = null;
+                    historyPagingIntentRef.current.arm();
+                  }
                   else historyPagingIntentRef.current.reset();
                 }}
                 onPointerDown={(event) => {
                   const element = event.currentTarget;
                   const scrollbarWidth = element.offsetWidth - element.clientWidth;
-                  if (scrollbarWidth > 0 && event.clientX >= element.getBoundingClientRect().right - scrollbarWidth) historyPagingIntentRef.current.arm();
+                  if (scrollbarWidth > 0 && event.clientX >= element.getBoundingClientRect().right - scrollbarWidth) {
+                    initialBottomAnchorRef.current = null;
+                    historyPagingIntentRef.current.arm();
+                  }
                   if (emojiPickerOpen) setEmojiPickerOpen(false);
                   setComposerMoreOpen(false);
                   if (composerActionSheet) setComposerActionSheet(null);
@@ -8128,6 +8259,7 @@ function LiveChatsPage({
                     hasNewerMessagesRef.current,
                     isNearThreadBottom(element),
                   );
+                  if (stickToBottomRef.current) clearNewMessageNotice();
                   if (element && hasOlderMessages && olderState === "idle" && historyPagingIntentRef.current.consume(element.scrollTop)) {
                     void loadOlderMessages();
                   }
@@ -8244,6 +8376,7 @@ function LiveChatsPage({
                 </div>
               ) : submissionMode && !submissionCanSend ? (
                 <div className={`composer submission-composer-lock is-${submissionStatus ?? "unknown"}`}>
+                  {newMessagesButton}
                   <span className="material-symbols-outlined" aria-hidden="true">{submissionStatus === "ready" ? "campaign" : submissionStatus === "published" ? "task_alt" : "lock"}</span>
                   <div><strong>{submissionStatusLabel(submissionStatus)}</strong><small>{t(`submission.locked.${submissionStatus ?? "review"}` as TranslationKey)}</small></div>
                 </div>
@@ -8254,6 +8387,7 @@ function LiveChatsPage({
                 onSubmit={submit}
                 style={{ "--mention-selection-accent": mentionSelectionAccent(pendingMessageAppearance.chatBubbleStyle) } as CSSProperties}
               >
+                {newMessagesButton}
                 {anonymousLease ? (
                   <button className="chat-composer-identity" type="button" aria-haspopup="dialog" disabled={composerBusy || groupPersona.pending}
                     aria-label={`${t("composer.anonymousAccount")} · ${anonymousPersonaName(anonymousLease.persona, i18n.language)}`}

@@ -1,4 +1,8 @@
 {
+  "chat.newMessageCount": "새 메시지 {{count}}개",
+  "chat.newMessageCount_one": "새 메시지 {{count}}개",
+  "chat.newMessageCount_other": "새 메시지 {{count}}개",
+  "chat.jumpToLatest": "최신 메시지로 이동",
   "weather.chat.requestCardTitle": "도시 공유 요청",
   "weather.chat.chooseCity": "도시 선택",
   "chat.request.awaitingYou": "응답 대기 중",

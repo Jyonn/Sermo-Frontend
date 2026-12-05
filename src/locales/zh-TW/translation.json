@@ -1,4 +1,8 @@
 {
+  "chat.newMessageCount": "{{count}} 則新訊息",
+  "chat.newMessageCount_one": "{{count}} 則新訊息",
+  "chat.newMessageCount_other": "{{count}} 則新訊息",
+  "chat.jumpToLatest": "回到最新訊息",
   "weather.chat.requestCardTitle": "請求分享城市",
   "weather.chat.chooseCity": "選擇城市",
   "chat.request.awaitingYou": "待你回覆",

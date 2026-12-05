@@ -1,4 +1,8 @@
 {
+  "chat.newMessageCount": "{{count}} new messages",
+  "chat.newMessageCount_one": "{{count}} new message",
+  "chat.newMessageCount_other": "{{count}} new messages",
+  "chat.jumpToLatest": "Jump to latest",
   "weather.chat.requestCardTitle": "Share a city",
   "weather.chat.chooseCity": "Choose city",
   "chat.request.awaitingYou": "Your response needed",

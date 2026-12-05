@@ -1062,6 +1062,38 @@ html[data-theme="dark"] .personalization-bubble-stage {
   isolation: isolate;
 }
 
+.chat-new-messages {
+  --glass-fill: var(--glass-overlay-fill);
+  position: absolute;
+  z-index: 3;
+  inset-inline-end: 8px;
+  inset-block-end: calc(100% + 8px);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 40px;
+  max-inline-size: calc(100% - 16px);
+  padding: 6px 14px 6px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  background: var(--bg-panel-strong);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--text-primary) 13%, transparent);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: .84rem;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: start;
+  cursor: pointer;
+}
+
+.chat-new-messages > .material-symbols-outlined {
+  font-size: 19px;
+  color: var(--brand-primary);
+}
+
+.chat-new-messages:disabled { opacity: .72; cursor: wait; }
+
 .composer-row,
 .composer-input-wrap {
   overflow: visible;

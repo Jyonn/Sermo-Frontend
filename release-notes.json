@@ -1,19 +1,17 @@
 {
-  "id": "2026.12.05.8",
+  "id": "2026.12.05.9",
   "publishedAt": "2026-12-05",
   "locales": {
     "zh-CN": {
-      "title": "聊天消息同步更可靠",
+      "title": "翻阅聊天时提醒新消息",
       "items": [
-        "交错收发时，聊天会自动补齐漏显的消息，并按原顺序插回会话。",
-        "加载聊天记录时，会保留刚收到或刚确认发送的消息。"
+        "向上翻阅聊天时，输入框上方会显示新消息条数。点按即可回到最新消息。"
       ]
     },
     "en": {
-      "title": "More reliable chat sync",
+      "title": "New messages while browsing chat history",
       "items": [
-        "Missed messages are filled in automatically and placed in order during active conversations.",
-        "Loading chat history preserves messages that arrived or completed sending in the meantime."
+        "When you scroll back in a conversation, a counter above the composer shows new messages. Tap it to jump to the latest."
       ]
     }
   }
