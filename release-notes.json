@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.05.10",
+  "id": "2026.12.05.11",
   "publishedAt": "2026-12-05",
   "locales": {
     "zh-CN": {
-      "title": "从私聊直达个人名片",
+      "title": "个人名片的个性签名",
       "items": [
-        "点按私聊顶部的头像、昵称或签名，即可打开对方的个人名片。"
+        "个人名片上的签名使用独立的引文排版，颜色随名片主题调整。"
       ]
     },
     "en": {
-      "title": "Open profiles from direct chats",
+      "title": "Profile signature styling",
       "items": [
-        "Tap the avatar, name, or signature at the top of a direct chat to open their profile."
+        "Profile signatures now use a pull-quote layout that takes its colors from the card theme."
       ]
     }
   }

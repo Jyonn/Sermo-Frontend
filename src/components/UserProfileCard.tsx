@@ -86,7 +86,12 @@ export function UserProfileCard({
           <p className={isBusy ? "presence-status-busy" : isOnline ? "is-online" : ""}>{presence}</p>
         </div>
       </div>
-      {signatureText && <p className="user-profile-signature" dir="auto">{signatureText}</p>}
+      {signatureText ? (
+        <blockquote className="user-profile-signature" dir="auto">
+          <span className="user-profile-signature-mark" aria-hidden="true">“</span>
+          <p>{signatureText}</p>
+        </blockquote>
+      ) : null}
       <div className="user-profile-facts">
         {!official && growthLevel ? <GrowthLevelBadge level={growthLevel} name={growthLevelName} /> : null}
         {isPermanentVip && permanentVipLabel ? <span className="is-vip">{permanentVipLabel}</span> : null}

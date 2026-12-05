@@ -207,16 +207,57 @@ html:not([data-theme="dark"]) .user-profile-cover {
 }
 
 .user-profile-signature {
-  margin: 12px 0 0;
-  color: color-mix(in srgb, var(--profile-ink) 77%, var(--profile-page));
-  font-size: .85rem;
+  --profile-signature-accent: var(--profile-action, var(--profile-deep));
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.5rem minmax(0, 1fr);
+  gap: .55rem;
+  margin: 14px 0 0;
+  padding: .78rem .95rem;
+  border: 1px solid color-mix(in srgb, var(--profile-signature-accent) 17%, transparent);
+  border-radius: 14px;
+  background: linear-gradient(110deg,
+    color-mix(in srgb, var(--profile-card) 89%, var(--profile-signature-accent)),
+    color-mix(in srgb, var(--profile-card) 66%, transparent) 90%);
+  color: var(--profile-ink);
+}
+
+.user-profile-signature::before {
+  content: "";
+  position: absolute;
+  inset-block: 10px;
+  inset-inline-start: -1px;
+  inline-size: 2px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--profile-signature-accent) 67%, transparent);
+}
+
+.user-profile-signature-mark {
+  align-self: start;
+  display: block;
+  block-size: 1.4rem;
+  color: color-mix(in srgb, var(--profile-signature-accent) 79%, var(--profile-ink));
+  font-family: Georgia, ui-serif, serif;
+  font-size: 2.75rem;
+  line-height: .9;
+  user-select: none;
+}
+
+.user-profile-signature > p {
+  min-inline-size: 0;
+  margin: 0;
+  font-family: "Songti SC", "Noto Serif CJK SC", "Noto Serif SC", SimSun, ui-serif, Georgia, serif;
+  font-size: clamp(1rem, .94rem + .3vw, 1.1rem);
+  font-weight: 600;
   line-height: 1.55;
+  text-align: start;
+  text-wrap: pretty;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
 .user-profile-panel .user-profile-signature + .user-profile-facts {
-  margin-top: 12px;
+  margin-top: 14px;
 }
 
 .user-profile-primary-actions {
