@@ -7,13 +7,13 @@ import type { ChronelleFriendInviteDraft, ChronelleFriendInviteOptions } from ".
 import { ChronelleInviteSchedule } from "./ChronelleInviteSchedule";
 import { SelectControl } from "./SettingRow";
 
-export function ChronelleFriendInvite({ friendId, friendName, accountScope, day, onBusy, onSent }: {
-  friendId: number;
-  friendName: string;
+export function ChronelleFriendInvite({ target, accountScope, day, onBusy, onSent, onBind }: {
+  target: { kind: "friend"; id: number; name: string } | { kind: "open"; id: number; name: string };
   accountScope: string;
   day: Date;
   onBusy: (busy: boolean) => void;
-  onSent: () => void;
+  onSent: (messageId: number) => void;
+  onBind?: () => void;
 }) {
   const { t } = useI18n();
   const [range] = useState(() => {
@@ -29,6 +29,7 @@ export function ChronelleFriendInvite({ friendId, friendName, accountScope, day,
   const [loading, setLoading] = useState(true);
   const [revision, setRevision] = useState(0);
   const [error, setError] = useState("");
+  const [bindingRequired, setBindingRequired] = useState(false);
   const [group, setGroup] = useState("");
   const [title, setTitle] = useState("");
   const [dates, setDates] = useState({ start: range.start, end: range.end });
@@ -45,7 +46,10 @@ export function ChronelleFriendInvite({ friendId, friendName, accountScope, day,
 
   function errorMessage(cause: unknown) {
     const code = cause instanceof ApiError ? cause.message : "";
-    if (code === "binding_required" || code === "binding_superseded" || code === "binding_revoked" || code === "binding_expired") return t("chronelle.friendInvite.bindingChanged");
+    if (["binding_required", "binding_superseded", "binding_revoked", "binding_expired"].includes(code)) {
+      if (target.kind === "open") setBindingRequired(true);
+      return t(target.kind === "open" ? "chronelle.openInvite.bindToSend" : "chronelle.friendInvite.bindingChanged");
+    }
     if (code === "friend_unavailable" || code === "invitation_recipient_unavailable") return t("chronelle.friendInvite.unavailable");
     return t("chronelle.friendInvite.failed");
   }
@@ -54,17 +58,21 @@ export function ChronelleFriendInvite({ friendId, friendName, accountScope, day,
     const controller = new AbortController();
     setLoading(true);
     setError("");
-    void api.chronelleFriendInviteOptions(friendId, controller.signal).then(value => {
+    setBindingRequired(false);
+    setOptions(null);
+    const request = target.kind === "open" ? api.chronelleOpenInvitationOptions(target.id, accountScope, controller.signal)
+      : api.chronelleFriendInviteOptions(target.id, controller.signal);
+    void request.then(value => {
       if (controller.signal.aborted) return;
       setOptions(value);
-      if (value.groups.length === 1) setGroup(String(value.groups[0].id));
+      setGroup(value.groups.length === 1 ? String(value.groups[0].id) : "");
     }).catch(cause => {
       if (!controller.signal.aborted) setError(errorMessage(cause));
     }).finally(() => {
       if (!controller.signal.aborted) setLoading(false);
     });
     return () => controller.abort();
-  }, [friendId, revision]);
+  }, [target.id, target.kind, accountScope, revision]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -88,8 +96,9 @@ export function ChronelleFriendInvite({ friendId, friendName, accountScope, day,
     onBusy(true);
     setError("");
     try {
-      await api.sendChronelleFriendInvite(friendId, body, accountScope);
-      if (mounted.current) onSent();
+      const result = await (target.kind === "open" ? api.sendChronelleOpenInvitation(target.id, body, accountScope)
+        : api.sendChronelleFriendInvite(target.id, body, accountScope));
+      if (mounted.current) onSent(result.message_id);
     } catch (cause) {
       if (!mounted.current) return;
       const definitive = cause instanceof ApiError && cause.status < 500;
@@ -102,6 +111,9 @@ export function ChronelleFriendInvite({ friendId, friendName, accountScope, day,
   }
 
   if (loading) return <p className="chronelle-friend-invite-state" role="status">{t("common.loading")}</p>;
+  if (bindingRequired && onBind) return <div className="chronelle-friend-invite-state">
+    <p>{error}</p><button type="button" className="button" onClick={onBind}>{t("research.calendarUI.bind")}</button>
+  </div>;
   if (!options) return <div className="chronelle-friend-invite-state"><p role="alert">{error}</p><button type="button" className="ghost-button" onClick={() => setRevision(value => value + 1)}>{t("common.retry")}</button></div>;
   if (!options.groups.length) return <p className="chronelle-friend-invite-state" role="status">{t("research.calendarUI.noDestination")}</p>;
 
@@ -109,8 +121,8 @@ export function ChronelleFriendInvite({ friendId, friendName, accountScope, day,
   return <form className="chronelle-friend-invite" onSubmit={submit} onChange={() => setError("")}>
     <div className="chronelle-friend-invite-fields">
       <div className="chronelle-friend-invite-recipient">
-        <span>{t("chronelle.friendInvite.friendLabel")}</span>
-        <strong>{friendName}</strong>
+        <span>{t(target.kind === "open" ? "chronelle.openInvite.chat" : "chronelle.friendInvite.friendLabel")}</span>
+        <strong>{target.name}</strong>
       </div>
       <fieldset disabled={disabled}>
         <label className="chronelle-friend-invite-title">{t("chronelle.friendInvite.subject")}<input required value={title} maxLength={160} onChange={event => setTitle(event.target.value)} /></label>
@@ -131,7 +143,7 @@ export function ChronelleFriendInvite({ friendId, friendName, accountScope, day,
     </div>
     <footer className="chronelle-friend-invite-footer">
       {error ? <p className="chronelle-friend-invite-error" role="alert">{error}</p> : null}
-      <small>{t("chronelle.friendInvite.hint")}</small>
+      <small>{t(target.kind === "open" ? "chronelle.openInvite.hint" : "chronelle.friendInvite.hint")}</small>
       <button type="submit" className="button" disabled={busy || !title.trim() || !group}>{t(busy ? "research.calendarUI.sending" : attempt ? "common.retry" : "researchChronelle.sendInvitation")}</button>
     </footer>
   </form>;

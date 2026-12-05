@@ -45,6 +45,7 @@ import { BottomSheet } from "../components/BottomSheet";
 import { ChatTargetPicker } from "../components/ChatTargetPicker";
 import { ChatCalendarAvailability, useChatCalendarAvailability } from "../components/ChatCalendarAvailability";
 import { ChronelleChatInviteCard } from "../components/ChronelleChatInviteCard";
+import { ChronelleOpenInviteComposer, ChronelleOpenInviteDialog } from "../components/ChronelleOpenInvite";
 import { WeatherCityRequestCard } from "../components/ChatRequestCard";
 import { ChatPresencePicker, InvisiblePresenceCountdown } from "../components/ChatPresencePicker";
 import { ChronelleChatFriendSharing } from "../components/ChronelleFriendSharing";
@@ -2741,6 +2742,8 @@ function LiveChatsPage({
   const [groupMuteBusy, setGroupMuteBusy] = useState(false);
   const [chatMemberPickerOpen, setChatMemberPickerOpen] = useState(false);
   const [composerMoreOpen, setComposerMoreOpen] = useState(false);
+  const [openInviteChatId, setOpenInviteChatId] = useState<number | null>(null);
+  const [returnedOpenInvite, setReturnedOpenInvite] = useState<{ chatId: number; messageId: number } | null>(null);
   const [anonymousIdentityOpen, setAnonymousIdentityOpen] = useState(false);
   const [anonymousIdentityActive, setAnonymousIdentityActive] = useState(false);
   const [anonymousIdentityError, setAnonymousIdentityError] = useState("");
@@ -3589,6 +3592,23 @@ function LiveChatsPage({
   );
   const submissionStatusLabel = (status?: SubmissionStatus) => status ? t(`submission.status.${status}` as TranslationKey) : "";
   const selectedChatId = selectedChat && selectedChat.id > 0 ? selectedChat.id : null;
+  useEffect(() => {
+    setOpenInviteChatId(null);
+    setReturnedOpenInvite(null);
+  }, [selectedChatId]);
+  const openInviteReturn = routeSearchParams.get("chronelle_invite");
+  useEffect(() => {
+    if (!selectedChatId || !openInviteReturn || selectedChat?.purpose !== "normal") return;
+    if (openInviteReturn === "new") {
+      setOpenInviteChatId(selectedChatId);
+    } else {
+      const messageId = Number(openInviteReturn);
+      if (Number.isSafeInteger(messageId) && messageId > 0) setReturnedOpenInvite({ chatId: selectedChatId, messageId });
+    }
+    const query = new URLSearchParams(window.location.search);
+    query.delete("chronelle_invite");
+    navigate({ pathname: location.pathname, search: query.toString() }, { replace: true });
+  }, [selectedChatId, selectedChat?.purpose, openInviteReturn, location.pathname, navigate]);
   const weatherScope = session ? `${session.user.space_id}:${session.user.user_id}` : null;
   const weatherScopeRef = useRef(weatherScope);
   weatherScopeRef.current = weatherScope;
@@ -8034,6 +8054,10 @@ function LiveChatsPage({
     onCall={!anonymousChat && canVoiceCall ? startVoiceCall : undefined}
     onFootprint={() => void openComposerFootprintActions()} compact={mobileComposerLayout}
     onWeatherCity={weatherSettingsEnabled && selectedChatId ? () => { setComposerMoreOpen(false); openWeatherPanel(); } : undefined}
+    onInvite={!anonymousChat && selectedChatId && selectedChat?.purpose === "normal" ? () => {
+      setComposerMoreOpen(false);
+      setOpenInviteChatId(selectedChatId);
+    } : undefined}
     anonymous={anonymousChat} onAnonymous={canSendAnonymously ? openAnonymousIdentity : undefined}
     onToggleLayout={narrowComposerLayout ? undefined : () => { setCompactComposerOverride(!mobileComposerLayout); setComposerMoreOpen(false); setDesktopComposerTool(null); setMobileVoiceReady(false); setEmojiPickerOpen(false); }} />;
 
@@ -8930,6 +8954,17 @@ function LiveChatsPage({
           </div>
         </div>
       </BottomSheet>
+
+      {selectedChat && openInviteChatId === selectedChatId && baseCacheScope && session ? (
+        <ChronelleOpenInviteComposer key={selectedChat.id} chat={selectedChat} accountScope={baseCacheScope} userId={currentUserId}
+          onClose={() => setOpenInviteChatId(null)} onSent={messageId => {
+            setOpenInviteChatId(null);
+            showToast(t("chronelle.friendInvite.sent"));
+            window.dispatchEvent(new CustomEvent("sermo:reveal-message", { detail: { chatId: selectedChat.id, messageId } }));
+          }} />
+      ) : null}
+      {returnedOpenInvite?.chatId === selectedChatId ? <ChronelleOpenInviteDialog key={returnedOpenInvite.messageId}
+        messageId={returnedOpenInvite.messageId} onClose={() => setReturnedOpenInvite(null)} /> : null}
 
       {activeWeatherPanel ? activeWeatherPanel.messageId === undefined ? (
         <ChatWeatherCityDialog key={`${activeWeatherPanel.scope}:${activeWeatherPanel.chatId}`} report={weatherReport}

@@ -142,6 +142,8 @@ export function chatListPreview(message: PreviewMessage): Preview {
   let tag = kind === "text" ? linkTag(message.text, payload?.link_preview) : messageTags[kind];
   if (kind === "chronelle_invite" && payload?.calendar_invitation?.response_to !== undefined) {
     tag = ["chronelle.friendInvite.responseCard", payload.calendar_invitation.status === "accepted" ? "event_available" : "event_busy"];
+  } else if (kind === "chronelle_invite" && payload?.calendar_invitation?.open_signup) {
+    tag = ["chronelle.openInvite.card", "event_available"];
   } else if (kind === "submission_invite" && payload?.invitation?.project) {
     tag = ["research.invitation", "science"];
   } else if (kind === "system" && payload?.event === "weather_city_request") {

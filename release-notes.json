@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.05.13",
+  "id": "2026.12.05.14",
   "publishedAt": "2026-12-05",
   "locales": {
     "zh-CN": {
-      "title": "聊天天气城市入口",
+      "title": "聊天公开邀约",
       "items": [
-        "使用天气背景的会话，可以从输入框旁的「＋」直接设置天气城市。"
+        "私聊和群聊都可以从「＋」发起公开邀约，会话成员可加入并保存到 Chronelle 日历。"
       ]
     },
     "en": {
-      "title": "Chat weather city shortcut",
+      "title": "Open invitations in chat",
       "items": [
-        "In chats with a weather background, open the plus menu by the message box to set the weather city."
+        "Send open invitations from the plus menu in direct and group chats. Members can join and save the event to Chronelle."
       ]
     }
   }

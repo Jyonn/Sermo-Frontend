@@ -32,6 +32,25 @@ export interface ChronelleChatInvitation {
   all_day?: boolean;
   status: string;
   response_to?: number;
+  open_signup?: boolean;
+}
+
+export interface ChronelleOpenInvitationDetails extends ChronelleChatInvitation {
+  chat_id: number;
+  can_join: boolean;
+  binding_required?: boolean;
+  joined?: boolean;
+  organizer?: boolean;
+  proposal_version?: number;
+  groups?: ChronelleFriendInviteOptions["groups"];
+  location?: string | null;
+  description?: string | null;
+}
+
+export interface ChronelleOpenInvitationSignup {
+  proposal_version: number;
+  group_id: number;
+  request_key: string;
 }
 
 export interface ChronelleChatInvitationDetails extends ChronelleChatInvitation {

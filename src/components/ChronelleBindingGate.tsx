@@ -41,7 +41,7 @@ export function ChronelleBindingGate({userId}:{userId:number}) {
         if (value.status !== "active") { showToast(t("chronelle.rebindFailed")); return; }
         window.dispatchEvent(new Event("chronelle:bound"));
         showToast(t("chronelle.bound"));
-        setPermissionsOpen(returned.entry === "profile" || Boolean(value.permissions_review_required));
+        setPermissionsOpen(returned.entry === "profile" || (returned.entry !== "chat" && Boolean(value.permissions_review_required)));
       }).catch(() => { if (live) showToast(t("chronelle.rebindFailed")); });
     }else if(callback){
       const url=new URL(location.href);for(const key of ['code','state','error','error_description'])url.searchParams.delete(key);

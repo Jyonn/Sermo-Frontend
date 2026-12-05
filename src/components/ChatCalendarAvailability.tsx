@@ -223,7 +223,7 @@ export function ChatCalendarAvailability({ data, friendName, quick = false }: { 
         setPosition(null);
         setOpen(true);
       }}>
-      {inviteDay ? <ChronelleFriendInvite friendId={data.ownerId} friendName={friendName} accountScope={data.accountScope}
+      {inviteDay ? <ChronelleFriendInvite target={{ kind: "friend", id: data.ownerId, name: friendName }} accountScope={data.accountScope}
         day={inviteDay} onBusy={setBusy} onSent={() => {
           setInviteDay(null);
           dismiss();

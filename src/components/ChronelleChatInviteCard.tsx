@@ -7,6 +7,7 @@ import { buildTabCacheScope } from "../lib/tabCache";
 import type { ChronelleChatInvitation, ChronelleChatInvitationDetails, ChronelleChatInvitationResponse } from "../lib/chronelleProfile";
 import { SettingsDialog } from "./SettingsDialog";
 import { ChatRequestCard, RequestIcon } from "./ChatRequestCard";
+import { ChronelleOpenInviteCard } from "./ChronelleOpenInvite";
 import "./ChronelleChatInviteCard.css";
 
 const statusKey = {
@@ -17,11 +18,18 @@ const statusKey = {
   withdrawn: "chronelle.friendInvite.withdrawn",
 } as const;
 
-export function ChronelleChatInviteCard({ messageId, invitation, onJumpToMessage }: {
+type InvitationCardProps = {
   messageId: number;
   invitation: ChronelleChatInvitation;
   onJumpToMessage?: (messageId: number) => void;
-}) {
+};
+
+export function ChronelleChatInviteCard(props: InvitationCardProps) {
+  return props.invitation.open_signup ? <ChronelleOpenInviteCard messageId={props.messageId} invitation={props.invitation} />
+    : <ChronelleTargetedInviteCard {...props} />;
+}
+
+function ChronelleTargetedInviteCard({ messageId, invitation, onJumpToMessage }: InvitationCardProps) {
   const { t, language } = useI18n();
   const { session } = useAuth();
   const scope = buildTabCacheScope(session?.user.space_id, session?.user.user_id);

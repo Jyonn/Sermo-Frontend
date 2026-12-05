@@ -583,8 +583,20 @@ export const api = {
   respondToChronelleChatInvitation(messageId: number, body: import('./chronelleProfile').ChronelleChatInvitationResponse, expectedScope: string) {
     return requestChronelleChatWrite<import('./chronelleProfile').ChronelleChatInvitationDetails>(`/users/chronelle/invitations/${messageId}`, body, expectedScope);
   },
+  chronelleOpenInvitationOptions(chatId: number, expectedScope: string, signal?: AbortSignal) {
+    return request<import('./chronelleProfile').ChronelleFriendInviteOptions>(`/users/chronelle/open-invitations/chats/${chatId}`, { auth: true, expectedScope, signal });
+  },
+  sendChronelleOpenInvitation(chatId: number, body: import('./chronelleProfile').ChronelleFriendInviteDraft, expectedScope: string) {
+    return requestChronelleChatWrite<{ id: string; message_id: number }>(`/users/chronelle/open-invitations/chats/${chatId}`, body, expectedScope);
+  },
+  chronelleOpenInvitation(messageId: number, expectedScope: string, signal?: AbortSignal) {
+    return request<import('./chronelleProfile').ChronelleOpenInvitationDetails>(`/users/chronelle/open-invitations/${messageId}`, { auth: true, expectedScope, signal });
+  },
+  joinChronelleOpenInvitation(messageId: number, body: import('./chronelleProfile').ChronelleOpenInvitationSignup, expectedScope: string) {
+    return requestChronelleChatWrite<import('./chronelleProfile').ChronelleOpenInvitationDetails>(`/users/chronelle/open-invitations/${messageId}`, body, expectedScope);
+  },
   chronelleAccount(action?:string,confirmed?:boolean,callback?:{code?:string;state:string;error?:string}, options?: {signal?: AbortSignal; scope?: string}) { return request<{status:string;authorize_url?:string;rebind_required?:boolean;permissions_review_required?:boolean}>('/users/me/chronelle/account',{auth:true,signal:options?.signal,expectedScope:options?.scope,...(action?{method:'POST',body:{action,confirmed,...callback}}:{})}); },
-  authorizeChronelle(context: { entry: "menu" | "profile" } | { entry: "research"; project: number; onboarding: boolean } | { entry: "activity"; activity: string; page: "menu" | "square" }) {
+  authorizeChronelle(context: { entry: "menu" | "profile" } | { entry: "research"; project: number; onboarding: boolean } | { entry: "activity"; activity: string; page: "menu" | "square" } | { entry: "chat"; chat: number; invitation?: number }) {
     return request<{ authorize_url: string }>("/users/me/chronelle/account", {
       auth: true, method: "POST", body: { action: "authorize", confirmed: true, ...context },
     });
