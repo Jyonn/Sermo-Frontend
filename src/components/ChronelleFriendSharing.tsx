@@ -132,12 +132,11 @@ export function ChronelleChatFriendSharing({ friendId, onConnect }: { friendId: 
     return () => controller.abort();
   }, [friendId]);
   if (!isFriend) return null;
-  return <section className="chat-detail-settings-section">
-    <SettingGroup><SettingRow icon={<span className="material-symbols-outlined" aria-hidden="true">event_available</span>}
-      title={t("chronelle.friendSharing.chatEntry")} description={t("chronelle.friendSharing.editorHint")}
-      onClick={() => setEditing(true)} /></SettingGroup>
+  return <>
+    <SettingRow icon={<span className="material-symbols-outlined" aria-hidden="true">event_available</span>}
+      title={t("chronelle.friendSharing.chatEntry")} onClick={() => setEditing(true)} />
     {editing && <ChronelleFriendEditor friendId={friendId} onClose={() => setEditing(false)} onConnect={onConnect} />}
-  </section>;
+  </>;
 }
 
 export function ChronelleFriendExceptions({ onConnect }: { onConnect: () => void }) {

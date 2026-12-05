@@ -2482,6 +2482,7 @@
   "image.viewNumber": "檢視第 {{index}} 張圖片",
   "message.sendFailed": "傳送失敗",
   "link.generatingPreview": "正在生成連結預覽",
+  "link.parse.parsing": "解析中",
   "link.preview": "連結預覽",
   "link.title": "連結",
   "link.parseFailed": "暫未解析出網頁資訊",

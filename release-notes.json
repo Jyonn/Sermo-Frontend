@@ -1,17 +1,19 @@
 {
-  "id": "2026.12.05.14",
-  "publishedAt": "2026-12-05",
+  "id": "2026.12.06.1",
+  "publishedAt": "2026-12-06",
   "locales": {
     "zh-CN": {
-      "title": "聊天公开邀约",
+      "title": "聊天详情与分享解析",
       "items": [
-        "私聊和群聊都可以从「＋」发起公开邀约，会话成员可加入并保存到 Chronelle 日历。"
+        "私聊和群聊详情按用途整理操作，去掉分组标题。",
+        "抖音和小红书分享自动解析时，显示「解析中」并在完成后自动更新。"
       ]
     },
     "en": {
-      "title": "Open invitations in chat",
+      "title": "Chat details and shared links",
       "items": [
-        "Send open invitations from the plus menu in direct and group chats. Members can join and save the event to Chronelle."
+        "Direct and group chat details group related actions without section headings.",
+        "Douyin and RedNote cards show resolution progress and update automatically when ready."
       ]
     }
   }

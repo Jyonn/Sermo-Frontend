@@ -1240,6 +1240,7 @@ export interface ActivityCampaignDTO {
 }
 
 export interface LinkPreviewDTO {
+  parsing?: boolean;
   parse_error?: 'vip_required' | 'weekly_limit' | 'provider_unavailable' | 'unavailable' | 'confirmation_required';
   requires_parse?:boolean;
   preview_id?: number;

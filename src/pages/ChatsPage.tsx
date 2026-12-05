@@ -1464,7 +1464,8 @@ function renderMessageContent(
           <LinkedMessageText hiddenUrl={link.url} mentions={message.mentions} text={text} prefix={prefix} />
         </span>
       ) : null}
-      <LinkPreviewCard messageId={message.id} preview={message.payload?.link_preview} url={link.url} onReplyMedia={link.onReplyMedia} />
+      <LinkPreviewCard messageId={message.id} preview={message.payload?.link_preview} url={link.url}
+        sending={message.status === "pending"} onReplyMedia={link.onReplyMedia} />
     </div>
   );
 }
@@ -3548,6 +3549,7 @@ function LiveChatsPage({
   }, [anonymousChatId, baseCacheScope]);
   const canInviteGroupMember = selectedChat?.purpose !== "research" && growthCapability("chat.group.invite", 4).available;
   const canRenameGroup = selectedChat?.purpose !== "research" && growthCapability("chat.group.rename", 5).available;
+  const canEditDetailGroupName = canRenameGroup && (!selectedChat?.isSpaceGroup || selectedChat.isOwner);
   const equippedRecordShopArtist = currentUserMe?.record_shop_bubbles?.equipped || undefined;
   const pendingMessageAppearance: PendingMessageAppearance = {
     isPermanentVip: currentUserMe?.is_permanent_vip ?? session?.user.is_permanent_vip,
@@ -8061,6 +8063,8 @@ function LiveChatsPage({
     anonymous={anonymousChat} onAnonymous={canSendAnonymously ? openAnonymousIdentity : undefined}
     onToggleLayout={narrowComposerLayout ? undefined : () => { setCompactComposerOverride(!mobileComposerLayout); setComposerMoreOpen(false); setDesktopComposerTool(null); setMobileVoiceReady(false); setEmojiPickerOpen(false); }} />;
 
+  const detailIcon = (name: string) => <span className="material-symbols-outlined" aria-hidden="true">{name}</span>;
+
   const openMessageSearch = () => {
     setMessageSearchKeyword("");
     setMessageSearchType(null);
@@ -8980,12 +8984,13 @@ function LiveChatsPage({
       <SideDrawer
         historyKey="chat-details"
         onRouteOpen={() => setDetailsSheetOpen(true)}
+        showTitle={selectedChat?.purpose !== "submission"}
         open={detailsSheetOpen}
         title={selectedChat?.purpose === "submission" ? t("submission.detailsTitle") : t("chat.details")}
         onClose={() => setDetailsSheetOpen(false)}
       >
         {selectedChat ? (
-          <div className="chat-detail-panel">
+          <div className={`chat-detail-panel${selectedChat.purpose === "submission" ? "" : " conversation-detail-panel"}`}>
             {selectedChat.submission ? <>
               <section className="submission-detail-summary">
                 <span className={`submission-status-badge is-${selectedChat.submission.status}`}>{submissionStatusLabel(selectedChat.submission.status)}</span>
@@ -9076,144 +9081,92 @@ function LiveChatsPage({
               ) : null}
             </section>}
 
-            {selectedChat.purpose !== "submission" ? <section className="chat-detail-settings-section">
-              <SettingGroup>
-                <SettingRow
-                  icon={<span className="material-symbols-outlined" aria-hidden="true">search</span>}
-                  onClick={openMessageSearch}
-                  description={t("messageSearch.hint")}
-                  title={t("messageSearch.action")}
-                />
-              </SettingGroup>
-            </section> : null}
-
-            {detailsSheetOpen && chronelleDetailsPeerId !== undefined && <ChronelleChatFriendSharing
-              key={chronelleDetailsPeerId} friendId={chronelleDetailsPeerId}
-              onConnect={() => navigate("/app/menu?panel=more-apps/chronelle")} />}
-            {selectedChat.purpose === "research" ? <ResearchChatProjectLink chatId={selectedChat.id} navigate={navigate} onProjectDetails={embeddedChat?.onProjectDetails} settings /> : null}
-            {selectedChat.purpose !== "submission" ? <>
-              {selectedChat.type === "group" || canUseOnlineReminder ? <section className="chat-detail-settings-section"><SettingGroup>
-                {selectedChat.type === "group" && selectedChat.isOwner ? (
-                  <SettingRow
-                    icon={<span className="material-symbols-outlined" aria-hidden="true">wallpaper</span>}
-                    onClick={() => setGroupBackgroundOpen(true)}
-                    description={selectedChat.groupBackgroundTheme ? t("chat.groupBackgroundHint") : t("chat.groupBackgroundUnsetHint")}
-                    title={t("chat.groupBackground")}
-                    trailing={selectedChat.groupBackgroundTheme ? <span className={`chat-group-background-swatch chat-background-choice theme-${selectedChat.groupBackgroundTheme}`} aria-hidden="true"><span /></span> : <span className="chat-group-background-unset">{t("chat.groupBackgroundUnset")}</span>}
-                  />
-                ) : null}
-                {selectedChat.type === "group" ? (
-                  <SettingRow
-                    description={selectedChat.usePersonalBackground ? t("chat.personalBackgroundEnabledHint") : t("chat.personalBackgroundDisabledHint")}
-                    title={t("chat.usePersonalBackground")}
-                    trailing={<SettingSwitch checked={selectedChat.usePersonalBackground} disabled={preferenceSaving !== null || !selectedChat.groupBackgroundTheme} label={t("chat.togglePersonalBackground")} onChange={(next) => void updateSelectedChatPreference("background", next)} />}
-                  />
-                ) : null}
-                {selectedChat.type === "direct" && canUseOnlineReminder ? (
-                  <FeatureDiscoveryTarget
-                    className="is-setting-row"
-                    rewardId="capability.online"
-                    guide={{ title: t("featureDiscovery.online.title"), description: t("featureDiscovery.online.description"), actionLabel: t("featureDiscovery.online.action"), onAction: () => updateSelectedChatPreference("online", true) }}
-                  >
-                  <SettingRow title={t("chat.onlineReminder")} trailing={<SettingSwitch checked={selectedChat.onlineReminderEnabled} disabled={preferenceSaving !== null} label={t("chat.toggleOnlineReminder")} onChange={(next) => void updateSelectedChatPreference("online", next)} />} />
-                  </FeatureDiscoveryTarget>
-                ) : null}
-                </SettingGroup></section> : null}
-              <section className="chat-detail-settings-section quick-detail-actions" aria-label={t("quickActions.detailActions")}>
-                  <h3>{t("quickActions.detailActions")}</h3>
-                  <SettingGroup>
-                    <SettingRow title={t("chat.pinConversation")} trailing={<SettingSwitch checked={selectedChat.pinned} disabled={preferenceSaving !== null} label={t("chat.togglePin")} onChange={(next) => void updateSelectedChatPreference("pin", next)} />} />
-                    {orderedPinnedMessages.length ? <SettingRow title={t("pin.viewAll", { count: orderedPinnedMessages.length })} icon={<span className="material-symbols-outlined">lock</span>} onClick={() => { setDetailsSheetOpen(false); setPinnedDrawerOpen(true); }} /> : null}
-                    {selectedChat.type === "group" ? <SettingRow title={t("copyShelf.title")} icon={<span className="material-symbols-outlined">content_copy</span>} onClick={() => { setDetailsSheetOpen(false); setGroupCopyOpen(true); }} /> : null}
-                  </SettingGroup>
-                </section>
-              {selectedChat.type === "group" ? <section className="chat-detail-settings-section"><SettingGroup>
-                {selectedChat.type === "group" ? (
-                  <SettingRow description={t("chat.muteNotificationsHint")} title={t("chat.muteNotifications")} trailing={<SettingSwitch checked={selectedChat.notificationsMuted} disabled={preferenceSaving !== null} label={t("chat.toggleMuteNotifications")} onChange={(next) => void updateSelectedChatPreference("mute", next)} />} />
-                ) : null}
-                {selectedChat.type === "group" && selectedChat.notificationsMuted ? (
-                  <SettingRow className="is-dependent" description={t("chat.muteUnreadBadgeHint")} title={t("chat.muteUnreadBadge")} trailing={<SettingSwitch checked={selectedChat.unreadBadgeMuted} disabled={preferenceSaving !== null} label={t("chat.toggleMuteUnreadBadge")} onChange={(next) => void updateSelectedChatPreference("badge", next)} />} />
-                ) : null}
-                {selectedChat.type === "group" && canRenameGroup && (!selectedChat.isSpaceGroup || selectedChat.isOwner) ? (
-                  <FeatureDiscoveryTarget className="is-setting-row" rewardId="capability.group_name">
-                  <div className="chat-detail-setting-row">
-                    <div className="row-main chat-detail-title-main"><strong>{t("chat.groupName")}</strong><div className="row-subtle">{selectedChat.title}</div></div>
-                    <button
-                      className="chat-detail-row-icon"
-                      onClick={() => {
-                        setGroupRenameValue(selectedChat.title);
-                        setGroupRenameOpen(true);
-                      }}
-                      aria-label={t("chat.editGroupName")}
-                      type="button"
-                    >
-                      <span className="material-symbols-outlined">edit</span>
-                    </button>
-                  </div>
-                  </FeatureDiscoveryTarget>
-                ) : null}
-              </SettingGroup></section> : null}
-            </> : null}
-
-            {historyRecoveryStatus && historyRecoveryStatus.hidden_count > 0 ? (
-              <section className="chat-detail-settings-section">
+            <div className="conversation-detail-actions">
+              {selectedChat.purpose !== "submission" ? <>
                 <SettingGroup>
-                  <SettingRow
-                    disabled={!historyRecoveryStatus.can_restore}
-                    icon={<span className="material-symbols-outlined" aria-hidden="true">history</span>}
-                    onClick={() => setRestoreHistoryConfirmOpen(true)}
-                    description={!historyRecoveryStatus.eligible
-                      ? t("chat.restoreHistoryVerify")
-                      : !historyRecoveryStatus.has_password
-                        ? t("chat.restoreHistorySetPassword")
-                        : historyRecoveryStatus.remaining <= 0
-                          ? t("chat.restoreHistoryExhausted")
-                          : t("chat.restoreHistorySummary", { count: historyRecoveryStatus.hidden_count, remaining: historyRecoveryStatus.remaining })}
-                    title={t("chat.restoreHistory")}
-                  />
+                  <SettingRow title={t("messageSearch.action")} icon={detailIcon("search")} onClick={openMessageSearch} />
+                  {orderedPinnedMessages.length ? <SettingRow title={t("pin.viewAll", { count: orderedPinnedMessages.length })}
+                    icon={detailIcon("lock")} onClick={() => setPinnedDrawerOpen(true)} /> : null}
+                  {selectedChat.type === "group" ? <SettingRow title={t("copyShelf.title")} icon={detailIcon("content_copy")}
+                    onClick={() => setGroupCopyOpen(true)} /> : null}
                 </SettingGroup>
-              </section>
-            ) : null}
 
-            <section className="chat-detail-danger-section">
-              <div className="chat-detail-settings-list">
-                {selectedChat.type === "group" && selectedChat.isOwner && !selectedChat.isSpaceGroup && selectedChat.purpose !== "submission" && selectedChat.purpose !== "research" ? (
-                  <button
-                    className="chat-detail-setting-row"
-                    onClick={openGroupOwnerTransfer}
-                    type="button"
-                  >
-                    <div className="row-main">
-                      <strong>{t("chat.transferOwner")}</strong>
-                    </div>
-                  </button>
+                <SettingGroup>
+                  <SettingRow title={t("chat.pinConversation")} icon={detailIcon("keep")}
+                    trailing={<SettingSwitch checked={selectedChat.pinned} disabled={preferenceSaving !== null}
+                      label={t("chat.togglePin")} onChange={next => void updateSelectedChatPreference("pin", next)} />} />
+                  {selectedChat.type === "direct" && canUseOnlineReminder ? (
+                    <FeatureDiscoveryTarget className="is-setting-row" rewardId="capability.online"
+                      guide={{ title: t("featureDiscovery.online.title"), description: t("featureDiscovery.online.description"), actionLabel: t("featureDiscovery.online.action"), onAction: () => updateSelectedChatPreference("online", true) }}>
+                      <SettingRow title={t("chat.onlineReminder")} icon={detailIcon("notifications")}
+                        trailing={<SettingSwitch checked={selectedChat.onlineReminderEnabled} disabled={preferenceSaving !== null}
+                          label={t("chat.toggleOnlineReminder")} onChange={next => void updateSelectedChatPreference("online", next)} />} />
+                    </FeatureDiscoveryTarget>
+                  ) : null}
+                  {detailsSheetOpen && chronelleDetailsPeerId !== undefined ? (
+                    <ChronelleChatFriendSharing key={chronelleDetailsPeerId} friendId={chronelleDetailsPeerId}
+                      onConnect={() => navigate("/app/menu?panel=more-apps/chronelle")} />
+                  ) : null}
+                  {selectedChat.type === "group" ? <>
+                    <SettingRow title={t("chat.muteNotifications")} icon={detailIcon("notifications_off")}
+                      trailing={<SettingSwitch checked={selectedChat.notificationsMuted} disabled={preferenceSaving !== null}
+                        label={t("chat.toggleMuteNotifications")} onChange={next => void updateSelectedChatPreference("mute", next)} />} />
+                    {selectedChat.notificationsMuted ? <SettingRow className="conversation-dependent-setting"
+                      title={t("chat.muteUnreadBadge")} description={t("chat.muteUnreadBadgeHint")} icon={detailIcon("subdirectory_arrow_right")}
+                      trailing={<SettingSwitch checked={selectedChat.unreadBadgeMuted} disabled={preferenceSaving !== null}
+                        label={t("chat.toggleMuteUnreadBadge")} onChange={next => void updateSelectedChatPreference("badge", next)} />} /> : null}
+                  </> : null}
+                </SettingGroup>
+
+                {selectedChat.type === "group" && (canEditDetailGroupName || selectedChat.isOwner || selectedChat.groupBackgroundTheme) ? (
+                  <SettingGroup>
+                    {canEditDetailGroupName ? (
+                      <FeatureDiscoveryTarget className="is-setting-row" rewardId="capability.group_name">
+                        <SettingRow title={t("chat.groupName")} icon={detailIcon("edit")} value={selectedChat.title}
+                          onClick={() => { setGroupRenameValue(selectedChat.title); setGroupRenameOpen(true); }} />
+                      </FeatureDiscoveryTarget>
+                    ) : null}
+                    {selectedChat.isOwner ? (
+                      <SettingRow title={t("chat.groupBackground")} icon={detailIcon("wallpaper")}
+                        value={selectedChat.groupBackgroundTheme
+                          ? <span className={`chat-group-background-swatch chat-background-choice theme-${selectedChat.groupBackgroundTheme}`} aria-hidden="true"><span /></span>
+                          : t("chat.groupBackgroundUnset")} onClick={() => setGroupBackgroundOpen(true)} />
+                    ) : null}
+                    {selectedChat.groupBackgroundTheme ? (
+                      <SettingRow title={t("chat.usePersonalBackground")} icon={detailIcon("image")}
+                        trailing={<SettingSwitch checked={selectedChat.usePersonalBackground} disabled={preferenceSaving !== null}
+                          label={t("chat.togglePersonalBackground")} onChange={next => void updateSelectedChatPreference("background", next)} />} />
+                    ) : null}
+                  </SettingGroup>
                 ) : null}
-                {selectedChat.purpose !== "submission" ? <button
-                  className="chat-detail-setting-row danger-row"
-                  onClick={() => setClearHistoryConfirmOpen(true)}
-                  type="button"
-                >
-                  <div className="row-main">
-                    <strong>{t("chat.clearHistory")}</strong>
-                  </div>
-                  <span className="material-symbols-outlined" aria-hidden="true">delete_sweep</span>
-                </button> : null}
-                {isSubmissionOriginator ? <button className="chat-detail-setting-row danger-row" onClick={() => setDeleteSubmissionConfirmOpen(true)} type="button">
-                  <div className="row-main"><strong>{t("submission.delete")}</strong></div>
-                  <span className="material-symbols-outlined" aria-hidden="true">delete_forever</span>
-                </button> : null}
-                {selectedChat.purpose !== "submission" && selectedChat.purpose !== "research" && !(selectedChat.type === "group" && selectedChat.isOwner && selectedChat.isSpaceGroup) ? <button
-                  className="chat-detail-setting-row danger-row"
-                  onClick={() => void (selectedChat.type === "group" ? setGroupDangerConfirmOpen(true) : setFriendDangerConfirmOpen(true))}
-                  type="button"
-                >
-                  <div className="row-main">
-                    <strong>{selectedChat.type === "group" ? (selectedChat.isOwner ? t("chat.disband") : t("chat.leave")) : t("friends.delete")}</strong>
-                  </div>
-                  <span className="material-symbols-outlined">chevron_right</span>
-                </button> : null}
-              </div>
-            </section>
+                {selectedChat.purpose === "research" ? <ResearchChatProjectLink chatId={selectedChat.id} navigate={navigate} onProjectDetails={embeddedChat?.onProjectDetails} settings /> : null}
+              </> : null}
+
+              {selectedChat.purpose !== "submission" || isSubmissionOriginator || (historyRecoveryStatus?.hidden_count ?? 0) > 0 ? (
+                <SettingGroup className="conversation-detail-maintenance">
+                  {historyRecoveryStatus && historyRecoveryStatus.hidden_count > 0 ? (
+                    <SettingRow disabled={!historyRecoveryStatus.can_restore} icon={detailIcon("history")}
+                      onClick={() => setRestoreHistoryConfirmOpen(true)} title={t("chat.restoreHistory")}
+                      description={!historyRecoveryStatus.eligible ? t("chat.restoreHistoryVerify")
+                        : !historyRecoveryStatus.has_password ? t("chat.restoreHistorySetPassword")
+                        : historyRecoveryStatus.remaining <= 0 ? t("chat.restoreHistoryExhausted")
+                        : t("chat.restoreHistorySummary", { count: historyRecoveryStatus.hidden_count, remaining: historyRecoveryStatus.remaining })} />
+                  ) : null}
+                  {selectedChat.type === "group" && selectedChat.isOwner && !selectedChat.isSpaceGroup && selectedChat.purpose === "normal" ? (
+                    <SettingRow title={t("chat.transferOwner")} icon={detailIcon("manage_accounts")} onClick={openGroupOwnerTransfer} />
+                  ) : null}
+                  {selectedChat.purpose !== "submission" ? <SettingRow title={t("chat.clearHistory")} tone="danger"
+                    icon={detailIcon("delete_sweep")} onClick={() => setClearHistoryConfirmOpen(true)} /> : null}
+                  {isSubmissionOriginator ? <SettingRow title={t("submission.delete")} tone="danger"
+                    icon={detailIcon("delete_forever")} onClick={() => setDeleteSubmissionConfirmOpen(true)} /> : null}
+                  {selectedChat.purpose === "normal" && !(selectedChat.type === "group" && selectedChat.isOwner && selectedChat.isSpaceGroup) ? (
+                    <SettingRow title={t(selectedChat.type === "group" ? selectedChat.isOwner ? "chat.disband" : "chat.leave" : "friends.delete")}
+                      tone="danger" icon={detailIcon(selectedChat.type === "group" ? "logout" : "person_remove")}
+                      onClick={() => selectedChat.type === "group" ? setGroupDangerConfirmOpen(true) : setFriendDangerConfirmOpen(true)} />
+                  ) : null}
+                </SettingGroup>
+              ) : null}
+            </div>
           </div>
         ) : null}
       </SideDrawer>

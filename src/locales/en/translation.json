@@ -3971,6 +3971,7 @@
   "link.parse.provider_unavailable": "The media service is temporarily unavailable. Try again later.",
   "link.parse.unavailable": "Media is currently unavailable. Open the original link to view it.",
   "link.parse.action": "Resolve",
+  "link.parse.parsing": "Resolving…",
   "link.parse.play": "Play",
   "link.parse.confirmTitle": "Resolve this link?",
   "link.parse.confirmBody": "This uses 1 of your 7 weekly VIP resolutions. Failed attempts also count.",

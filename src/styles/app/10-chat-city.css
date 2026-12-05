@@ -1144,23 +1144,6 @@ html[data-theme="dark"] .personalization-bubble-stage {
   flex: 0 0 34px;
 }
 
-.chat-detail-setting-row.is-dependent {
-  position: relative;
-  margin-top: -1px;
-  padding-left: 30px;
-  background: color-mix(in srgb, var(--brand-primary) 4%, transparent);
-}
-
-.chat-detail-setting-row.is-dependent::before {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 17px;
-  width: 1px;
-  background: color-mix(in srgb, var(--brand-primary) 24%, transparent);
-  content: "";
-}
-
 .composer-input {
   min-height: 24px;
   max-height: 96px;
@@ -4417,6 +4400,54 @@ html[data-theme="dark"] .growth-scroll-score strong {
   gap: 28px;
 }
 
+.conversation-detail-panel {
+  gap: 22px;
+}
+
+.conversation-detail-actions {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+}
+
+.conversation-detail-actions .setting-row {
+  min-height: 52px;
+  padding: 9px 13px;
+  gap: 10px;
+}
+
+.conversation-detail-actions .setting-row-icon {
+  width: 24px;
+  height: 24px;
+  color: var(--text-secondary);
+  background: transparent;
+}
+
+.conversation-detail-actions .tone-danger .setting-row-icon {
+  color: inherit;
+}
+
+.conversation-detail-actions .setting-row-copy small {
+  white-space: normal;
+}
+
+.conversation-detail-actions .setting-row-value {
+  max-width: min(32vw, 156px);
+}
+
+.conversation-detail-actions .setting-group > .is-setting-row:not(:first-child),
+.conversation-detail-actions .setting-group > .is-setting-row + .setting-row {
+  border-top: 1px solid var(--line-soft);
+}
+
+.conversation-detail-actions .conversation-dependent-setting .setting-row-icon {
+  color: var(--text-muted);
+}
+
+.conversation-detail-maintenance {
+  margin-top: 6px;
+}
+
 .chat-detail-people-section,
 .chat-detail-settings-section,
 .chat-detail-danger-section {
@@ -4436,6 +4467,7 @@ html[data-theme="dark"] .growth-scroll-score strong {
   flex: 0 0 auto;
   border: 1px solid var(--border-soft);
   border-radius: 10px;
+  display: block;
   overflow: hidden;
   padding: 0;
 }
