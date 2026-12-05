@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.05.9",
+  "id": "2026.12.05.10",
   "publishedAt": "2026-12-05",
   "locales": {
     "zh-CN": {
-      "title": "翻阅聊天时提醒新消息",
+      "title": "从私聊直达个人名片",
       "items": [
-        "向上翻阅聊天时，输入框上方会显示新消息条数。点按即可回到最新消息。"
+        "点按私聊顶部的头像、昵称或签名，即可打开对方的个人名片。"
       ]
     },
     "en": {
-      "title": "New messages while browsing chat history",
+      "title": "Open profiles from direct chats",
       "items": [
-        "When you scroll back in a conversation, a counter above the composer shows new messages. Tap it to jump to the latest."
+        "Tap the avatar, name, or signature at the top of a direct chat to open their profile."
       ]
     }
   }

@@ -8096,7 +8096,7 @@ function LiveChatsPage({
                 <span className="chat-back-unread" aria-hidden="true">{otherChatsUnreadCount > 99 ? "99+" : otherChatsUnreadCount}</span>
               ) : null}
             </button>
-            <ChatConversationIdentity chat={displayedChat} submissionStatus={submissionStatusLabel(displayedChat.submission?.status)} inlineAvatar={personalTheme === "liquid-glass"}/>
+            <ChatConversationIdentity chat={displayedChat} submissionStatus={submissionStatusLabel(displayedChat.submission?.status)} inlineAvatar={personalTheme === "liquid-glass"} onOpenProfile={setProfileDrawerUserId}/>
           </div>
         ) : undefined
       }
@@ -8166,7 +8166,7 @@ function LiveChatsPage({
                 <div className="conversation-header-primary">
                 {messageSelectionHeader ?? <div className="chat-conversation-topbar desktop-chat-conversation-topbar">
                   <button aria-label={t("common.back")} className="chat-back-button native-panel-back" onClick={closeChatView} type="button"><span className="material-symbols-outlined">arrow_back</span></button>
-                  <ChatConversationIdentity chat={displayedChat} submissionStatus={submissionStatusLabel(displayedChat.submission?.status)} inlineAvatar={personalTheme === "liquid-glass"}/>
+                  <ChatConversationIdentity chat={displayedChat} submissionStatus={submissionStatusLabel(displayedChat.submission?.status)} inlineAvatar={personalTheme === "liquid-glass"} onOpenProfile={setProfileDrawerUserId}/>
                 </div>}
                 {!messageSelectionMode ? <div className="conversation-header-actions">
                     {!submissionMode && !embeddedChat && <InvisiblePresenceCountdown standalone />}

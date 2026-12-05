@@ -4,6 +4,46 @@
 .chat-inline-presence{display:none;flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:var(--text-muted);margin-right:4px}
 .chat-inline-presence.is-online{background:var(--brand-primary)}
 .chat-inline-presence.is-busy{background:var(--presence-busy)}
+
+.chat-conversation-profile,
+.chat-topbar-meta:has(> .chat-identity-profile-action) {
+  position: relative;
+}
+
+.chat-conversation-profile {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: inherit;
+  min-width: 0;
+  min-height: 36px;
+  border-radius: 14px;
+}
+
+.chat-conversation-profile > .chat-topbar-meta { flex: 1; }
+
+.chat-identity-profile-action {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .chat-identity-profile-action:hover { background: color-mix(in srgb, currentColor 5%, transparent); }
+}
+
+.chat-identity-profile-action:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 2px;
+}
+
 @media(min-width:901px){
   .desktop-chat-conversation-topbar .chat-identity-avatar{display:none}
   .desktop-chat-conversation-topbar .chat-inline-presence{display:inline-block}
