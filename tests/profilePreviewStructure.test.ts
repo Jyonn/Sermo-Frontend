@@ -14,9 +14,13 @@ test("my card uses the same full-bleed drawer composition as other profiles", ()
   assert.match(content, /floatingAccessory=/);
   assert.doesNotMatch(panel, /profile\.cardAudience/);
 });
-test("my card entry follows the basic fields in its own section", () => {
+test("my card and welcome messages share a group after the basic fields", () => {
   const basic = menu.slice(menu.indexOf('<SideDrawer historyKey="basic-info"'), menu.indexOf('<MyProfileCardDrawer'));
-  assert.ok(basic.indexOf('aria-label={t("profile.myCard")}') > basic.indexOf('t("profile.welcomeMessages")'));
+  const groups = [...basic.matchAll(/<SettingGroup>([\s\S]*?)<\/SettingGroup>/g)].map((match) => match[1]);
+  assert.equal(groups.length, 3);
+  assert.match(groups[0], /profile\.avatar[\s\S]*profile\.nickname[\s\S]*signature\.title/);
+  assert.match(groups[1], /BirthdayProfileRow[\s\S]*weather\.myCity/);
+  assert.match(groups[2], /profile\.myCard[\s\S]*profile\.welcomeMessages/);
 });
 test("preview relationship controls cannot mutate the current user's friendships", () => {
   for (const action of ["openChat", "sendRequest", "updateReminder", "openGroupPicker", "setRemoveConfirmOpen"]) {
