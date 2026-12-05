@@ -4,6 +4,7 @@ import QRCode from "qrcode";
 import { downloadFriendInviteImage } from "../lib/friendInviteImage";
 import { BindingSpine, type BindingSpineStep } from "../components/BindingSpine";
 import {BirthdayProfileRow} from '../components/BirthdayControls';
+import {ProfileChangeNotice} from '../components/ProfileChangeNotice';
 import {ActivityDirectory} from '../components/ActivityDirectory';
 import { DrawerTabs } from "../components/DrawerTabs";
 import { notificationCategoriesForSpace, notificationTopicLabels, type NotificationTopic } from '../lib/notificationCategories';
@@ -611,9 +612,10 @@ export default function MenuPage() {
   const [prefEditorValue, setPrefEditorValue] = useState("");
   const [prefEditorSaving, setPrefEditorSaving] = useState(false);
   const [authSheetChannel, setAuthSheetChannel] = useState<NotificationChannel | null>(null);
-  const [basicEditField, setBasicEditField] = useState<"name" | null>(null);
+  const [basicEditField, setBasicEditField] = useState<"name" | "signature" | "welcome" | null>(null);
   const [welcomeEditorOpen, setWelcomeEditorOpen] = useState(false);
   const [basicEditValue, setBasicEditValue] = useState("");
+  const [basicEditError, setBasicEditError] = useState("");
   const [authTarget, setAuthTarget] = useState("");
   const [authCode, setAuthCode] = useState("");
   const [authPending, setAuthPending] = useState(false);
@@ -659,6 +661,7 @@ export default function MenuPage() {
   const canUploadCustomAvatar = hasGrowthCapability("menu.profile.avatar.custom", 4);
   const canRenameNickname = hasGrowthCapability("menu.profile.nickname", 5);
   const canEditWelcome = hasGrowthCapability("menu.profile.welcome", 6);
+  const canEditProfile = hasPassword || wechatBound;
   const discoverThen = (rewardId: string, action: () => void) => {
     if (discoveryFeature(rewardId)?.is_new) void discoverFeature(rewardId);
     action();
@@ -667,6 +670,7 @@ export default function MenuPage() {
   const newBubble = discoveryFeature("bubble.liquid-glass")?.is_new ? "bubble.liquid-glass" : undefined;
   const newAppearance = newProfile ?? newBubble;
   const growthLevel = me?.growth?.level ?? 1;
+  const nicknameReward = growthLevel >= 12 ? "capability.nickname_7" : growthLevel >= 8 ? "capability.nickname_30" : "capability.nickname_365";
   const permanentVip = Boolean(me?.is_permanent_vip ?? session?.user.is_permanent_vip);
   const ownsInventoryResource = (
     resourceType: "background" | "bubble" | "frame" | "vip" | "profile",
@@ -1977,27 +1981,32 @@ export default function MenuPage() {
     }
   };
 
-  const openBasicEditDialog = (field: "name" | "welcome") => {
-    if (!hasPassword) {
-      showPasswordReminder(field === "name" ? t("profile.nicknamePasswordRequired") : t("profile.welcomePasswordRequired"));
-      return;
+  const basicEditRestrictionFor = (field: NonNullable<typeof basicEditField>) => {
+    if (field === "name" && !canRenameNickname) {
+      return { message: t("growth.levelRequired", { level: me?.growth?.capabilities?.["menu.profile.nickname"]?.required_level ?? 5 }) };
     }
-    const capability = field === "name" ? "menu.profile.nickname" : "menu.profile.welcome";
-    const requiredLevel = me?.growth?.capabilities?.[capability]?.required_level ?? (field === "name" ? 5 : 6);
-    if (!me?.growth?.capabilities?.[capability]?.available) {
-      showToast(t("growth.levelRequired", { level: requiredLevel }), "error");
-      return;
+    if (field === "welcome" && !canEditWelcome) {
+      return { message: t("growth.levelRequired", { level: me?.growth?.capabilities?.["menu.profile.welcome"]?.required_level ?? 6 }) };
     }
-    if (field === "name" && me?.nickname_change?.available_at && me.nickname_change.available_at * 1000 > Date.now()) {
-      showToast(t("profile.nextChange", { date: new Date(me.nickname_change.available_at * 1000).toLocaleDateString(getActiveLocale()) }), "error");
-      return;
+    if (field === "welcome" ? !hasPassword : !canEditProfile) {
+      const message = field === "name" ? "profile.nicknamePasswordRequired" : field === "welcome" ? "profile.welcomePasswordRequired" : "signature.passwordRequired";
+      return { message: t(message), needsPassword: true };
     }
-    if (field === "welcome") {
-      setWelcomeEditorOpen(true);
-      return;
+    const availableAt = me?.nickname_change?.available_at;
+    if (field === "name" && availableAt && availableAt * 1000 > Date.now()) return { availableAt };
+    return null;
+  };
+  const basicEditRestriction = basicEditField ? basicEditRestrictionFor(basicEditField) : null;
+  const nickname = me?.name ?? session?.user.name ?? t("brand.user");
+  const signature = me?.signature ?? session?.user.signature ?? "";
+  const openBasicEditDialog = (field: NonNullable<typeof basicEditField>) => {
+    setBasicEditError("");
+    if (!basicEditRestrictionFor(field)) {
+      if (field === "welcome") { setWelcomeEditorOpen(true); return; }
+      if (field === "signature") { setSignatureOpen(true); return; }
     }
-    setBasicEditField("name");
-    setBasicEditValue(session?.user.name ?? "");
+    setBasicEditValue(nickname);
+    setBasicEditField(field);
   };
 
   const confirmAccountDeleteInput = () => {
@@ -2051,27 +2060,33 @@ export default function MenuPage() {
   };
 
   const confirmBasicEdit = async () => {
-    if (!basicEditField) return;
-
-    if (basicEditField === "name" && Array.from(basicEditValue.trim()).length > MAX_NICKNAME_LENGTH) {
-      showToast(t("profile.nicknameTooLong", { count: MAX_NICKNAME_LENGTH }), "error");
+    const value = basicEditValue.trim();
+    if (basicEditField !== "name" || basicEditSaving || basicEditRestriction || !value || value === nickname) return;
+    if (Array.from(value).length > MAX_NICKNAME_LENGTH) {
+      setBasicEditError(t("profile.nicknameTooLong", { count: MAX_NICKNAME_LENGTH }));
       return;
     }
 
+    const account = webPushAccountRef.current;
     try {
       setBasicEditSaving(true);
-      const payload = await api.updateUserName(basicEditValue.trim());
-      setMe((current) => (current ? { ...current, name: payload.name, name_pinyin: payload.name_pinyin ?? current.name_pinyin } : current));
-      patchSessionUser({
-        name: payload.name,
-      });
+      setBasicEditError("");
+      const payload = await api.updateUserName(value);
+      if (account !== webPushAccountRef.current || payload.user_id !== currentUserId) return;
+      setMe(current => current ? { ...current, name: payload.name,
+        name_pinyin: payload.name_pinyin ?? current.name_pinyin,
+        name_changed_at: payload.name_changed_at, nickname_change: payload.nickname_change } : current);
+      patchSessionUser({ name: payload.name });
       setBasicEditField(null);
       showToast(t("profile.nicknameUpdated"));
-    } catch (apiError) {
-      showToast(
-        apiError instanceof ApiError ? apiError.message : t("profile.nicknameUpdateFailed"),
-        "error"
-      );
+    } catch (cause) {
+      if (account !== webPushAccountRef.current) return;
+      if (cause instanceof ApiError && cause.identifier.endsWith("NICKNAME_CHANGE_COOLDOWN")) {
+        const latest = await api.getUserMe().catch(() => null);
+        if (account !== webPushAccountRef.current) return;
+        if (latest?.user_id === currentUserId) setMe(latest);
+      }
+      setBasicEditError(cause instanceof ApiError ? cause.message : t("profile.nicknameUpdateFailed"));
     } finally {
       setBasicEditSaving(false);
     }
@@ -2079,8 +2094,12 @@ export default function MenuPage() {
 
   const welcomeSummary = useMemo(() => {
     const count = me?.welcome_message_count ?? 0;
-    return count ? t("profile.welcomeMessageCount", { count }) : t("profile.noWelcomeMessages");
+    return count ? t("profile.welcomeMessageCount", { count }) : t("signature.unset");
   }, [me?.welcome_message_count, t]);
+  const basicFeatureIndicator = (rewardId: string) => <span className="menu-feature-trailing">
+    <FeatureDiscoveryMarker rewardId={rewardId} />
+    <span className="material-symbols-outlined setting-row-chevron" aria-hidden="true">chevron_right</span>
+  </span>;
 
   useEffect(() => {
     if (!growthLevelsOpen) return;
@@ -2559,57 +2578,31 @@ export default function MenuPage() {
         {growthReportOpen ? <GrowthReport /> : null}
       </SideDrawer>
 
-      <SideDrawer historyKey="basic-info" onRouteOpen={() => setBasicDrawerOpen(true)} open={basicDrawerOpen} onClose={() => setBasicDrawerOpen(false)} title={t("menu.basicInfo")}>
-        <div className="detail-list">
-          <div className="simple-list">
-            <BirthdayProfileRow/>
-            <button className="simple-row menu-link-row" onClick={() => discoverThen("capability.avatar", () => setAvatarDialogOpen(true))} type="button">
-              <div className="row-main menu-key-cell">
-                <strong>{t("profile.avatar")}</strong>
-              </div>
-              <div className="menu-detail-value">
-                <UserAvatar className="mini-avatar" name={session?.user.name ?? t("brand.user")} uri={me?.avatar_uri ?? session?.user.avatar_uri} />
-              </div>
-              <span className="menu-feature-trailing"><FeatureDiscoveryMarker rewardId="capability.avatar" /><span className="material-symbols-outlined">chevron_right</span></span>
-            </button>
-            {canRenameNickname ? <button className="simple-row menu-link-row" onClick={() => discoverThen(growthLevel >= 12 ? "capability.nickname_7" : growthLevel >= 8 ? "capability.nickname_30" : "capability.nickname_365", () => openBasicEditDialog("name"))} type="button">
-              <div className="row-main menu-key-cell">
-                <strong>{t("profile.nickname")}</strong>
-              </div>
-              <div className="menu-detail-value menu-detail-text">
-                {session?.user.name ?? t("brand.user")}
-              </div>
-              <span className="menu-feature-trailing"><FeatureDiscoveryMarker rewardId={growthLevel >= 12 ? "capability.nickname_7" : growthLevel >= 8 ? "capability.nickname_30" : "capability.nickname_365"} /><span className="material-symbols-outlined">chevron_right</span></span>
-            </button> : null}
-            {canEditWelcome ? <button className="simple-row menu-link-row" onClick={() => discoverThen("capability.welcome", () => openBasicEditDialog("welcome"))} type="button">
-              <div className="row-main menu-key-cell">
-                <strong>{t("profile.welcomeMessages")}</strong>
-              </div>
-              <div className="menu-detail-value menu-detail-text menu-summary-clamp">{welcomeSummary}</div>
-              <span className="menu-feature-trailing"><FeatureDiscoveryMarker rewardId="capability.welcome" /><span className="material-symbols-outlined">chevron_right</span></span>
-            </button> : null}
-            <button className="simple-row menu-link-row" onClick={()=>setSignatureOpen(true)} type="button"><div className="row-main menu-key-cell"><strong>{t('signature.title')}</strong></div><div className="menu-detail-value menu-detail-text menu-summary-clamp">{(me?.signature??session?.user.signature)||t('signature.unset')}</div><span className="material-symbols-outlined">chevron_right</span></button>
+      <SideDrawer historyKey="basic-info" onRouteOpen={() => setBasicDrawerOpen(true)} open={basicDrawerOpen} onClose={() => setBasicDrawerOpen(false)} title={t("menu.basicInfo")} showTitle>
+        <div className="detail-list basic-info-settings">
+          <SettingGroup>
+            <SettingRow title={t("profile.avatar")}
+              value={<UserAvatar className="basic-info-avatar" name={nickname} uri={me?.avatar_uri ?? session?.user.avatar_uri} />}
+              trailing={basicFeatureIndicator("capability.avatar")}
+              onClick={() => discoverThen("capability.avatar", () => setAvatarDialogOpen(true))} />
+            <SettingRow title={t("profile.nickname")} value={nickname} trailing={basicFeatureIndicator(nicknameReward)}
+              onClick={() => discoverThen(nicknameReward, () => openBasicEditDialog("name"))} />
+            <SettingRow title={t("signature.title")} value={signature || t("signature.unset")} onClick={() => openBasicEditDialog("signature")} />
+          </SettingGroup>
+          <SettingGroup>
+            <BirthdayProfileRow />
             <SettingRow title={t("weather.myCity")} value={me?.home_city ? homeCityLabel(me.home_city, language) : t("weather.unset")} onClick={() => setHomeCityDialog("profile")} />
             {weatherSharing && <SettingToggleSelect label={t("weather.shareWithFriends")}
               checked={weatherSharing} disabled={!interfacePreferencesLoaded}
               enabledDescription={t("weather.shareWithFriendsHint")}
               disabledDescription={t("weather.shareDisabledHint")}
-              onChange={async (value) => {
-                try {
-                  await saveInterfacePreferences({ share_home_weather: value });
-                } catch (error) {
-                  showToast(error instanceof ApiError ? error.message : t("personalization.updateFailed"), "error");
-                }
-              }} />}
-          </div>
-          <section className="list-section" aria-label={t("profile.myCard")}>
-            <div className="simple-list">
-              <button className="simple-row menu-link-row" onClick={() => setMyCardOpen(true)} type="button">
-                <div className="row-main menu-key-cell"><strong>{t("profile.myCard")}</strong></div>
-                <span className="material-symbols-outlined">chevron_right</span>
-              </button>
-            </div>
-          </section>
+              onChange={async value => { await saveInterfacePreferences({ share_home_weather: value }); }} />}
+          </SettingGroup>
+          <SettingGroup>
+            <SettingRow title={t("profile.myCard")} onClick={() => setMyCardOpen(true)} />
+            <SettingRow title={t("profile.welcomeMessages")} value={welcomeSummary} trailing={basicFeatureIndicator("capability.welcome")}
+              onClick={() => discoverThen("capability.welcome", () => openBasicEditDialog("welcome"))} />
+          </SettingGroup>
         </div>
       </SideDrawer>
       {homeCityDialog ? <HomeCityDialog
@@ -3837,17 +3830,33 @@ export default function MenuPage() {
       <AvatarCropDialog file={avatarCropFile} busy={avatarSaving} onClose={() => { avatarSelectionRef.current++; setAvatarCropFile(null); }} onConfirm={saveCroppedAvatar} onRequestOriginal={() => avatarOriginalFileInputRef.current?.click()} />
       <InputDialog
         busy={basicEditSaving}
+        confirmDisabled={!basicEditValue.trim() || basicEditValue.trim() === nickname}
         confirmLabel={t("profile.saveNickname")}
         maxLength={MAX_NICKNAME_LENGTH}
         description={t("profile.nicknameLengthHint", { count: MAX_NICKNAME_LENGTH })}
-        onChange={setBasicEditValue}
+        beforeInput={basicEditError ? <p className="profile-setting-error" role="alert">{basicEditError}</p> : undefined}
+        onChange={value => { setBasicEditValue(value); setBasicEditError(""); }}
         onClose={() => setBasicEditField(null)}
         onConfirm={() => void confirmBasicEdit()}
-        open={Boolean(basicEditField)}
+        open={basicEditField === "name" && !basicEditRestriction}
         placeholder={t("profile.nicknamePlaceholder")}
         title={t("profile.editNickname")}
         value={basicEditValue}
       />
+      {basicEditField && basicEditRestriction && <ConfirmDialog open
+        title={t(basicEditField === "name" ? "profile.nickname" : basicEditField === "signature" ? "signature.title" : "profile.welcomeMessages")}
+        confirmLabel={t(basicEditRestriction.needsPassword ? "password.setupNow" : "common.done")}
+        showCancelButton={Boolean(basicEditRestriction.needsPassword)}
+        onClose={() => setBasicEditField(null)}
+        onConfirm={() => {
+          setBasicEditField(null);
+          if (basicEditRestriction.needsPassword) setSecurityDrawerOpen(true);
+        }}>
+        <div className="profile-setting-overview">
+          <p className="profile-setting-current">{basicEditField === "name" ? nickname : basicEditField === "signature" ? signature || t("signature.unset") : welcomeSummary}</p>
+          <ProfileChangeNotice availableAt={basicEditRestriction.availableAt}>{basicEditRestriction.message}</ProfileChangeNotice>
+        </div>
+      </ConfirmDialog>}
       <WelcomeMessageEditor
         avatarCacheKey={me?.avatar_cache_key}
         avatarFrameStyle={me?.avatar_frame_style ?? session?.user.avatar_frame_style}

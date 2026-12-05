@@ -2308,6 +2308,30 @@ html[data-theme="dark"] .user-profile-panel {
   gap: 10px;
 }
 
+.profile-setting-overview { display: grid; gap: 12px; }
+.profile-setting-current {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 1.1rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.profile-setting-note {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+  line-height: 1.6;
+}
+.profile-setting-error {
+  margin: 0;
+  color: var(--danger);
+  font-size: 0.84rem;
+}
+
 .forward-square-privacy-row {
   min-height: 78px;
   border: 1px solid var(--line-soft);
@@ -2430,7 +2454,7 @@ html[data-theme="dark"] .warning-button {
 
 .app-toast-viewport {
   position: fixed;
-  z-index: 80;
+  z-index: max(32010, var(--app-toast-layer, 0));
   right: 14px;
   bottom: calc(88px + env(safe-area-inset-bottom));
   left: 14px;

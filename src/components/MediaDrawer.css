@@ -384,7 +384,6 @@
 .media-drawer-article h2 { font-size: 17px; }
 .media-drawer-article p { color: var(--media-muted); font-size: 13px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
 .media-drawer-article .ghost-button { justify-self: start; }
-body:has(.media-drawer) .app-toast-viewport { z-index: 5200; }
 @media (min-width: 720px) {
   .drawer-backdrop.is-fullscreen-backdrop.media-drawer-backdrop {
     background: #1b261e65;

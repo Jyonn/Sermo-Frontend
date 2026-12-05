@@ -48,3 +48,13 @@
   background: var(--bg-elevated);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06);
 }
+.detail-list.basic-info-settings { gap: 16px; }
+.basic-info-settings .setting-row { grid-template-columns: minmax(0, 1fr) auto; }
+.basic-info-settings .setting-row-copy strong { overflow-wrap: anywhere; }
+.basic-info-settings .setting-select-trigger.is-row { min-height: 58px; }
+.basic-info-settings .basic-info-avatar {
+  display: block;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+}

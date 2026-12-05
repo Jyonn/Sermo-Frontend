@@ -1432,6 +1432,7 @@
   "research.createNeedsVerification": "Verify your account before creating a project.",
   "research.createDenied": "This account cannot create projects. Contact your space administrator.",
   "signature.title": "Signature",
+  "signature.passwordRequired": "Set a password to edit your signature.",
   "signature.hint": "Shown below your name in private chats.",
   "signature.custom": "Custom signature",
   "signature.clear": "No signature",

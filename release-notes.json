@@ -1,17 +1,19 @@
 {
-  "id": "2026.12.06.2",
+  "id": "2026.12.06.3",
   "publishedAt": "2026-12-06",
   "locales": {
     "zh-CN": {
-      "title": "生日全屏祝福",
+      "title": "基础信息与操作提示",
       "items": [
-        "生日当天首次打开友间，登录或解锁后会自动收到全屏生日祝福。"
+        "基础信息按用途分组，昵称和生日的下次可修改时间可在对应弹窗查看。",
+        "操作提示会显示在抽屉和弹窗上方。"
       ]
     },
     "en": {
-      "title": "Full-screen birthday wishes",
+      "title": "Profile settings and feedback",
       "items": [
-        "Open Frienden on your birthday to see a full-screen greeting after signing in or unlocking the app."
+        "Related profile settings are grouped together. Nickname and birthday dialogs show when you can edit them again.",
+        "Feedback stays visible above drawers and dialogs."
       ]
     }
   }

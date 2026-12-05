@@ -12,8 +12,7 @@
 .birthday-date-wheels .duration-wheel-scroll { height: 220px; padding-block: 88px; }
 .birthday-date-wheels .duration-wheel::after { top: 116px; }
 .birthday-date-wheels:disabled { opacity: .6; pointer-events: none; }
-.birthday-policy-note,.birthday-lock-note { font-size: 12px; line-height: 1.9; margin: 0; color: var(--text-muted); }
-.birthday-lock-note { padding: 12px 15px; background: var(--bg-elevated); border: 1px solid var(--line-soft); border-radius: 10px; }
+.birthday-policy-note { font-size: 12px; line-height: 1.9; margin: 0; color: var(--text-muted); }
 .birthday-save { justify-self: start; min-height: 39px; padding: 9px 18px; font-size: 13px; }
 .birthday-letter-editor label { display: grid; gap: 10px; font-size: 13px; color: var(--text-secondary); }
 .birthday-letter-editor textarea { line-height: 1.9; resize: vertical; min-height: 190px; }

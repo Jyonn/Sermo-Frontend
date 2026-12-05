@@ -43,6 +43,7 @@ function schedule(){
       entry.update(index);
       previous=index;
     }
+    document.documentElement.style.setProperty('--app-toast-layer', String(nextOverlayLevel(0,[previous,...external])));
   });
 }
 
