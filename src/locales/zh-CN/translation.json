@@ -3621,6 +3621,12 @@
   "messageSearch.activities": "活动",
   "menu.basicInfo": "基础信息",
   "menu.accountSecurity": "账号与安全",
+  "menu.accountAndPrivacy": "账号与隐私",
+  "menu.privacySettings": "隐私设置",
+  "menu.chatAndSquare": "聊天与广场",
+  "menu.appearanceAndLanguage": "外观与语言",
+  "menu.appsAndActivities": "应用与活动",
+  "menu.general": "通用",
   "menu.permissionsQuotas": "权限与额度",
   "permissionsQuotas.currentSpace": "当前空间",
   "permissionsQuotas.chat": "聊天",
@@ -5352,7 +5358,7 @@
   ,"bgm.keyReady": "待播放"
   ,"bgm.keyPlaying": "播放中"
   ,"bgm.rulesShort": "活动规则"
-  ,"bgm.settingsLocation": "前往语言与个性化设置登场方式"
+  ,"bgm.settingsLocation": "前往聊天设置选择登场方式"
   ,"bgm.settingsSaved": "登场设置已保存"
   ,"bgm.manualNeedsKeys": "请先在活动曲库中装配至少一个按键。"
   ,"bgm.switchStyle": "切换按键器款式"

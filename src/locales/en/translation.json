@@ -3623,6 +3623,12 @@
   "messageSearch.activities": "Activities",
   "menu.basicInfo": "Basic information",
   "menu.accountSecurity": "Account & security",
+  "menu.accountAndPrivacy": "Account & privacy",
+  "menu.privacySettings": "Privacy settings",
+  "menu.chatAndSquare": "Chats & Square",
+  "menu.appearanceAndLanguage": "Appearance & language",
+  "menu.appsAndActivities": "Apps & activities",
+  "menu.general": "General",
   "menu.permissionsQuotas": "Permissions & quotas",
   "permissionsQuotas.currentSpace": "Current space",
   "permissionsQuotas.chat": "Chat",
@@ -5354,7 +5360,7 @@
   ,"bgm.keyReady": "Ready"
   ,"bgm.keyPlaying": "Playing"
   ,"bgm.rulesShort": "Rules"
-  ,"bgm.settingsLocation": "Set your entrance in Language & Personalization"
+  ,"bgm.settingsLocation": "Set your entrance in Chat settings"
   ,"bgm.settingsSaved": "Entrance settings saved"
   ,"bgm.manualNeedsKeys": "Equip at least one key in your activity collection first."
   ,"bgm.switchStyle": "Switch keychain style"

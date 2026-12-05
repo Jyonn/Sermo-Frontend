@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.06.5",
+  "id": "2026.12.06.6",
   "publishedAt": "2026-12-06",
   "locales": {
     "zh-CN": {
-      "title": "液态玻璃按钮",
+      "title": "菜单分组",
       "items": [
-        "广场和聊天记录搜索的返回顶部按钮，以及搜索筛选等操作，适配液态玻璃主题。"
+        "菜单首页归纳为六类，账号、聊天、通知、外观、应用活动和通用设置更容易找。"
       ]
     },
     "en": {
-      "title": "Liquid Glass controls",
+      "title": "A simpler menu",
       "items": [
-        "Back-to-top buttons in Square and chat history search now use Liquid Glass, along with the search filters and actions."
+        "Find related settings under six categories, including account privacy, chats, appearance, notifications, apps, and general settings."
       ]
     }
   }

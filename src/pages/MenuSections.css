@@ -58,3 +58,41 @@
   height: 34px;
   border-radius: 11px;
 }
+.menu-category-list {
+  display: grid;
+  gap: 14px;
+  margin: 0 0 16px;
+}
+
+.menu-category-list .setting-row {
+  min-height: 55px;
+}
+
+.menu-category-list .setting-row-icon {
+  border-radius: 11px;
+  color: var(--text-primary);
+  background: var(--control-surface);
+}
+
+.menu-profile-identity-button {
+  max-inline-size: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: start;
+  justify-self: start;
+}
+
+.menu-profile-identity-button:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.menu-category-details .setting-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.menu-category-details .setting-row-copy strong {
+  overflow-wrap: anywhere;
+}

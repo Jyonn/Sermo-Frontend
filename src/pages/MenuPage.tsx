@@ -513,6 +513,10 @@ export default function MenuPage() {
   const [webPushSaving, setWebPushSaving] = useState(false);
   const [pwaInstallSheetOpen, setPwaInstallSheetOpen] = useState(false);
   const [updateCheckOpen, setUpdateCheckOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [privacyMenuOpen, setPrivacyMenuOpen] = useState(false);
+  const [conversationPreferencesOpen, setConversationPreferencesOpen] = useState(false);
+  const [generalMenuOpen, setGeneralMenuOpen] = useState(false);
   const { checking: updateChecking, result: updateCheckResult } = useSyncExternalStore(subscribePwaUpdateCheck, getPwaUpdateCheckSnapshot);
   const [travelMapOpen, setTravelMapOpen] = useState(false);
   const [cloudResourcesOpen, setCloudResourcesOpen] = useState(false);
@@ -573,7 +577,7 @@ export default function MenuPage() {
   useEffect(() => { if (!bgmSettingsAvailable) setBgmSettingsOpen(false); }, [bgmSettingsAvailable]);
   const [quickActionsSettingsOpen, setQuickActionsSettingsOpen] = useState(false);
   useEffect(() => {
-    if (!personalizationDrawerOpen || !session) return;
+    if (!chatSettingsOpen || !session) return;
     const controller = new AbortController();
     const scope = `${session.user.space_id}:${session.user.user_id}`;
     setBgmCollection(null);
@@ -582,7 +586,7 @@ export default function MenuPage() {
       if (!controller.signal.aborted) setBgmCollection(bgmRunAvailable(activity) && activity?.bgm?.joined ? { scope, key: activity.key, activity } : null);
     }).catch(() => undefined);
     return () => controller.abort();
-  }, [personalizationDrawerOpen, session?.user.space_id, session?.user.user_id, refreshBgmPlayback]);
+  }, [chatSettingsOpen, session?.user.space_id, session?.user.user_id, refreshBgmPlayback]);
   const [personalizationSaving, setPersonalizationSaving] = useState(false);
   const [chatBackgroundSaving, setChatBackgroundSaving] = useState(false);
   const [chatBackgroundDraft, setChatBackgroundDraft] = useState<ChatBackgroundTheme>("default");
@@ -2261,6 +2265,16 @@ export default function MenuPage() {
     </div>;
   };
 
+  const showChatPreferences = !spaceFeatures.ready || spaceFeatures.chatEnabled || spaceFeatures.submissionEnabled;
+  const showSquarePreferences = !spaceFeatures.ready || spaceFeatures.squareEnabled;
+  const canOpenSpaceDashboard = Boolean(me?.official ?? session?.user.official);
+  const canOpenDiagnostics = Boolean(me?.verified ?? session?.user.verified);
+  const menuIcon = (icon: string) => <span className="material-symbols-outlined" aria-hidden="true">{icon}</span>;
+  const updateStatus = updateChecking ? t("update.checking")
+    : updateCheckResult?.updateAvailable ? t("update.available")
+    : updateCheckResult?.sources.every(source => source.status === "error") ? t("update.unavailable")
+    : updateCheckResult ? t("update.latest") : t("update.current", { version: CURRENT_RELEASE.id });
+
   return (
     <AppChrome title={t("menu.title")} hideTopbar shellClassName="desktop-tab-shell menu-tab-shell">
       <section className="page-stack">
@@ -2283,25 +2297,16 @@ export default function MenuPage() {
           ) : null}
         />
         <div className="tab-page-body">
-        {spaceFeatures.annualRecapAvailable && session && (
-          <>
-            <button className="simple-row menu-link-row" onClick={() => setAnnualRecapOpen(true)} type="button">
-              <span className="material-symbols-outlined" aria-hidden="true">mail</span>
-              <strong>{t("recap.title")}</strong>
-              <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
-            </button>
-            {annualRecapOpen && <AnnualRecap key={session.user.user_id} name={session.user.name} spaceName={space?.name} onClose={() => setAnnualRecapOpen(false)} />}
-          </>
-        )}
         <div className="menu-profile-card">
           <button className="profile-avatar-button menu-profile-avatar" onClick={() => setAvatarDialogOpen(true)} type="button">
             <UserAvatar className="avatar-large" frame={me?.avatar_frame_style} name={session?.user.name ?? t("brand.user")} uri={me?.avatar_uri ?? session?.user.avatar_uri} />
           </button>
           <div className="row-main menu-profile-copy">
-            <div className="menu-profile-heading">
+            <button className="menu-profile-heading menu-profile-identity-button" onClick={() => setBasicDrawerOpen(true)} type="button"
+              title={t("menu.basicInfo")}>
               <strong>{session?.user.name ?? t("brand.user")}</strong>
               {space?.slug ? <span>@{space.slug}</span> : null}
-            </div>
+            </button>
             <button className={`menu-growth-entry stage-${currentLevelStage}`} onClick={() => setGrowthDrawerOpen(true)} type="button">
               <GrowthLevelBadge className="menu-growth-level" name={me?.growth_level_name || me?.growth?.name} level={me?.growth?.level ?? 1} />
               <span className="menu-growth-identity">
@@ -2321,127 +2326,73 @@ export default function MenuPage() {
             <QrCodeIcon />
           </button>
         </div>
-        <section className="list-section">
-          <div className="simple-list">
-            <button className="simple-row menu-link-row" onClick={() => setBasicDrawerOpen(true)} type="button">
-              <div className="row-main">
-                <strong>{t("menu.basicInfo")}</strong>
-              </div>
-              <span className="material-symbols-outlined">chevron_right</span>
-            </button>
-            <button className="simple-row menu-link-row" onClick={() => setSecurityDrawerOpen(true)} type="button">
-              <div className="row-main">
-                <strong className="menu-update-label">{t("menu.accountSecurity")}{offlineDisplayDot}</strong>
-              </div>
-              <span className="material-symbols-outlined">chevron_right</span>
-            </button>
-            <button className="simple-row menu-link-row" onClick={() => setPermissionQuotasOpen(true)} type="button">
-              <div className="row-main">
-                <strong>{t("menu.permissionsQuotas")}</strong>
-              </div>
-              <span className="material-symbols-outlined">chevron_right</span>
-            </button>
-            {Boolean(me?.official ?? session?.user.official) ? (
-              <button
-                className="simple-row menu-link-row"
-                disabled={adminDashboardOpening}
-                onClick={() => void openAdminDashboard()}
-                type="button"
-              >
-                <div className="row-main">
-                  <strong>{t("menu.dashboard")}</strong>
-                </div>
-                <span className={`material-symbols-outlined${adminDashboardOpening ? " is-spinning" : ""}`}>
-                  {adminDashboardOpening ? "progress_activity" : "chevron_right"}
-                </span>
-              </button>
-            ) : null}
-          </div>
-        </section>
-
-        <section className="list-section">
-          <div className="simple-list">
-            {!standalonePwa ? (
-              <button className="simple-row menu-link-row" onClick={() => setPwaInstallSheetOpen(true)} type="button">
-                <div className="row-main">
-                  <strong>{t("pwa.installDesktop")}</strong>
-                </div>
-                <span className="material-symbols-outlined">chevron_right</span>
-              </button>
-            ) : null}
-            <button className="simple-row menu-link-row" onClick={openChannelsEntry} type="button">
-              <div className="row-main">
-                <strong>{t("menu.notifications")}</strong>
-              </div>
-              <span className="material-symbols-outlined">chevron_right</span>
-            </button>
-          </div>
-        </section>
-
-        <section className="list-section">
-          <div className="simple-list">
-            <button className="simple-row menu-link-row" onClick={() => setPersonalizationDrawerOpen(true)} type="button">
-              <div className="row-main">
-                <strong className="menu-update-label">{t("menu.personalization")}{themeNew ? <ThemeDiscoveryDot/> : newAppearance ? <FeatureDiscoveryMarker rewardId={newAppearance}/> : <CallShortcutDiscoveryMarker/>}</strong>
-              </div>
-              <span className="material-symbols-outlined">chevron_right</span>
-            </button>
-            <button className="simple-row menu-link-row" onClick={()=>setActivitiesOpen(true)} type="button"><div className="row-main"><strong>{t('activity.title')}</strong></div><span className="material-symbols-outlined">chevron_right</span></button>
-            <button className="simple-row menu-link-row" onClick={() => setMoreAppsOpen(true)} type="button">
-              <div className="row-main">
-                <strong>{t("apps.more")}</strong>
-              </div>
-              <span className="material-symbols-outlined">chevron_right</span>
-            </button>
-          </div>
-        </section>
-
-        <section className="list-section menu-update-section">
-          <div className="simple-list">
-            <button className="simple-row menu-link-row menu-update-row" onClick={openUpdateCheck} type="button">
-              <div className="row-main">
-                <strong className="menu-update-label">{t("update.check")}<UpdateAvailableDot/></strong>
-                <span>
-                  {updateChecking
-                    ? t("update.checking")
-                    : updateCheckResult?.updateAvailable
-                      ? t("update.available")
-                      : updateCheckResult && updateCheckResult.sources.every((source) => source.status === "error")
-                        ? t("update.unavailable")
-                        : updateCheckResult
-                          ? t("update.latest")
-                          : t("update.current", { version: CURRENT_RELEASE.id })}
-                </span>
-              </div>
-              <span className={`material-symbols-outlined${updateChecking ? " is-spinning" : ""}`}>
-                {updateChecking ? "progress_activity" : updateCheckResult?.updateAvailable ? "new_releases" : "system_update"}
-              </span>
-            </button>
-          </div>
-        </section>
-
-        <section className="list-section">
-          <div className="simple-list">
-            {isDesktopViewport?<button className="simple-row menu-link-row" onClick={()=>void openAccountSwitcher()} type="button"><div className="row-main"><strong>{t('menu.switchAccount')}</strong></div><span className="material-symbols-outlined">chevron_right</span></button>:null}
-            <button className="simple-row menu-link-row" onClick={() => setOtherAccountConfirmOpen(true)} type="button">
-              <div className="row-main"><strong>{t("pwa.otherAccount")}</strong></div>
-              <span className="material-symbols-outlined">person_add</span>
-            </button>
-          </div>
-        </section>
-        <section className="list-section">
-          <div className="simple-list">
-            <button className="simple-row menu-link-row danger-row menu-danger-row" onClick={() => setLeaveConfirmOpen(true)} type="button">
-              <div className="row-main">
-                <strong>{t("auth.logout")}</strong>
-              </div>
-              <span className="material-symbols-outlined">logout</span>
-            </button>
-          </div>
-        </section>
+        <nav className="menu-category-list" aria-label={t("menu.title")}>
+          <SettingGroup>
+            <SettingRow icon={menuIcon("manage_accounts")} onClick={() => setAccountMenuOpen(true)}
+              title={<span className="menu-update-label">{t("menu.accountAndPrivacy")}{offlineDisplayDot}</span>} />
+            {(showChatPreferences || showSquarePreferences) && <SettingRow icon={menuIcon("forum")} onClick={() => setConversationPreferencesOpen(true)}
+              title={<span className="menu-update-label">{t("menu.chatAndSquare")}{showChatPreferences && <CallShortcutDiscoveryMarker />}</span>} />}
+            <SettingRow icon={menuIcon("notifications")} title={t("menu.notifications")} onClick={openChannelsEntry} />
+            <SettingRow icon={menuIcon("palette")} onClick={() => setPersonalizationDrawerOpen(true)}
+              title={<span className="menu-update-label">{t("menu.appearanceAndLanguage")}{themeNew ? <ThemeDiscoveryDot /> : newAppearance ? <FeatureDiscoveryMarker rewardId={newAppearance} /> : null}</span>} />
+          </SettingGroup>
+          <SettingGroup>
+            <SettingRow icon={menuIcon("apps")} title={t("menu.appsAndActivities")} onClick={() => setMoreAppsOpen(true)} />
+            <SettingRow icon={menuIcon("settings")} onClick={() => setGeneralMenuOpen(true)}
+              title={<span className="menu-update-label">{t("menu.general")}<UpdateAvailableDot /></span>} />
+          </SettingGroup>
+        </nav>
 
         </div>
       </section>
+
+      <SideDrawer historyKey="account-preferences" onRouteOpen={() => setAccountMenuOpen(true)}
+        open={accountMenuOpen} onClose={() => setAccountMenuOpen(false)} title={t("menu.accountAndPrivacy")} showTitle>
+        <div className="detail-list menu-category-details">
+          <SettingGroup>
+            <SettingRow title={t("menu.basicInfo")} onClick={() => setBasicDrawerOpen(true)} />
+            <SettingRow title={t("menu.accountSecurity")} onClick={() => setSecurityDrawerOpen(true)} />
+            <SettingRow title={<span className="menu-update-label">{t("menu.privacySettings")}{offlineDisplayDot}</span>}
+              onClick={() => setPrivacyMenuOpen(true)} />
+            <SettingRow title={t("menu.permissionsQuotas")} onClick={() => setPermissionQuotasOpen(true)} />
+          </SettingGroup>
+          <SettingGroup>
+            <SettingRow title={t("menu.switchAccount")} onClick={() => void openAccountSwitcher()} />
+            <SettingRow title={t("pwa.otherAccount")} onClick={() => setOtherAccountConfirmOpen(true)} />
+          </SettingGroup>
+          <SettingGroup>
+            <SettingRow title={t("auth.logout")} tone="danger" onClick={() => setLeaveConfirmOpen(true)} />
+          </SettingGroup>
+        </div>
+      </SideDrawer>
+
+      <SideDrawer historyKey="chat-preferences" onRouteOpen={() => setConversationPreferencesOpen(true)}
+        open={conversationPreferencesOpen} onClose={() => setConversationPreferencesOpen(false)} title={t("menu.chatAndSquare")} showTitle>
+        <div className="detail-list menu-category-details">
+          <SettingGroup>
+            {showChatPreferences && <SettingRow title={<span className="menu-update-label">{t("nav.chats")}<CallShortcutDiscoveryMarker /></span>}
+              onClick={() => setChatSettingsOpen(true)} />}
+            {showSquarePreferences && <SettingRow title={t("nav.square")} onClick={() => setSquareSettingsOpen(true)} />}
+          </SettingGroup>
+        </div>
+      </SideDrawer>
+
+      <SideDrawer historyKey="general" onRouteOpen={() => setGeneralMenuOpen(true)}
+        open={generalMenuOpen} onClose={() => setGeneralMenuOpen(false)} title={t("menu.general")} showTitle>
+        <div className="detail-list menu-category-details">
+          <SettingGroup>
+            {!standalonePwa && <SettingRow title={t("pwa.installDesktop")} onClick={() => setPwaInstallSheetOpen(true)} />}
+            <SettingRow title={<span className="menu-update-label">{t("update.check")}<UpdateAvailableDot /></span>}
+              value={updateStatus} onClick={openUpdateCheck} />
+          </SettingGroup>
+          {(canOpenSpaceDashboard || canOpenDiagnostics || platformAdminSession) && <SettingGroup>
+            {canOpenSpaceDashboard && <SettingRow title={t("menu.dashboard")} disabled={adminDashboardOpening}
+              value={adminDashboardOpening ? t("common.loading") : undefined} onClick={() => void openAdminDashboard()} />}
+            {platformAdminSession && <SettingRow title={t("oauth.platformManage")} onClick={() => navigate("/admin?section=oauth")} />}
+            {canOpenDiagnostics && <SettingRow title={t("diagnostics.developerTools")} onClick={() => setDeveloperDrawerOpen(true)} />}
+          </SettingGroup>}
+        </div>
+      </SideDrawer>
 
       <PwaInstallSheet
         onClose={() => setPwaInstallSheetOpen(false)}
@@ -2459,12 +2410,13 @@ export default function MenuPage() {
         open={updateCheckOpen}
         result={updateCheckResult}
       />
-      <CloudResourceDrawer onRouteOpen={() => setCloudResourcesOpen(true)} onClose={() => setCloudResourcesOpen(false)} open={cloudResourcesOpen} />
-      <TravelMapDrawer historyKey="travel-map" onRouteOpen={() => setTravelMapOpen(true)} open={travelMapOpen} onClose={() => setTravelMapOpen(false)} />
-      <SideDrawer historyKey="activities" onRouteOpen={()=>setActivitiesOpen(true)} open={activitiesOpen} onClose={()=>setActivitiesOpen(false)} title={t('activity.title')}>{activitiesOpen?<ActivityDirectory vip={me?.permanent_vip_campaign}/>:null}</SideDrawer>
-      <SideDrawer historyKey="more-apps" onRouteOpen={() => setMoreAppsOpen(true)} open={moreAppsOpen} onClose={() => setMoreAppsOpen(false)} title={t("apps.more")}>
+      <SideDrawer historyKey="more-apps" onRouteOpen={() => setMoreAppsOpen(true)} open={moreAppsOpen} onClose={() => setMoreAppsOpen(false)} title={t("menu.appsAndActivities")} showTitle>
         <div className="more-apps-drawer menu-settings-section">
-          {platformAdminSession ? <button className="simple-row menu-link-row" type="button" onClick={() => navigate("/admin?section=oauth")}>{t("oauth.platformManage")}</button> : null}
+          <SettingGroup>
+            <SettingRow title={t("activity.title")} onClick={() => setActivitiesOpen(true)} />
+            {spaceFeatures.annualRecapAvailable && session
+              ? <SettingRow title={t("recap.title")} onClick={() => setAnnualRecapOpen(true)} /> : null}
+          </SettingGroup>
           <section className="more-apps-group" aria-label={t("apps.externalGroup")}>
             <h2>{t("apps.externalGroup")}</h2>
             <div className="more-apps-section">
@@ -2489,12 +2441,12 @@ export default function MenuPage() {
           <section className="more-apps-group" aria-label={t("apps.builtinGroup")}>
             <h2>{t("apps.builtinGroup")}</h2>
             <div className="more-apps-section">
-            <button className="more-apps-row" onClick={() => { setMoreAppsOpen(false); setTravelMapOpen(true); }} type="button">
+            <button className="more-apps-row" onClick={() => setTravelMapOpen(true)} type="button">
               <span className="more-apps-icon material-symbols-outlined">explore</span>
               <span><strong>{t("travelMap.myTitle")}</strong><small>{t("apps.travelHint")}</small></span>
               <span className="material-symbols-outlined">chevron_right</span>
             </button>
-            <button className="more-apps-row" onClick={() => { setMoreAppsOpen(false); setCloudResourcesOpen(true); }} type="button">
+            <button className="more-apps-row" onClick={() => setCloudResourcesOpen(true)} type="button">
               <span className="more-apps-icon material-symbols-outlined">cloud</span>
               <span><strong>{t("cloudResources.title")}</strong><small>{t("apps.cloudHint")}</small></span>
               <span className="material-symbols-outlined">chevron_right</span>
@@ -2503,6 +2455,14 @@ export default function MenuPage() {
           </section>
         </div>
       </SideDrawer>
+      <CloudResourceDrawer onRouteOpen={() => setCloudResourcesOpen(true)} onClose={() => setCloudResourcesOpen(false)} open={cloudResourcesOpen} />
+      <TravelMapDrawer historyKey="travel-map" onRouteOpen={() => setTravelMapOpen(true)} open={travelMapOpen} onClose={() => setTravelMapOpen(false)} />
+      <SideDrawer historyKey="activities" onRouteOpen={() => setActivitiesOpen(true)} open={activitiesOpen}
+        onClose={() => setActivitiesOpen(false)} title={t("activity.title")} showTitle>
+        {activitiesOpen ? <ActivityDirectory vip={me?.permanent_vip_campaign} /> : null}
+      </SideDrawer>
+      {spaceFeatures.annualRecapAvailable && session && annualRecapOpen
+        ? <AnnualRecap key={session.user.user_id} name={session.user.name} spaceName={space?.name} onClose={() => setAnnualRecapOpen(false)} /> : null}
       <PockloDrawer key={pockloScope} open={pockloOpen} onClose={() => setPockloOpen(false)} scope={pockloScope} returnError={pockloReturnError} />
       <DropDrawer key={'drop:'+pockloScope} open={dropOpen} onClose={()=>setDropOpen(false)} scope={pockloScope} returnError={dropReturnError}/>
       <SideDrawer historyKey="chronelle" open={chronelleDetailsOpen} onRouteOpen={() => setChronelleDetailsOpen(true)}
@@ -2626,7 +2586,7 @@ export default function MenuPage() {
       </SideDrawer> : null}
       <SideDrawer historyKey="chat-actions" onRouteOpen={() => setQuickActionsSettingsOpen(true)} open={quickActionsSettingsOpen} onClose={() => {acknowledgeCallShortcut();setQuickActionsSettingsOpen(false)}} title={t("quickActions.title")} showTitle><ChatQuickActionSettings /></SideDrawer>
       <SettingsDialog className="personal-theme-dialog" open={themeDialogOpen} onClose={()=>setThemeDialogOpen(false)} title={t('menu.siteTheme')}>{themeDialogOpen?<PersonalThemeSettings/>:null}</SettingsDialog>
-      <SideDrawer historyKey="personalization" onRouteOpen={() => setPersonalizationDrawerOpen(true)} open={personalizationDrawerOpen} onClose={() => setPersonalizationDrawerOpen(false)} title={t("menu.personalization")}>
+      <SideDrawer historyKey="personalization" onRouteOpen={() => setPersonalizationDrawerOpen(true)} open={personalizationDrawerOpen} onClose={() => setPersonalizationDrawerOpen(false)} title={t("menu.appearanceAndLanguage")} showTitle>
         <div className="personalization-drawer">
           <SettingGroup>
             <SettingSelect<ThemePreference>
@@ -2655,10 +2615,6 @@ export default function MenuPage() {
               ]}
               value={languagePreference}
             />
-          </SettingGroup>
-          <SettingGroup>
-            <SettingRow title={<span className="menu-update-label">{t("nav.chats")}<CallShortcutDiscoveryMarker/></span>} onClick={() => setChatSettingsOpen(true)} />
-            <SettingRow title={t("nav.square")} onClick={() => setSquareSettingsOpen(true)} />
           </SettingGroup>
           <SettingGroup>
             <SettingRow
@@ -3057,26 +3013,10 @@ export default function MenuPage() {
       <PermissionQuotaDrawer open={permissionQuotasOpen} onOpen={() => setPermissionQuotasOpen(true)}
         onClose={() => setPermissionQuotasOpen(false)} userId={currentUserId} spaceId={session?.user.space_id} />
 
-      <SideDrawer
-        historyKey="account-security"
-        onRouteOpen={() => setSecurityDrawerOpen(true)}
-        open={securityDrawerOpen}
-        onClose={() => {
-          setSecurityDrawerOpen(false);
-          if (new URLSearchParams(location.search).get("drawer") === "security") {
-            navigate("/app/menu", { replace: true });
-          }
-        }}
-        title={t("menu.accountSecurity")}
-      >
-        <div className="detail-list account-security-sections">
+      <SideDrawer historyKey="privacy-settings" onRouteOpen={() => setPrivacyMenuOpen(true)}
+        open={privacyMenuOpen} onClose={() => setPrivacyMenuOpen(false)} title={t("menu.privacySettings")} showTitle>
+        <div className="detail-list menu-category-details">
           <SettingGroup>
-            <SettingRow onClick={() => setPasswordSheetOpen(true)} title={hasPassword ? t("password.change") : t("password.setup")} />
-            <SettingRow
-              value={gestureEnabled ? t("gesture.lockAfter", { count: gestureLockAfterMinutes }) : t("common.notEnabled")}
-              onClick={() => setGestureSheetOpen(true)}
-              title={t("gesture.title")}
-            />
             <SettingSelect
               key={webPushAccountRef.current}
               label={t("account.private")}
@@ -3128,6 +3068,31 @@ export default function MenuPage() {
               onChange={value => saveInterfacePreferences({ offline_display: value, offline_display_seen: true })}
             />
           </SettingGroup>
+        </div>
+      </SideDrawer>
+
+      <SideDrawer
+        historyKey="account-security"
+        onRouteOpen={() => setSecurityDrawerOpen(true)}
+        open={securityDrawerOpen}
+        onClose={() => {
+          setSecurityDrawerOpen(false);
+          if (new URLSearchParams(location.search).get("drawer") === "security") {
+            navigate("/app/menu", { replace: true });
+          }
+        }}
+        title={t("menu.accountSecurity")}
+        showTitle
+      >
+        <div className="detail-list account-security-sections">
+          <SettingGroup>
+            <SettingRow onClick={() => setPasswordSheetOpen(true)} title={hasPassword ? t("password.change") : t("password.setup")} />
+            <SettingRow
+              value={gestureEnabled ? t("gesture.lockAfter", { count: gestureLockAfterMinutes }) : t("common.notEnabled")}
+              onClick={() => setGestureSheetOpen(true)}
+              title={t("gesture.title")}
+            />
+          </SettingGroup>
           <SettingGroup className="account-binding-group">
             {boundBindingChannels.map((kind) => (
               <SettingRow
@@ -3148,13 +3113,6 @@ export default function MenuPage() {
               />
             ) : null}
           </SettingGroup>
-          {(me?.verified ?? session?.user.verified) ? <SettingGroup>
-            <SettingRow
-              icon={<span className="material-symbols-outlined">bug_report</span>}
-              onClick={() => setDeveloperDrawerOpen(true)}
-              title={t("diagnostics.developerTools")}
-            />
-          </SettingGroup> : null}
           <SettingGroup>
             {wechatBound ? (
               <SettingRow
@@ -3174,7 +3132,8 @@ export default function MenuPage() {
         </div>
       </SideDrawer>
 
-      <SideDrawer historyKey="developer-tools" onClose={() => setDeveloperDrawerOpen(false)} open={developerDrawerOpen && Boolean(me?.verified ?? session?.user.verified)} title={t("diagnostics.developerTools")}>
+      {canOpenDiagnostics && <SideDrawer historyKey="developer-tools" onRouteOpen={() => setDeveloperDrawerOpen(true)} onClose={() => setDeveloperDrawerOpen(false)}
+        open={developerDrawerOpen} title={t("diagnostics.developerTools")} showTitle>
         <div className="detail-list account-security-sections">
           <SettingGroup>
             <SettingToggleSelect
@@ -3195,7 +3154,7 @@ export default function MenuPage() {
           </SettingGroup>
           <p className="chat-diagnostics-settings-note">{t("diagnostics.privacy")}</p>
         </div>
-      </SideDrawer>
+      </SideDrawer>}
 
       <ActionSheet
         open={bindMoreOpen}
@@ -3318,7 +3277,7 @@ export default function MenuPage() {
       ) : null}
 
       <SignatureSettings key={`${session?.user.space_id}:${currentUserId}`} open={signatureOpen} onOpen={()=>setSignatureOpen(true)} value={me?.signature??session?.user.signature??''} onClose={()=>setSignatureOpen(false)} onSave={async signature=>{const account=webPushAccountRef.current;const payload=await api.updateUserSignature(signature);if(account!==webPushAccountRef.current||payload.user_id!==currentUserId)throw new Error(t('webPush.accountChanged'));setMe(current=>current?{...current,signature:payload.signature}:current);patchSessionUser({signature:payload.signature});showToast(t('signature.saved'));}}/>
-      <SideDrawer historyKey="notifications" onRouteOpen={() => setChannelsDrawerOpen(true)} open={channelsDrawerOpen} onClose={() => setChannelsDrawerOpen(false)} title={t("menu.notifications")}>
+      <SideDrawer historyKey="notifications" onRouteOpen={() => setChannelsDrawerOpen(true)} open={channelsDrawerOpen} onClose={() => setChannelsDrawerOpen(false)} title={t("menu.notifications")} showTitle>
         <div className="notification-routing-drawer menu-settings-section">
           <DrawerTabs label={t("menu.notifications")} value={notificationSettingsMode} onChange={setNotificationSettingsMode} items={[{ value: "type", label: t("notification.byType") }, { value: "channel", label: t("notification.byChannel") }]} />
           {!spaceFeatures.ready ? <ContentLoader label={t('common.loading')} rows={2}/> : notificationSettingsMode === "channel" ? (
