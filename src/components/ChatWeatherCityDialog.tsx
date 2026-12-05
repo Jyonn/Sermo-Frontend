@@ -39,13 +39,16 @@ export function ChatWeatherCityDialog({ report, failed, home, canRequest, save, 
   return <SettingsDialog open title={t("weather.chat.title")} onClose={() => { if (!busy) onClose(); }}>
     <div className="home-city-form">
       {report ? <>
-        <p>{t("weather.chat.hint")}</p>
+        <dl className="chat-weather-city-summary">
+          <dt>{t("weather.chat.current")}</dt>
+          <dd>{cityLabel(report.city)}</dd>
+        </dl>
         <SettingGroup>
-          <SettingRow title={t("weather.myCity")} description={cityLabel(home)} disabled={busy || !home}
+          <SettingRow title={t("weather.myCity")} description={report.source === "self" ? undefined : cityLabel(home)} disabled={busy || !home}
             onClick={() => void select(() => save("self"))} trailing={report.source === "self" ? <span className="material-symbols-outlined" aria-label={t("weather.chat.current")}>check</span> : undefined} />
-          <SettingRow title={t("weather.chat.custom")} description={report.source === "custom" ? cityLabel(report.city) : undefined}
+          <SettingRow title={t("weather.chat.custom")}
             disabled={busy} onClick={() => setCustom(true)} trailing={report.source === "custom" ? <span className="material-symbols-outlined" aria-label={t("weather.chat.current")}>check</span> : undefined} />
-          {report.shared_city ? <SettingRow title={t("weather.chat.sharedCity")} description={cityLabel(report.shared_city)} disabled={busy}
+          {report.shared_city ? <SettingRow title={t("weather.chat.sharedCity")} description={report.source === "shared" ? undefined : cityLabel(report.shared_city)} disabled={busy}
             onClick={() => void select(() => save("shared"))} trailing={report.source === "shared" ? <span className="material-symbols-outlined" aria-label={t("weather.chat.current")}>check</span> : undefined} /> : null}
         </SettingGroup>
         {canRequest ? <SettingGroup><SettingRow title={t("weather.chat.askPeer")} icon={<span className="material-symbols-outlined" aria-hidden="true">person_pin_circle</span>}

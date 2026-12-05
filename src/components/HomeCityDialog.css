@@ -11,6 +11,30 @@
   line-height: 1.5;
 }
 
+.chat-weather-city-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 0 2px 2px;
+  font-size: .875rem;
+  line-height: 1.5;
+}
+
+.chat-weather-city-summary dt {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.chat-weather-city-summary dd {
+  min-width: 0;
+  margin: 0;
+  color: var(--text-primary);
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+
 .home-city-locate,
 .home-city-selection {
   display: flex;

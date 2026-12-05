@@ -36,11 +36,11 @@
   background-image: none;
 }
 
-.city-weather-caption {
+.city-weather-preview-caption {
   position: absolute;
   z-index: 1;
   inset-inline-end: 14px;
-  inset-block-end: calc(var(--chat-composer-height, 0px) + 12px);
+  inset-block-end: 10px;
   display: flex;
   max-inline-size: min(75%, 240px);
   align-items: center;
@@ -54,9 +54,8 @@
   line-height: 1.35;
 }
 
-.city-weather-caption > .material-symbols-outlined { font-size: 14px; }
-.city-weather-caption > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.is-preview-scene .city-weather-caption { inset-block-end: 10px; }
+.city-weather-preview-caption > .material-symbols-outlined { font-size: 14px; }
+.city-weather-preview-caption > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .chat-detail-scene .city-weather-wallpaper > .weather-artwork-wallpaper {
   inset: 50% auto auto 50%;

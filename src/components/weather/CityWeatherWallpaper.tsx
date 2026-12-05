@@ -53,10 +53,10 @@ function weatherScene(theme: Theme, code: number | undefined, kind: WeatherCondi
 
 type WeatherScene = ReturnType<typeof weatherScene>;
 
-export function CityWeatherWallpaper({ theme, weather, cityLabel, sample = false, animate = true, preview, preloadWeather = false }: {
+export function CityWeatherWallpaper({ theme, weather, previewCityLabel, sample = false, animate = true, preview, preloadWeather = false }: {
   theme: Theme;
   weather?: WeatherCondition | null;
-  cityLabel?: string;
+  previewCityLabel?: string;
   sample?: boolean;
   animate?: boolean;
   preview?: { scenario: WeatherScenario; daylight: boolean };
@@ -103,7 +103,7 @@ export function CityWeatherWallpaper({ theme, weather, cityLabel, sample = false
 
   return (
     <div
-      aria-hidden={!cityLabel || undefined}
+      aria-hidden={!previewCityLabel || undefined}
       className={`city-weather-wallpaper${animate ? "" : " is-still"}`}
       data-weather-code={code}
       data-weather-night={!displayedScene.daylight || undefined}
@@ -121,9 +121,9 @@ export function CityWeatherWallpaper({ theme, weather, cityLabel, sample = false
           : <WeatherArtwork key={layer.key} style={layer.style} kind={layer.kind} daylight={layer.daylight}
             palette={layer.palette} animate={animate} transparent className={layerClass} />;
       })}
-      {cityLabel && <span className="city-weather-caption">
+      {previewCityLabel && <span className="city-weather-preview-caption">
         <span className="material-symbols-outlined" aria-hidden="true">location_on</span>
-        <span>{cityLabel}</span>
+        <span>{previewCityLabel}</span>
       </span>}
     </div>
   );

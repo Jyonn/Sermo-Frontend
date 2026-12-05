@@ -96,7 +96,7 @@ import { ContentDatePicker } from "../components/ContentDatePicker";
 import { CloudFilePickerSheet } from "../components/CloudFilePickerSheet";
 import { FeedbackState } from "../components/FeedbackState";
 import { FriendenLivingWallpaper } from "../components/FriendenLivingWallpaper";
-import { homeCityLabel, isWeatherBackgroundStyle, type ChatWeatherCity, type ChatWeatherReply, type WeatherCondition } from "../lib/cityWeather";
+import { isWeatherBackgroundStyle, type ChatWeatherCity, type ChatWeatherReply, type WeatherCondition } from "../lib/cityWeather";
 import { useInterfacePreferences } from "../lib/interfacePreferences";
 import { useChatWeatherCity } from "../lib/useHomeWeather";
 import { ChatWeatherCityDialog, ChatWeatherResponseDialog } from "../components/ChatWeatherCityDialog";
@@ -3811,7 +3811,6 @@ function LiveChatsPage({
     `${weatherRevision}:${weatherSystemMessage?.id}:${weatherSystemMessage?.payload?.weather_city_status}:${myWeatherCity?.id}`);
   const weatherReport = weatherCityState?.report ?? null;
   const chatWeather = weatherReport?.weather ?? null;
-  const weatherCity = weatherReport ? weatherReport.city : myWeatherCity;
 
   const finishWeatherChange = (panel: NonNullable<typeof weatherPanel>, dto?: ChatMessageDTO) => {
     if (weatherScopeRef.current !== panel.scope) return;
@@ -7932,8 +7931,6 @@ function LiveChatsPage({
   const chatBackgroundTheme = showChatWallpaper && !christmasOverridesBackground
     ? preferredChatBackgroundTheme : "default";
   const hasDecorativeChatBackground = chatBackgroundTheme !== "default";
-  const chatWeatherCityLabel = isWeatherBackgroundStyle(chatBackgroundTheme) && weatherCity
-    ? homeCityLabel(weatherCity, language) : undefined;
   const chatWallpaperToneClass = hasDecorativeChatBackground
     ? DARK_CHAT_BACKGROUND_THEMES.has(chatBackgroundTheme) || (isWeatherBackgroundStyle(chatBackgroundTheme) && chatWeather?.daylight === false)
       ? " is-dark-wallpaper" : " is-light-wallpaper"
@@ -8231,8 +8228,7 @@ function LiveChatsPage({
                 }}
               >
               {hasDecorativeChatBackground
-                ? <FriendenLivingWallpaper theme={chatBackgroundTheme} weather={chatWeather}
-                  weatherCity={chatWeatherCityLabel} preloadWeather /> : null}
+                ? <FriendenLivingWallpaper theme={chatBackgroundTheme} weather={chatWeather} preloadWeather /> : null}
               <div className="christmas-composer-fir" aria-hidden="true" />
               {displayedChat ? <ChatQuickActions key={`${currentUserId}:${displayedChat.id}`} open={showQuickActions} loading={quickActionsLoading} actions={effectiveQuickActions} calendar={chatCalendar && displayedDirectPeer ? <ChatCalendarAvailability data={chatCalendar} friendName={displayedDirectPeer.name} quick /> : undefined} lockedCount={orderedPinnedMessages.length} lockedBy={orderedPinnedMessages[0] ? pinnedByLabel(orderedPinnedMessages[0]) : ""} lockedPreview={orderedPinnedMessages[0] ? pinnedMessagePreview(orderedPinnedMessages[0]) : ""} copyCount={copySuggestions.items.length} copyPreview={copySuggestions.items[0] ? `${copySuggestions.items[0].author} · ${copySuggestions.items[0].content}` : ""} members={displayedChat.detail.members} onSearch={openMessageSearch} onCall={startVoiceCall} onLocked={() => { setPinnedDrawerOpen(true); setQuickActionsExpanded(false); }} onCopy={() => { setGroupCopyOpen(true); setQuickActionsExpanded(false); }} onStatus={() => { setDetailsSheetOpen(true); setQuickActionsExpanded(false); }} /> : null}
               <div
@@ -10292,7 +10288,7 @@ function PreviewChatConversation({ config }: { config: ChatsPagePreviewConfig })
         onContextMenu={(event) => event.preventDefault()}
       >
         <div className={`chat-detail-scene is-preview-scene chat-background-${config.backgroundTheme ?? "default"}${darkWallpaper ? " is-dark-wallpaper" : ""}`} style={previewBackgroundStyle}>
-          <FriendenLivingWallpaper theme={config.backgroundTheme} weather={config.weather} weatherCity={config.weatherCity} />
+          <FriendenLivingWallpaper theme={config.backgroundTheme} weather={config.weather} previewWeatherCity={config.weatherCity} />
           <div className="message-scroll">
             {groups.map((group) => <MessageGroupBlock
               enteringMessageIds={group.messages.filter((message, index) => referenceBubbleArtist(message)

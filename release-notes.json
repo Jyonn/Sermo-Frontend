@@ -1,19 +1,17 @@
 {
-  "id": "2026.12.06.3",
+  "id": "2026.12.06.4",
   "publishedAt": "2026-12-06",
   "locales": {
     "zh-CN": {
-      "title": "基础信息与操作提示",
+      "title": "聊天天气背景",
       "items": [
-        "基础信息按用途分组，昵称和生日的下次可修改时间可在对应弹窗查看。",
-        "操作提示会显示在抽屉和弹窗上方。"
+        "聊天背景只展示天气画面，可通过「更多操作 → 天气城市」查看当前使用的城市。"
       ]
     },
     "en": {
-      "title": "Profile settings and feedback",
+      "title": "Weather wallpapers in chat",
       "items": [
-        "Related profile settings are grouped together. Nickname and birthday dialogs show when you can edit them again.",
-        "Feedback stays visible above drawers and dialogs."
+        "Weather wallpapers leave the conversation clear. Open More actions → Weather city to see which city is in use."
       ]
     }
   }
