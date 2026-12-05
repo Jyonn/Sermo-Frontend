@@ -1,19 +1,17 @@
 {
-  "id": "2026.12.06.1",
+  "id": "2026.12.06.2",
   "publishedAt": "2026-12-06",
   "locales": {
     "zh-CN": {
-      "title": "聊天详情与分享解析",
+      "title": "生日全屏祝福",
       "items": [
-        "私聊和群聊详情按用途整理操作，去掉分组标题。",
-        "抖音和小红书分享自动解析时，显示「解析中」并在完成后自动更新。"
+        "生日当天首次打开友间，登录或解锁后会自动收到全屏生日祝福。"
       ]
     },
     "en": {
-      "title": "Chat details and shared links",
+      "title": "Full-screen birthday wishes",
       "items": [
-        "Direct and group chat details group related actions without section headings.",
-        "Douyin and RedNote cards show resolution progress and update automatically when ready."
+        "Open Frienden on your birthday to see a full-screen greeting after signing in or unlocking the app."
       ]
     }
   }

@@ -922,7 +922,7 @@
   "birthday.letterSaved": "生日信已保存，等待特别的那一天",
   "birthday.letterSaveFailed": "生日信保存失败，请重新读取生日日期后重试",
   "birthday.letterUnavailable": "这封信暂时无法拆阅，请刷新生日信息后重试",
-  "birthday.forYou": "{{name}} 的特别日",
+  "birthday.forYou": "生日快乐，{{name}}",
   "birthday.welcomeTitle": "愿你的每一天，\n都向着花开。",
   "birthday.welcomeCopy": "不用急着长大，也不用赶着抵达。\n愿你按照自己的季节，慢慢盛开。",
   "birthday.fromFrienden": "来自友间，和所有惦记你的人",

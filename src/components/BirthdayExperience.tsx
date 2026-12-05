@@ -4,6 +4,7 @@ import {useBirthday} from '../lib/birthday';
 import {useAuth} from '../lib/auth';
 import {api} from '../lib/api';
 import {useI18n} from '../lib/language';
+import {usePageActive} from '../lib/pageActivity';
 import {birthdayAssets} from '../lib/birthdayAssets';
 import {useBodyScrollLock} from '../lib/bodyLock';
 import {useModalFocus} from '../lib/modalFocus';
@@ -11,7 +12,17 @@ import {OverlayScope} from '../lib/overlayLayer';
 import {BirthdayLetterReader} from './BirthdayLetterReader';
 import './Birthday.css';
 
-function locallySeen(id:string){try{return sessionStorage.getItem(`frienden:birthday-seen:${id}`)==='1';}catch{return false;}}
+function seenKey(celebrationId:string){return `frienden:birthday-seen:${celebrationId}`;}
+
+function locallySeen(celebrationId:string){
+  const key=seenKey(celebrationId);
+  try{if(localStorage.getItem(key)==='1')return true;}catch{}
+  try{return sessionStorage.getItem(key)==='1';}catch{return false;}
+}
+
+function rememberWelcome(celebrationId:string){
+  try{localStorage.setItem(seenKey(celebrationId),'1');}catch{/* The in-memory marker and server acknowledgement still apply. */}
+}
 
 function BirthdayRibbons({burst}:{burst:number}){
   const [visible,setVisible]=useState(true);
@@ -21,8 +32,11 @@ function BirthdayRibbons({burst}:{burst:number}){
 }
 
 export function BirthdayExperience(){
-  const birthday=useBirthday();const {session}=useAuth();const {t}=useI18n();
-  const root=useRef<HTMLElement|null>(null);const attempted=useRef<string|null>(null);
+  const birthday=useBirthday();const {session}=useAuth();const {t}=useI18n();const pageActive=usePageActive();
+  const {status,welcomeOpen,openWelcome,update}=birthday;
+  const root=useRef<HTMLElement|null>(null);
+  const presented=useRef(false);
+  const acknowledging=useRef(false);
   const [letter,setLetter]=useState<number|null>(null);const opening=letter;
   const [wished,setWished]=useState(false);
   const [burst,setBurst]=useState(0);
@@ -30,21 +44,30 @@ export function BirthdayExperience(){
   useBodyScrollLock(birthday.welcomeOpen);
   useModalFocus(root,birthday.welcomeOpen,close);
   useEffect(()=>{
-    const value=birthday.status;if(!value?.active||!value.auto_open||!value.celebration_id||attempted.current===value.celebration_id||locallySeen(value.celebration_id))return;
-    let cancelled=false;let timer=0;
-    const attempt=()=>{
-      if(cancelled||attempted.current===value.celebration_id||locallySeen(value.celebration_id!))return;
-      const blocked=document.visibilityState!=='visible'||Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"],[role="alertdialog"]')).some(el=>el.getClientRects().length>0);
-      if(blocked){timer=window.setTimeout(attempt,1500);return;}
-      attempted.current=value.celebration_id;birthday.openWelcome();
-    };
-    timer=window.setTimeout(attempt,700);return()=>{cancelled=true;window.clearTimeout(timer);};
-  },[birthday.status?.auto_open,birthday.status?.celebration_id]);
+    const celebrationId=status?.celebration_id;
+    if(!pageActive||!status?.active||!celebrationId)return;
+
+    if(welcomeOpen&&!presented.current){
+      presented.current=true;
+      rememberWelcome(celebrationId);
+    }
+    if(!status.auto_open)return;
+
+    if(!presented.current&&!locallySeen(celebrationId)){
+      openWelcome();
+      return;
+    }
+    if(acknowledging.current)return;
+    acknowledging.current=true;
+    void api.acknowledgeBirthday().then(next=>{
+      if(next.celebration_id===celebrationId)update(next);
+    }).catch(()=>{
+      // A later status refresh can retry without presenting the welcome again.
+    }).finally(()=>{acknowledging.current=false;});
+  },[pageActive,status,welcomeOpen,openWelcome,update]);
   useEffect(()=>{
     if(!birthday.welcomeOpen)return;
     setWished(false);setBurst(0);
-    if(birthday.status?.celebration_id){attempted.current=birthday.status.celebration_id;try{sessionStorage.setItem(`frienden:birthday-seen:${birthday.status.celebration_id}`,'1');}catch{/* Server acknowledgement remains the primary record. */}}
-    void api.acknowledgeBirthday().then(birthday.update).catch(()=>{});
   },[birthday.welcomeOpen]);
   const unseal=(id:number)=>setLetter(id);
   if(!birthday.welcomeOpen)return null;

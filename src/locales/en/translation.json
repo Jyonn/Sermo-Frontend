@@ -922,7 +922,7 @@
   "birthday.letterSaved": "Birthday letter saved for their special day",
   "birthday.letterSaveFailed": "Could not save this letter. Reload the birthday date and try again.",
   "birthday.letterUnavailable": "This letter cannot be opened right now. Refresh the birthday details and try again.",
-  "birthday.forYou": "A special day for {{name}}",
+  "birthday.forYou": "Happy birthday, {{name}}",
   "birthday.welcomeTitle": "A new chapter,\nin full bloom.",
   "birthday.welcomeCopy": "There is no need to hurry, no finish line to chase.\nMay you bloom in your own beautiful season.",
   "birthday.fromFrienden": "From Frienden, and everyone thinking of you",

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
-import { Navigate, Route, Routes, useLocation,useParams } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes, useLocation,useParams } from "react-router-dom";
 import {ActivityOverlayProvider} from './lib/activityOverlay';
 import {FeatureUnavailablePage} from './components/FeatureUnavailablePage';
 import {useI18n} from './lib/language';
@@ -70,6 +70,13 @@ function OptionalAppFeature({ children }: { children: ReactNode }) {
   </RouteResourceBoundary>;
 }
 
+function UnlockedApp({ celebrationId }: { celebrationId?: string | null }) {
+  return <>
+    <Outlet />
+    {celebrationId && <OptionalAppFeature><BirthdayExperience key={celebrationId}/></OptionalAppFeature>}
+  </>;
+}
+
 function RootEntryRedirect() {
   const detectedSlug = getDetectedSpaceSlug();
   return detectedSlug ? <JoinSpacePage /> : <LandingPage />;
@@ -130,7 +137,7 @@ export default function App() {
   useEffect(() => {
     if (hasSession && inApp) preloadRouteForPath(location.pathname);
   }, [hasSession, inApp, location.pathname]);
-  const birthdayActive=Boolean(birthday.status?.active&&inApp);
+  const celebrationId=inApp&&birthday.status?.active?birthday.status.celebration_id:null;
   const spaceId = session?.user.space_id;
   const siteTheme = !spaceId || !inApp || !themePreferencesLoaded ? 'default'
     : !hasSavedTheme && features.siteTheme === 'qixi-2026' ? features.siteTheme : personalTheme;
@@ -177,7 +184,6 @@ export default function App() {
     <ActivityOverlayProvider>
       {ready&&session&&inApp&&<OptionalAppFeature><RecordShopDiscoveries/></OptionalAppFeature>}
       {ready&&session&&<ChronelleBindingGate key={session.user.user_id} userId={session.user.user_id}/>}
-      {ready&&session&&birthdayActive&&<OptionalAppFeature><BirthdayExperience/></OptionalAppFeature>}
       <RouteResourceBoundary>
         <Suspense fallback={<RouteResourceState status="loading" />}>
           <Routes location={routeLocation}>
@@ -215,103 +221,24 @@ export default function App() {
           }
         />
         <Route path="/app" element={<AppHomeRedirect />} />
-        <Route path="/app/chats/:chatId/history" element={<RequireAuth><RequireChatFeature><HistoryManagerPage /></RequireChatFeature></RequireAuth>} />
-        <Route
-          path="/app/chats"
-          element={
-            <RequireAuth>
-              <RequireChatFeature><ChatsPage /></RequireChatFeature>
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/app/chats/:chatId"
-          element={
-            <RequireAuth>
-              <RequireChatFeature><ChatsPage /></RequireChatFeature>
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/app/research"
-          element={<RequireAuth><RequireResearchFeature><ResearchPage /></RequireResearchFeature></RequireAuth>}
-        />
-        <Route
-          path="/app/submissions"
-          element={<RequireAuth><RequireSubmissionFeature><ChatsPage purpose="submission" /></RequireSubmissionFeature></RequireAuth>}
-        />
-        <Route
-          path="/app/submissions/new"
-          element={<RequireAuth><RequireSubmissionFeature><ChatsPage purpose="submission" /></RequireSubmissionFeature></RequireAuth>}
-        />
-        <Route
-          path="/app/submissions/:chatId"
-          element={<RequireAuth><RequireSubmissionFeature><ChatsPage purpose="submission" /></RequireSubmissionFeature></RequireAuth>}
-        />
-        <Route
-          path="/app/square"
-          element={
-            <RequireAuth>
-              <SquareEntry />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/app/square/submissions/:chatId"
-          element={
-            <RequireAuth>
-              <RequireSubmissionFeature><SquareEntry /></RequireSubmissionFeature>
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/app/square/statements/:statementId"
-          element={
-            <RequireAuth>
-              <SquareEntry />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/app/number-duel/:roomCode"
-          element={<RequireAuth><NumberDuelRoomPage /></RequireAuth>}
-        />
-        <Route
-          path="/app/square/activities/:activityKey"
-          element={
-            <RequireAuth>
-              <SquareEntry />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/app/notifications"
-          element={
-            <RequireAuth>
-              <NotificationsPage />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/app/notifications/friends/:friendId"
-          element={
-            <RequireAuth>
-              <FriendProfilePage />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="/app/developer"
-          element={<RequireAuth><DeveloperPage /></RequireAuth>}
-        />
-        <Route
-          path="/app/menu"
-          element={
-            <RequireAuth>
-              <MenuPage />
-            </RequireAuth>
-          }
-        />
+        <Route element={<RequireAuth><UnlockedApp celebrationId={celebrationId}/></RequireAuth>}>
+          <Route path="/app/chats/:chatId/history" element={<RequireChatFeature><HistoryManagerPage /></RequireChatFeature>} />
+          <Route path="/app/chats" element={<RequireChatFeature><ChatsPage /></RequireChatFeature>} />
+          <Route path="/app/chats/:chatId" element={<RequireChatFeature><ChatsPage /></RequireChatFeature>} />
+          <Route path="/app/research" element={<RequireResearchFeature><ResearchPage /></RequireResearchFeature>} />
+          <Route path="/app/submissions" element={<RequireSubmissionFeature><ChatsPage purpose="submission" /></RequireSubmissionFeature>} />
+          <Route path="/app/submissions/new" element={<RequireSubmissionFeature><ChatsPage purpose="submission" /></RequireSubmissionFeature>} />
+          <Route path="/app/submissions/:chatId" element={<RequireSubmissionFeature><ChatsPage purpose="submission" /></RequireSubmissionFeature>} />
+          <Route path="/app/square" element={<SquareEntry />} />
+          <Route path="/app/square/submissions/:chatId" element={<RequireSubmissionFeature><SquareEntry /></RequireSubmissionFeature>} />
+          <Route path="/app/square/statements/:statementId" element={<SquareEntry />} />
+          <Route path="/app/square/activities/:activityKey" element={<SquareEntry />} />
+          <Route path="/app/number-duel/:roomCode" element={<NumberDuelRoomPage />} />
+          <Route path="/app/notifications" element={<NotificationsPage />} />
+          <Route path="/app/notifications/friends/:friendId" element={<FriendProfilePage />} />
+          <Route path="/app/developer" element={<DeveloperPage />} />
+          <Route path="/app/menu" element={<MenuPage />} />
+        </Route>
         <Route
           path="/app/friends"
           element={<Navigate replace to="/app/notifications" />}

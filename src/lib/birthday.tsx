@@ -20,7 +20,7 @@ export function BirthdayProvider({children}:{children:ReactNode}){
   const userId=session?.user.user_id;
   const [record,setRecord]=useState<{userId:number;status:BirthdayStatus}|null>(null);
   const [loading,setLoading]=useState(false);
-  const [welcomeUser,setWelcomeUser]=useState<number|null>(null);
+  const [welcomeCelebration,setWelcomeCelebration]=useState<string|null>(null);
   const [dismissedUser,setDismissedUser]=useState<number|null>(null);
   const sequence=useRef(0);
   const controller=useRef<AbortController>();
@@ -29,7 +29,7 @@ export function BirthdayProvider({children}:{children:ReactNode}){
   const update=useCallback((next:BirthdayStatus)=>{
     if(userId&&currentUser.current===userId){sequence.current++;controller.current?.abort();setLoading(false);setRecord({userId,status:next});}
   },[userId]);
-  useEffect(()=>setWelcomeUser(null),[userId]);
+  useEffect(()=>setWelcomeCelebration(null),[userId]);
   const refresh=useCallback(async()=>{
     if(!userId)return;
     const id=++sequence.current;controller.current?.abort();controller.current=new AbortController();
@@ -47,10 +47,12 @@ export function BirthdayProvider({children}:{children:ReactNode}){
   },[refresh]);
   useEffect(()=>{
     if(!status?.active||!status.ends_at||!userId)return;
-    const expire=()=>{setRecord(current=>current?.userId===userId?{...current,status:{...current.status,active:false,auto_open:false,letters:[]}}:current);setWelcomeUser(null);void refresh();};
+    const expire=()=>{setRecord(current=>current?.userId===userId?{...current,status:{...current.status,active:false,auto_open:false,letters:[]}}:current);setWelcomeCelebration(null);void refresh();};
     const timer=window.setTimeout(expire,Math.max(1000,(status.ends_at-status.server_now)*1000));
     return()=>window.clearTimeout(timer);
   },[status?.active,status?.ends_at,status?.server_now,userId,refresh]);
-  return <Context.Provider value={{status,loading,refresh,update,reminderDismissed:!!userId&&dismissedUser===userId,dismissReminder:()=>{if(userId)setDismissedUser(userId);},welcomeOpen:Boolean(userId&&welcomeUser===userId&&status?.active),openWelcome:()=>{if(userId&&status?.active)setWelcomeUser(userId);},closeWelcome:()=>setWelcomeUser(null)}}>{children}</Context.Provider>;
+  const activeCelebration=status?.active?status.celebration_id:null;
+  const openWelcome=useCallback(()=>{if(activeCelebration)setWelcomeCelebration(activeCelebration);},[activeCelebration]);
+  return <Context.Provider value={{status,loading,refresh,update,reminderDismissed:!!userId&&dismissedUser===userId,dismissReminder:()=>{if(userId)setDismissedUser(userId);},welcomeOpen:Boolean(activeCelebration&&welcomeCelebration===activeCelebration),openWelcome,closeWelcome:()=>setWelcomeCelebration(null)}}>{children}</Context.Provider>;
 }
 export function useBirthday(){const value=useContext(Context);if(!value)throw Error('BirthdayProvider is required');return value;}
