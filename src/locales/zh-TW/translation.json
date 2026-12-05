@@ -1,4 +1,8 @@
 {
+  "weather.chat.requestCardTitle": "請求分享城市",
+  "weather.chat.chooseCity": "選擇城市",
+  "chat.request.awaitingYou": "待你回覆",
+  "chat.preview.gameRoom": "遊戲房間",
   "game.counterSpring": "反春",
   "game.momentBomb": "炸彈",
   "game.momentRocket": "王炸",

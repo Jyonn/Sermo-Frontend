@@ -7,7 +7,7 @@ import { FeedbackState } from "./FeedbackState";
 import type { SubmissionInviteDTO } from "../types";
 import { getActiveLocale, i18n, useI18n, type TranslationKey } from "../lib/language";
 import { SettingGroup, SettingRow } from "./SettingRow";
-import "./ResearchInvitationCard.css";
+import { ChatRequestCard } from "./ChatRequestCard";
 
 export function researchInvitationDestination(invitation: SubmissionInviteDTO) {
   return invitation.project ? `/app/research?project=${invitation.project.id}` : null;
@@ -17,29 +17,20 @@ export function researchInvitationPreview(invitation?: SubmissionInviteDTO | nul
   return invitation?.project ? i18n.t("research.invitation") : null;
 }
 
-export function ResearchInvitationCard({ invitation, groupClassName }: { invitation: SubmissionInviteDTO; groupClassName: string }) {
-  if (!invitation.project) return null;
-  return (
-    <button
-      className={`message-submission-invite-card message-research-invite-card is-${invitation.status} ${groupClassName}`}
-      type="button"
-      onClick={(event) => {
-        event.stopPropagation();
-        window.dispatchEvent(new CustomEvent("sermo:submission-invite", { detail: invitation }));
-      }}
-    >
-      <span className="message-submission-invite-heading">
-        <span className="message-submission-invite-mark material-symbols-outlined" aria-hidden="true">science</span>
-        <span><small>{i18n.t("research.invitation")}</small><strong>{invitation.project.title}</strong></span>
-      </span>
-      <span className="message-research-invite-by">{i18n.t("submission.invitedBy", { name: invitation.inviter.name })}</span>
-      <span className="message-submission-invite-footer">
-        <span>{i18n.t(`submission.inviteStatus.${invitation.status}`)}</span>
-        <span>{i18n.t("submission.viewInvite")}</span>
-        <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
-      </span>
-    </button>
-  );
+export function CollaborationInvitationCard({ invitation, groupClassName }: { invitation: SubmissionInviteDTO; groupClassName: string }) {
+  const { t } = useI18n();
+  const role = t(invitation.role === "reviewer" ? "submission.role.reviewer" : "submission.role.author");
+  const inviter = t("submission.invitedBy", { name: invitation.inviter.name });
+  return <ChatRequestCard
+    kind={invitation.project ? "research" : "submission"}
+    label={t(invitation.project ? "research.invitation" : "submission.inviteCardEyebrow")}
+    title={invitation.project?.title || invitation.submission.title || t("submission.unnamed")}
+    detail={invitation.project ? inviter : `${role} · ${inviter}`}
+    status={invitation.status}
+    statusLabel={t(`submission.inviteStatus.${invitation.status}`)}
+    className={`message-submission-invite-card ${groupClassName}`}
+    onOpen={() => window.dispatchEvent(new CustomEvent("sermo:submission-invite", { detail: invitation }))}
+  />;
 }
 
 export function ResearchChatProjectLink({ chatId, navigate, onProjectDetails, settings = false }: {
@@ -126,15 +117,16 @@ export function ChatInvitationSheet({ currentUserId }: { currentUserId: number }
           if (submissionInviteBusyId === null) setSubmissionInviteSheetOpen(false);
         }}
         open={submissionInviteSheetOpen}
+        showCloseButton
         title={t(submissionInviteDetail?.project ? 'research.invitation' : "submission.inviteSheetTitle")}
       >
         {submissionInviteDetail ? (
           <div className={`submission-invite-sheet-content is-${submissionInviteDetail.status}`}>
             <div className="submission-invite-sheet-title">
-              <span className="material-symbols-outlined" aria-hidden="true">outbox</span>
+              <span className="material-symbols-outlined" aria-hidden="true">{submissionInviteDetail.project ? "science" : "description"}</span>
               <div>
                 <small>{t("submission.invitedBy", { name: submissionInviteDetail.inviter.name })}</small>
-                <strong>{submissionInviteDetail.submission.title || t("submission.unnamed")}</strong>
+                <strong>{submissionInviteDetail.project?.title || submissionInviteDetail.submission.title || t("submission.unnamed")}</strong>
               </div>
               <span>{t(submissionInviteDetail.project ? 'research.team' : submissionInviteDetail.role === "reviewer" ? "submission.role.reviewer" : "submission.role.author")}</span>
             </div>

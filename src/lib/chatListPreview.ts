@@ -40,14 +40,20 @@ const linkTags: Record<string, Tag> = {
   xiaohongshu_video: ["chat.preview.xiaohongshuVideo", "smart_display"],
   xiaohongshu_gallery: ["chat.preview.xiaohongshuGallery", "photo_library"],
   stillfolio_collection: ["chat.preview.stillfolio", "collections"],
-  pocklo_share: ["pocklo.sharedLink", "folder_shared"],
 };
 
 function linkTag(text: string, preview?: LinkPreviewDTO | null): Tag | undefined {
   const rawUrl = extractFirstMessageUrl(text);
   const url = preview?.url || rawUrl;
   if (!url) return;
-  const provider = preview?.provider_data?.provider;
+  const data = preview?.provider_data;
+  const provider = data?.provider;
+  if (data && provider === "pocklo_share") {
+    const kind = "kind" in data ? data.kind : undefined;
+    if (kind === "file") return ["pocklo.sharedFile", "description"];
+    if (kind === "folder") return ["pocklo.sharedFolder", "folder_shared"];
+    return ["pocklo.sharedLink", "link"];
+  }
   if (typeof provider === "string") {
     const specific = Object.prototype.hasOwnProperty.call(linkTags, provider) ? linkTags[provider] : undefined;
     if (specific) return specific;
@@ -99,9 +105,14 @@ function describeMessage({ kind, payload }: PreviewMessage, text: string, label:
     case "location": return payload?.address;
     case "chronelle_invite": {
       const invitation = payload?.calendar_invitation;
-      const response = invitation?.response_to && ["accepted", "declined", "cancelled", "withdrawn"].includes(invitation.status)
+      const response = invitation && ["pending", "accepted", "declined", "cancelled", "withdrawn"].includes(invitation.status)
         ? i18n.t(`chronelle.friendInvite.${invitation.status}` as TranslationKey) : "";
-      return [response, invitation?.title].filter(Boolean).join(" · ");
+      return [invitation?.title, response].filter(Boolean).join(" · ");
+    }
+    case "submission_invite": {
+      const invitation = payload?.invitation;
+      if (!invitation) return "";
+      return [invitation.project?.title || invitation.submission?.title, i18n.t(`submission.inviteStatus.${invitation.status}`)].filter(Boolean).join(" · ");
     }
     case "submission_invite": return payload?.invitation?.project?.title || payload?.invitation?.submission?.title;
     case "statement": return payload?.statement?.text;
@@ -109,8 +120,17 @@ function describeMessage({ kind, payload }: PreviewMessage, text: string, label:
     case "research_task": return payload?.title || text;
     case "research_comment":
     case "research_reply": return payload?.text || payload?.title;
-    case "activity": return payload?.title || payload?.activity?.title;
+    case "activity": {
+      const activity = payload?.activity;
+      if (!activity) return payload?.title;
+      return (i18n.language.startsWith("zh") ? activity.title : activity.title_en || activity.title) || payload?.title;
+    }
     case "system":
+      if (payload?.event === "weather_city_request") {
+        const status = payload.weather_city_status;
+        return status && status !== "pending" ? i18n.t(`weather.chat.${status}`) : i18n.t("chronelle.friendInvite.pending");
+      }
+      return text === label ? "" : text;
     case "official_notice": return text === label ? "" : text;
     case "forward_bundle": return payload?.summary || payload?.title;
     default: return payload?.title;
@@ -121,12 +141,14 @@ export function chatListPreview(message: PreviewMessage): Preview {
   const {kind, payload} = message;
   const text = formatMentionTokens(message.text, message.mentions ?? [], true).replace(/\s+/gu, " ").trim();
   let tag = kind === "text" ? linkTag(message.text, payload?.link_preview) : messageTags[kind];
-  if (kind === "chronelle_invite" && payload?.calendar_invitation?.response_to) {
-    tag = ["chronelle.friendInvite.responseCard", "event_available"];
+  if (kind === "chronelle_invite" && payload?.calendar_invitation?.response_to !== undefined) {
+    tag = ["chronelle.friendInvite.responseCard", payload.calendar_invitation.status === "accepted" ? "event_available" : "event_busy"];
   } else if (kind === "submission_invite" && payload?.invitation?.project) {
     tag = ["research.invitation", "science"];
   } else if (kind === "system" && payload?.event === "weather_city_request") {
     tag = ["weather.chat.requestLabel", "person_pin_circle"];
+  } else if (kind === "activity" && (payload?.table_room_code || payload?.landlord_room_code || payload?.room_code || payload?.duel_room)) {
+    tag = ["chat.preview.gameRoom", "sports_esports"];
   }
   const previewMessageId = message.id;
   if (!tag) return {preview: text || i18n.t("chat.noMessages"), previewBadge: null, previewMessageId};

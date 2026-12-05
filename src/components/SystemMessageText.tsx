@@ -4,19 +4,17 @@ import { useI18n } from "../lib/language";
 import type { TranslationKey } from "../lib/i18n";
 import "./SystemMessageText.css";
 
-export function SystemMessageText({ message, context = {}, onOpenUser, onJumpToMessage, onOpenWeatherRequest }: {
+export function SystemMessageText({ message, context = {}, onOpenUser, onJumpToMessage }: {
   message: ChatMessage;
   context?: SystemMessageContext;
   onOpenUser?: (userId: number) => void;
   onJumpToMessage?: (messageId: number) => void;
-  onOpenWeatherRequest?: (messageId: number) => void;
 }) {
   const { t } = useI18n();
   const parts = systemMessageParts(message, context, (key, values) => t(key as TranslationKey, values));
   const payload = message.payload;
   const canOpenFootprints = payload?.event === "travel_map_shared" || payload?.kind === "map_access" && payload.chat_grant;
   const cityStatus = payload?.event === "weather_city_request" ? payload.weather_city_status : undefined;
-  const messageId = message.id;
 
   return <span className="system-message-copy">
     {parts.map((part, index) => {
@@ -35,12 +33,7 @@ export function SystemMessageText({ message, context = {}, onOpenUser, onJumpToM
         }}>{label}</button>
       ) : <span className={className} key={index} {...data} title={title}>{label}</span>;
     })}
-    {cityStatus === "pending" && typeof messageId === "number" && payload?.weather_city_recipient_id === context.viewerId && onOpenWeatherRequest ? (
-      <button type="button" className="message-system-reference message-system-city-action" onClick={event => {
-        event.stopPropagation();
-        onOpenWeatherRequest(messageId);
-      }}>{t("weather.chat.goSet")}</button>
-    ) : cityStatus ? <span className="message-system-city-status">{t(`weather.chat.${cityStatus}`)}</span> : null}
+    {cityStatus ? <span className="message-system-city-status">{t(`weather.chat.${cityStatus}`)}</span> : null}
     {canOpenFootprints ? (
       <button
         aria-label={t("message.system.openFootprints")}

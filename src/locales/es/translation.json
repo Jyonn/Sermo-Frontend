@@ -1,4 +1,8 @@
 {
+  "weather.chat.requestCardTitle": "Compartir ciudad",
+  "weather.chat.chooseCity": "Elegir ciudad",
+  "chat.request.awaitingYou": "Pendiente de tu respuesta",
+  "chat.preview.gameRoom": "Sala de juego",
   "account.privateMode": "Privada",
   "square.layoutMode": "Modo de diseño",
   "account.discoverable": "Visible",

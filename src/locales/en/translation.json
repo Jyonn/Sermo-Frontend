@@ -1,4 +1,8 @@
 {
+  "weather.chat.requestCardTitle": "Share a city",
+  "weather.chat.chooseCity": "Choose city",
+  "chat.request.awaitingYou": "Your response needed",
+  "chat.preview.gameRoom": "Game room",
   "game.counterSpring": "Reverse spring",
   "game.momentBomb": "Bomb",
   "game.momentRocket": "Rocket",

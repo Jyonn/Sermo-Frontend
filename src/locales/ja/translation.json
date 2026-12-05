@@ -1,4 +1,8 @@
 {
+  "weather.chat.requestCardTitle": "都市の共有リクエスト",
+  "weather.chat.chooseCity": "都市を選択",
+  "chat.request.awaitingYou": "あなたの返信待ち",
+  "chat.preview.gameRoom": "ゲームルーム",
   "account.privateMode": "非公開",
   "square.layoutMode": "レイアウトモード",
   "account.discoverable": "検出を許可",

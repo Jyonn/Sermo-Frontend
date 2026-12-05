@@ -1,19 +1,19 @@
 {
-  "id": "2026.12.05.6",
+  "id": "2026.12.05.7",
   "publishedAt": "2026-12-05",
   "locales": {
     "zh-CN": {
-      "title": "网站启动与登录稳定性",
+      "title": "聊天邀请和消息摘要",
       "items": [
-        "首屏优先加载当前页面。网络波动和多窗口切换时，登录状态更稳定。",
-        "发布时保留近期版本的页面资源，减少已打开页面切换时的加载失败。"
+        "日程、科研和投稿邀请在聊天中突出显示关键信息与进度。点击日程回执可回到原邀请。",
+        "城市请求可在聊天卡片上处理。聊天列表区分游戏房间、普通活动和小兜分享类型。"
       ]
     },
     "en": {
-      "title": "Reliable startup and sign-in",
+      "title": "Chat invitations and previews",
       "items": [
-        "The current page loads first, and sessions recover more reliably across tabs or interrupted connections.",
-        "Recent page assets stay available during releases so open tabs can continue navigating."
+        "Calendar, research, and submission cards highlight the details and status. Tap a calendar reply to jump to its invitation.",
+        "Respond to city requests in chat. Chat previews distinguish game rooms, activities, and Pocklo share types."
       ]
     }
   }

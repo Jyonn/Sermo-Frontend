@@ -6,6 +6,7 @@ import { calendarTimezone, eventDateRange } from "../lib/researchChronelle";
 import { buildTabCacheScope } from "../lib/tabCache";
 import type { ChronelleChatInvitation, ChronelleChatInvitationDetails, ChronelleChatInvitationResponse } from "../lib/chronelleProfile";
 import { SettingsDialog } from "./SettingsDialog";
+import { ChatRequestCard, RequestIcon } from "./ChatRequestCard";
 import "./ChronelleChatInviteCard.css";
 
 const statusKey = {
@@ -16,7 +17,11 @@ const statusKey = {
   withdrawn: "chronelle.friendInvite.withdrawn",
 } as const;
 
-export function ChronelleChatInviteCard({ messageId, invitation }: { messageId: number; invitation: ChronelleChatInvitation }) {
+export function ChronelleChatInviteCard({ messageId, invitation, onJumpToMessage }: {
+  messageId: number;
+  invitation: ChronelleChatInvitation;
+  onJumpToMessage?: (messageId: number) => void;
+}) {
   const { t, language } = useI18n();
   const { session } = useAuth();
   const scope = buildTabCacheScope(session?.user.space_id, session?.user.user_id);
@@ -87,37 +92,38 @@ export function ChronelleChatInviteCard({ messageId, invitation }: { messageId: 
     if (!Number.isFinite(Date.parse(value.start)) || !Number.isFinite(Date.parse(value.end))) return "";
     return eventDateRange({ ...value, id: String(messageId), all_day: Boolean(value.all_day) }, language);
   }
-  const schedule = detail ?? invitation;
-  const card = isResponse ? invitation : schedule;
+  const schedule = detail ? { ...detail, status: invitation.status === "pending" ? detail.status : invitation.status } : invitation;
   const zone = calendarTimezone(schedule.timezone);
-  const icon = !isResponse ? "calendar_month" : card.status === "accepted" ? "event_available" : "event_busy";
+  const responseIcon = invitation.status === "accepted" ? "event_available" : "event_busy";
+  const dateRange = range(schedule);
   return <>
-    <button type="button" className="message-chronelle-invite-card" onClick={event => { event.stopPropagation(); setOpen(true); }}>
-      <span className="message-chronelle-invite-icon" aria-hidden="true">
-        <span className="material-symbols-outlined">{icon}</span>
-      </span>
-      <span className="message-chronelle-invite-copy">
-        <span className="message-chronelle-invite-meta">
-          <small>{t(isResponse ? "chronelle.friendInvite.responseCard" : "chronelle.friendInvite.card")}</small>
-          <span>{status(card.status)}</span>
-        </span>
-        <strong>{card.title}</strong>
-        <time dateTime={card.start}>{range(card)}</time>
-      </span>
-      <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
-    </button>
+    {isResponse ? <button type="button" className="chat-request-receipt"
+      title={onJumpToMessage ? t("messageSearch.jumpToMessage") : undefined}
+      onClick={event => {
+        event.stopPropagation();
+        if (onJumpToMessage) onJumpToMessage(invitationId);
+        else setOpen(true);
+      }}>
+      <RequestIcon name={responseIcon} />
+      <strong>{status(invitation.status)}</strong>
+      <span>{invitation.title}</span>
+      <RequestIcon className="chat-request-receipt-jump" name={onJumpToMessage ? "north_east" : "chevron_right"} />
+    </button> : <ChatRequestCard kind="calendar" label={t("chronelle.friendInvite.card")} title={schedule.title}
+      detail={dateRange ? <time dateTime={schedule.start}>{dateRange}</time> : undefined}
+      status={schedule.status} statusLabel={status(schedule.status)}
+      className="message-chronelle-invite-card" onOpen={() => setOpen(true)} />}
     <SettingsDialog open={open} title={t("chronelle.friendInvite.card")} onClose={() => { if (!sending.current) setOpen(false); }}>
       <div className="chronelle-chat-invite-detail">
         <div className="chronelle-chat-invite-overview">
           <strong>{schedule.title}</strong>
-          <time>{range(schedule)}{!schedule.all_day && zone !== Intl.DateTimeFormat().resolvedOptions().timeZone ? ` · ${zone}` : ""}</time>
+          <time>{dateRange}{!schedule.all_day && zone !== Intl.DateTimeFormat().resolvedOptions().timeZone ? ` · ${zone}` : ""}</time>
           <small role="status">{status(schedule.status)}</small>
         </div>
         {detail?.location ? <div className="chronelle-chat-invite-line"><span className="material-symbols-outlined" aria-hidden="true">location_on</span>{detail.location}</div> : null}
         {detail?.description ? <p className="chronelle-chat-invite-notes">{detail.description}</p> : null}
         {loading ? <p role="status">{t("common.loading")}</p> : null}
         {error ? <p className="chronelle-friend-invite-error" role="alert">{error}</p> : null}
-        {detail?.can_respond && !isResponse ? <>
+        {detail?.can_respond && schedule.status === "pending" && !isResponse ? <>
           <label className="chronelle-chat-invite-destination">{t("chronelle.friendInvite.destination")}
             <select value={group} disabled={busy || Boolean(attempt)} onChange={event => setGroup(event.target.value)}>
               <option disabled value="">{t(detail.groups?.length ? "chronelle.friendInvite.chooseCalendar" : "chronelle.permissions.noGroups")}</option>

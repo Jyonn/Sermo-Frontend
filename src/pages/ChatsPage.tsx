@@ -45,6 +45,7 @@ import { BottomSheet } from "../components/BottomSheet";
 import { ChatTargetPicker } from "../components/ChatTargetPicker";
 import { ChatCalendarAvailability, useChatCalendarAvailability } from "../components/ChatCalendarAvailability";
 import { ChronelleChatInviteCard } from "../components/ChronelleChatInviteCard";
+import { WeatherCityRequestCard } from "../components/ChatRequestCard";
 import { ChatPresencePicker, InvisiblePresenceCountdown } from "../components/ChatPresencePicker";
 import { ChronelleChatFriendSharing } from "../components/ChronelleFriendSharing";
 import { BgmAudioPill, BgmChatEntrance } from "../components/BgmChatEntrance";
@@ -120,7 +121,7 @@ import { UnsupportedContentNotice } from "../components/UnsupportedContentNotice
 import { TabPageHeader } from "../components/TabPageHeader";
 import { PageTabs } from "../components/PageTabs";
 import "../styles/submission-workspace.css";
-import { ChatInvitationSheet, ResearchChatProjectLink, ResearchInvitationCard, researchInvitationPreview } from "../components/ResearchChat";
+import { ChatInvitationSheet, CollaborationInvitationCard, ResearchChatProjectLink, researchInvitationPreview } from "../components/ResearchChat";
 import { resolveTravelMapCandidates, TravelMapDrawer } from "../components/TravelMapDrawer";
 import {SystemMessageText} from '../components/SystemMessageText';
 import type {SystemMessageContext} from '../lib/systemMessage';
@@ -1275,6 +1276,7 @@ function renderMessageContent(
   voiceDecoration?: { ornament: ReactNode; first: boolean; referencePosition?: ReferenceBubblePosition },
   auditPreview = false,
   link?: { url: string; showCaption: boolean; onReplyMedia?: () => void },
+  onJumpToMessage?: (messageId: number) => void,
 ) {
   if (message.kind === "unsupported") {
     return <UnsupportedContentNotice minVersion={message.minClientVersion} />;
@@ -1421,41 +1423,14 @@ function renderMessageContent(
   }
 
   if (message.kind === "chronelle_invite" && typeof message.id === "number" && message.payload?.calendar_invitation) {
-    return <ChronelleChatInviteCard messageId={message.id} invitation={message.payload.calendar_invitation} />;
+    return <ChronelleChatInviteCard messageId={message.id} invitation={message.payload.calendar_invitation} onJumpToMessage={onJumpToMessage} />;
   }
   if (message.kind === "submission_invite") {
     const invitation = message.payload?.invitation;
     if (!invitation) {
       return <span className="submission-invite-card-unavailable">{i18n.t("submission.inviteUnavailable")}</span>;
     }
-    if (invitation.project) return <ResearchInvitationCard invitation={invitation} groupClassName={groupClassName} />;
-    const authorNames = invitation.submission.authors.map((user) => user.name).join(i18n.t("common.nameSeparator"));
-    const reviewerNames = invitation.submission.reviewers.map((user) => user.name).join(i18n.t("common.nameSeparator"));
-    return (
-      <button
-        className={`message-submission-invite-card is-${invitation.status} ${groupClassName}`.trim()}
-        onClick={(event) => {
-          event.stopPropagation();
-          window.dispatchEvent(new CustomEvent("sermo:submission-invite", { detail: invitation }));
-        }}
-        type="button"
-      >
-        <span className="message-submission-invite-heading">
-          <span className="message-submission-invite-mark material-symbols-outlined" aria-hidden="true">outbox</span>
-          <span><small>{i18n.t("submission.inviteCardEyebrow")}</small><strong>{invitation.submission.title || i18n.t("submission.unnamed")}</strong></span>
-          <span className="message-submission-invite-role">{i18n.t(invitation.role === "reviewer" ? "submission.role.reviewer" : "submission.role.author")}</span>
-        </span>
-        <span className="message-submission-invite-people">
-          <span><b>{i18n.t("submission.authorsShort")}</b><i>{authorNames}</i></span>
-          <span><b>{i18n.t("submission.reviewersShort")}</b><i>{reviewerNames}</i></span>
-        </span>
-        <span className="message-submission-invite-footer">
-          <span>{i18n.t(`submission.inviteStatus.${invitation.status}` as TranslationKey)}</span>
-          <span>{invitation.status === "pending" ? i18n.t("submission.validUntil", { date: new Intl.DateTimeFormat(getActiveLocale(), { month: "numeric", day: "numeric" }).format(invitation.expires_at * 1000) }) : i18n.t("submission.viewInvite")}</span>
-          <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
-        </span>
-      </button>
-    );
+    return <CollaborationInvitationCard invitation={invitation} groupClassName={groupClassName} />;
   }
 
   if (message.kind === "statement") {
@@ -1535,6 +1510,11 @@ function groupRenderSignature(group: MessageGroup, enteringMessageIds: string[])
           }
         : null,
       audioTranscript: message.payload?.audio_transcript?.text,
+      request: message.payload?.calendar_invitation ?? message.payload?.invitation ?? (
+        message.payload?.event === "weather_city_request"
+          ? [message.payload.weather_city_status, message.payload.weather_city_recipient_id]
+          : undefined
+      ),
       replyTo: message.replyTo
         ? {
             messageId: message.replyTo.message_id,
@@ -1621,6 +1601,7 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
   onOpenVideo,
   onOpenActions,
   onReplyMedia,
+  onJumpToMessage,
   onRetry,
   onToggleSelection,
   selected,
@@ -1674,7 +1655,7 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
       url: link.url,
       showCaption: link.hasCaption && !separateCaption,
       onReplyMedia: onReplyMedia && typeof message.id === "number" && message.status === "sent" ? () => onReplyMedia(message) : undefined,
-    } : undefined);
+    } : undefined, onJumpToMessage);
 
   return (
     <div
@@ -1850,6 +1831,7 @@ const MessageGroupBlock = memo(function MessageGroupBlock({
   onOpenSelfProfile,
   onRevealSystemMessage,
   onOpenWeatherRequest,
+  onDeclineWeatherRequest,
   onRetry,
   onToggleGroupSelection,
   onToggleSelection,
@@ -1875,11 +1857,27 @@ const MessageGroupBlock = memo(function MessageGroupBlock({
         else onOpenAuthorProfile(userId);
       })}
       onJumpToMessage={onRevealSystemMessage}
-      onOpenWeatherRequest={onOpenWeatherRequest}
     />;
+    const messageId = typeof systemMessage.id === "number" ? systemMessage.id : undefined;
+    const cityRequest = systemMessage.payload?.event === "weather_city_request";
     const isBgmEntrance = systemMessage.payload?.bgm_entrance || systemMessage.payload?.event === "bgm_entrance";
-    const row = (
-      <div className="message-system-row" data-message-id={typeof systemMessage.id === "number" ? systemMessage.id : undefined}>
+    const row = cityRequest ? (
+      <div className={`message-sender-group message-city-request-row ${group.from}`} data-message-id={messageId}>
+        {group.from === "other" || showSelfAvatar ? <UserAvatar
+          className="avatar message-avatar"
+          userId={systemMessage.userId}
+          frame={group.from === "self" ? selfAvatarFrame : group.avatarFrameStyle}
+          name={group.from === "self" ? selfAvatarName ?? group.name : group.name}
+          uri={group.from === "self" ? selfAvatarUri : group.avatarUri}
+          cacheKey={group.from === "self" ? undefined : group.avatarCacheKey}
+        /> : null}
+        <WeatherCityRequestCard key={systemMessage.clientId} message={systemMessage}
+          canRespond={typeof systemContext?.viewerId === "number" && systemMessage.payload?.weather_city_recipient_id === systemContext.viewerId}
+          onChoose={!auditPreview && messageId && onOpenWeatherRequest ? () => onOpenWeatherRequest(messageId) : undefined}
+          onDecline={!auditPreview && messageId && onDeclineWeatherRequest ? () => onDeclineWeatherRequest(messageId) : undefined} />
+      </div>
+    ) : (
+      <div className="message-system-row" data-message-id={messageId}>
         {isBgmEntrance ? (
           <span className="bgm-entrance-message">
             {systemText}
@@ -2060,6 +2058,7 @@ const MessageGroupBlock = memo(function MessageGroupBlock({
                       onOpenVideo={onOpenVideo}
                       onOpenActions={onOpenActions}
                       onReplyMedia={onReplyMedia}
+                      onJumpToMessage={onRevealSystemMessage}
                       onRetry={onRetry}
                       onToggleSelection={onToggleSelection}
                       selected={selectedClientIds.includes(row.message.clientId)}
@@ -2085,6 +2084,7 @@ const MessageGroupBlock = memo(function MessageGroupBlock({
   && prev.selfIsPermanentVip === next.selfIsPermanentVip
   && prev.messageTitle === next.messageTitle
   && prev.onReplyMedia === next.onReplyMedia
+  && prev.systemContext?.viewerId === next.systemContext?.viewerId
   && prev.selectionMode === next.selectionMode
   && prev.selectedClientIds.join("|") === next.selectedClientIds.join("|")
   && groupRenderSignature(prev.group, prev.enteringMessageIds) === groupRenderSignature(next.group, next.enteringMessageIds)
@@ -2228,6 +2228,7 @@ interface MessageBubbleRowProps {
   onOpenVideo: (uri: string, metadata: VideoMetadataDTO | null, messageId: number | null) => void;
   onOpenActions: (message: ChatMessage, element: HTMLElement, pointerX?: number) => void;
   onReplyMedia?: (message: ChatMessage) => void;
+  onJumpToMessage?: (messageId: number) => void;
   onRetry: (message: ChatMessage) => void;
   onToggleSelection: (message: ChatMessage) => void;
   selected: boolean;
@@ -2249,6 +2250,7 @@ interface MessageGroupBlockProps {
   onOpenSelfProfile?: () => void;
   onRevealSystemMessage?: (messageId: number) => void;
   onOpenWeatherRequest?: (messageId: number) => void;
+  onDeclineWeatherRequest?: (messageId: number) => Promise<void>;
   onRetry: (message: ChatMessage) => void;
   onToggleGroupSelection: (messages: ChatMessage[]) => void;
   onToggleSelection: (message: ChatMessage) => void;
@@ -3758,6 +3760,10 @@ function LiveChatsPage({
   const respondWeatherCity = async (panel: NonNullable<typeof weatherPanel>, messageId: number, reply: ChatWeatherReply) => {
     const result = await api.respondToChatWeatherCity(panel.chatId, messageId, reply, panel.scope);
     finishWeatherChange(panel, result.message);
+  };
+  const declineWeatherRequest = async (messageId: number) => {
+    if (!selectedChatId || !weatherScope) return;
+    await respondWeatherCity({ chatId: selectedChatId, scope: weatherScope, messageId }, messageId, { action: "decline" });
   };
   const orderedPinnedMessages = useMemo(
     () => pinnedScope === `${currentUserId}:${displayedChat?.id}` ? [...pinnedMessages].sort((left, right) => right.pinned_at - left.pinned_at || right.pin_id - left.pin_id) : [],
@@ -8164,6 +8170,7 @@ function LiveChatsPage({
                       onOpenSelfProfile={() => setMyCardOpen(true)}
                       onRevealSystemMessage={revealSystemMessage}
                       onOpenWeatherRequest={messageSelectionMode ? undefined : openWeatherPanel}
+                      onDeclineWeatherRequest={messageSelectionMode ? undefined : declineWeatherRequest}
                       onRetry={retryFailedMessage}
                       onToggleGroupSelection={toggleMessageGroupSelection}
                       onToggleSelection={toggleMessageSelection}

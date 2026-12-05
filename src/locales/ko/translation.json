@@ -1,4 +1,8 @@
 {
+  "weather.chat.requestCardTitle": "도시 공유 요청",
+  "weather.chat.chooseCity": "도시 선택",
+  "chat.request.awaitingYou": "응답 대기 중",
+  "chat.preview.gameRoom": "게임 방",
   "account.privateMode": "비공개",
   "square.layoutMode": "레이아웃 모드",
   "account.discoverable": "검색 허용",

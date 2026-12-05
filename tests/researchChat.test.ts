@@ -17,14 +17,21 @@ const stubs: Record<string, unknown> = {
   "../lib/api": {}, "../lib/toast": {}, "./BottomSheet": {}, "./FeedbackState": {},
   "../lib/language": { i18n: { t }, useI18n: () => ({ t }) },
   "./SettingRow": { SettingGroup: "section", SettingRow: "button" },
-  "./ResearchInvitationCard.css": {},
+  "./ChatRequestCard.css": {},
 };
+const requestSource = readFileSync(new URL("../src/components/ChatRequestCard.tsx", import.meta.url), "utf8");
+const requestModule = { exports: {} };
+runInNewContext(ts.transpileModule(requestSource, { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText, {
+  module: requestModule, exports: requestModule.exports,
+  require: (name: string) => name in stubs ? stubs[name] : nativeRequire(name),
+});
+stubs["./ChatRequestCard"] = requestModule.exports;
 runInNewContext(compiled, {
   module, exports: module.exports, CustomEvent,
   require: (name: string) => name in stubs ? stubs[name] : nativeRequire(name),
   window: { dispatchEvent: (event: CustomEvent) => events.push(event) },
 });
-const { ResearchInvitationCard, ResearchChatProjectLink, researchInvitationDestination, researchInvitationPreview } = module.exports;
+const { CollaborationInvitationCard, ResearchChatProjectLink, researchInvitationDestination, researchInvitationPreview } = module.exports;
 const invitation: SubmissionInviteDTO = {
   project: { id: 7, title: "Project Alpha" }, invite_id: 8, chat_id: 9, role: "author",
   status: "pending", inviter: { user_id: 1, name: "Owner" }, invitee: { user_id: 2, name: "Member" },
@@ -33,14 +40,13 @@ const invitation: SubmissionInviteDTO = {
 };
 
 test("research cards retain project context and emit the shared invitation event", () => {
-  const card = ResearchInvitationCard({ invitation, groupClassName: "self" });
+  const card = CollaborationInvitationCard({ invitation, groupClassName: "self" });
   const html = renderToStaticMarkup(card);
-  assert.match(html, /message-research-invite-card is-pending self/);
+  assert.match(html, /message-submission-invite-card self/);
+  assert.match(html, /data-request-kind="research" data-request-status="pending"/);
   assert.match(html, /Project Alpha/);
-  assert.match(html, /message-submission-invite-footer/);
-  let stopped = false;
-  card.props.onClick({ stopPropagation() { stopped = true; } });
-  assert.equal(stopped, true);
+  assert.match(html, /chat-request-footer/);
+  card.props.onOpen();
   assert.equal(events.at(-1)?.type, "sermo:submission-invite");
   assert.equal(events.at(-1)?.detail, invitation);
 });
@@ -52,7 +58,7 @@ test("research previews and workspace routes exclude ordinary submission invitat
   assert.equal(researchInvitationPreview(ordinary), null);
   assert.equal(researchInvitationPreview(null), null);
   assert.equal(researchInvitationDestination(ordinary), null);
-  assert.equal(ResearchInvitationCard({ invitation: ordinary, groupClassName: "" }), null);
+  assert.match(renderToStaticMarkup(CollaborationInvitationCard({ invitation: ordinary, groupClassName: "" })), /data-request-kind="submission"/);
 });
 
 test("project links prioritize embedded details and use the same route from both entry points", () => {
