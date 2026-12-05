@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.05.11",
+  "id": "2026.12.05.12",
   "publishedAt": "2026-12-05",
   "locales": {
     "zh-CN": {
-      "title": "个人名片的个性签名",
+      "title": "通讯状态与聊天签名",
       "items": [
-        "个人名片上的签名使用独立的引文排版，颜色随名片主题调整。"
+        "打开通讯或聊天时，先显示上次获取的好友在线状态或个性签名，并在后台更新。"
       ]
     },
     "en": {
-      "title": "Profile signature styling",
+      "title": "Contact status and chat signatures",
       "items": [
-        "Profile signatures now use a pull-quote layout that takes its colors from the card theme."
+        "Contacts and chats show the last known presence or profile signature while refreshing in the background."
       ]
     }
   }

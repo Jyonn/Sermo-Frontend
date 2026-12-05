@@ -58,6 +58,12 @@ type FriendSection = {
   items: UserDTO[];
 };
 
+type ContactsSnapshot = {
+  friends: UserDTO[];
+  groupChats: ChatDTO[];
+  requests: { incoming: FriendshipRequestDTO[]; outgoing: FriendshipRequestDTO[] };
+};
+
 function resolveFriendSectionKey(user: UserDTO) {
   const first = user.name_pinyin?.trim().charAt(0).toUpperCase();
   if (first && /^[A-Z]$/.test(first)) return first;
@@ -121,19 +127,25 @@ function notificationChatAvatar(chat: ChatDTO) {
 }
 
 export default function NotificationsPage() {
+  const { session } = useAuth();
+  const cacheScope = buildTabCacheScope(session?.user.space_id, session?.user.user_id);
+  return <ContactsDirectory key={cacheScope} cacheScope={cacheScope} session={session} />;
+}
+
+function ContactsDirectory({ cacheScope, session }: { cacheScope: string | null; session: ReturnType<typeof useAuth>["session"] }) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const location = useLocation();
-  const { session } = useAuth();
   const friendDirectoryRef = useRef<HTMLDivElement | null>(null);
   const friendSectionRefs = useRef<Record<string, HTMLElement | null>>({});
-  const [viewState, setViewState] = useState<AppViewState>("idle");
+  const [cached] = useState(() => readTabCache<ContactsSnapshot>(cacheScope, "notifications"));
+  const [viewState, setViewState] = useState<AppViewState>(cached ? "ready" : "loading");
   const [syncing, setSyncing] = useState(false);
   const [addFriendOpen, setAddFriendOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [friends, setFriends] = useState<UserDTO[]>([]);
-  const [groupChats, setGroupChats] = useState<ChatDTO[]>([]);
-  const [requests, setRequests] = useState<{ incoming: FriendshipRequestDTO[]; outgoing: FriendshipRequestDTO[] }>({
+  const [friends, setFriends] = useState<UserDTO[]>(cached?.data.friends ?? []);
+  const [groupChats, setGroupChats] = useState<ChatDTO[]>(cached?.data.groupChats ?? []);
+  const [requests, setRequests] = useState<ContactsSnapshot["requests"]>(cached?.data.requests ?? {
     incoming: [],
     outgoing: [],
   });
@@ -145,10 +157,6 @@ export default function NotificationsPage() {
   const [ignoreRequest, setIgnoreRequest] = useState<FriendshipRequestDTO | null>(null);
   const [revokeRequest, setRevokeRequest] = useState<FriendshipRequestDTO | null>(null);
   const [friendIndexNeeded, setFriendIndexNeeded] = useState(false);
-  const cacheScope = buildTabCacheScope(session?.user.space_id, session?.user.user_id);
-  const [freshPresenceScope, setFreshPresenceScope] = useState<string | null>(null);
-  const presenceLoaded = Boolean(cacheScope && cacheScope === freshPresenceScope);
-
   useEffect(() => {
     const profileSegment = drawerPathFromSearch(location.search).find((item) => /^user-profile-\d+$/.test(item));
     if (!profileSegment) return;
@@ -157,54 +165,45 @@ export default function NotificationsPage() {
   }, [location.search]);
 
   useEffect(() => {
+    if (!cacheScope) return;
     const controller = new AbortController();
-    setFreshPresenceScope(null);
-    const cached = readTabCache<{
-      friends: UserDTO[];
-      groupChats: ChatDTO[];
-      requests: { incoming: FriendshipRequestDTO[]; outgoing: FriendshipRequestDTO[] };
-    }>(cacheScope, "notifications");
+    const { signal } = controller;
     if (cached) {
-      setFriends(cached.data.friends);
-      setGroupChats(cached.data.groupChats);
-      setRequests(cached.data.requests);
       emitFriendRequestsUpdated(pendingIncomingCount(cached.data.requests.incoming));
-      setViewState("ready");
-    } else {
-      setViewState("loading");
     }
     setSyncing(true);
     setError(null);
 
-    Promise.all([api.getFriends(controller.signal), api.getFriendRequests(controller.signal), api.getChats(controller.signal)])
-      .then(([friendRows, requestRows, chatRows]) => {
-        if (controller.signal.aborted) return;
+    const refreshFriends = api.getFriends(signal)
+      .then((friendRows) => {
+        if (signal.aborted) return;
         setFriends(friendRows);
-        setFreshPresenceScope(cacheScope);
+        setViewState("ready");
+      });
+    const refreshRequests = api.getFriendRequests(signal)
+      .then((requestRows) => {
+        if (signal.aborted) return;
         setRequests(requestRows);
         emitFriendRequestsUpdated(pendingIncomingCount(requestRows.incoming));
-        setGroupChats(chatRows.filter((chat) => chat.group));
-        writeTabCache(cacheScope, "notifications", {
-          friends: friendRows,
-          requests: requestRows,
-          groupChats: chatRows.filter((chat) => chat.group),
-        });
-        setViewState("ready");
-      })
-      .catch((apiError) => {
-        if (controller.signal.aborted) return;
-        if (!cached) {
-          const message = apiError instanceof ApiError ? apiError.message : t("contacts.loadFailed");
-          setError(message);
-          setViewState("error");
-        }
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setSyncing(false);
       });
+    const refreshGroups = api.getChats(signal)
+      .then((chatRows) => {
+        if (signal.aborted) return;
+        setGroupChats(chatRows.filter((chat) => chat.group));
+      });
+    void Promise.allSettled([refreshFriends, refreshRequests, refreshGroups]).then((results) => {
+      if (signal.aborted) return;
+      setSyncing(false);
+      if (cached) return;
+      if (results[0].status === "rejected") setViewState("error");
+      const failure = results.find((result) => result.status === "rejected");
+      if (failure) {
+        setError(failure.reason instanceof ApiError ? failure.reason.message : i18n.t("contacts.loadFailed"));
+      }
+    });
 
     return () => controller.abort();
-  }, [cacheScope]);
+  }, [cacheScope, cached]);
 
   useEffect(() => {
     if (viewState !== "ready") return;
@@ -325,7 +324,7 @@ export default function NotificationsPage() {
                         type="button"
                       >
                         <UserAvatar
-                          className={`mini-avatar friend-avatar-neutral${presenceLoaded ? avatarPresenceClass(friend.presence_status, friend.is_alive) : ""}`}
+                          className={`mini-avatar friend-avatar-neutral${avatarPresenceClass(friend.presence_status, friend.is_alive)}`}
                           name={friend.name}
                           uri={friend.avatar_uri}
                         />
@@ -335,7 +334,7 @@ export default function NotificationsPage() {
                             {friend.official ? <AccountRoleBadge kind="official" /> : null}
                             {friend.operator ? <AccountRoleBadge kind="operator" /> : null}
                           </div>
-                          <div className={`row-subtle${presenceLoaded && friend.presence_status === "busy" ? " presence-status-busy" : ""}`}>{presenceLoaded ? formatLastSeen(friend) : t("presence.unavailable")}</div>
+                          <div className={`row-subtle${friend.presence_status === "busy" ? " presence-status-busy" : ""}`}>{formatLastSeen(friend)}</div>
                         </div>
                         <span className="material-symbols-outlined chevron-inline">chevron_right</span>
                       </button>

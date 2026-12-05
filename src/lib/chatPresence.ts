@@ -5,7 +5,7 @@ export function avatarPresenceClass(status?: PublicPresence, online = false) {
   return (status ?? (online ? "online" : "offline")) === "online" ? " status-online" : "";
 }
 
-export function applyChatPresence(chats: Chat[], snapshot: Chat[]): Chat[] {
+export function applyChatMetadata(chats: Chat[], snapshot: Chat[]): Chat[] {
   const byChat = new Map(snapshot.map((chat) => [chat.id, chat]));
   let changed = false;
   const next = chats.map((chat) => {
@@ -20,13 +20,15 @@ export function applyChatPresence(chats: Chat[], snapshot: Chat[]): Chat[] {
       return { ...member, online };
     });
     const subtitle = chat.type === "direct" ? fresh.subtitle : chat.subtitle;
-    if (!membersChanged && chat.online === fresh.online && chat.presence === fresh.presence && chat.subtitle === subtitle) return chat;
+    const signature = chat.type === "direct" ? fresh.signature ?? chat.signature : chat.signature;
+    if (!membersChanged && chat.online === fresh.online && chat.presence === fresh.presence && chat.subtitle === subtitle && chat.signature === signature) return chat;
     changed = true;
     return {
       ...chat,
       online: fresh.online,
       presence: fresh.presence,
       subtitle,
+      signature,
       detail: membersChanged ? { ...chat.detail, members } : chat.detail,
     };
   });

@@ -143,7 +143,7 @@ import { createNoiseReducedAudioCapture, preferredAudioMimeType, readMicrophoneP
 import { AUDIO_SPECTRUM_WINDOW_SIZE } from "../lib/audioSpectrum";
 import { useAuth } from "../lib/auth";
 import { buildChatCacheScope, chatCache, CHAT_LIST_UPDATED_EVENT, type ChatListUpdatedDetail } from "../lib/chatCache";
-import { applyChatPresence, avatarPresenceClass } from "../lib/chatPresence";
+import { applyChatMetadata, avatarPresenceClass } from "../lib/chatPresence";
 import { CHAT_SYNC_EVENT, type ChatSyncEventDetail } from "../lib/chatSync";
 import { CHAT_HEALTH_EVENT, getChatHealth, recordChatHealth, resolveChatHealth, type ChatHealthSnapshot } from "../lib/chatHealth";
 import { AUDIO_MIN_SIZE, resolveMediaKind, toMessageUploadError, uploadMessageMedia } from "../lib/messageUpload";
@@ -2422,7 +2422,7 @@ function mapChat(chat: ChatDTO, currentUserId: number): Chat {
     avatarCacheKey: submissionCounterpart?.avatar_cache_key ?? peer?.avatar_cache_key,
     avatarFrameStyle: submissionCounterpart?.avatar_frame_style ?? peer?.avatar_frame_style,
     subtitle: chat.group ? i18n.t("chat.memberCount", { count: chat.members.length }) : i18n.t(`presence.${presence}`),
-    signature: chat.group ? '' : peer?.signature || '',
+    signature: chat.group ? '' : peer?.signature,
     ...chatListPreviewFromDto(chat.last_message),
     time: formatChatListTime(lastActivity),
     lastActivity,
@@ -3097,6 +3097,11 @@ function LiveChatsPage({
   const currentUserName = session?.user.name ?? t("common.me");
   const baseCacheScope = session ? buildChatCacheScope(session.user.space_id, session.user.user_id) : null;
   const cacheScope = baseCacheScope ? (submissionMode ? `${baseCacheScope}:submission:${submissionView}` : baseCacheScope) : null;
+  const replaceChatsFromServer = (rows: ChatDTO[]) => {
+    const nextChats = sortChats(rows.map((item) => mapChat(item, currentUserId)));
+    if (cacheScope) void chatCache.persistChatList(cacheScope, nextChats, "server");
+    setChats((cacheScope && chatCache.getChatList(cacheScope)?.chats) || nextChats);
+  };
   const updateDraft = (value: string) => {
     setDraft(value);
     if (cacheScope && selectedChat) writeChatDraft(cacheScope, selectedChat.id, value);
@@ -3415,12 +3420,11 @@ function LiveChatsPage({
     api
       .getChats(controller.signal, purpose, submissionMode ? submissionView : undefined)
       .then((rows) => {
+        if (controller.signal.aborted) return;
         recordChatHealth(cacheScope, true);
         didLoadNetwork = true;
-        const nextChats = sortChats(rows.map((item) => mapChat(item, currentUserId)));
-        setChats(nextChats);
+        replaceChatsFromServer(rows);
         setViewState("ready");
-        void chatCache.persistChatList(cacheScope, nextChats);
       })
       .catch((apiError) => {
         if (controller.signal.aborted) return;
@@ -3438,8 +3442,8 @@ function LiveChatsPage({
     const handleListUpdate = (event: Event) => {
       const detail = (event as CustomEvent<ChatListUpdatedDetail>).detail;
       if (detail?.scope !== cacheScope || detail.source !== "server") return;
-      // Preserve local sends, unread counts and preference edits while updating presence.
-      setChats((current) => applyChatPresence(current, detail.chats));
+      // Preserve local sends, unread counts and preference edits while refreshing peer metadata.
+      setChats((current) => applyChatMetadata(current, detail.chats));
     };
     window.addEventListener(CHAT_LIST_UPDATED_EVENT, handleListUpdate);
     return () => window.removeEventListener(CHAT_LIST_UPDATED_EVENT, handleListUpdate);
@@ -6928,7 +6932,7 @@ function LiveChatsPage({
 
   const refreshChats = async () => {
     const rows = await api.getChats(undefined, purpose, submissionMode ? submissionView : undefined);
-    setChats(sortChats(rows.map((item) => mapChat(item, currentUserId))));
+    replaceChatsFromServer(rows);
   };
 
   const replaceSubmissionChat = (chat: ChatDTO) => {
@@ -10517,6 +10521,9 @@ export function ChatPreview({
 }
 
 export default function ChatsPage({ preview, purpose, embeddedChat }: { preview?: ChatsPagePreviewConfig; purpose?: "normal" | "submission"; embeddedChat?: {id:number;onClose:()=>void;onProjectDetails?:()=>void} }) {
+  const { session } = useAuth();
   if (preview) return <ThreadVoicePlaybackBoundary><PreviewChatConversation config={preview} /></ThreadVoicePlaybackBoundary>;
-  return embeddedChat ? <div className="research-embedded-chat"><LiveChatsPage purpose={purpose} embeddedChat={embeddedChat}/></div> : <LiveChatsPage purpose={purpose}/>;
+  const scope = session ? buildChatCacheScope(session.user.space_id, session.user.user_id) : null;
+  const livePage = <LiveChatsPage key={scope} purpose={purpose} embeddedChat={embeddedChat} />;
+  return embeddedChat ? <div className="research-embedded-chat">{livePage}</div> : livePage;
 }

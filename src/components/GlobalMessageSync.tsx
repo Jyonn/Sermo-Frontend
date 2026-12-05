@@ -99,6 +99,7 @@ function mapChat(chat: ChatDTO, currentUserId: number): Chat {
     title,
     avatarUri: peer?.avatar_uri,
     subtitle: chat.group ? i18n.t("chat.memberCount", { count: chat.members.length }) : i18n.t(`presence.${presence}`),
+    signature: chat.group ? "" : peer?.signature,
     ...chatListPreviewFromDto(chat.last_message),
     time: formatChatListTime(lastActivity),
     lastActivity,

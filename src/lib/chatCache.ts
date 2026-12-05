@@ -98,6 +98,25 @@ function emitChatListUpdated(scope: string, chats: Chat[], source: ChatListUpdat
   );
 }
 
+function rememberChatList(scope: string, chats: Chat[], source: ChatListUpdatedDetail["source"]) {
+  const key = listKey(scope);
+  const previous = new Map(memoryLists.get(key)?.chats.map((chat) => [chat.id, chat.signature]));
+  const record: ChatListRecord = {
+    key,
+    chats: chats.map((chat) => {
+      if (chat.type !== "direct") return chat;
+      // Local list changes may have started before the peer's signature was refreshed.
+      const cachedSignature = previous.get(chat.id);
+      const signature = source === "server" ? chat.signature ?? cachedSignature : cachedSignature ?? chat.signature;
+      return signature === chat.signature ? chat : { ...chat, signature };
+    }),
+    updatedAt: Date.now(),
+  };
+  memoryLists.set(key, record);
+  emitChatListUpdated(scope, record.chats, source);
+  return record;
+}
+
 let dbPromise: Promise<IDBDatabase | null> | null = null;
 
 function openDatabase() {
@@ -163,30 +182,21 @@ export const chatCache = {
   },
 
   setChatList(scope: string, chats: Chat[]) {
-    const record: ChatListRecord = {
-      key: listKey(scope),
-      chats: [...chats],
-      updatedAt: Date.now(),
-    };
-    memoryLists.set(record.key, record);
-    emitChatListUpdated(scope, record.chats);
+    rememberChatList(scope, chats, "local");
   },
 
   async hydrateChatList(scope: string) {
-    const record = await readRecord<ChatListRecord>(LIST_STORE, listKey(scope));
+    const key = listKey(scope);
+    const record = await readRecord<ChatListRecord>(LIST_STORE, key);
+    const current = memoryLists.get(key);
+    if (current) return current;
     if (!record) return null;
     memoryLists.set(record.key, record);
     return record;
   },
 
   async persistChatList(scope: string, chats: Chat[], source: ChatListUpdatedDetail["source"] = "local") {
-    const record: ChatListRecord = {
-      key: listKey(scope),
-      chats: [...chats],
-      updatedAt: Date.now(),
-    };
-    memoryLists.set(record.key, record);
-    emitChatListUpdated(scope, record.chats, source);
+    const record = rememberChatList(scope, chats, source);
     await writeRecord(LIST_STORE, record);
   },
 
