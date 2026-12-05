@@ -150,8 +150,10 @@ import { AUDIO_MIN_SIZE, resolveMediaKind, toMessageUploadError, uploadMessageMe
 import { addStickerFile } from "../lib/stickers";
 import { cacheMediaLocally, purgeCachedMedia } from "../lib/mediaCache";
 import {
+  historyLoadCandidates,
   latestWindowCandidates,
   latestWindowOverlaps,
+  latestWindowRepair,
   shouldFollowLatestWindow,
 } from "../lib/messageWindow";
 import { formatMentionTokens } from "../lib/mentions";
@@ -2829,6 +2831,8 @@ function LiveChatsPage({
   const [groupCreateState, setGroupCreateState] = useState<"idle" | "loading-users" | "creating">("idle");
   const [chats, setChats] = useState<Chat[]>([]);
   const [messages, setMessages] = useState<Record<number, ChatMessage[]>>({});
+  const messagesByChatRef = useRef(messages);
+  messagesByChatRef.current = messages;
   const [hasOlderMessages, setHasOlderMessages] = useState(false);
   const [hasNewerMessages, setHasNewerMessages] = useState(false);
   const [olderState, setOlderState] = useState<"idle" | "loading">("idle");
@@ -4307,7 +4311,7 @@ function LiveChatsPage({
     if (restoredThread?.messages.length) {
       setMessages((current) => ({
         ...current,
-        [selectedChatId]: sortMessages(restoredThread?.messages ?? []),
+        [selectedChatId]: mergeMessages(restoredThread?.messages ?? [], current[selectedChatId] ?? []),
       }));
       setHasOlderMessages(restoredThread.hasOlderMessages);
       restoreScroll();
@@ -4321,13 +4325,14 @@ function LiveChatsPage({
           if (restoredThread?.messages.length) {
             setMessages((current) => ({
               ...current,
-              [selectedChatId]: sortMessages(restoredThread?.messages ?? []),
+              [selectedChatId]: mergeMessages(restoredThread?.messages ?? [], current[selectedChatId] ?? []),
             }));
             setHasOlderMessages(restoredThread.hasOlderMessages);
             restoreScroll();
           }
         }
 
+        const beforeRequest = messagesByChatRef.current[selectedChatId] ?? restoredThread?.messages ?? [];
         const rows = await api.getMessages(
           {
             chat_id: selectedChatId,
@@ -4368,12 +4373,12 @@ function LiveChatsPage({
           });
         }
         setMessages((current) => {
-          const localMessages = (current[selectedChatId] ?? []).filter((message) => typeof message.id !== "number");
-          const activeMessages = mergeMessages(mergedMessages, localMessages);
+          const currentMessages = (current[selectedChatId] ?? []).filter(message => typeof message.id !== "number" || !reconciledDeletedIds.has(message.id));
+          const activeMessages = mergeMessages([], historyLoadCandidates(mergedMessages, beforeRequest, currentMessages));
           if (DEBUG_CHAT_SEND) {
             console.log("[chat] loadLatestMessages merge", {
               chatId: selectedChatId,
-              localCount: localMessages.length,
+              priorCount: currentMessages.length,
               mergedCount: activeMessages.length,
             });
           }
@@ -4384,20 +4389,6 @@ function LiveChatsPage({
         });
         const hasOlder = rows.length > MESSAGE_PAGE_SIZE;
         setHasOlderMessages(hasOlder);
-        chatCache.setThread(cacheScope, selectedChatId, {
-          messages: mergedMessages,
-          hasOlderMessages: hasOlder,
-          hasNewerMessages: false,
-          scrollTop: restoredThread?.scrollTop ?? 0,
-          updatedAt: Date.now(),
-        });
-        void chatCache.persistThread(cacheScope, selectedChatId, {
-          messages: mergedMessages,
-          hasOlderMessages: hasOlder,
-          hasNewerMessages: false,
-          scrollTop: restoredThread?.scrollTop ?? 0,
-          updatedAt: Date.now(),
-        });
         restoreScroll(true);
         void api.markChatRead(selectedChatId).then(() => {
           setChats((currentChats) => currentChats.map((chat) => (chat.id === selectedChatId ? clearChatUnread(chat) : chat)));
@@ -5076,7 +5067,7 @@ function LiveChatsPage({
       || revealAnimatingRef.current
     ) return;
     scrollThreadToBottom(messageScrollRef.current, virtualMessageListRef);
-  }, [selectedChat?.id, selectedMessages[selectedMessages.length - 1]?.clientId]);
+  }, [selectedChat?.id, selectedMessages.length, selectedMessages[selectedMessages.length - 1]?.clientId]);
 
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -5104,7 +5095,30 @@ function LiveChatsPage({
   useEffect(() => {
     const handleSync = (event: Event) => {
       const detail = (event as CustomEvent<ChatSyncEventDetail>).detail;
-      if (!detail || (!detail.items.length && !detail.removed?.length && !detail.chatStates?.length)) return;
+      if (!detail || (detail.scope && detail.scope !== baseCacheScope)) return;
+      if (!detail.items.length && !detail.removed?.length && !detail.chatStates?.length && !detail.threadWindows?.length) return;
+
+      const activeWindow = !hasNewerMessagesRef.current && detail.threadWindows?.find(window => window.chatId === selectedChat?.id);
+      if (activeWindow) {
+        const { chatId, messages: latest, hasOlderMessages: hasOlder } = activeWindow;
+        const repair = latestWindowRepair(messagesByChatRef.current[chatId] ?? [], latest);
+        if (!repair.missing.length) return;
+        if (isNearThreadBottom(messageScrollRef.current, 120)) stickToBottomRef.current = true;
+        if (repair.replace) setHasOlderMessages(hasOlder);
+        setMessages(current => {
+          const existing = current[chatId] ?? [];
+          const { missing, replace } = latestWindowRepair(existing, latest);
+          if (!missing.length) return current;
+          return { ...current, [chatId]: mergeMessages(replace ? existing.filter(message => typeof message.id !== "number") : existing, missing) };
+        });
+        if (repair.missing.some(message => message.from === "other")) {
+          void api.markChatRead(chatId).then(() => {
+            setChats(current => current.map(chat => chat.id === chatId ? clearChatUnread(chat) : chat));
+          }).catch(() => undefined);
+        }
+        return;
+      }
+      if (!detail.items.length && !detail.removed?.length && !detail.chatStates?.length) return;
 
       const grouped = new Map<number, ChatSyncEventDetail["items"]>();
       const chatStates = new Map((detail.chatStates ?? []).map((state) => [state.chat_id, state]));
@@ -5179,7 +5193,7 @@ function LiveChatsPage({
     return () => {
       window.removeEventListener(CHAT_SYNC_EVENT, handleSync as EventListener);
     };
-  }, [pageActive, selectedChat, selectedMessages]);
+  }, [baseCacheScope, pageActive, selectedChat, selectedMessages]);
 
   useEffect(() => {
     if (!cacheScope || !chats.length) return;

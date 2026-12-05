@@ -4,14 +4,14 @@ import { api, ApiError } from "../lib/api";
 import {refreshChatShortcuts} from '../lib/chatQuickActionSync';
 import { useAuth } from "../lib/auth";
 import { buildChatCacheScope, chatCache } from "../lib/chatCache";
-import { preserveStableMediaUri } from "../lib/chatMessageReconciliation";
+import { mergeMessages, sortMessages } from "../lib/chatMessageReconciliation";
 import { chatListPreviewFromDto, latestChatListPreview } from "../lib/chatListPreview";
-import { emitChatSync, type SyncedChatMessageItem } from "../lib/chatSync";
+import { emitChatSync, type ChatSyncEventDetail, type SyncedChatMessageItem } from "../lib/chatSync";
 import { recordChatHealth } from "../lib/chatHealth";
 import { useInterfacePreferences } from "../lib/interfacePreferences";
 import { getGestureLockScope, isGestureAccessSuppressed } from "../lib/gestureLock";
 import { installWebReminderAudioUnlock, playWebReminderSound } from "../lib/webReminderPreferences";
-import { latestWindowCandidates } from "../lib/messageWindow";
+import { latestWindowRepair } from "../lib/messageWindow";
 import { formatMentionTokens } from "../lib/mentions";
 import { purgeCachedMedia } from "../lib/mediaCache";
 import { getActiveLocale, i18n } from "../lib/language";
@@ -26,6 +26,7 @@ import type { Chat, ChatDTO, ChatMessage, ChatMessageDTO, ChatSyncStateDTO } fro
 
 const SYNC_LIMIT = 50;
 const MESSAGE_CACHE_PAGE_SIZE = 30;
+const LIVE_THREAD_REPAIR_INTERVAL = 15_000;
 const CURSOR_KEY_PREFIX = "sermo-sync-v2-cursor:";
 const STATE_CURSOR_KEY_PREFIX = "sermo-state-events-cursor:";
 const DEBUG_SYNC = false;
@@ -61,31 +62,6 @@ function formatChatListTime(value: number) {
   if (date.toDateString() === yesterday.toDateString()) return i18n.t("time.yesterday");
 
   return new Intl.DateTimeFormat(getActiveLocale(), { month: "numeric", day: "numeric" }).format(date);
-}
-
-function sortMessages(items: ChatMessage[]) {
-  return [...items].sort((left, right) => Number(left.id) - Number(right.id));
-}
-
-function mergeMessages(current: ChatMessage[], incoming: ChatMessage[]) {
-  const bucket = new Map<number | string, ChatMessage>();
-  current.forEach((message) => bucket.set(message.id, message));
-  incoming.forEach((message) => {
-    const existingByClientId = [...bucket.values()].find((existing) => existing.clientId === message.clientId);
-    if (existingByClientId && existingByClientId.id !== message.id) bucket.delete(existingByClientId.id);
-    let optimisticMatch: ChatMessage | undefined;
-    if (message.from === "self" && message.status === "sent" && !existingByClientId) {
-      optimisticMatch = [...bucket.values()].find((existing) => {
-        if (existing.from !== "self" || existing.status !== "pending" || existing.kind !== message.kind) return false;
-        if (existing.kind === "text") return existing.text === message.text && Math.abs(existing.createdAt - message.createdAt) <= 30;
-        return ["image", "video", "audio", "file"].includes(existing.kind) && Math.abs(existing.createdAt - message.createdAt) <= 600;
-      });
-      if (optimisticMatch) bucket.delete(optimisticMatch.id);
-    }
-    const existing = existingByClientId ?? optimisticMatch ?? bucket.get(message.id);
-    bucket.set(message.id, preserveStableMediaUri(existing, message));
-  });
-  return sortMessages([...bucket.values()]);
 }
 
 function sortChats(items: Chat[]) {
@@ -241,7 +217,7 @@ export function GlobalMessageSync() {
   const navigate = useNavigate();
   const features = useSpaceFeatures();
   const pageActive = usePageActive();
-  const [afterMessageId, setAfterMessageId] = useState<number | null>(null);
+  const [messageCursorScope, setMessageCursorScope] = useState<string | null>(null);
   const [afterStateEventId, setAfterStateEventId] = useState<number | null>(null);
   const [popup, setPopup] = useState<PopupState | null>(null);
   const [popupDragOffset, setPopupDragOffset] = useState(0);
@@ -249,7 +225,6 @@ export function GlobalMessageSync() {
   const cursorRef = useRef<number | null>(null);
   const popupPointerRef = useRef<{ pointerId: number; startY: number } | null>(null);
   const suppressPopupClickRef = useRef(false);
-  const syncInFlightRef = useRef(false);
   const stateSyncInFlightRef = useRef(false);
   const stateCursorRef = useRef<number | null>(null);
   const presencePollCountRef = useRef(0);
@@ -259,8 +234,9 @@ export function GlobalMessageSync() {
   const scope = session ? buildChatCacheScope(session.user.space_id, session.user.user_id) : null;
   const gestureScope = getGestureLockScope(session);
   const activeChatId = useMemo(() => {
-    const matched = matchPath("/app/chats/:chatId", location.pathname);
-    return matched?.params.chatId ? Number(matched.params.chatId) : null;
+    const matched = matchPath("/app/chats/:chatId", location.pathname) ?? matchPath("/app/submissions/:chatId", location.pathname);
+    const id = Number(matched?.params.chatId);
+    return Number.isSafeInteger(id) && id > 0 ? id : null;
   }, [location.pathname]);
 
   useEffect(() => {
@@ -278,7 +254,7 @@ export function GlobalMessageSync() {
 
   useEffect(() => {
     if (!scope || !session || !features.ready || !features.chatEnabled) {
-      setAfterMessageId(null);
+      setMessageCursorScope(null);
       cursorRef.current = null;
       presenceBaselineRef.current = null;
       return;
@@ -290,12 +266,12 @@ export function GlobalMessageSync() {
         console.log("[sync] reuse stored cursor", { scope, after: existing });
       }
       cursorRef.current = existing;
-      setAfterMessageId(existing);
+      setMessageCursorScope(scope);
       return;
     }
 
     cursorRef.current = null;
-    setAfterMessageId(null);
+    setMessageCursorScope(null);
     if (!pageActive) return;
 
     let cancelled = false;
@@ -308,8 +284,8 @@ export function GlobalMessageSync() {
         if (cancelled) return;
         const cursor = Math.max(0, baseline.next_after);
         cursorRef.current = cursor;
-        setAfterMessageId(cursor);
         persistCursor(scope, cursor);
+        setMessageCursorScope(scope);
         recordChatHealth(scope, true);
       } catch {
         if (cancelled || controller.signal.aborted) return;
@@ -446,12 +422,20 @@ export function GlobalMessageSync() {
   }, [afterStateEventId, features.chatEnabled, features.ready, pageActive, scope, sessionAccessToken, sessionUserId]);
 
   useEffect(() => {
-    if (!pageActive || !scope || !session || afterMessageId === null || !features.ready || !features.chatEnabled) return;
+    if (!pageActive || !scope || !session || messageCursorScope !== scope || !features.ready || !features.chatEnabled) return;
 
     let cancelled = false;
+    let polling = false;
+    let cacheWork = Promise.resolve();
+    let lastActiveThreadCheck = Date.now();
+    const controller = new AbortController();
 
-    const applyToCache = async (items: SyncedChatMessageItem[], chatStates: Map<number, ChatSyncStateDTO>) => {
+    const applyToCache = async (
+      items: SyncedChatMessageItem[], chatStates: Map<number, ChatSyncStateDTO>, removedIds: Set<number>,
+      checkActiveThread: boolean,
+    ) => {
       const grouped = new Map<number, SyncedChatMessageItem[]>();
+      const threadWindows: NonNullable<ChatSyncEventDetail["threadWindows"]> = [];
 
       items.forEach((item) => {
         const bucket = grouped.get(item.chatId) ?? [];
@@ -459,27 +443,42 @@ export function GlobalMessageSync() {
         grouped.set(item.chatId, bucket);
       });
 
+      if (activeChatId && checkActiveThread && !grouped.has(activeChatId)) grouped.set(activeChatId, []);
+
       for (const [chatId, incoming] of grouped) {
         const existingThread = chatCache.getThread(scope, chatId) ?? (await chatCache.hydrateThread(scope, chatId));
-        if (!existingThread) continue;
+        if (cancelled) return;
+        if (!existingThread && chatId !== activeChatId) continue;
         try {
-          const rows = await api.getMessages({ chat_id: chatId, limit: MESSAGE_CACHE_PAGE_SIZE + 1 });
+          const rows = await api.getMessages({ chat_id: chatId, limit: MESSAGE_CACHE_PAGE_SIZE + 1 }, controller.signal);
+          if (cancelled) return;
           const latest = sortMessages(
-            rows.slice(0, MESSAGE_CACHE_PAGE_SIZE).map((message) => mapChatMessageDTO(message, session.user.user_id)),
+            rows.slice(0, MESSAGE_CACHE_PAGE_SIZE)
+              .filter(message => !removedIds.has(message.message_id))
+              .map(message => mapChatMessageDTO(message, session.user.user_id)),
           );
+          const hasOlderMessages = rows.length > MESSAGE_CACHE_PAGE_SIZE;
+          const cached = mergeMessages(chatCache.getThread(scope, chatId)?.messages ?? existingThread?.messages ?? [], incoming.map(item => item.message));
+          const repair = latestWindowRepair(cached, latest);
           const snapshot = {
-            messages: mergeMessages([], latestWindowCandidates(mergeMessages(existingThread.messages, incoming.map(item => item.message)), latest)),
-            hasOlderMessages: rows.length > MESSAGE_CACHE_PAGE_SIZE,
+            messages: mergeMessages(repair.replace ? cached.filter(message => typeof message.id !== "number") : cached, repair.missing),
+            hasOlderMessages: hasOlderMessages || (!repair.replace && Boolean(existingThread?.hasOlderMessages)),
             hasNewerMessages: false,
-            scrollTop: existingThread.scrollTop,
+            scrollTop: existingThread?.scrollTop ?? 0,
             updatedAt: Date.now(),
           };
           chatCache.setThread(scope, chatId, snapshot);
           void chatCache.persistThread(scope, chatId, snapshot);
+          if (chatId === activeChatId) threadWindows.push({ chatId, messages: latest, hasOlderMessages });
         } catch {
-          // The active page still receives the sync event; cache refresh is best-effort.
+          // Live events have already been delivered; the next pass can repair the window.
         }
       }
+
+      if (threadWindows.length && !cancelled) {
+        emitChatSync({ scope, afterMessageId: cursorRef.current ?? 0, items: [], removed: [], chatStates: [], threadWindows });
+      }
+      if (!items.length && !chatStates.size) return;
 
       let listRecord = chatCache.getChatList(scope) ?? (await chatCache.hydrateChatList(scope));
       const hasMissingChats = listRecord?.chats
@@ -542,55 +541,80 @@ export function GlobalMessageSync() {
       }
     };
 
+    const refreshPresence = async (accessSuppressed: boolean) => {
+      try {
+        const freshChats = sortChats((await api.getChats()).map(chat => mapChat(chat, session.user.user_id)));
+        if (cancelled) return;
+        const previousPresence = presenceBaselineRef.current;
+        const newlyOnline = freshChats.find(chat => chat.type === "direct" && chat.online
+          && previousPresence?.get(chat.id) === false && chat.onlineReminderEnabled);
+        presenceBaselineRef.current = new Map(freshChats.map(chat => [chat.id, chat.online]));
+        void chatCache.persistChatList(scope, freshChats, "server");
+        if (!newlyOnline || accessSuppressed || isGestureAccessSuppressed(gestureScope)) return;
+        setPopup({ chatId: newlyOnline.id, title: newlyOnline.title, preview: i18n.t("presence.justOnline"), count: 1, avatarUri: newlyOnline.avatarUri });
+        playWebReminderSound();
+      } catch {
+        // Presence refresh is independent of message delivery.
+      }
+    };
+
+    const queueCacheWork = (
+      items: SyncedChatMessageItem[], removed: ChatSyncEventDetail["removed"],
+      chatStates: Map<number, ChatSyncStateDTO>, removedIds: Set<number>,
+    ) => {
+      const checkActiveThread = activeChatId !== null && (
+        items.some(item => item.chatId === activeChatId) || Date.now() - lastActiveThreadCheck >= LIVE_THREAD_REPAIR_INTERVAL
+      );
+      if (checkActiveThread) lastActiveThreadCheck = Date.now();
+      if (!items.length && !removed.length && !chatStates.size && !checkActiveThread) return;
+      // Keep cache writes in order without holding up the next event poll.
+      cacheWork = cacheWork.then(async () => {
+        if (cancelled) return;
+        if (removed.length) await applyRemovalsToCache(removed);
+        if (cancelled) return;
+        await applyToCache(items, chatStates, removedIds, checkActiveThread);
+        if (!cancelled && removed.length) {
+          const rows = await api.getChats();
+          if (!cancelled) void chatCache.persistChatList(scope, sortChats(rows.map(chat => mapChat(chat, session.user.user_id))), "server");
+        }
+      }).catch(() => undefined);
+    };
+
     const poll = async () => {
       const accessSuppressed = isGestureAccessSuppressed(gestureScope);
       if (accessSuppressed) {
         setPopup(null);
       }
-      if (syncInFlightRef.current) {
+      if (polling || cursorRef.current === null) {
         if (DEBUG_SYNC) {
           console.log("[sync] skip overlapping poll");
         }
         return;
       }
 
-      syncInFlightRef.current = true;
+      polling = true;
       try {
         presencePollCountRef.current += 1;
-        if (presencePollCountRef.current % 5 === 0) {
-          const freshChats = sortChats((await api.getChats()).map((chat) => mapChat(chat, session.user.user_id)));
-          if (cancelled) return;
-          const previousPresence = presenceBaselineRef.current;
-          const newlyOnline = freshChats.find((chat) => {
-            const previous = previousPresence?.get(chat.id);
-            return chat.type === "direct" && chat.online && previous === false && chat.onlineReminderEnabled;
-          });
-          presenceBaselineRef.current = new Map(freshChats.map((chat) => [chat.id, chat.online]));
-          void chatCache.persistChatList(scope, freshChats, "server");
-          if (newlyOnline && !accessSuppressed) {
-            setPopup({
-              chatId: newlyOnline.id,
-              title: newlyOnline.title,
-              preview: i18n.t("presence.justOnline"),
-              count: 1,
-              avatarUri: newlyOnline.avatarUri,
-            });
-            playWebReminderSound();
-          }
-        }
+        if (presencePollCountRef.current % 5 === 0) void refreshPresence(accessSuppressed);
 
-        let cursor = cursorRef.current ?? afterMessageId;
+        let cursor = cursorRef.current;
         let hasMore = true;
         let loopCount = 0;
         const allItems: SyncedChatMessageItem[] = [];
         const allRemoved: Array<{ chatId: number; messageId: number }> = [];
+        const removedIds = new Set<number>();
         const allChatStates = new Map<number, ChatSyncStateDTO>();
 
         while (hasMore && loopCount < 5) {
           if (DEBUG_SYNC) {
             console.log("[sync] request", { after: cursor, limit: SYNC_LIMIT, loopCount });
           }
-          const response = await api.getMessageEventsSync({ after: cursor, limit: SYNC_LIMIT });
+          const response = await api.getMessageEventsSync({ after: cursor, limit: SYNC_LIMIT }, controller.signal);
+          if (cancelled) return;
+          for (const event of response.events) {
+            if (event.type === "message.hidden" || event.type === "message.recalled") removedIds.add(event.message_id);
+            else if (event.message) removedIds.delete(event.message_id);
+          }
           const normalizedItems = normalizeSyncItems(
             response.events.filter((event) => (event.type === "message.created" || event.type === "message.restored" || event.type === "message.updated") && event.message).map((event) => ({ chat_id: event.chat_id, message: event.message })),
             session.user.user_id,
@@ -631,25 +655,20 @@ export function GlobalMessageSync() {
 
         if (cancelled) return;
 
-        if (cursor !== (cursorRef.current ?? afterMessageId)) {
+        const items = allItems.filter(item => !removedIds.has(Number(item.message.id)));
+        const removed = allRemoved.filter(item => removedIds.has(item.messageId));
+        if (items.length || removed.length || allChatStates.size) {
+          emitChatSync({ scope, afterMessageId: cursor, items, removed, chatStates: [...allChatStates.values()] });
+        }
+        if (cursor !== cursorRef.current) {
           cursorRef.current = cursor;
-          setAfterMessageId(cursor);
           persistCursor(scope, cursor);
         }
 
-        if (!allItems.length && !allRemoved.length && !allChatStates.size) return;
-
-        if (allItems.length || allChatStates.size) await applyToCache(allItems, allChatStates);
-        if (allRemoved.length) {
-          await applyRemovalsToCache(allRemoved);
-          const freshChats = sortChats((await api.getChats()).map((chat) => mapChat(chat, session.user.user_id)));
-          if (cancelled) return;
-          void chatCache.persistChatList(scope, freshChats, "server");
-        }
-        emitChatSync({ afterMessageId: cursor, items: allItems, removed: allRemoved, chatStates: [...allChatStates.values()] });
+        queueCacheWork(items, removed, allChatStates, removedIds);
 
         const gaming = Boolean(document.querySelector('[data-game-room]'));
-        const otherChatItems = allItems.filter((item) => {
+        const otherChatItems = items.filter((item) => {
           if ((!gaming && item.chatId === activeChatId) || item.message.from !== "other" || item.message.kind === "system" || item.message.kind === "voice_call") return false;
           const readState = allChatStates.get(item.chatId);
           if (!readState || readState.unread_count <= 0) return false;
@@ -675,7 +694,7 @@ export function GlobalMessageSync() {
         });
         playWebReminderSound();
 
-        if (!gaming && activeChatId && allItems.some((item) => item.chatId === activeChatId && item.message.from === "other")) {
+        if (!gaming && activeChatId && items.some((item) => item.chatId === activeChatId && item.message.from === "other")) {
           void api.markChatRead(activeChatId);
         }
       } catch (error) {
@@ -685,8 +704,9 @@ export function GlobalMessageSync() {
           console.error("[sync] poll failed", error);
         }
         if (error instanceof ApiError && error.status === 401) return;
+        queueCacheWork([], [], new Map(), new Set());
       } finally {
-        syncInFlightRef.current = false;
+        polling = false;
       }
     };
 
@@ -694,10 +714,10 @@ export function GlobalMessageSync() {
     const timer = window.setInterval(() => void poll(), 3_000);
     return () => {
       cancelled = true;
-      syncInFlightRef.current = false;
+      controller.abort();
       window.clearInterval(timer);
     };
-  }, [activeChatId, afterMessageId, features.chatEnabled, features.ready, gestureScope, pageActive, scope, sessionAccessToken, sessionUserId]);
+  }, [activeChatId, messageCursorScope, features.chatEnabled, features.ready, gestureScope, pageActive, scope, sessionAccessToken, sessionUserId]);
 
   useEffect(() => {
     if (!pageActive) setPopup(null);

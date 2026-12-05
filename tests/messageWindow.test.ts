@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { chatCache } from "../src/lib/chatCache.ts";
 import {
+  historyLoadCandidates,
   latestWindowCandidates,
   latestWindowOverlaps,
+  latestWindowRepair,
   shouldFollowLatestWindow,
 } from "../src/lib/messageWindow.ts";
 
@@ -37,6 +39,24 @@ test("an empty authoritative latest page removes stale server messages", () => {
     latestWindowCandidates(messages(1, 2, "temp:pending"), []).map(({ id }) => id),
     ["temp:pending"],
   );
+});
+
+test("repairs a missed peer message between two already delivered messages", () => {
+  const current = messages(10, 12);
+  assert.deepEqual(latestWindowRepair(current, messages(9, 10, 11, 12)), { missing: messages(9, 11), replace: false });
+  assert.deepEqual(latestWindowRepair(messages(9, 10, 11, 12), messages(9, 10, 11, 12)), { missing: [], replace: false });
+});
+
+test("a stale disconnected snapshot cannot replace newer live messages", () => {
+  assert.deepEqual(latestWindowRepair(messages(60, 61), messages(10, 11)), { missing: [], replace: false });
+  assert.deepEqual(latestWindowRepair(messages(10, 11, "temp:pending"), messages(60, 61)), { missing: messages(60, 61), replace: true });
+});
+
+test("history loading retains concurrent deliveries and honors concurrent removals", () => {
+  const before = messages(10, 12);
+  const loaded = messages(9, 10, 12);
+  const current = [before[1], ...messages(11, 13, "temp:pending")];
+  assert.deepEqual(historyLoadCandidates(loaded, before, current).map(message => message.id), [9, 12, 11, 13, "temp:pending"]);
 });
 
 test("historical windows never replace the latest-attached thread cache", () => {

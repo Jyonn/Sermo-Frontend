@@ -1,19 +1,19 @@
 {
-  "id": "2026.12.05.7",
+  "id": "2026.12.05.8",
   "publishedAt": "2026-12-05",
   "locales": {
     "zh-CN": {
-      "title": "聊天邀请和消息摘要",
+      "title": "聊天消息同步更可靠",
       "items": [
-        "日程、科研和投稿邀请在聊天中突出显示关键信息与进度。点击日程回执可回到原邀请。",
-        "城市请求可在聊天卡片上处理。聊天列表区分游戏房间、普通活动和小兜分享类型。"
+        "交错收发时，聊天会自动补齐漏显的消息，并按原顺序插回会话。",
+        "加载聊天记录时，会保留刚收到或刚确认发送的消息。"
       ]
     },
     "en": {
-      "title": "Chat invitations and previews",
+      "title": "More reliable chat sync",
       "items": [
-        "Calendar, research, and submission cards highlight the details and status. Tap a calendar reply to jump to its invitation.",
-        "Respond to city requests in chat. Chat previews distinguish game rooms, activities, and Pocklo share types."
+        "Missed messages are filled in automatically and placed in order during active conversations.",
+        "Loading chat history preserves messages that arrived or completed sending in the meantime."
       ]
     }
   }

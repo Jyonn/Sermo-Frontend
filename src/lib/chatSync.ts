@@ -17,9 +17,11 @@ export function newestChatActivity(items: SyncedChatMessageItem[], lastActivity:
 
 export interface ChatSyncEventDetail {
   afterMessageId: number;
+  scope?: string;
   items: SyncedChatMessageItem[];
   removed: Array<{ chatId: number; messageId: number }>;
   chatStates: ChatSyncStateDTO[];
+  threadWindows?: Array<{ chatId: number; messages: ChatMessage[]; hasOlderMessages: boolean }>;
 }
 
 export function emitChatSync(detail: ChatSyncEventDetail) {
