@@ -114,7 +114,6 @@ function describeMessage({ kind, payload }: PreviewMessage, text: string, label:
       if (!invitation) return "";
       return [invitation.project?.title || invitation.submission?.title, i18n.t(`submission.inviteStatus.${invitation.status}`)].filter(Boolean).join(" · ");
     }
-    case "submission_invite": return payload?.invitation?.project?.title || payload?.invitation?.submission?.title;
     case "statement": return payload?.statement?.text;
     case "profile": return payload?.profile?.name;
     case "research_task": return payload?.title || text;
