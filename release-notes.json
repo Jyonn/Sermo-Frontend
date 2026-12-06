@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.06.6",
+  "id": "2026.12.06.7",
   "publishedAt": "2026-12-06",
   "locales": {
     "zh-CN": {
-      "title": "菜单分组",
+      "title": "活动按需加载",
       "items": [
-        "菜单首页归纳为六类，账号、聊天、通知、外观、应用活动和通用设置更容易找。"
+        "首次打开活动时按需加载页面和素材，再次打开可复用缓存。使用标准任务和领奖流程的新活动可以独立更新。"
       ]
     },
     "en": {
-      "title": "A simpler menu",
+      "title": "Activities load on demand",
       "items": [
-        "Find related settings under six categories, including account privacy, chats, appearance, notifications, apps, and general settings."
+        "Activity pages and artwork load when opened and are cached for later. Activities that use standard tasks and rewards can be updated independently."
       ]
     }
   }

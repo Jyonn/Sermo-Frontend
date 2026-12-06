@@ -3,7 +3,7 @@ import { api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useI18n } from "../lib/language";
 import type { ActivityCampaignDTO, ChatMessage } from "../types";
-import { BgmKeychain } from "./BgmActivity";
+import { BgmKeychain } from "./BgmKeychain";
 import "./BgmChatEntrance.css";
 import { BgmIcon } from "./BgmIcon";
 import { localBgmUri } from "../lib/bgmMedia";

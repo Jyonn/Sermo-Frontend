@@ -2,7 +2,7 @@ import { EXPLORER_ART } from "./explorer.ts";
 import {activityAsset} from './activityAsset.ts';
 import {activityThemeForKey} from './activityTheme.ts';
 import {LANDLORD_ART, LANDLORD_TITLE} from './landlord.ts';
-import {isFourPlayerGame} from './tabletop';
+import {isFourPlayerGame} from './tabletop.ts';
 
 export interface ActivityPresentation {
   palette?: "sage" | "rose" | "ocean" | "gold";

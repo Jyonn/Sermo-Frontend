@@ -1181,6 +1181,7 @@ export interface ActivityCampaignDTO {
     rewards: Array<{ tier: number; resource_type: string; reward_id: string; resource_key: string; rarity: string; claimed: boolean; unlocked: boolean; claimable: boolean }>;
   };
   presentation?: import("./lib/activityPresentation").ActivityPresentation;
+  experience?: import("./lib/activityPage").ActivityPageManifest;
   bgm?: {
     joined: boolean; style: "blue" | "pink" | null; slots: string[];
     mode: "off" | "auto" | "manual"; track: string; receive_audio: boolean;
@@ -1238,6 +1239,21 @@ export interface ActivityCampaignDTO {
     reward_claimable: boolean;
   };
 }
+
+export type ActivityCardSummary = Pick<ActivityCampaignDTO,
+  "key" | "original_key" | "edition" | "title" | "title_en" | "summary" | "summary_en" |
+  "theme" | "presentation" | "starts_at" | "ends_at" | "active"
+>;
+
+export type ActivityCatalogItem = Omit<ActivityCardSummary, "active"> & Pick<ActivityCampaignDTO,
+  "newly_claimed" | "space_total" | "target" | "participation"
+> & {
+  record_shop?: Pick<NonNullable<ActivityCampaignDTO["record_shop"]>, "points" | "thresholds">;
+  explorer?: { completed_count: number; rewards: { claimable: boolean }[] };
+  bgm?: { tracks: { owned: boolean }[] };
+  friendly_neighbor?: { web_points: number; rewards: Pick<NonNullable<ActivityCampaignDTO["friendly_neighbor"]>["rewards"][number], "key" | "threshold" | "resource_type">[] };
+  starry_night?: Pick<NonNullable<ActivityCampaignDTO["starry_night"]>, "streak_days" | "target_days" | "window_start" | "window_end">;
+};
 
 export interface LinkPreviewDTO {
   parsing?: boolean;
@@ -1409,7 +1425,7 @@ export interface ChatMessagePayloadDTO {
   landlord_room_code?: string;
   table_room_code?: string;
   duel_room?: import("./lib/numberDuel").DuelRoomSummary;
-  activity?: ActivityCampaignDTO | null;
+  activity?: ActivityCardSummary | null;
   sticker_asset_id?: number;
   content_hash?: string;
   pixel_width?: number | null;

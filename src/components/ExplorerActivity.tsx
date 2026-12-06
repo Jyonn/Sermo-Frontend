@@ -15,14 +15,6 @@ import "./ExplorerActivity.css";
 
 const themeIcons = { basic: "person_edit", security: "verified_user", apps: "extension", square: "edit_square", activity: "flag" };
 
-export function ExplorerBanner({ activity, onClick }: { activity: ActivityCampaignDTO; onClick: () => void }) {
-  const { t } = useI18n();
-  return <button className="square-activity-banner explorer-banner" onClick={onClick} type="button">
-    <img alt="" className="explorer-banner-scene" src={EXPLORER_ART.banner} />
-    <span className="explorer-banner-copy"><ActivityTitle activity={activity} title={t("explorer.title")} /><small>{t("explorer.banner")}</small></span>
-    <span className="explorer-banner-progress"><b>{activity.explorer?.completed_count ?? 0}<small>/5</small></b><span>{activity.explorer?.rewards.some((reward) => reward.claimable) ? t("activity.pendingClaim") : t("explorer.themes")}</span></span>
-  </button>;
-}
 
 export function ExplorerActivity({ activity, onUpdate, onPublish, preview = false }: { activity: ActivityCampaignDTO; onUpdate: (activity: ActivityCampaignDTO) => void; onPublish: () => void; preview?: boolean }) {
   const {t, language} = useI18n();

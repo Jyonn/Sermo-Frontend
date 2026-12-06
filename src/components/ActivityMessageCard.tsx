@@ -3,14 +3,14 @@ import {useActivityOverlay} from '../lib/activityOverlay';
 import {gameRoomReturnState} from '../lib/gameNavigation';
 const baxianActivityBanner = "/assets/activity/baxian-banner-clean.webp";
 import { getActiveLocale, useI18n } from "../lib/language";
-import type { ActivityCampaignDTO } from "../types";
+import type { ActivityCardSummary } from "../types";
 import { ActivityCampaignCard } from "./ActivityCampaignCard";
 import { NumberDuelCard } from "./NumberDuelCard";
 import type { DuelRoomSummary } from "../lib/numberDuel";
 import { isTabletopGame } from "../lib/tabletop";
 
 interface ActivityMessageCardProps {
-  activity?: ActivityCampaignDTO | null;
+  activity?: ActivityCardSummary | null;
   activityKey?: string;
   className?: string;
   title?: string;

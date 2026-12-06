@@ -96,6 +96,7 @@ import type {
   SquareQuotaDTO,
   SquareStatusDTO,
   ActivityCampaignDTO,
+  ActivityCatalogItem,
   PlatformAdminSession,
   PlatformAdminSpaceDTO,
   PlatformAdminMemberDTO,
@@ -1341,12 +1342,12 @@ export const api = {
     return request<SquareStatusDTO>("/square/status", { method: "POST", auth: true, body: { scope }, signal });
   },
 
-  getActiveActivities(signal?: AbortSignal) {
-    return request<ActivityCampaignDTO[]>("/activities/active", { auth: true, signal });
+  getActiveActivities(signal?: AbortSignal, expectedScope?: string) {
+    return request<ActivityCatalogItem[]>("/activities/active", { auth: true, signal, expectedScope, cache: "no-store", query: { view: "catalog" } });
   },
 
-  getActivity(key: string, signal?: AbortSignal) {
-    return request<ActivityCampaignDTO>(`/activities/${key}`, { auth: true, signal });
+  getActivity(key: string, signal?: AbortSignal, expectedScope?: string) {
+    return request<ActivityCampaignDTO>(`/activities/${encodeURIComponent(key)}`, { auth: true, signal, expectedScope, cache: "no-store" });
   },
 
   recordShopStart(key: string, body: {surface:'chat'|'square';source_id:number;provider:string;song_id:number|string}) {
@@ -1413,16 +1414,16 @@ export const api = {
     });
   },
 
-  markActivitySeen(key: string) {
-    return request<ActivityCampaignDTO>(`/activities/${key}/seen`, { method: "POST", auth: true });
+  markActivitySeen(key: string, expectedScope?: string) {
+    return request<ActivityCampaignDTO>(`/activities/${key}/seen`, { method: "POST", auth: true, expectedScope });
   },
 
-  claimActivityForce(key: string) {
-    return request<ActivityCampaignDTO>(`/activities/${key}/claim`, { method: "POST", auth: true });
+  claimActivityForce(key: string, expectedScope?: string) {
+    return request<ActivityCampaignDTO>(`/activities/${key}/claim`, { method: "POST", auth: true, expectedScope });
   },
 
-  claimActivityPersonalReward(key: string) {
-    return request<ActivityCampaignDTO>(`/activities/${key}/personal-reward/claim`, { method: "POST", auth: true });
+  claimActivityPersonalReward(key: string, expectedScope?: string) {
+    return request<ActivityCampaignDTO>(`/activities/${key}/personal-reward/claim`, { method: "POST", auth: true, expectedScope });
   },
 
   claimActivityMilestoneReward(key: string, rewardKey: string) {
@@ -1433,12 +1434,12 @@ export const api = {
     return request<ActivityCampaignDTO>(`/activities/${key}/starry-reward/claim`, { method: "POST", auth: true });
   },
 
-  claimActivitySpaceReward(key: string) {
-    return request<ActivityCampaignDTO>(`/activities/${key}/space-reward/claim`, { method: "POST", auth: true });
+  claimActivitySpaceReward(key: string, expectedScope?: string) {
+    return request<ActivityCampaignDTO>(`/activities/${key}/space-reward/claim`, { method: "POST", auth: true, expectedScope });
   },
 
-  contributeActivity(key: string) {
-    return request<ActivityCampaignDTO>(`/activities/${key}/contribute`, { method: "POST", auth: true });
+  contributeActivity(key: string, expectedScope?: string) {
+    return request<ActivityCampaignDTO>(`/activities/${key}/contribute`, { method: "POST", auth: true, expectedScope });
   },
 
   getSquareStatement(statementId: number, signal?: AbortSignal) {

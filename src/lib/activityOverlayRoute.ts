@@ -1,5 +1,5 @@
-import {LANDLORD_KEY, LANDLORD_ROOM_PARAM} from './landlord';
-import {isFourPlayerGame, TABLE_ROOM_PARAM} from './tabletop';
+import {LANDLORD_KEY, LANDLORD_ROOM_PARAM} from './landlord.ts';
+import {isFourPlayerGame, TABLE_ROOM_PARAM} from './tabletop.ts';
 
 export function activityRoomParam(key: string | null) {
   if (key === LANDLORD_KEY) return LANDLORD_ROOM_PARAM;

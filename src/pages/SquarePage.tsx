@@ -21,8 +21,8 @@ import { FeedbackState } from "../components/FeedbackState";
 import {LinkPreviewCard} from '../components/LinkPreviewCard';
 import {socialShareCaption} from '../lib/socialSharePresentation';
 import { GrowthLevelBadge } from "../components/GrowthLevelBadge";
-import { ExplorerBanner } from "../components/ExplorerActivity";
-import { BgmBanner } from "../components/BgmActivity";
+import { BgmBanner, ExplorerBanner } from "../components/ActivityFeaturedBanners";
+import { useActivityCatalog } from "../lib/activityData";
 import { ActivityCampaignCard, ActivityTitle } from "../components/ActivityCampaignCard";
 import { AccountRoleBadge } from "../components/AccountRoleBadge";
 import { MediaLightbox } from "../components/ImageLightbox";
@@ -87,7 +87,7 @@ import { useSpaceFeatures } from "../lib/spaceFeatures";
 import { buildSpaceHrefForCurrentHost, getDetectedSpaceSlug } from "../lib/spaceEntry";
 import { showToast } from "../lib/toast";
 import { resolveStableResourceUri } from "../lib/stableResource";
-import type { ActivityCampaignDTO, ChatBackgroundTheme, ChatDTO, ChatMessageDTO, ImageMetadataDTO, InlineEmoticonDTO, LinkPreviewDTO, NotificationEventDTO, PermanentVipCampaignDTO, SquareQuotaDTO, SquareStatementCommentDTO, SquareStatementDTO, SquareStatementDraftMedia, SquareStatementEditMedia, SquareStatementMediaDTO, SquareStatusDTO, StickerAssetDTO, TinyUserDTO, UserDTO, VideoMetadataDTO } from "../types";
+import type { ActivityCatalogItem, ChatBackgroundTheme, ChatDTO, ChatMessageDTO, ImageMetadataDTO, InlineEmoticonDTO, LinkPreviewDTO, NotificationEventDTO, PermanentVipCampaignDTO, SquareQuotaDTO, SquareStatementCommentDTO, SquareStatementDTO, SquareStatementDraftMedia, SquareStatementEditMedia, SquareStatementMediaDTO, SquareStatusDTO, StickerAssetDTO, TinyUserDTO, UserDTO, VideoMetadataDTO } from "../types";
 import { ChatPreview, ComposerSvgIcon, StickerImage, forwardBundleItemsAsMessages } from "./ChatsPage";
 const baxianActivityTitle = "https://api.sermo.jyonn.space/resources/assets/97/display/ae7c175937ef04783fd8b797d59ae536a837464051885c7b1d4be815869c5cab";
 const baxianActivityBanner = "/assets/activity/baxian-banner-clean.webp";
@@ -698,9 +698,6 @@ export default function SquarePage() {
         : current ? reconcileSquareItems([current],change).find(item=>item.is_pinned)??null : null;
     });
   });
-  const [activities, setActivities] = useState<ActivityCampaignDTO[]>(() => (
-    readTabCache<ActivityCampaignDTO[]>(cacheScope, "square:activities")?.data ?? []
-  ));
   const [vipCampaign, setVipCampaign] = useState<PermanentVipCampaignDTO | null>(() => (
     readTabCache<PermanentVipCampaignDTO | null>(cacheScope, "square:vip-campaign")?.data ?? null
   ));
@@ -786,14 +783,9 @@ export default function SquarePage() {
     };
   }), [currentUser?.user_id, sortedShareChats, t]);
   const voicePreview = useMemo(() => voiceFile ? URL.createObjectURL(voiceFile) : null, [voiceFile]);
-  const [activitiesLoading,setActivitiesLoading]=useState(false);
-  const [activitiesError,setActivitiesError]=useState(false);
-  const loadActivities=(signal?:AbortSignal)=>{setActivitiesLoading(true);setActivitiesError(false);return api.getActiveActivities(signal).then(setActivities).catch(()=>{if(!signal?.aborted)setActivitiesError(true)}).finally(()=>{if(!signal?.aborted)setActivitiesLoading(false)})};
-  const refreshActivities = () => loadActivities();
-
-  useEffect(() => {
-    writeTabCache(cacheScope, "square:activities", activities);
-  }, [activities, cacheScope]);
+  const { items: activities, loading: activitiesLoading, failed: activitiesError, refresh: refreshActivities } = useActivityCatalog(
+    cacheScope, activityTab ? `open:${claimableActivityKeys?.join("|") ?? ""}` : undefined,
+  );
 
   useEffect(() => {
     writeTabCache(cacheScope, "square:vip-campaign", vipCampaign);
@@ -814,31 +806,23 @@ export default function SquarePage() {
     return () => window.removeEventListener(SQUARE_NOTIFICATIONS_UPDATED_EVENT, update);
   }, [cacheScope]);
   useEffect(()=>{
-    const refresh=()=>{void api.getActiveActivities().then(setActivities).catch(()=>undefined);void api.getUserMe().then(me=>setVipCampaign(me.permanent_vip_campaign??null)).catch(()=>undefined);void api.getSquareStatus().then(applySquareStatus).catch(()=>undefined);};
+    const refresh=()=>{void api.getUserMe().then(me=>setVipCampaign(me.permanent_vip_campaign??null)).catch(()=>undefined);void api.getSquareStatus().then(applySquareStatus).catch(()=>undefined);};
     window.addEventListener('frienden:activity-updated',refresh);
     return()=>window.removeEventListener('frienden:activity-updated',refresh);
   },[cacheScope,features.squareExploreEnabled]);
 
   useEffect(() => {
     const controller = new AbortController();
-    void loadActivities(controller.signal);
     void api.getUserMe(controller.signal).then((me) => setVipCampaign(me.permanent_vip_campaign ?? null)).catch(() => undefined);
     return () => controller.abort();
   }, [session?.user.space_id, session?.user.user_id]);
 
-  const activityAttention = (activity: ActivityCampaignDTO) => {
+  const activityAttention = (activity: ActivityCatalogItem) => {
     const pending = claimableActivityKeys?.includes(activity.key) ?? activity.newly_claimed;
     return pending ? t(activity.newly_claimed ? "activity.new" : "activity.pendingClaim") : undefined;
   };
   const vipAttention = claimableActivityKeys?.includes("vip:founding-100") ? t("activity.pendingClaim") : undefined;
   const activitiesFresh = (claimableActivityKeys?.length ?? 0) > 0 || activities.some(activity => Boolean(activityAttention(activity)));
-  const activityAttentionSignature = claimableActivityKeys?.join("|");
-  useEffect(() => {
-    if (!activityTab) return;
-    const controller = new AbortController();
-    void loadActivities(controller.signal);
-    return () => controller.abort();
-  }, [activityTab, activityAttentionSignature, cacheScope]);
 
   const spiderManActivity = activities.find((activity) => activity.theme === "spider-man-4") ?? null;
   const starryNightActivity = activities.find((activity) => activity.theme === "starry-night") ?? null;
@@ -2275,7 +2259,7 @@ export default function SquarePage() {
               <span className="square-campaign-arrow material-symbols-outlined">arrow_forward</span>
             </button></SquareActivityTile> : null}
           </section></div> : null}
-          {view.mode==='activities' && !activityBannerCount ? <FeedbackState tone={activitiesLoading?"loading":activitiesError?"error":"empty"} title={t(activitiesLoading?"common.loading":activitiesError?"square.activitiesLoadFailed":"square.activitiesEmpty")} action={activitiesError?<button className="secondary-button" onClick={()=>void loadActivities()} type="button">{t("common.retry")}</button>:undefined}/> : null}
+          {view.mode==='activities' && !activityBannerCount ? <FeedbackState tone={activitiesLoading?"loading":activitiesError?"error":"empty"} title={t(activitiesLoading?"common.loading":activitiesError?"square.activitiesLoadFailed":"square.activitiesEmpty")} action={activitiesError?<button className="secondary-button" onClick={refreshActivities} type="button">{t("common.retry")}</button>:undefined}/> : null}
           {view.mode === "medals" ? <SquareMedals active={view.active} onProfile={openUserProfile} /> : null}
         {view.mode!=='activities'&&view.mode!=='medals'?<div className="square-feed-column">
           {hasFeedFilters ? <div className="square-date-context">

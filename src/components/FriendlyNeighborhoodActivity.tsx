@@ -1,4 +1,7 @@
+import { useState } from "react";
+import { api } from "../lib/api";
 import { useI18n } from "../lib/language";
+import { showToast } from "../lib/toast";
 import type { ActivityCampaignDTO } from "../types";
 import {ActivityTitle} from './ActivityCampaignCard';
 import {ActivityDetails} from './ActivityDetails';
@@ -7,15 +10,29 @@ const spiderAvatarFrame = "https://api.sermo.jyonn.space/resources/assets/86/dis
 
 interface Props {
   activity: ActivityCampaignDTO;
-  claiming: string | null;
-  onClaim: (rewardKey: string) => void;
+  onUpdate: (activity: ActivityCampaignDTO) => void;
 }
 
-export function FriendlyNeighborhoodActivity({ activity, claiming, onClaim }: Props) {
+export function FriendlyNeighborhoodActivity({ activity, onUpdate }: Props) {
   const { t } = useI18n();
+  const [claiming, setClaiming] = useState<string | null>(null);
   const data = activity.friendly_neighbor;
   if (!data) return null;
   const progress = Math.min(100, data.web_points);
+  const onClaim = async (rewardKey: string) => {
+    if (claiming) return;
+    setClaiming(rewardKey);
+    try {
+      const updated = await api.claimActivityMilestoneReward(activity.key, rewardKey);
+      onUpdate(updated);
+      const growth = (updated.rerun_growth ?? 0) - (activity.rerun_growth ?? 0);
+      showToast(growth > 0 ? t("activity.rerun.exchanged", { count: growth }) : t("activity.friendly.unlocked"), "success");
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : t("activity.personalRewardClaimFailed"), "error");
+    } finally {
+      setClaiming(null);
+    }
+  };
 
   return <div className="friendly-neighbor-activity">
     <section className="friendly-neighbor-hero">

@@ -1,14 +1,35 @@
-const starryBanner = "https://api.sermo.jyonn.space/resources/assets/96/display/197e672103b9d0d35015623505bb5ce2e0cd9a51a657cb121173db61265dbfef";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { api } from "../lib/api";
 import { useI18n } from "../lib/language";
+import { showToast } from "../lib/toast";
 import type { ActivityCampaignDTO } from "../types";
 import {ActivityTitle} from './ActivityCampaignCard';
 import {ActivityDetails} from './ActivityDetails';
 import { FriendenLivingWallpaper } from "./FriendenLivingWallpaper";
+const starryBanner = "https://api.sermo.jyonn.space/resources/assets/96/display/197e672103b9d0d35015623505bb5ce2e0cd9a51a657cb121173db61265dbfef";
 
-export function StarryNightActivity({ activity, claiming, onClaim, onConfigure }: { activity: ActivityCampaignDTO; claiming: boolean; onClaim: () => void; onConfigure: () => void }) {
+export function StarryNightActivity({ activity, onUpdate }: { activity: ActivityCampaignDTO; onUpdate: (activity: ActivityCampaignDTO) => void }) {
   const { t } = useI18n();
+  const navigate = useNavigate();
+  const [claiming, setClaiming] = useState(false);
   const data = activity.starry_night;
   if (!data) return null;
+  const onConfigure = () => navigate("/app/menu?panel=personalization/chat-page&section=backgrounds");
+  const onClaim = async () => {
+    if (claiming || !data.reward_claimable) return;
+    setClaiming(true);
+    try {
+      const updated = await api.claimStarryNightReward(activity.key);
+      onUpdate(updated);
+      const growth = (updated.rerun_growth ?? 0) - (activity.rerun_growth ?? 0);
+      showToast(growth > 0 ? t("activity.rerun.exchanged", { count: growth }) : t("activity.starry.rewardClaimed"), "success");
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : t("activity.starry.rewardClaimFailed"), "error");
+    } finally {
+      setClaiming(false);
+    }
+  };
   const remaining = Math.max(0, data.target_days - data.streak_days);
   const progress = Math.min(100, data.streak_days / Math.max(1, data.target_days) * 100);
 

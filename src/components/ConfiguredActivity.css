@@ -1,0 +1,22 @@
+.configured-activity {
+  width: min(100%, 720px);
+  margin-inline: auto;
+  padding: 16px clamp(16px, 4vw, 30px) calc(28px + env(safe-area-inset-bottom));
+  display: grid;
+  gap: 14px;
+  color: var(--text-primary);
+}
+
+.configured-activity-header-title .campaign-title-art { max-width: min(36vw, 170px); height: 34px; object-fit: contain; }
+.configured-activity-header-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.configured-activity-hero, .configured-activity-block { display: grid; gap: 10px; min-width: 0; padding: 14px 0; }
+.configured-activity-block { border-bottom: 1px solid var(--line-soft); }
+.configured-activity-hero { padding: 0 0 12px; }
+.configured-activity-art, .configured-activity-block img { display: block; width: 100%; max-height: 400px; object-fit: contain; border-radius: 12px; }
+.configured-activity-hero time { color: var(--text-muted); font-size: 0.85rem; }
+.configured-activity :is(h3, p), .configured-activity-block :is(h3, p) { margin: 0; overflow-wrap: anywhere; }
+.configured-activity-block p { white-space: pre-line; }
+.configured-activity-progress { display: flex; align-items: center; gap: 12px; }
+.configured-activity-progress progress { flex: 1; min-width: 0; accent-color: var(--brand-primary); }
+.configured-activity footer { display: flex; flex-wrap: wrap; gap: 8px; }
+.configured-activity-rules { display: grid; gap: 12px; padding-block: 8px max(20px, env(safe-area-inset-bottom)); }

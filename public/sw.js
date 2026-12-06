@@ -1,5 +1,9 @@
 // Worker code is stable across frontend releases. Versions live in the API.
 const CACHE_NAME = "sermo-shell-v12";
+const ACTIVITY_MEDIA_CACHE = "frienden-activity-media-v1";
+const ACTIVITY_MEDIA_MAX_ENTRIES = 144;
+const ACTIVITY_MEDIA_MAX_BYTES = 8 * 1024 * 1024;
+const ACTIVITY_MEDIA_TTL = 24 * 60 * 60 * 1000;
 const MEDIA_CACHE_NAME = "sermo-media-v1";
 const MEDIA_DB_NAME = "sermo-media-metadata";
 const MEDIA_DB_STORE = "entries";
@@ -254,6 +258,49 @@ async function serveStaticResource(request) {
   return { response: response || Response.error(), maintenance };
 }
 
+function activityMediaKind(url) {
+  if (url.origin === 'https://api.sermo.jyonn.space' && !url.search &&
+      /^\/resources\/assets\/\d+\/[a-z0-9-]+\/[a-f0-9]{64}\/?$/.test(url.pathname)) return 'immutable';
+  if (url.origin === self.location.origin && /^\/(?:assets\/)?activity\/.+\.(?:webp|png|jpe?g|avif|svg|m4a|mp3|ogg|woff2)$/i.test(url.pathname)) {
+    return /^[0-9a-f]{16}$/.test(url.searchParams.get('activity_rev') ?? '') ? 'immutable' : 'mutable';
+  }
+  return null;
+}
+
+async function rememberActivityMedia(cache, key, response) {
+  const size = Number(response.headers.get('Content-Length'));
+  if (response.status !== 200 || !size || size > ACTIVITY_MEDIA_MAX_BYTES ||
+      !/^(?:image\/|audio\/|font\/|video\/mp4)/i.test(response.headers.get('Content-Type') ?? '') ||
+      /\b(?:private|no-store)\b/i.test(response.headers.get('Cache-Control') ?? '')) return;
+  const headers = new Headers(response.headers);
+  headers.set('X-Frienden-Cached-At', String(Date.now()));
+  await cache.put(key, new Response(response.body, { headers }));
+  const keys = await cache.keys();
+  await Promise.all(keys.slice(0, Math.max(0, keys.length - ACTIVITY_MEDIA_MAX_ENTRIES)).map(item => cache.delete(item)));
+}
+
+async function serveActivityMedia(request, kind) {
+  const cache = await caches.open(ACTIVITY_MEDIA_CACHE).catch(() => null);
+  const key = new Request(request.url, { credentials: 'omit' });
+  const cached = await cache?.match(key, { ignoreVary: true }).catch(() => null);
+  const range = request.headers.get('Range');
+  if (cached && (kind === 'immutable' || Date.now() - Number(cached.headers.get('X-Frienden-Cached-At')) < ACTIVITY_MEDIA_TTL)) {
+    return { response: await rangedMediaResponse(cached, range) };
+  }
+  try {
+    const response = await fetch(request.url, {
+      credentials: 'omit', mode: 'cors', redirect: 'error', cache: cached ? 'reload' : 'force-cache',
+      headers: range ? { Range: range } : undefined,
+    });
+    if (cached && response.status >= 500) return { response: await rangedMediaResponse(cached, range) };
+    const maintenance = cache && response.status === 200
+      ? rememberActivityMedia(cache, key, response.clone()).catch(() => undefined) : undefined;
+    return { response, maintenance };
+  } catch {
+    return { response: cached ? await rangedMediaResponse(cached, range) : await fetch(request) };
+  }
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then(cache => Promise.allSettled(SHELL.map(async url => {
     const response = await fetch(url, { cache: "reload" });
@@ -298,6 +345,13 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
   const url = new URL(event.request.url);
+  const activityKind = activityMediaKind(url);
+  if (activityKind && ["", "audio", "font", "image", "video"].includes(event.request.destination) && !event.request.headers.has("Authorization")) {
+    const task = serveActivityMedia(event.request, activityKind);
+    event.respondWith(task.then(result => result.response));
+    event.waitUntil(task.then(result => result.maintenance).catch(() => undefined));
+    return;
+  }
   const identity = mediaIdentity(url);
   if (identity) {
     const task = handleMediaRequest(event.request, identity);

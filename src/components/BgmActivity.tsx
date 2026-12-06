@@ -4,7 +4,7 @@ import { api } from "../lib/api";
 import { useI18n } from "../lib/language";
 import { localBgmUri } from "../lib/bgmMedia";
 import type { ActivityCampaignDTO } from "../types";
-import { ActivityCampaignCard, ActivityTitle } from "./ActivityCampaignCard";
+import { ActivityTitle } from "./ActivityCampaignCard";
 import { BgmIcon } from "./BgmIcon";
 import { BgmKeychain } from "./BgmKeychain";
 import { BottomSheet } from "./BottomSheet";
@@ -12,13 +12,7 @@ import {ActivityRewardRail} from './ActivityRewardRail';
 import "./BgmActivity.css";
 import { bgmRunAvailable } from '../lib/bgmPolicy';
 import { useBgmPlayback, useBgmRunActive } from '../lib/bgmPlayback';
-export { BgmKeychain } from "./BgmKeychain";
 
-export function BgmBanner({ onClick, activity }: { onClick: () => void; activity?: ActivityCampaignDTO }) {
-  const { t, language } = useI18n();
-  const title = activity ? (language.startsWith("zh") ? activity.title : activity.title_en || activity.title) : t("bgm.bannerTitle");
-  return <ActivityCampaignCard activity={activity ?? { key: "main-character-bgm-2026", theme: "bgm" }} progress={activity?.bgm ? {value:activity.bgm.tracks.filter(track=>track.owned).length,max:activity.bgm.tracks.length}:undefined} title={title} eyebrow={t("bgm.limited")} hint={t("bgm.bannerHint")} className="square-activity-banner" onClick={onClick} />;
-}
 
 export function BgmActivity({ activity, onUpdate, onTask }: { activity: ActivityCampaignDTO; onUpdate: (activity: ActivityCampaignDTO) => void; onTask: (kind: string) => void }) {
   const { t, language } = useI18n();
@@ -34,18 +28,12 @@ export function BgmActivity({ activity, onUpdate, onTask }: { activity: Activity
   const [playing, setPlaying] = useState<string | null>(null);
   const audio = useRef<HTMLAudioElement | null>(null);
   const request = useRef(0);
-  const version = useRef(0);
   const alive = useRef(true);
   const updateRef = useRef(onUpdate);
   updateRef.current = onUpdate;
   useEffect(() => {
     alive.current = true;
-    const controller = new AbortController();
-    const current = version.current;
-    void api.getActivity(activity.key, controller.signal).then((result) => {
-      if (!controller.signal.aborted && current === version.current) updateRef.current(result);
-    }).catch(() => undefined);
-    return () => { alive.current = false; controller.abort(); request.current++; audio.current?.pause(); };
+    return () => { alive.current = false; request.current++; audio.current?.pause(); };
   }, [activity.key]);
   useEffect(() => {
     if (!enabled) { request.current++; audio.current?.pause(); setPlaying(null); }
@@ -61,7 +49,7 @@ export function BgmActivity({ activity, onUpdate, onTask }: { activity: Activity
   const date = (seconds: number) => new Intl.DateTimeFormat(language, { month: "short", day: "numeric" }).format(new Date(seconds * 1000));
   async function configure(slots?: string[]) {
     if (busy || !enabled || !bgmRunAvailable(activity)) return;
-    version.current++; setBusy(true); setError("");
+    setBusy(true); setError("");
     try { const updated = await api.configureBgm(activity.key, deviceStyle, slots); if (alive.current) updateRef.current(updated); }
     catch { if (alive.current) setError(t("bgm.saveFailed")); }
     finally { if (alive.current) setBusy(false); }

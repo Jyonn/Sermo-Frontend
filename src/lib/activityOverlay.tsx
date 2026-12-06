@@ -41,7 +41,7 @@ export function ActivityOverlayProvider({children}:{children:ReactNode}) {
     {children}
     {session && key && readyPath === location.pathname ? <FloatingDrawerScope standalone>
       <Suspense fallback={<SideDrawer open trapFocus className={activityDrawerClassName(key)} contentUnderToolbar historyMode="route" onClose={()=>close()} title={t('activity.title')}><ActivityLoadingState /></SideDrawer>}>
-        <Experience key={`${session.user.user_id}:${key}`} activityKey={key} onClose={()=>close()} onMinimize={()=>close(true)} />
+        <Experience key={`${session.user.space_id}:${session.user.user_id}:${key}`} activityKey={key} onClose={()=>close()} onMinimize={()=>close(true)} />
       </Suspense>
     </FloatingDrawerScope> : null}
   </GameRoomDockProvider></ActivityPageReadyContext.Provider></ActivityOverlayContext.Provider>;
