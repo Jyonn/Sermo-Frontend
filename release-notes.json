@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.06.7",
+  "id": "2026.12.06.8",
   "publishedAt": "2026-12-06",
   "locales": {
     "zh-CN": {
-      "title": "活动按需加载",
+      "title": "隐身倒计时",
       "items": [
-        "首次打开活动时按需加载页面和素材，再次打开可复用缓存。使用标准任务和领奖流程的新活动可以独立更新。"
+        "隐身倒计时仅显示在聊天列表顶部。"
       ]
     },
     "en": {
-      "title": "Activities load on demand",
+      "title": "Invisible mode countdown",
       "items": [
-        "Activity pages and artwork load when opened and are cached for later. Activities that use standard tasks and rewards can be updated independently."
+        "The invisible mode countdown appears only in the Chats tab header."
       ]
     }
   }

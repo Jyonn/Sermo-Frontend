@@ -47,7 +47,7 @@ import { ChatCalendarAvailability, useChatCalendarAvailability } from "../compon
 import { ChronelleChatInviteCard } from "../components/ChronelleChatInviteCard";
 import { ChronelleOpenInviteComposer, ChronelleOpenInviteDialog } from "../components/ChronelleOpenInvite";
 import { WeatherCityRequestCard } from "../components/ChatRequestCard";
-import { ChatPresencePicker, InvisiblePresenceCountdown } from "../components/ChatPresencePicker";
+import { ChatPresencePicker } from "../components/ChatPresencePicker";
 import { ChronelleChatFriendSharing } from "../components/ChronelleFriendSharing";
 import { BgmAudioPill, BgmChatEntrance } from "../components/BgmChatEntrance";
 import { DesktopChatComposerDesk } from "../components/DesktopChatComposerDesk";
@@ -8133,7 +8133,6 @@ function LiveChatsPage({
       topbarAction={
         displayedChat && !messageSelectionMode ? (
           <div className="button-row message-actions">
-            {!submissionMode && !embeddedChat && <InvisiblePresenceCountdown standalone />}
             {quickActionsHeaderButton}
             <ChatDetailsButton label={displayedChat.purpose === "submission" ? t("submission.detailsTitle") : t("chat.details")} onClick={() => setDetailsSheetOpen(true)} />
           </div>
@@ -8199,7 +8198,6 @@ function LiveChatsPage({
                   <ChatConversationIdentity chat={displayedChat} submissionStatus={submissionStatusLabel(displayedChat.submission?.status)} inlineAvatar={personalTheme === "liquid-glass"} onOpenProfile={setProfileDrawerUserId}/>
                 </div>}
                 {!messageSelectionMode ? <div className="conversation-header-actions">
-                    {!submissionMode && !embeddedChat && <InvisiblePresenceCountdown standalone />}
                     {quickActionsHeaderButton}
                     <ChatDetailsButton label={displayedChat.purpose === "submission" ? t("submission.detailsTitle") : t("chat.details")} onClick={() => setDetailsSheetOpen(true)} /><button aria-label={t("common.close")} className="chat-back-button native-panel-close" onClick={closeChatView} type="button"><span className="material-symbols-outlined">close</span></button></div> : null}
                 </div>

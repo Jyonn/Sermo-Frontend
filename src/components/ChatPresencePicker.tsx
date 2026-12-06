@@ -10,7 +10,7 @@ import "./ChatPresencePicker.css";
 
 const modes = ["online", "invisible", "busy", "auto"] as const;
 
-export function InvisiblePresenceCountdown({ standalone = false }: { standalone?: boolean }) {
+function InvisiblePresenceCountdown() {
   const { t } = useI18n();
   const { invisible, preferences } = useInterfacePreferences();
   const pageActive = usePageActive();
@@ -29,10 +29,7 @@ export function InvisiblePresenceCountdown({ standalone = false }: { standalone?
   if (remaining <= 0) return null;
   const time = [Math.floor(remaining / 3600), Math.floor(remaining / 60) % 60, remaining % 60]
     .map(value => String(value).padStart(2, "0")).join(":");
-  return <span className={`chat-presence-countdown${standalone ? " is-standalone" : ""}`}>
-    {standalone && <span className="material-symbols-outlined" aria-hidden="true">visibility_off</span>}
-    <time role="timer" aria-label={t("presence.invisibleCountdown", { time })} dateTime={`PT${remaining}S`}>{time}</time>
-  </span>;
+  return <time className="chat-presence-countdown" role="timer" aria-label={t("presence.invisibleCountdown", { time })} dateTime={`PT${remaining}S`}>{time}</time>;
 }
 
 export function ChatPresencePicker({ health }: { health: "healthy" | "warning" | "offline" }) {
