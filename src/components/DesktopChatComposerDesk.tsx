@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent, MouseEvent, PointerEvent, ReactNode } from "react";
+import { useI18n } from "../lib/language";
 
 const DESK_MIN_HEIGHT = 180;
 const DESK_MAX_HEIGHT = 480;
@@ -7,7 +8,6 @@ const DESK_MAX_HEIGHT = 480;
 interface DesktopChatComposerDeskProps {
   input: ReactNode;
   reply?: ReactNode;
-  shortcutLabel: string;
   tools: ReactNode;
   more?: ReactNode;
 }
@@ -15,10 +15,12 @@ interface DesktopChatComposerDeskProps {
 export function DesktopChatComposerDesk({
   input,
   reply,
-  shortcutLabel,
   tools,
   more,
 }: DesktopChatComposerDeskProps) {
+  const { t } = useI18n();
+  const usesCommand = /Mac|iPhone|iPad|iPod/.test(navigator.platform);
+  const shortcutLabel = t("composer.desktopShortcut", { modifier: usesCommand ? "Command" : "Ctrl" });
   const [height, setHeight] = useState(220);
   const dragStart = useRef<{ height: number; y: number } | null>(null);
   const inputSurfaceRef = useRef<HTMLDivElement>(null);
@@ -67,7 +69,13 @@ export function DesktopChatComposerDesk({
     >
       <div className="desktop-writing-desk-toolbar" role="toolbar">
         <div className="desktop-writing-desk-tools">{tools}</div>
-        <span className="desktop-writing-desk-shortcut">{shortcutLabel}</span>
+        <span className="desktop-writing-desk-shortcut" role="img" aria-label={shortcutLabel}>
+          <span aria-hidden="true"><kbd>Enter</kbd>{t("common.send")}</span>
+          <span aria-hidden="true">
+            <span className="desktop-writing-desk-key-combo"><kbd>{usesCommand ? "⌘" : "Ctrl"}</kbd><span>+</span><kbd>Enter</kbd></span>
+            {t("composer.newLine")}
+          </span>
+        </span>
       </div>
       {more}
       <div

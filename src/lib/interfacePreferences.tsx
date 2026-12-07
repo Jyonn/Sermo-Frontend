@@ -2,12 +2,11 @@ import {createContext, useCallback, useContext, useEffect, useRef, useState, typ
 import {api} from './api';
 import {useAuth} from './auth';
 import type {StoredLiquidGlassMaterial, PersonalTheme} from './personalThemePolicy';
-import type {SquareFeedLayout} from './squareFeedLayout';
 
 export type AppearancePreference = 'system' | 'light' | 'dark';
 export type MobileVoiceInputMode = 'hold' | 'tap';
 export type SquareEntryChannel = 'friends' | 'explore';
-export type SquareLayoutChannel = 'explore' | 'friends' | 'user';
+type SquareFeedLayout = 'list' | 'masonry';
 export type OfflineDisplay = 'exact' | 'approximate';
 export type PresenceMode = 'online' | 'invisible' | 'busy' | 'auto';
 export type WeatherBackgroundSource = 'self' | 'peer';

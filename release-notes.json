@@ -1,17 +1,21 @@
 {
-  "id": "2026.12.06.8",
-  "publishedAt": "2026-12-06",
+  "id": "2026.12.07.1",
+  "publishedAt": "2026-12-07",
   "locales": {
     "zh-CN": {
-      "title": "隐身倒计时",
+      "title": "聊天与广场体验优化",
       "items": [
-        "隐身倒计时仅显示在聊天列表顶部。"
+        "隐身倒计时简化为小时和分钟，最后一分钟显示秒。",
+        "优化会话列表分隔线、系统消息链接和桌面发送快捷键提示。",
+        "广场统一为列表流，多图发言可横向滑动查看。"
       ]
     },
     "en": {
-      "title": "Invisible mode countdown",
+      "title": "Chat and Square improvements",
       "items": [
-        "The invisible mode countdown appears only in the Chats tab header."
+        "The invisible countdown shows hours and minutes, then seconds in the final minute.",
+        "Chat dividers, system message links, and desktop composer hints are easier to read.",
+        "Square uses a single-column feed with horizontally scrollable photo strips."
       ]
     }
   }

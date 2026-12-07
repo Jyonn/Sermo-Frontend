@@ -52,14 +52,14 @@ import { TravelMapDrawer } from "../components/TravelMapDrawer";
 import { UserAvatar } from "../components/UserAvatar";
 import { UserProfilePanel } from "../components/UserProfilePanel";
 import { VirtualDynamicList } from "../components/VirtualDynamicList";
-import {SquareMasonryFeed} from '../components/SquareMasonryFeed';
+import {SquareFeedPhotos} from '../components/SquareFeedPhotos';
 import {SquareNoteDetail,SquareNoteDetailHeader} from '../components/SquareNoteDetail';
 import {squareDetailView,squareStatementSearch} from '../lib/squareNoteMedia';
 import {SquareChannelPager} from '../components/SquareChannelPager';
 import {SquareChannelPage} from '../components/SquareChannelPage';
 import type {SquareChannel} from '../lib/squareSwipe';
 import '../components/SquareActivities.css';
-import {useSquareEntry, useSquareFeedLayout} from '../lib/useSquareFeedLayout';
+import {useSquareEntry} from '../lib/useSquareEntry';
 import {SquareEntryDialog} from '../components/SquareEntryDialog';
 import { ApiError, api } from "../lib/api";
 import { extractFirstMessageUrl } from "../lib/chatMessageText";
@@ -350,7 +350,11 @@ function StatementCard({ statement, canInteract, cardRef, chatBackgroundTheme, c
     };
   }, [menuPosition]);
   return (
-    <article className={`square-statement-card${detail ? preserveFeedLayout ? "" : " is-detail" : " is-clickable"}`} onClick={detail ? undefined : onOpen} onKeyDown={detail ? undefined : (event) => { if (event.key === "Enter" || event.key === " ") onOpen(); }} ref={cardRef} role={detail ? undefined : "button"} tabIndex={detail ? undefined : 0}>
+    <article className={`square-statement-card${detail ? preserveFeedLayout ? "" : " is-detail" : " is-clickable"}`} onClick={detail ? undefined : onOpen} onKeyDown={detail ? undefined : (event) => {
+      if (event.target !== event.currentTarget || (event.key !== "Enter" && event.key !== " ")) return;
+      event.preventDefault();
+      onOpen();
+    }} ref={cardRef} role={detail ? undefined : "button"} tabIndex={detail ? undefined : 0}>
       <header className="square-statement-author">
         <button className={`square-statement-avatar-button${statement.is_anonymous ? " is-anonymous" : ""}`} disabled={statement.is_anonymous} onClick={(event) => { event.stopPropagation(); if (!statement.is_anonymous) onOpenProfile(); }} type="button">
           {statement.is_anonymous ? <span className="square-anonymous-avatar"><span className="material-symbols-outlined">person</span></span> : <UserAvatar
@@ -398,15 +402,7 @@ function StatementCard({ statement, canInteract, cardRef, chatBackgroundTheme, c
           />
         </div>
       ) : null}
-      {images.length ? (
-        <div className={`square-statement-images count-${Math.min(images.length, 9)}`}>
-          {images.map((image, index) => (
-            <button key={image.media_id} onClick={(event) => { event.stopPropagation(); onOpenImage(index); }} type="button">
-              <img alt="" loading={detail ? "eager" : "lazy"} src={image.thumbnail_uri || image.uri} />
-            </button>
-          ))}
-        </div>
-      ) : null}
+      {images.length ? <SquareFeedPhotos images={images} onOpenImage={onOpenImage} eager={detail} /> : null}
       {audio ? <SquareStatementAudio audio={audio} /> : null}
       {video ? <StatementVideoThumbnail className="square-statement-video" durationSeconds={video.duration_seconds} eager={detail} onClick={() => onOpenVideo()} thumbnailUri={video.thumbnail_uri} /> : null}
       {statement.location ? <button aria-label={statement.location.address || t("square.location")} className="square-statement-location" onClick={(event) => { event.stopPropagation(); onOpenLocation(); }} type="button"><span className="material-symbols-outlined">location_on</span><span>{statement.location.address || `${statement.location.latitude.toFixed(4)}, ${statement.location.longitude.toFixed(4)}`}</span><span className="material-symbols-outlined">chevron_right</span></button> : null}
@@ -504,7 +500,6 @@ export default function SquarePage() {
   const effectiveFeedMode = feedMode === "user" && !profileFeedUserId
     ? "friends"
     : feedMode;
-  const squareFeedLayout=useSquareFeedLayout(effectiveFeedMode==='all'?'explore':effectiveFeedMode==='friends'?'friends':'user');
   const activeFeedCacheKey = squareFeedCacheKey(effectiveFeedMode, profileFeedUserId, selectedFeedDate, selectedFeedKeyword, selectedFeedFrom, selectedFeedTo);
   const initialFeedSnapshotRef = useRef<NormalizedSquareFeedSnapshot<SquareStatementDTO> | null>();
   if (initialFeedSnapshotRef.current === undefined) {
@@ -2178,7 +2173,7 @@ export default function SquarePage() {
           selectFeedTab(channel === 'explore' ? 'all' : 'friends');
           setChooseEntry(false);
         }} />
-      <div className={`square-desktop-workspace is-square${squareFeedLayout==='masonry'?' is-masonry':''}${workspaceDetailActive ? " has-selection" : ""}`}>
+      <div className={`square-desktop-workspace is-square${workspaceDetailActive ? " has-selection" : ""}`}>
       <main
         className="list-screen square-feed-screen is-square-workspace is-channel-pager"
       >
@@ -2205,7 +2200,7 @@ export default function SquarePage() {
             activeState={active&&isStatementChannel&&statementsFeedKey===pageCacheKey?{items:statements,loading,loadingMore,hasMore,error}:null} settled={!syncing&&!loading} rememberScroll={inlineStatementId===null&&!workspaceDetailActive&&!inlineStatementExpanded}
             params={{date:selectedFeedDate??undefined,date_from:selectedFeedFrom??undefined,date_to:selectedFeedTo??undefined,keyword:selectedFeedKeyword||undefined,scope:channel==='friends'||channel==='mine'?channel:'all',user_id:channel==='user'?profileFeedUserId??undefined:undefined}} onScroll={handleChannelScroll}>
             {view=>{
-              const {items:statements,loading,loadingMore,hasMore,error,layout:squareFeedLayout,mode:feedMode,scrollRef}=view;
+              const {items:statements,loading,loadingMore,hasMore,error,mode:feedMode,scrollRef}=view;
               const visibleStatements=statements.filter(statement=>hasFeedFilters||feedMode!=='all'||statement.statement_id!==pinnedStatement?.statement_id);
               return <div className="square-workspace-surface is-square">
           {view.mode==='activities' && activityBannerCount ? <div className="square-activity-carousel square-activity-hub"><section className="square-activity-rail" aria-label={t("activity.active")}>
@@ -2269,7 +2264,7 @@ export default function SquarePage() {
           </div> : null}
 
           {!hasFeedFilters && feedMode === "all" && pinnedStatement ? (
-            <button className="square-pinned-banner" onClick={() => openStatementDrawer(pinnedStatement.statement_id,squareFeedLayout==='masonry'?'note':'classic')} type="button">
+            <button className="square-pinned-banner" onClick={() => openStatementDrawer(pinnedStatement.statement_id)} type="button">
               <span className="square-pinned-mark"><span className="material-symbols-outlined">keep</span></span>
               <UserAvatar className="square-pinned-avatar" frame={pinnedStatement.user.avatar_frame_style} name={pinnedStatement.user.name} uri={pinnedStatement.user.avatar_uri} />
               <span className="square-pinned-copy"><small>{t("square.pinnedStatement")}</small><strong>{pinnedStatement.text || t("square.mediaStatement")}</strong></span>
@@ -2285,8 +2280,7 @@ export default function SquarePage() {
               description={hasFeedFilters ? t("square.searchEmptyHint") : feedMode === "user" ? t("square.userFeedEmptyHint") : feedMode === "mine" ? t("square.mineEmptyHint") : t("square.emptyHint")}
             />
           ) : null}
-          {
-            squareFeedLayout==='masonry'?<SquareMasonryFeed items={visibleStatements} scrollRef={scrollRef} overscan={view.active?500:120} renderText={statement=><InlineRichText text={statement.text} emoticons={statement.inline_emoticons}/>} canInteract={canPublish} onOpen={statement=>openStatementDrawer(statement.statement_id,'note')} onLike={statement=>void toggleStatementLike(statement)} onProfile={statement=>openUserProfile(statement.user)}/>:<VirtualDynamicList
+          <VirtualDynamicList
               className="square-statement-feed square-virtual-feed"
               estimateSize={estimateStatementHeight}
               itemKey={(statement) => `statement-${statement.statement_id}`}
@@ -2295,8 +2289,7 @@ export default function SquarePage() {
               overscan={view.active?900:200}
               scrollRef={scrollRef}
               renderItem={(statement) => renderFeedStatement(statement,false,view.active)}
-            />
-          }
+          />
           {hasMore && statements.length && !inlineStatementExpanded ? <div aria-label={loadingMore ? t("common.loading") : undefined} className={`square-feed-sentinel${loadingMore ? " is-loading" : ""}`} ref={view.active?squareLoadMoreRef:undefined}>{loadingMore ? <span className="composer-sticker-loading" /> : null}</div> : null}
         </div>:null}
         </div>;

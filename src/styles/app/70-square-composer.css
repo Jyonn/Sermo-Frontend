@@ -1663,13 +1663,36 @@ html[data-theme="dark"] .verification-banner-action {
   }
 
   .desktop-writing-desk-shortcut {
-    overflow: hidden;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px 12px;
     color: var(--text-muted);
-    font-size: .68rem;
-    font-weight: 700;
-    letter-spacing: .015em;
-    text-overflow: ellipsis;
+    font-size: .7rem;
+    font-weight: 550;
     white-space: nowrap;
+  }
+
+  .desktop-writing-desk-shortcut > span,
+  .desktop-writing-desk-key-combo {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .desktop-writing-desk-key-combo { gap: 3px; }
+
+  .desktop-writing-desk-shortcut kbd {
+    display: inline-grid;
+    place-items: center;
+    min-inline-size: 20px;
+    min-block-size: 20px;
+    padding-inline: 5px;
+    border: 1px solid var(--line-soft);
+    border-radius: 6px;
+    color: var(--text-primary);
+    font: inherit;
+    font-weight: 650;
   }
 
   .desktop-writing-desk-input > .composer-reply-preview {

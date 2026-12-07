@@ -511,6 +511,7 @@ html[data-site-theme="liquid-glass"] body .shell .mobile-chat-list-screen .chat-
 }
 
 html[data-site-theme="liquid-glass"] body .shell .mobile-chat-list-screen .chat-item {
+  --chat-list-selection-radius: 14px;
   grid-template-columns: 46px minmax(0, 1fr) max-content;
   min-height: 68px;
   gap: 11px;
@@ -518,16 +519,44 @@ html[data-site-theme="liquid-glass"] body .shell .mobile-chat-list-screen .chat-
   margin-inline: 0;
   padding: 10px 9px;
   border: 0;
-  border-bottom: 1px solid var(--line-soft);
+  border-bottom: 1px solid transparent;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
   transform: none;
 }
 
-html[data-site-theme="liquid-glass"] body .shell .mobile-chat-list-screen .chat-item:is(.active, :hover) {
-  border-radius: 14px;
+html[data-site-theme="liquid-glass"] body .shell .mobile-chat-list-screen .chat-item:is(.active, :hover, :focus-visible) {
+  border-radius: var(--chat-list-selection-radius);
   background: var(--glass-active);
+}
+
+html[data-site-theme="liquid-glass"] body .shell .mobile-chat-list-screen .chat-list > .chat-item {
+  position: relative;
+}
+
+html[data-site-theme="liquid-glass"] .mobile-chat-list-screen .chat-list > .chat-item::after,
+html[data-site-theme="liquid-glass"] .mobile-chat-list-screen .chat-list > .chat-item:first-child:is(.active, :hover, :focus-visible)::before {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: -1px;
+  block-size: 1px;
+  background: var(--line-soft);
+  pointer-events: none;
+  content: "";
+}
+
+html[data-site-theme="liquid-glass"] .mobile-chat-list-screen .chat-list > .chat-item:is(.active, :hover, :focus-visible)::after {
+  inset-inline: var(--chat-list-selection-radius);
+}
+
+/* Adjacent rows share a divider. Keep the leading edge of the next highlighted row full width. */
+html[data-site-theme="liquid-glass"] .mobile-chat-list-screen .chat-list > .chat-item:has(+ .chat-item:is(.active, :hover, :focus-visible))::after {
+  inset-inline: 0;
+}
+
+html[data-site-theme="liquid-glass"] .mobile-chat-list-screen .chat-list > .chat-item:first-child:is(.active, :hover, :focus-visible)::before {
+  inset-block: 0 auto;
 }
 
 html[data-site-theme="liquid-glass"] .mobile-chat-list-screen .chat-item :is(.avatar, .avatar-wrap) {
@@ -1304,6 +1333,19 @@ html[data-site-theme="liquid-glass"] :is(.mobile-quiet-tool-row, .desktop-writin
 
 html[data-site-theme="liquid-glass"] .desktop-writing-desk-toolbar {
   border-bottom-color: transparent;
+  gap: 8px;
+}
+
+html[data-site-theme="liquid-glass"] .desktop-writing-desk-shortcut {
+  padding-inline-end: 4px;
+  color: var(--chat-readable-text, var(--text-secondary));
+}
+
+html[data-site-theme="liquid-glass"] .desktop-writing-desk-shortcut kbd {
+  border-color: color-mix(in srgb, currentColor 24%, transparent);
+  background: var(--glass-overlay-row);
+  color: inherit;
+  box-shadow: inset 0 1px rgb(255 255 255 / 14%);
 }
 
 html[data-site-theme="liquid-glass"] .desktop-writing-desk-input[data-liquid-glass="field"] {

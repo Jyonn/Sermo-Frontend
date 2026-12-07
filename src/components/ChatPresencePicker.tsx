@@ -27,8 +27,9 @@ function InvisiblePresenceCountdown() {
   }, [running]);
 
   if (remaining <= 0) return null;
-  const time = [Math.floor(remaining / 3600), Math.floor(remaining / 60) % 60, remaining % 60]
-    .map(value => String(value).padStart(2, "0")).join(":");
+  const time = remaining < 60
+    ? new Intl.NumberFormat(getActiveLocale(), { style: "unit", unit: "second", unitDisplay: "narrow" }).format(remaining)
+    : `${Math.floor(remaining / 3600)}:${String(Math.floor(remaining / 60) % 60).padStart(2, "0")}`;
   return <time className="chat-presence-countdown" role="timer" aria-label={t("presence.invisibleCountdown", { time })} dateTime={`PT${remaining}S`}>{time}</time>;
 }
 

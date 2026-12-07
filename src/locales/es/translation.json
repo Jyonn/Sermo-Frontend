@@ -2770,6 +2770,7 @@
   "composer.releaseToCancel": "Suelta para cancelar",
   "chronelle.nextSixHours": "Próximas 6 horas",
   "composer.desktopShortcut": "Enter para enviar · {{modifier}} + Enter para una línea nueva",
+  "composer.newLine": "Nueva línea",
   "composer.filePopoverHint": "Elige el origen del archivo",
   "composer.locationPopoverHint": "Elige la precisión antes de enviar",
   "composer.footprintPopoverHint": "Consulta o comparte huellas del chat",

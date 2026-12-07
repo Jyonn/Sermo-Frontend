@@ -5007,6 +5007,7 @@
   ,"composer.releaseToCancel": "松开取消"
   ,"chronelle.nextSixHours": "接下来 6 小时"
   ,"composer.desktopShortcut": "Enter 发送 · {{modifier}} + Enter 换行"
+  ,"composer.newLine": "换行"
   ,"composer.filePopoverHint": "选择文件来源"
   ,"composer.locationPopoverHint": "选择位置精度后发送"
   ,"composer.footprintPopoverHint": "查看或共享本会话足迹"

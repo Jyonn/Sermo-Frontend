@@ -3342,6 +3342,7 @@
   "composer.releaseToCancel": "放開取消",
   "chronelle.nextSixHours": "接下來 6 小時",
   "composer.desktopShortcut": "Enter 傳送 · {{modifier}} + Enter 換行",
+  "composer.newLine": "換行",
   "composer.filePopoverHint": "選擇檔案來源",
   "composer.locationPopoverHint": "選擇位置精度後傳送",
   "composer.footprintPopoverHint": "查看或分享本會話足跡",

@@ -5009,6 +5009,7 @@
   ,"composer.releaseToCancel": "Release to cancel"
   ,"chronelle.nextSixHours": "Next 6 hours"
   ,"composer.desktopShortcut": "Enter to send · {{modifier}} + Enter for a new line"
+  ,"composer.newLine": "New line"
   ,"composer.filePopoverHint": "Choose where to get the file"
   ,"composer.locationPopoverHint": "Choose location precision before sending"
   ,"composer.footprintPopoverHint": "View or share footprints in this chat"

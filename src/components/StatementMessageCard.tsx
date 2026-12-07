@@ -1,7 +1,7 @@
 import {useNavigate} from 'react-router-dom';
 import type {SquareStatementDTO} from '../types';
 import {useI18n} from '../lib/language';
-import {SquareNoteCard} from './SquareMasonryFeed';
+import {SquareNoteCard} from './SquareNoteCard';
 import './StatementMessageCard.css';
 
 export function StatementMessageCard({statement}:{statement:SquareStatementDTO|null|undefined}){

@@ -1,5 +1,11 @@
+.system-message-copy {
+  --system-message-link: #125b72;
+}
+:root[data-theme="dark"] .system-message-copy {
+  --system-message-link: #a5e3f3;
+}
 .message-system-reference {
-  color: color-mix(in srgb, var(--brand-accent, var(--brand-primary)) 52%, var(--text-primary));
+  color: inherit;
   font: inherit;
   font-weight: 700;
 }
@@ -11,6 +17,7 @@ button.message-system-reference {
   border: 0;
   border-radius: 3px;
   background: none;
+  color: var(--system-message-link);
   cursor: pointer;
   overflow-wrap: anywhere;
   pointer-events: auto;
@@ -18,7 +25,7 @@ button.message-system-reference {
 }
 button.message-system-reference:hover { text-decoration: underline; }
 button.message-system-reference:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-.system-message-copy .message-system-view{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:28px;height:28px;margin:-4px -5px -4px 3px;padding:0;border:0;border-radius:50%;background:none;color:var(--brand-accent,var(--brand-primary));font:inherit;cursor:pointer;pointer-events:auto}
+.system-message-copy .message-system-view{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;width:28px;height:28px;margin:-4px -5px -4px 3px;padding:0;border:0;border-radius:50%;background:none;color:var(--system-message-link);font:inherit;cursor:pointer;pointer-events:auto}
 .message-system-view>.material-symbols-outlined{font-size:17px}
 .message-system-view:hover{background:color-mix(in srgb,var(--brand-primary) 8%,transparent)}
 .message-system-view:focus-visible{outline:2px solid var(--brand-primary);outline-offset:3px}

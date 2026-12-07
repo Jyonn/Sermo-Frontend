@@ -47,7 +47,6 @@ import { SideDrawer, drawerPathFromSearch } from "../components/SideDrawer";
 import { SelectControl, SettingDialogRow, SettingGroup, SettingRow, SettingSelect, SettingToggleSelect } from "../components/SettingRow";
 import { PermissionQuotaDrawer } from "../components/PermissionQuotaDrawer";
 import {SettingsDialog} from '../components/SettingsDialog';
-import {SquareLayoutSettings} from '../components/SquareLayoutSettings';
 import { UserAvatar } from "../components/UserAvatar";
 import { BgmEntranceSettings } from "../components/BgmEntranceSettings";
 import { bgmRunAvailable } from '../lib/bgmPolicy';
@@ -96,7 +95,7 @@ import "./MoreApps.css";
 import { PwaInstallSheet } from "../components/PwaInstallSheet";
 import { UpdateCheckDialog } from "../components/UpdateCheckDialog";
 import {SquareEntryDialog} from '../components/SquareEntryDialog';
-import {useSquareEntry, useSquareLayoutUnified} from '../lib/useSquareFeedLayout';
+import {useSquareEntry} from '../lib/useSquareEntry';
 import {useInterfacePreferences, type OfflineDisplay} from '../lib/interfacePreferences';
 import { buildTabCacheScope, readTabCache, writeTabCache } from "../lib/tabCache";
 import { isStandalonePwa } from "../lib/pwaInstall";
@@ -568,7 +567,6 @@ export default function MenuPage() {
   const [personalizationDrawerOpen, setPersonalizationDrawerOpen] = useState(false);
   const [chatSettingsOpen, setChatSettingsOpen] = useState(false);
   const [squareSettingsOpen, setSquareSettingsOpen] = useState(false);
-  const [squareLayoutDialogOpen, setSquareLayoutDialogOpen] = useState(false);
   const [squareEntryDialogOpen, setSquareEntryDialogOpen] = useState(false);
   const [bgmCollection, setBgmCollection] = useState<{ scope: string; key: string; activity: ActivityCampaignDTO } | null>(null);
   const [bgmSettingsOpen, setBgmSettingsOpen] = useState(false);
@@ -652,7 +650,6 @@ export default function MenuPage() {
   const pwaGrowthClaimedRef = useRef(false);
   const accountSwitcherRouteHandledRef = useRef(false);
   const cacheScope = buildTabCacheScope(session?.user.space_id, currentUserId);
-  const [unifiedSquareLayout] = useSquareLayoutUnified();
   const [squareEntry, setSquareEntry] = useSquareEntry();
   const hasPassword = Boolean(me?.has_password ?? session?.user.has_password);
   useEffect(() => {
@@ -2266,7 +2263,7 @@ export default function MenuPage() {
   };
 
   const showChatPreferences = !spaceFeatures.ready || spaceFeatures.chatEnabled || spaceFeatures.submissionEnabled;
-  const showSquarePreferences = !spaceFeatures.ready || spaceFeatures.squareEnabled;
+  const showSquarePreferences = !spaceFeatures.ready || spaceFeatures.squareEnabled && spaceFeatures.squareExploreEnabled;
   const canOpenSpaceDashboard = Boolean(me?.official ?? session?.user.official);
   const canOpenDiagnostics = Boolean(me?.verified ?? session?.user.verified);
   const menuIcon = (icon: string) => <span className="material-symbols-outlined" aria-hidden="true">{icon}</span>;
@@ -2658,19 +2655,13 @@ export default function MenuPage() {
           </SettingGroup> : null}
         </div>
       </SideDrawer>
-      <SideDrawer historyKey="square-settings" onRouteOpen={() => setSquareSettingsOpen(true)} open={squareSettingsOpen} onClose={() => setSquareSettingsOpen(false)} title={t("nav.square")} showTitle>
+      <SideDrawer historyKey="square-settings" onRouteOpen={() => setSquareSettingsOpen(true)} open={squareSettingsOpen && spaceFeatures.squareExploreEnabled} onClose={() => setSquareSettingsOpen(false)} title={t("nav.square")} showTitle>
         <SettingGroup>
-          <SettingDialogRow label={t("square.layout")} value={t(unifiedSquareLayout ? "square.layoutUnified" : "square.layoutCustom")}
-            open={squareLayoutDialogOpen} onClick={() => setSquareLayoutDialogOpen(true)} />
-          {spaceFeatures.squareExploreEnabled && <SettingDialogRow label={t("square.entry")}
+          <SettingDialogRow label={t("square.entry")}
             value={t(squareEntry === "explore" ? "square.feedAll" : squareEntry === "friends" ? "square.feedFriends" : "square.entryUnset")}
-            open={squareEntryDialogOpen} onClick={() => setSquareEntryDialogOpen(true)} />}
+            open={squareEntryDialogOpen} onClick={() => setSquareEntryDialogOpen(true)} />
         </SettingGroup>
       </SideDrawer>
-      <SettingsDialog open={squareLayoutDialogOpen}
-        onClose={() => setSquareLayoutDialogOpen(false)} title={t("square.layout")}>
-        <SquareLayoutSettings/>
-      </SettingsDialog>
       <SquareEntryDialog open={squareSettingsOpen && squareEntryDialogOpen && spaceFeatures.squareExploreEnabled} value={squareEntry}
         onClose={() => setSquareEntryDialogOpen(false)}
         onChoose={async channel => { await setSquareEntry(channel); setSquareEntryDialogOpen(false); }} />

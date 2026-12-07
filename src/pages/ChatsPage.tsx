@@ -8477,7 +8477,6 @@ function LiveChatsPage({
                   />
                 ) : (
                   <DesktopChatComposerDesk
-                    shortcutLabel={t("composer.desktopShortcut", {modifier: /Mac|iPhone|iPad|iPod/.test(navigator.platform) ? 'Command' : 'Ctrl'})}
                     reply={composerReplyPreview}
                     tools={<>
                       {!anonymousChat ? <span className="desktop-tool-anchor">

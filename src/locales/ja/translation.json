@@ -2770,6 +2770,7 @@
   "composer.releaseToCancel": "離してキャンセル",
   "chronelle.nextSixHours": "これから6時間",
   "composer.desktopShortcut": "Enterで送信 · {{modifier}} + Enterで改行",
+  "composer.newLine": "改行",
   "composer.filePopoverHint": "ファイルの取得元を選択",
   "composer.locationPopoverHint": "位置精度を選んで送信",
   "composer.footprintPopoverHint": "このチャットの足跡を表示・共有",
