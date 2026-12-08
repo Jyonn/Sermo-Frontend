@@ -15,6 +15,8 @@ const kindIcons: Record<RequestKind, string> = {
 };
 
 const statusIcons: Record<string, string> = {
+  open: "group_add",
+  closed: "event_busy",
   pending: "schedule",
   accepted: "check",
   shared: "check",
@@ -45,12 +47,9 @@ export function ChatRequestCard({
   const classes = `chat-request-card${className ? ` ${className}` : ""}`;
   const content = <>
     <span className="chat-request-main">
-      <span className="chat-request-mark"><RequestIcon name={kindIcons[kind]} /></span>
-      <span className="chat-request-copy">
-        <span className="chat-request-label">{label}</span>
-        <strong>{title}</strong>
-        {detail ? <span className="chat-request-detail">{detail}</span> : null}
-      </span>
+      <span className="chat-request-label"><RequestIcon name={kindIcons[kind]} />{label}</span>
+      <strong>{title}</strong>
+      {detail ? <span className="chat-request-detail">{detail}</span> : null}
     </span>
     <span className="chat-request-footer">
       <span className="chat-request-status">
@@ -103,7 +102,8 @@ export function WeatherCityRequestCard({ message, canRespond, onChoose, onDeclin
     }
   }
 
-  return <ChatRequestCard kind="city" label={t("weather.chat.title")} title={t("weather.chat.requestCardTitle")}
+  return <ChatRequestCard kind="city" label={t("weather.chat.title")}
+    title={(status === "shared" && message.payload?.weather_city_name) || t("weather.chat.requestCardTitle")}
     status={status} statusLabel={statusLabel}
     actions={actionable ? <>
       <button type="button" disabled={busy} className="chat-request-decline" onClick={() => void decline()}>{t("weather.chat.decline")}</button>

@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { ApiError, api } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useI18n } from "../lib/language";
-import { calendarTimezone, eventDateRange } from "../lib/researchChronelle";
 import { buildTabCacheScope } from "../lib/tabCache";
-import type { ChronelleChatInvitation, ChronelleChatInvitationDetails, ChronelleChatInvitationResponse } from "../lib/chronelleProfile";
+import type { ChronelleChatInvitation, ChronelleChatInvitationDetails, ChronelleChatInvitationResponse, InvitationPerson } from "../lib/chronelleProfile";
 import { SettingsDialog } from "./SettingsDialog";
 import { ChatRequestCard, RequestIcon } from "./ChatRequestCard";
 import { ChronelleOpenInviteCard } from "./ChronelleOpenInvite";
+import { InvitationOverview, InvitationPeople, useInvitationDate } from "./InvitationDetails";
+import { SelectControl } from "./SettingRow";
 import "./ChronelleChatInviteCard.css";
 
 const statusKey = {
@@ -21,16 +22,18 @@ const statusKey = {
 type InvitationCardProps = {
   messageId: number;
   invitation: ChronelleChatInvitation;
+  sender?: InvitationPerson;
   onJumpToMessage?: (messageId: number) => void;
 };
 
 export function ChronelleChatInviteCard(props: InvitationCardProps) {
-  return props.invitation.open_signup ? <ChronelleOpenInviteCard messageId={props.messageId} invitation={props.invitation} />
+  return props.invitation.open_signup ? <ChronelleOpenInviteCard messageId={props.messageId} invitation={props.invitation} sender={props.sender} />
     : <ChronelleTargetedInviteCard {...props} />;
 }
 
-function ChronelleTargetedInviteCard({ messageId, invitation, onJumpToMessage }: InvitationCardProps) {
-  const { t, language } = useI18n();
+function ChronelleTargetedInviteCard({ messageId, invitation, sender, onJumpToMessage }: InvitationCardProps) {
+  const { t } = useI18n();
+  const date = useInvitationDate();
   const { session } = useAuth();
   const scope = buildTabCacheScope(session?.user.space_id, session?.user.user_id);
   const isResponse = invitation.response_to !== undefined;
@@ -96,14 +99,8 @@ function ChronelleTargetedInviteCard({ messageId, invitation, onJumpToMessage }:
   function status(value: string) {
     return t(statusKey[value as keyof typeof statusKey] ?? "chronelle.friendInvite.detailsFailed");
   }
-  function range(value: ChronelleChatInvitation) {
-    if (!Number.isFinite(Date.parse(value.start)) || !Number.isFinite(Date.parse(value.end))) return "";
-    return eventDateRange({ ...value, id: String(messageId), all_day: Boolean(value.all_day) }, language);
-  }
   const schedule = detail ? { ...detail, status: invitation.status === "pending" ? detail.status : invitation.status } : invitation;
-  const zone = calendarTimezone(schedule.timezone);
   const responseIcon = invitation.status === "accepted" ? "event_available" : "event_busy";
-  const dateRange = range(schedule);
   return <>
     {isResponse ? <button type="button" className="chat-request-receipt"
       title={onJumpToMessage ? t("messageSearch.jumpToMessage") : undefined}
@@ -117,27 +114,21 @@ function ChronelleTargetedInviteCard({ messageId, invitation, onJumpToMessage }:
       <span>{invitation.title}</span>
       <RequestIcon className="chat-request-receipt-jump" name={onJumpToMessage ? "north_east" : "chevron_right"} />
     </button> : <ChatRequestCard kind="calendar" label={t("chronelle.friendInvite.card")} title={schedule.title}
-      detail={dateRange ? <time dateTime={schedule.start}>{dateRange}</time> : undefined}
+      detail={date.schedule(schedule)}
       status={schedule.status} statusLabel={status(schedule.status)}
       className="message-chronelle-invite-card" onOpen={() => setOpen(true)} />}
-    <SettingsDialog open={open} title={t("chronelle.friendInvite.card")} onClose={() => { if (!sending.current) setOpen(false); }}>
+    <SettingsDialog className="invitation-detail-dialog" open={open} title={t("chronelle.friendInvite.card")} onClose={() => { if (!sending.current) setOpen(false); }}>
       <div className="chronelle-chat-invite-detail">
-        <div className="chronelle-chat-invite-overview">
-          <strong>{schedule.title}</strong>
-          <time>{dateRange}{!schedule.all_day && zone !== Intl.DateTimeFormat().resolvedOptions().timeZone ? ` · ${zone}` : ""}</time>
-          <small role="status">{status(schedule.status)}</small>
-        </div>
+        <InvitationOverview schedule={schedule} status={status(schedule.status)} />
+        {!isResponse ? <InvitationPeople inviter={sender} /> : null}
         {detail?.location ? <div className="chronelle-chat-invite-line"><span className="material-symbols-outlined" aria-hidden="true">location_on</span>{detail.location}</div> : null}
         {detail?.description ? <p className="chronelle-chat-invite-notes">{detail.description}</p> : null}
         {loading ? <p role="status">{t("common.loading")}</p> : null}
         {error ? <p className="chronelle-friend-invite-error" role="alert">{error}</p> : null}
         {detail?.can_respond && schedule.status === "pending" && !isResponse ? <>
-          <label className="chronelle-chat-invite-destination">{t("chronelle.friendInvite.destination")}
-            <select value={group} disabled={busy || Boolean(attempt)} onChange={event => setGroup(event.target.value)}>
-              <option disabled value="">{t(detail.groups?.length ? "chronelle.friendInvite.chooseCalendar" : "chronelle.permissions.noGroups")}</option>
-              {detail.groups?.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-            </select>
-          </label>
+          <SelectControl label={t("chronelle.friendInvite.destination")} value={group} disabled={busy || Boolean(attempt)}
+            triggerLabel={group ? undefined : t(detail.groups?.length ? "chronelle.friendInvite.chooseCalendar" : "chronelle.permissions.noGroups")}
+            options={(detail.groups ?? []).map(item => ({ value: String(item.id), label: item.name }))} onChange={setGroup} />
           <div className="chronelle-chat-invite-actions">
             {attempt ? <button type="button" className="button" disabled={busy} onClick={() => void respond(attempt.action)}>{t("common.retry")}</button> : <>
               <button type="button" className="ghost-button" disabled={busy} onClick={() => void respond("decline")}>{t("researchChronelle.respond.decline")}</button>

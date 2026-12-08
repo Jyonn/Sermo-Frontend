@@ -1,19 +1,19 @@
 {
-  "id": "2026.12.08.2",
+  "id": "2026.12.08.3",
   "publishedAt": "2026-12-08",
   "locales": {
     "zh-CN": {
-      "title": "桌面液态玻璃布局优化",
+      "title": "聊天邀约与天气请求优化",
       "items": [
-        "折叠导航后，展开按钮与其他导航图标保持居中。",
-        "修复桌面单栏会话左侧残留的竖线。"
+        "天气城市请求会与相邻消息合组，发出后可撤回，成功后直接显示共享城市。",
+        "邀约详情可展开查看参加者，邀请卡片采用更紧凑的排版与相对日期。"
       ]
     },
     "en": {
-      "title": "Liquid Glass desktop layout fixes",
+      "title": "Chat invitations and weather requests",
       "items": [
-        "The expand button aligns with the other navigation icons when the sidebar is collapsed.",
-        "Removed the stray line on the left of single-pane conversations."
+        "Weather requests stay grouped with nearby messages, can be recalled, and show the shared city.",
+        "Invitation details show an expandable attendee list. Invitation cards use a compact layout and readable dates."
       ]
     }
   }

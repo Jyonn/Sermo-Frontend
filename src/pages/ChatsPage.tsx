@@ -1,5 +1,5 @@
 import { mergeMessages, preserveStableMediaUri, sortMessages } from "../lib/chatMessageReconciliation";
-import { restoreLegacyFeltForwards, shouldGroupMessages } from "../lib/chatMessageGrouping";
+import { isWeatherCityRequest, restoreLegacyFeltForwards, shouldGroupMessages } from "../lib/chatMessageGrouping";
 import {useActivityOverlay} from '../lib/activityOverlay';
 import {gameRoomReturnState} from '../lib/gameNavigation';
 import {MessageLockAttribution} from '../components/MessageLockAttribution';
@@ -876,7 +876,7 @@ function clearChatUnread(chat: Chat) {
 function referenceBubbleArtist(message?: ChatMessage) {
   const artist = message?.recordShop?.artist;
   if (!message || !isRecordShopReferenceArtist(artist)) return undefined;
-  if (message.kind === "system" || message.kind === "official_notice" || message.payload?.bgm_entrance) return undefined;
+  if ((message.kind === "system" && !isWeatherCityRequest(message)) || message.kind === "official_notice" || message.payload?.bgm_entrance) return undefined;
   return artist;
 }
 
@@ -1207,7 +1207,6 @@ type MessageRow = { kind: "message"; message: ChatMessage; index: number }
 type MessageBubbleRun = {
   style: ChatBubbleStyle;
   artist?: NonNullable<ChatMessage["recordShop"]>["artist"];
-  seriesStart?: number;
   album?: NonNullable<ChatMessage["recordShop"]>["album"];
   rows: MessageRow[];
 };
@@ -1248,14 +1247,12 @@ function messageBubbleRuns(groupMessages: ChatMessage[]): MessageBubbleRun[] {
     const message = messages[index];
     const { style, artist } = appearances[index];
     let run = runs[runs.length - 1];
-    const seriesStart = message.recordShop?.series_start_id;
-    if (!run || run.style !== style || run.artist !== artist
-      || (seriesStart != null && run.seriesStart != null && seriesStart !== run.seriesStart)) {
+    // A recalled separator can leave different server album IDs inside one visible sender group.
+    if (!run || run.style !== style || run.artist !== artist) {
       run = { style, artist, rows: [] };
       runs.push(run);
     }
     if (isRecordShopReferenceArtist(artist)) {
-      run.seriesStart ??= seriesStart;
       run.album ??= message.recordShop?.album;
     }
     const previous = run.rows[run.rows.length - 1];
@@ -1427,7 +1424,8 @@ function renderMessageContent(
   }
 
   if (message.kind === "chronelle_invite" && typeof message.id === "number" && message.payload?.calendar_invitation) {
-    return <ChronelleChatInviteCard messageId={message.id} invitation={message.payload.calendar_invitation} onJumpToMessage={onJumpToMessage} />;
+    return <ChronelleChatInviteCard messageId={message.id} invitation={message.payload.calendar_invitation} onJumpToMessage={onJumpToMessage}
+      sender={message.userId ? { user_id: message.userId, name: message.name, avatar_uri: message.avatarUri, avatar_cache_key: message.avatarCacheKey } : undefined} />;
   }
   if (message.kind === "submission_invite") {
     const invitation = message.payload?.invitation;
@@ -1517,7 +1515,7 @@ function groupRenderSignature(group: MessageGroup, enteringMessageIds: string[])
       audioTranscript: message.payload?.audio_transcript?.text,
       request: message.payload?.calendar_invitation ?? message.payload?.invitation ?? (
         message.payload?.event === "weather_city_request"
-          ? [message.payload.weather_city_status, message.payload.weather_city_recipient_id]
+          ? [message.payload.weather_city_status, message.payload.weather_city_recipient_id, message.payload.weather_city_name]
           : undefined
       ),
       replyTo: message.replyTo
@@ -1607,12 +1605,14 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
   onOpenActions,
   onReplyMedia,
   onJumpToMessage,
+  weatherRequest,
   onRetry,
   onToggleSelection,
   selected,
   selectionMode,
   messageTitle,
 }: MessageBubbleRowProps) {
+  const cityRequest = isWeatherCityRequest(message);
   const showRetry = from === "self" && message.status === "failed" && ["text", "audio", "image"].includes(message.kind);
   const link = messageLinkPresentation(message);
   const separateCaption = Boolean(referencePosition && link?.separateCaption);
@@ -1631,10 +1631,12 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
   ) : null;
   const hasOuterReferencePlate = themedReferencePosition && (!singerVoice || Boolean(message.replyTo));
   const ornamentInBubble = recordShopArtist || (singerVoice && isFirstInRun && message.replyTo);
-  const canOpenActions = (auditPreview || message.kind !== "submission_invite") && (message.status === "sent" || (message.kind === "image" && Boolean(message.payload?.uri)));
+  const canOpenActions = cityRequest ? Boolean(auditPreview || weatherRequest?.canRecall)
+    : (auditPreview || message.kind !== "submission_invite") && (message.status === "sent" || (message.kind === "image" && Boolean(message.payload?.uri)));
+  const keyboardActions = auditPreview || (cityRequest && canOpenActions && !selectionMode);
   const actionGesture = useMessageActionGesture(
     canOpenActions && !selectionMode ? (anchor, pointerX) => onOpenActions(message, anchor, pointerX) : undefined,
-    auditPreview,
+    keyboardActions,
     selectionMode ? () => onToggleSelection(message) : undefined,
   );
 
@@ -1649,11 +1651,14 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
 
   const messageActions = {
     title: messageTitle,
-    tabIndex: auditPreview && canOpenActions ? 0 : undefined,
-    "aria-keyshortcuts": auditPreview && canOpenActions ? "Shift+F10" : undefined,
+    tabIndex: keyboardActions && canOpenActions ? 0 : undefined,
+    "aria-keyshortcuts": keyboardActions && canOpenActions ? "Shift+F10" : undefined,
     ...actionGesture,
   };
-  const content = renderMessageContent(message, onOpenImage, onOpenVideo, groupClassName, () => void onRetry(message), bubbleStyle,
+  const content = cityRequest ? <WeatherCityRequestCard message={message}
+    canRespond={Boolean(!auditPreview && !selectionMode && weatherRequest?.canRespond)}
+    onChoose={weatherRequest?.onChoose} onDecline={weatherRequest?.onDecline} />
+    : renderMessageContent(message, onOpenImage, onOpenVideo, groupClassName, () => void onRetry(message), bubbleStyle,
     singerVoice ? { ornament: ornamentInBubble ? null : singerDecoration, first: isFirstInRun,
       referencePosition: hasOuterReferencePlate ? undefined : themedReferencePosition } : undefined, auditPreview,
     link ? {
@@ -1694,6 +1699,7 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
             message.kind === "location" ? "is-location" : "",
             message.kind === "submission_invite" ? "is-submission-invite" : "",
             message.kind === "chronelle_invite" ? "is-chronelle-invite" : "",
+            cityRequest ? "is-city-request" : "",
             message.kind === "map_access" ? "is-travel-map" : "",
             message.kind === "statement" ? "is-statement" : "",
             message.kind === "activity" ? "is-activity" : "",
@@ -1837,6 +1843,7 @@ const MessageGroupBlock = memo(function MessageGroupBlock({
   onRevealSystemMessage,
   onOpenWeatherRequest,
   onDeclineWeatherRequest,
+  canRecallWeatherRequest,
   onRetry,
   onToggleGroupSelection,
   onToggleSelection,
@@ -1852,7 +1859,8 @@ const MessageGroupBlock = memo(function MessageGroupBlock({
   messageTitle,
   systemContext,
 }: MessageGroupBlockProps) {
-  const systemMessage = group.messages.length === 1 && group.messages[0].kind === "system" ? group.messages[0] : null;
+  const systemMessage = group.messages.length === 1 && group.messages[0].kind === "system"
+    && !isWeatherCityRequest(group.messages[0]) ? group.messages[0] : null;
   if (systemMessage) {
     const systemText = <SystemMessageText
       message={systemMessage}
@@ -1864,24 +1872,8 @@ const MessageGroupBlock = memo(function MessageGroupBlock({
       onJumpToMessage={onRevealSystemMessage}
     />;
     const messageId = typeof systemMessage.id === "number" ? systemMessage.id : undefined;
-    const cityRequest = systemMessage.payload?.event === "weather_city_request";
     const isBgmEntrance = systemMessage.payload?.bgm_entrance || systemMessage.payload?.event === "bgm_entrance";
-    const row = cityRequest ? (
-      <div className={`message-sender-group message-city-request-row ${group.from}`} data-message-id={messageId}>
-        {group.from === "other" || showSelfAvatar ? <UserAvatar
-          className="avatar message-avatar"
-          userId={systemMessage.userId}
-          frame={group.from === "self" ? selfAvatarFrame : group.avatarFrameStyle}
-          name={group.from === "self" ? selfAvatarName ?? group.name : group.name}
-          uri={group.from === "self" ? selfAvatarUri : group.avatarUri}
-          cacheKey={group.from === "self" ? undefined : group.avatarCacheKey}
-        /> : null}
-        <WeatherCityRequestCard key={systemMessage.clientId} message={systemMessage}
-          canRespond={typeof systemContext?.viewerId === "number" && systemMessage.payload?.weather_city_recipient_id === systemContext.viewerId}
-          onChoose={!auditPreview && messageId && onOpenWeatherRequest ? () => onOpenWeatherRequest(messageId) : undefined}
-          onDecline={!auditPreview && messageId && onDeclineWeatherRequest ? () => onDeclineWeatherRequest(messageId) : undefined} />
-      </div>
-    ) : (
+    const row = (
       <div className="message-system-row" data-message-id={messageId}>
         {isBgmEntrance ? (
           <span className="bgm-entrance-message">
@@ -2024,6 +2016,8 @@ const MessageGroupBlock = memo(function MessageGroupBlock({
                   animated={runMessages.some(message => enteringMessageIds.includes(message.clientId))} />}
                 {rows.map((row, index) => {
                   const referencePosition = referenceArtist ? index === 0 ? "first" : "linked" : undefined;
+                  const cityMessage = row.kind === "message" && isWeatherCityRequest(row.message) ? row.message : undefined;
+                  const requestId = cityMessage && typeof cityMessage.id === "number" ? cityMessage.id : null;
                   return row.kind === "gallery" ? (
                     <MessageImageGallery
                       key={`gallery:${row.messages[0].clientId}`}
@@ -2068,6 +2062,12 @@ const MessageGroupBlock = memo(function MessageGroupBlock({
                       onToggleSelection={onToggleSelection}
                       selected={selectedClientIds.includes(row.message.clientId)}
                       selectionMode={selectionMode}
+                      weatherRequest={cityMessage && requestId !== null ? {
+                        canRecall: canRecallWeatherRequest?.(cityMessage),
+                        canRespond: typeof systemContext?.viewerId === "number" && cityMessage.payload?.weather_city_recipient_id === systemContext.viewerId,
+                        onChoose: onOpenWeatherRequest && (() => onOpenWeatherRequest(requestId)),
+                        onDecline: onDeclineWeatherRequest && (() => onDeclineWeatherRequest(requestId)),
+                      } : undefined}
                     />
                   );
                 })}
@@ -2090,6 +2090,7 @@ const MessageGroupBlock = memo(function MessageGroupBlock({
   && prev.messageTitle === next.messageTitle
   && prev.onReplyMedia === next.onReplyMedia
   && prev.systemContext?.viewerId === next.systemContext?.viewerId
+  && (!next.group.messages.some(isWeatherCityRequest) || prev.canRecallWeatherRequest === next.canRecallWeatherRequest)
   && prev.selectionMode === next.selectionMode
   && prev.selectedClientIds.join("|") === next.selectedClientIds.join("|")
   && groupRenderSignature(prev.group, prev.enteringMessageIds) === groupRenderSignature(next.group, next.enteringMessageIds)
@@ -2162,6 +2163,7 @@ function estimateMessageRowHeight(message: ChatMessage) {
     const extraLines = Math.max(0, Math.ceil(Array.from(text).length / 16) - 1);
     return 80 + extraLines * 23 + replyHeight;
   }
+  if (isWeatherCityRequest(message)) return message.from === "other" && message.payload?.weather_city_status === "pending" ? 136 : 83;
   if (message.kind === "system") return 34;
   if (message.kind === "official_notice") return 92;
   if (message.kind === "submission_invite") return 196;
@@ -2234,6 +2236,12 @@ interface MessageBubbleRowProps {
   onOpenActions: (message: ChatMessage, element: HTMLElement, pointerX?: number) => void;
   onReplyMedia?: (message: ChatMessage) => void;
   onJumpToMessage?: (messageId: number) => void;
+  weatherRequest?: {
+    canRecall?: boolean;
+    canRespond: boolean;
+    onChoose?: () => void;
+    onDecline?: () => Promise<void>;
+  };
   onRetry: (message: ChatMessage) => void;
   onToggleSelection: (message: ChatMessage) => void;
   selected: boolean;
@@ -2256,6 +2264,7 @@ interface MessageGroupBlockProps {
   onRevealSystemMessage?: (messageId: number) => void;
   onOpenWeatherRequest?: (messageId: number) => void;
   onDeclineWeatherRequest?: (messageId: number) => Promise<void>;
+  canRecallWeatherRequest?: (message: ChatMessage) => boolean;
   onRetry: (message: ChatMessage) => void;
   onToggleGroupSelection: (messages: ChatMessage[]) => void;
   onToggleSelection: (message: ChatMessage) => void;
@@ -3309,7 +3318,8 @@ function LiveChatsPage({
   };
 
   const openMessageMenu = (message: ChatMessage, element: HTMLElement, pointerX?: number, origin: MessageMenuState["origin"] = "chat") => {
-    if (messageSelectionMode || ["system", "official_notice", "submission_invite"].includes(message.kind)) return;
+    if (messageSelectionMode || (isWeatherCityRequest(message) ? !canRecallMessage(message)
+      : ["system", "official_notice", "submission_invite"].includes(message.kind))) return;
     const rect = element.getBoundingClientRect();
     const spaceAbove = rect.top - 12;
     const spaceBelow = window.innerHeight - rect.bottom - 12;
@@ -7352,7 +7362,7 @@ function LiveChatsPage({
         releaseLocalMedia(deletedMessage.localPreviewUri);
         localObjectUrlsRef.current.delete(deletedMessage.localPreviewUri);
       }
-      const nextThreadMessages = (selectedMessages ?? []).filter((message) => message.clientId !== deletedMessage.clientId);
+      const nextThreadMessages = (messagesByChatRef.current[selectedChat.id] ?? []).filter((message) => message.clientId !== deletedMessage.clientId);
       if (typeof deletedMessage.id === "number") {
         setPinnedMessages((current) => current.filter((pin) => pin.message.message_id !== deletedMessage.id));
       }
@@ -7372,6 +7382,7 @@ function LiveChatsPage({
         void chatCache.persistThread(cacheScope, selectedChat.id, nextSnapshot);
       }
       setMessageMenu(null);
+      if (isWeatherCityRequest(deletedMessage)) refreshChatWeather();
       await refreshChats();
       showToast(t("message.deleted"));
     } catch (apiError) {
@@ -8344,6 +8355,7 @@ function LiveChatsPage({
                       onRevealSystemMessage={revealSystemMessage}
                       onOpenWeatherRequest={messageSelectionMode ? undefined : openWeatherPanel}
                       onDeclineWeatherRequest={messageSelectionMode ? undefined : declineWeatherRequest}
+                      canRecallWeatherRequest={canRecallMessage}
                       onRetry={retryFailedMessage}
                       onToggleGroupSelection={toggleMessageGroupSelection}
                       onToggleSelection={toggleMessageSelection}
@@ -9846,6 +9858,15 @@ function LiveChatsPage({
           >
             <MessageLockAttribution users={pinnedMessages.find(pin => pin.message.message_id === messageMenu.message.id)?.pinned_by_users ?? []}/>
             {(() => {
+              if (isWeatherCityRequest(messageMenu.message)) {
+                return <div className="message-context-actions is-primary" style={{ width: 110, gridTemplateColumns: "1fr" }}>
+                  <button className="message-context-button recall" disabled={messageDeleteState === "deleting"}
+                    onClick={() => void deleteMessage("everyone")} type="button">
+                    <span className="material-symbols-outlined" aria-hidden="true">undo</span>
+                    {t("message.recallForEveryone")}
+                  </button>
+                </div>;
+              }
               const primaryActions: ReactNode[] = [];
               const secondaryActions: ReactNode[] = [];
               const hasLinkCard = messageMenu.message.kind === "text" && Boolean(

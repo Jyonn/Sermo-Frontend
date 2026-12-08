@@ -3,8 +3,12 @@ import { isRecordShopReferenceArtist } from "./recordShopReferenceTheme.ts";
 
 const groupingIntervalSeconds = 5 * 60;
 
+export function isWeatherCityRequest(message: ChatMessage) {
+  return message.kind === "system" && message.payload?.event === "weather_city_request";
+}
+
 export function shouldGroupMessages(current: ChatMessage, previous: ChatMessage) {
-  if (current.kind === "system" || previous.kind === "system"
+  if ((current.kind === "system" && !isWeatherCityRequest(current)) || (previous.kind === "system" && !isWeatherCityRequest(previous))
     || current.kind === "official_notice" || previous.kind === "official_notice") return false;
   if (current.from !== previous.from || Math.abs(current.createdAt - previous.createdAt) >= groupingIntervalSeconds) return false;
   if ((current.submissionRound ?? null) !== (previous.submissionRound ?? null)

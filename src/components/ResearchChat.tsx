@@ -5,9 +5,10 @@ import { showToast } from "../lib/toast";
 import { BottomSheet } from "./BottomSheet";
 import { FeedbackState } from "./FeedbackState";
 import type { SubmissionInviteDTO } from "../types";
-import { getActiveLocale, i18n, useI18n, type TranslationKey } from "../lib/language";
+import { i18n, useI18n, type TranslationKey } from "../lib/language";
 import { SettingGroup, SettingRow } from "./SettingRow";
 import { ChatRequestCard } from "./ChatRequestCard";
+import { InvitationPeople, useInvitationDate } from "./InvitationDetails";
 
 export function researchInvitationDestination(invitation: SubmissionInviteDTO) {
   return invitation.project ? `/app/research?project=${invitation.project.id}` : null;
@@ -19,13 +20,17 @@ export function researchInvitationPreview(invitation?: SubmissionInviteDTO | nul
 
 export function CollaborationInvitationCard({ invitation, groupClassName }: { invitation: SubmissionInviteDTO; groupClassName: string }) {
   const { t } = useI18n();
+  const date = useInvitationDate();
   const role = t(invitation.role === "reviewer" ? "submission.role.reviewer" : "submission.role.author");
   const inviter = t("submission.invitedBy", { name: invitation.inviter.name });
   return <ChatRequestCard
     kind={invitation.project ? "research" : "submission"}
     label={t(invitation.project ? "research.invitation" : "submission.inviteCardEyebrow")}
     title={invitation.project?.title || invitation.submission.title || t("submission.unnamed")}
-    detail={invitation.project ? inviter : `${role} · ${inviter}`}
+    detail={<>{invitation.project ? inviter : `${role} · ${inviter}`}
+      {invitation.status === "pending" ? <span className="chat-request-deadline">
+        {t("submission.validUntil", { date: date.deadline(invitation.expires_at) })}
+      </span> : null}</>}
     status={invitation.status}
     statusLabel={t(`submission.inviteStatus.${invitation.status}`)}
     className={`message-submission-invite-card ${groupClassName}`}
@@ -57,6 +62,7 @@ export function ResearchChatProjectLink({ chatId, navigate, onProjectDetails, se
 // Research and submission invitations share the same lifecycle and Sheet.
 export function ChatInvitationSheet({ currentUserId }: { currentUserId: number }) {
   const { t } = useI18n();
+  const date = useInvitationDate();
   const navigate = useNavigate();
   const [submissionInviteBusyId, setSubmissionInviteBusyId] = useState<number | null>(null);
   const [submissionInviteSheetOpen, setSubmissionInviteSheetOpen] = useState(false);
@@ -123,18 +129,16 @@ export function ChatInvitationSheet({ currentUserId }: { currentUserId: number }
         {submissionInviteDetail ? (
           <div className={`submission-invite-sheet-content is-${submissionInviteDetail.status}`}>
             <div className="submission-invite-sheet-title">
-              <span className="material-symbols-outlined" aria-hidden="true">{submissionInviteDetail.project ? "science" : "description"}</span>
               <div>
-                <small>{t("submission.invitedBy", { name: submissionInviteDetail.inviter.name })}</small>
                 <strong>{submissionInviteDetail.project?.title || submissionInviteDetail.submission.title || t("submission.unnamed")}</strong>
               </div>
               <span>{t(submissionInviteDetail.project ? 'research.team' : submissionInviteDetail.role === "reviewer" ? "submission.role.reviewer" : "submission.role.author")}</span>
             </div>
+            <InvitationPeople inviter={submissionInviteDetail.inviter} />
             <dl className="submission-invite-sheet-meta">
-              {submissionInviteDetail.project ? <div><dt>{t('research.owner')}</dt><dd>{submissionInviteDetail.inviter.name}</dd></div> : <><div><dt>{t("submission.authorsShort")}</dt><dd>{submissionInviteDetail.submission.authors.map((user) => user.name).join(t("common.nameSeparator"))}</dd></div>
-              <div><dt>{t("submission.reviewersShort")}</dt><dd>{submissionInviteDetail.submission.reviewers.map((user) => user.name).join(t("common.nameSeparator"))}</dd></div>
-              <div><dt>{t("submission.invitedRole")}</dt><dd>{t(submissionInviteDetail.role === "reviewer" ? "submission.role.reviewer" : "submission.role.author")}</dd></div></>}
-              <div><dt>{t("submission.validity")}</dt><dd>{t("submission.validUntil", { date: new Intl.DateTimeFormat(getActiveLocale(), { year: "numeric", month: "numeric", day: "numeric" }).format(submissionInviteDetail.expires_at * 1000) })}</dd></div>
+              {!submissionInviteDetail.project ? <><div><dt>{t("submission.authorsShort")}</dt><dd>{submissionInviteDetail.submission.authors.map((user) => user.name).join(t("common.nameSeparator"))}</dd></div>
+              <div><dt>{t("submission.reviewersShort")}</dt><dd>{submissionInviteDetail.submission.reviewers.map((user) => user.name).join(t("common.nameSeparator"))}</dd></div></> : null}
+              <div><dt>{t("submission.validity")}</dt><dd>{t("submission.validUntil", { date: date.deadline(submissionInviteDetail.expires_at) })}</dd></div>
             </dl>
             <div className={`submission-invite-sheet-status is-${submissionInviteDetail.status}`}>
               <span className="material-symbols-outlined" aria-hidden="true">{submissionInviteDetail.status === "accepted" ? "check_circle" : submissionInviteDetail.status === "expired" ? "schedule" : submissionInviteDetail.status === "conflict" ? "info" : "history"}</span>

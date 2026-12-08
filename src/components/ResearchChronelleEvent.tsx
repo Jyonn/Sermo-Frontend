@@ -22,20 +22,20 @@ export type CalendarEventDraft = Pick<CalendarEvent,'title'|'start'|'end'|'all_d
   category_id:number|null;remote_id?:number|null;recurrence?:Recurrence;rrule?:string;
 };
 
-export function EventOverview({event,groups,children}: {event:CalendarEvent;groups:ChronelleGroup[];children?:ReactNode}) {
+export function EventOverview({event,groups,children,date}: {event:CalendarEvent;groups:ChronelleGroup[];children?:ReactNode;date?:ReactNode}) {
   const {language}=useI18n();
   const {copy}=useChronelleCopy();
   const group=groups.find(group=>group.id===event.group_id);
   const category=group?.categories.find(item=>item.id===event.category_id);
   const rows=[
-    ['calendar_today', eventDateRange(event,language)],
+    ['calendar_today', date ?? eventDateRange(event,language)],
     ['place',event.location], ['label',[group?.name,category?.name].filter(Boolean).join(' · ')],
     ['repeat',event.recurring||event.rrule ? copy('recurring') : ''],
     ['notifications',event.reminder && copy('reminder.'+event.reminder.mode)],
   ];
   return <article className="research-event-overview">
     <header><h3>{event.title}</h3>{event.tentative&&<span>{copy('tentative')}</span>}</header>
-    <dl>{rows.filter(([,value])=>value).map(([icon,value])=><div key={icon}><dt><span className="material-symbols-outlined" aria-hidden="true">{icon}</span></dt><dd>{value}</dd></div>)}</dl>
+    <dl>{rows.filter(([,value])=>value).map(([icon,value])=><div key={String(icon)}><dt><span className="material-symbols-outlined" aria-hidden="true">{icon}</span></dt><dd>{value}</dd></div>)}</dl>
     {event.description&&<p className="research-event-description">{event.description}</p>}
     {event.private_note&&<section className="research-event-private"><strong>{copy('privateNote')}</strong><p>{event.private_note}</p></section>}
     {children}

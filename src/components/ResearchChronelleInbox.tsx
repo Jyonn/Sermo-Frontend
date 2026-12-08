@@ -1,6 +1,6 @@
 import {useEffect,useState} from 'react';
 import {useI18n} from '../lib/language';
-import {eventDateRange, defaultTimezone, eventScope, useChronelleCopy, useChronelleQuery, useChronelleWrite, type CalendarInbox, type CalendarInvitation, type ChronelleGroup, type RecurrenceScope} from '../lib/researchChronelle';
+import {defaultTimezone, eventScope, useChronelleCopy, useChronelleQuery, useChronelleWrite, type CalendarInbox, type CalendarInvitation, type ChronelleGroup, type RecurrenceScope} from '../lib/researchChronelle';
 import {PageTabs} from './PageTabs';
 import {QuietState} from './BoundaryState';
 import {PlainAvatar} from './UserAvatar';
@@ -11,6 +11,7 @@ import {CalendarDestination, type Destination} from './ResearchChronelleFields';
 import {EventOverview, ResearchChronelleEditor, type CalendarEventDraft} from './ResearchChronelleEvent';
 import {ChronelleLoad, type InvitationSelection} from './ResearchChronelleAgenda';
 import {newMeetingRange} from '../lib/researchMeetingTime';
+import {useInvitationDate} from './InvitationDetails';
 
 type InboxTab='pending'|'sent'|'history';
 type ResponseAction='accept'|'decline'|'withdraw'|'cancel';
@@ -21,7 +22,8 @@ export function ResearchChronelleInbox({project,groups,writable,revision,onChang
   project:number;groups:ChronelleGroup[];writable:boolean;revision:number;onChanged:()=>void;
   onOpen:(selection:InvitationSelection)=>void;openTeamInvitation:()=>void;
 }) {
-  const {t,language}=useI18n();
+  const {t}=useI18n();
+  const date=useInvitationDate();
   const {copy}=useChronelleCopy();
   const [tab,setTab]=useState<InboxTab>('pending');
   const [newInvitation,setNewInvitation]=useState(false);
@@ -53,7 +55,7 @@ export function ResearchChronelleInbox({project,groups,writable,revision,onChang
     <ChronelleLoad loading={response.loading&&!older.length} error={response.error} onRetry={response.refresh}>
       {visible.length>0 ? <div className="research-agenda-list">{visible.map(item=><button className="research-inbox-row" type="button" key={item.id} onClick={()=>onOpen({id:item.id})}>
         <PlainAvatar className="research-calendar-avatar" name={item.sender.name} uri={item.sender.avatar_url}/>
-        <span className="research-agenda-copy"><strong>{item.title}</strong><small>{item.sender.name} · {eventDateRange(item,language)}</small></span>
+        <span className="research-agenda-copy"><strong>{item.title}</strong><small>{item.sender.name} · {date.schedule(item)}</small></span>
         <span className="research-agenda-tag" data-status={item.role==='sender'?item.status:item.my_status}>{copy('status.'+(item.role==='sender'?item.status:item.my_status))}</span>
         <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
       </button>)}</div>:!response.loading&&<QuietState icon="inbox" title={copy('empty.'+tab)}/>}
@@ -73,6 +75,7 @@ export function ResearchChronelleInvitation({project,selection,groups,writable,o
   project:number;selection:InvitationSelection;groups:ChronelleGroup[];writable:boolean;onClose:()=>void;onChanged:()=>void;
 }) {
   const {t}=useI18n();
+  const date=useInvitationDate();
   const {copy,errorText}=useChronelleCopy();
   const query=selection.occurrence?{occurrence_start:selection.occurrence}:undefined;
   const result=useChronelleQuery<CalendarInvitation>(project,`invitation/${selection.id}`,query);
@@ -121,7 +124,7 @@ export function ResearchChronelleInvitation({project,selection,groups,writable,o
           range={{...editedEvent,timezone:editedEvent.timezone||defaultTimezone}} timing={editedEvent.can_edit} repeat={edit!=='single'}
           onCancel={()=>setEdit(undefined)} onSave={editInvitation}/>}
       </ChronelleLoad> : <>
-        <EventOverview event={event} groups={groups}/>
+        <EventOverview event={event} groups={groups} date={date.schedule(event)}/>
         <section className="research-invitation-people">
           <h3>{copy('participants')}</h3>
           <ul>{event.participants.map(person=><li key={person.id}><PlainAvatar className="research-calendar-avatar" name={person.name} uri={person.avatar_url}/>

@@ -45,8 +45,16 @@ export interface ChronelleOpenInvitationDetails extends ChronelleChatInvitation 
   groups?: ChronelleFriendInviteOptions["groups"];
   location?: string | null;
   description?: string | null;
+  inviter?: InvitationPerson;
+  attendees?: InvitationPerson[];
 }
 
+export interface InvitationPerson {
+  user_id: number;
+  name: string;
+  avatar_uri?: string | null;
+  avatar_cache_key?: string;
+}
 export interface ChronelleOpenInvitationSignup {
   proposal_version: number;
   group_id: number;

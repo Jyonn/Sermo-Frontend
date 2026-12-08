@@ -51,6 +51,15 @@ test("sender changes, time gaps, system notices and submission boundaries split 
   assert.equal(shouldGroupMessages(delivery({ submission_visible: false }, 999), previous), false);
 });
 
+test("weather requests group with the sender's adjacent messages on both sides", () => {
+  const previous = delivery({}, 999);
+  const request = delivery({ type: 3, created_at: 102, payload: { kind: "system", event: "weather_city_request" } }, 999);
+  const next = delivery({ created_at: 104 }, 999);
+  assert.equal(shouldGroupMessages(request, previous), true);
+  assert.equal(shouldGroupMessages(next, request), true);
+  assert.equal(shouldGroupMessages(next, { ...request, userId: 43 }), false);
+});
+
 test("anonymous messages group only when viewer ownership and persona both match", () => {
   const anonymous = { user_id: 0, name: "Anonymous", anonymous: true, anonymous_persona: { id: "fox", nickname: "狐狸", nickname_en: "Fox", hue: 31 } };
   const owned = delivery({ user: anonymous, is_mine: true });

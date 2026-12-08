@@ -29,13 +29,13 @@ export function ComposerMoreActions({ open, disabled, footprintEnabled, footprin
         {onFile ? <button type="button" disabled={disabled || !open} tabIndex={open ? 0 : -1} onClick={onFile}><span><ComposerSvgIcon kind="file" /></span><strong>{t("media.file")}</strong></button> : null}
         {onCall ? <button type="button" disabled={disabled || !open} tabIndex={open ? 0 : -1} onClick={onCall}><span><ChatActionIcon action="call"/></span><strong>{t('voice.title')}</strong></button>:null}
         {onInvite ? <button type="button" disabled={disabled || !open} tabIndex={open ? 0 : -1} aria-haspopup="dialog" onClick={onInvite}>
-          <span className="material-symbols-outlined" aria-hidden="true">event_available</span><strong>{t("chronelle.friendInvite.title")}</strong>
+          <span className="material-symbols-outlined" aria-hidden="true">event_available</span><strong>{t("chronelle.openInvite.composerAction")}</strong>
         </button> : null}
         {onStillfolio && <button type="button" disabled={disabled || !open} tabIndex={open ? 0 : -1} onClick={onStillfolio}
           aria-label={t("apps.pickStillfolio")} title={t("apps.pickStillfolioHint")}><span><img src={stillfolioMark} alt="" width={22} height={22} /></span><strong>{t("stillfolio.shortName")}</strong></button>}
         {footprintEnabled ? <button type="button" disabled={disabled || footprintBusy || !open} tabIndex={open ? 0 : -1} onClick={onFootprint}><span><ComposerSvgIcon kind="map" /></span><strong>{t("travelMap.actionShort")}</strong></button> : null}
         {onWeatherCity ? <button type="button" disabled={disabled || !open} tabIndex={open ? 0 : -1} aria-haspopup="dialog" onClick={onWeatherCity}>
-          <span className="material-symbols-outlined" aria-hidden="true">partly_cloudy_day</span><strong>{t("weather.chat.title")}</strong>
+          <span className="material-symbols-outlined" aria-hidden="true">partly_cloudy_day</span><strong>{t("weather.chat.composerAction")}</strong>
         </button> : null}
         {onAnonymous ? <button type="button" disabled={disabled || !open} tabIndex={open ? 0 : -1} aria-haspopup="dialog" onClick={onAnonymous}><span className="material-symbols-outlined" aria-hidden="true">person_off</span><strong>{t(anonymous ? "composer.anonymousIdentity" : "composer.startAnonymous")}</strong></button> : null}
         {onToggleLayout ? <button type="button" disabled={disabled || !open} tabIndex={open ? 0 : -1} onClick={onToggleLayout}><span><ComposerSvgIcon kind={compact ? "expand" : "collapse"} /></span><strong>{t(compact ? "composer.expandLayout" : "composer.collapseLayout")}</strong></button> : null}

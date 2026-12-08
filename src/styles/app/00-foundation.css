@@ -4241,30 +4241,9 @@ html[data-theme="dark"] .pwa-other-login input { color: var(--entry-ink); }
 
 .submission-invite-sheet-title {
   display: grid;
-  grid-template-columns: 42px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 11px;
-}
-
-.submission-invite-sheet-title > .material-symbols-outlined {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--brand-primary) 13%, var(--bg-surface));
-  color: var(--brand-primary);
-}
-
-.submission-invite-sheet-title > div {
-  display: grid;
-  min-width: 0;
-  gap: 3px;
-}
-
-.submission-invite-sheet-title small {
-  color: var(--text-muted);
-  font-size: 11px;
 }
 
 .submission-invite-sheet-title strong {

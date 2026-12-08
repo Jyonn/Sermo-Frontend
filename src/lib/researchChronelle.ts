@@ -43,7 +43,7 @@ export function eventOverlapsDay(event:CalendarEvent,date:string,timezone:string
   return start <= date && (event.all_day ? end > date : end >= date);
 }
 
-export function eventDateRange(event:CalendarEvent, locale:string, zone=calendarTimezone(event.timezone)) {
+export function eventDateRange(event:Pick<CalendarEvent,'start'|'end'|'all_day'|'timezone'>, locale:string, zone=calendarTimezone(event.timezone)) {
   const format=(value:string, withDate:boolean) => new Intl.DateTimeFormat(locale, {
     ...(withDate ? {dateStyle:'medium'} as const : {}),
     ...(!event.all_day ? {timeStyle:'short'} as const : {}),

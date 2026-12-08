@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiError, api } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import type { ChronelleChatInvitation, ChronelleOpenInvitationDetails, ChronelleOpenInvitationSignup } from "../lib/chronelleProfile";
+import type { ChronelleChatInvitation, ChronelleOpenInvitationDetails, ChronelleOpenInvitationSignup, InvitationPerson } from "../lib/chronelleProfile";
 import { useI18n } from "../lib/language";
-import { eventDateRange } from "../lib/researchChronelle";
 import { buildTabCacheScope } from "../lib/tabCache";
 import { showToast } from "../lib/toast";
 import { ChatRequestCard } from "./ChatRequestCard";
 import { ChronelleFriendInvite } from "./ChronelleFriendInvite";
 import { ChronellePluginDialog } from "./ChronellePluginDialog";
+import { InvitationOverview, InvitationPeople, useInvitationDate } from "./InvitationDetails";
 import { SelectControl } from "./SettingRow";
 import { SettingsDialog } from "./SettingsDialog";
 import { SideDrawer } from "./SideDrawer";
@@ -36,23 +36,24 @@ export function ChronelleOpenInviteComposer({ chat, accountScope, userId, onClos
   </>;
 }
 
-function scheduleRange(schedule: ChronelleChatInvitation, messageId: number, language: string) {
-  return eventDateRange({ ...schedule, id: String(messageId), all_day: Boolean(schedule.all_day) }, language);
-}
-
-export function ChronelleOpenInviteCard({ messageId, invitation }: { messageId: number; invitation: ChronelleChatInvitation }) {
-  const { t, language } = useI18n();
+export function ChronelleOpenInviteCard({ messageId, invitation, sender }: {
+  messageId: number;
+  invitation: ChronelleChatInvitation;
+  sender?: InvitationPerson;
+}) {
+  const { t } = useI18n();
+  const date = useInvitationDate();
   const [open, setOpen] = useState(false);
   const [detail, setDetail] = useState<ChronelleOpenInvitationDetails | null>(null);
   const schedule = detail ?? invitation;
   const status = signupStatus(schedule, detail);
-  const range = scheduleRange(schedule, messageId, language);
   return <>
     <ChatRequestCard kind="calendar" label={t("chronelle.openInvite.card")} title={schedule.title}
-      detail={<time dateTime={schedule.start}>{range}</time>} status={detail?.joined ? "accepted" : schedule.status}
+      detail={date.schedule(schedule)} status={detail?.joined ? "accepted" : status === "chronelle.openInvite.closed" ? "closed" : schedule.status}
       statusLabel={t(status)}
       className="message-chronelle-invite-card" onOpen={() => setOpen(true)} />
-    {open ? <ChronelleOpenInviteDialog messageId={messageId} preview={schedule} onDetails={setDetail} onClose={() => setOpen(false)} /> : null}
+    {open ? <ChronelleOpenInviteDialog messageId={messageId} preview={schedule} inviter={detail?.inviter ?? sender}
+      onDetails={setDetail} onClose={() => setOpen(false)} /> : null}
   </>;
 }
 
@@ -63,13 +64,14 @@ function signupStatus(schedule?: ChronelleChatInvitation, detail?: ChronelleOpen
   return detail?.organizer ? "chronelle.openInvite.organizer" : "chronelle.openInvite.open";
 }
 
-export function ChronelleOpenInviteDialog({ messageId, preview, onDetails, onClose }: {
+export function ChronelleOpenInviteDialog({ messageId, preview, inviter, onDetails, onClose }: {
   messageId: number;
   preview?: ChronelleChatInvitation;
+  inviter?: InvitationPerson;
   onDetails?: (detail: ChronelleOpenInvitationDetails) => void;
   onClose: () => void;
 }) {
-  const { t, language } = useI18n();
+  const { t } = useI18n();
   const { session } = useAuth();
   const scope = buildTabCacheScope(session?.user.space_id, session?.user.user_id);
   const [detail, setDetail] = useState<ChronelleOpenInvitationDetails | null>(null);
@@ -123,18 +125,15 @@ export function ChronelleOpenInviteDialog({ messageId, preview, onDetails, onClo
   const schedule = detail ?? preview;
   const status = signupStatus(schedule, detail);
   return <>
-    <SettingsDialog open={!bind} title={t("chronelle.openInvite.card")} onClose={() => { if (!sending.current) onClose(); }}>
+    <SettingsDialog className="invitation-detail-dialog" open={!bind} title={t("chronelle.openInvite.card")} onClose={() => { if (!sending.current) onClose(); }}>
       <div className="chronelle-chat-invite-detail">
-        {schedule ? <div className="chronelle-chat-invite-overview">
-          <strong>{schedule.title}</strong>
-          <time dateTime={schedule.start}>{scheduleRange(schedule, messageId, language)}</time>
-          <small role="status">{t(status)}</small>
-        </div> : null}
+        {schedule ? <InvitationOverview schedule={schedule} status={t(status)} /> : null}
+        <InvitationPeople inviter={detail?.inviter ?? inviter} attendees={detail?.attendees} />
         {detail?.location ? <div className="chronelle-chat-invite-line"><span className="material-symbols-outlined" aria-hidden="true">location_on</span>{detail.location}</div> : null}
         {detail?.description ? <p className="chronelle-chat-invite-notes">{detail.description}</p> : null}
         {loading ? <p role="status">{t("common.loading")}</p> : null}
         {error ? <p className="chronelle-friend-invite-error" role="alert">{error}</p> : null}
-        {!loading && detail?.binding_required && status !== "chronelle.openInvite.closed" ? <>
+        {!loading && detail?.binding_required && !detail.organizer && status === "chronelle.openInvite.open" ? <>
           <p>{t("chronelle.openInvite.bindToJoin")}</p>
           <button type="button" className="button" onClick={() => setBind(true)}>{t("research.calendarUI.bind")}</button>
         </> : null}
