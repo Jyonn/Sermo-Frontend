@@ -483,7 +483,7 @@ html[data-site-theme="liquid-glass"] .desktop-nav-brand .desktop-nav-space-logo 
   }
 
   html[data-site-theme="liquid-glass"][data-desktop-nav="collapsed"] .desktop-nav-brand {
-    border: 0;
+    display: none;
   }
 
   html[data-site-theme="liquid-glass"][data-desktop-nav="collapsed"] .desktop-nav-toggle {
@@ -580,6 +580,12 @@ html[data-site-theme="liquid-glass"] .shell-authenticated :is(
   display: grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   overflow: hidden;
+}
+
+@media (min-width: 720px) {
+  html[data-site-theme="liquid-glass"] .shell-authenticated.native-detail-single > .chat-mobile-layout > .mobile-chat-list-screen {
+    display: none;
+  }
 }
 
 html[data-site-theme="liquid-glass"] .shell-authenticated :is(

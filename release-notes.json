@@ -1,17 +1,19 @@
 {
-  "id": "2026.12.08.1",
+  "id": "2026.12.08.2",
   "publishedAt": "2026-12-08",
   "locales": {
     "zh-CN": {
-      "title": "友间登录站点选择",
+      "title": "桌面液态玻璃布局优化",
       "items": [
-        "在应用授权页可换到常用的 Frienden 友间或 Sermo 言浪站点继续登录。"
+        "折叠导航后，展开按钮与其他导航图标保持居中。",
+        "修复桌面单栏会话左侧残留的竖线。"
       ]
     },
     "en": {
-      "title": "Frienden sign-in site selection",
+      "title": "Liquid Glass desktop layout fixes",
       "items": [
-        "Choose your usual Frienden 友间 or Sermo 言浪 site from an application's authorization page."
+        "The expand button aligns with the other navigation icons when the sidebar is collapsed.",
+        "Removed the stray line on the left of single-pane conversations."
       ]
     }
   }
