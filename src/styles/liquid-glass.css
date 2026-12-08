@@ -1537,8 +1537,16 @@ html[data-site-theme="liquid-glass"] .chat-detail-active .chat-detail-scene:has(
 
 html[data-site-theme="liquid-glass"] .chat-detail-active .chat-detail-scene:has(> form.composer) > .message-scroll {
   grid-area: 1 / 1 / -1;
-  padding-block-end: var(--glass-thread-end-inset);
+  --glass-thread-row-gap: 18px;
+  row-gap: var(--glass-thread-row-gap);
+  padding-block-end: 0;
   scroll-padding-block-end: var(--glass-thread-end-inset);
+}
+
+/* A flex item keeps the dock clearance inside WebKit's scrollable area. */
+html[data-site-theme="liquid-glass"] .chat-detail-active .chat-detail-scene:has(> form.composer) > .message-scroll::after {
+  content: "";
+  flex: 0 0 calc(var(--glass-thread-end-inset) - var(--glass-thread-row-gap));
 }
 
 html[data-site-theme="liquid-glass"] .chat-detail-active .chat-detail-scene > form.composer {

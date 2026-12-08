@@ -6,6 +6,8 @@ const t=(key:string,values:Record<string,unknown>={})=>({
   'common.me':'我','message.system.footprintsShared':'{{actor}} 已向 {{target}} 公开足迹。','message.system.thisChat':'本会话','bgm.entranceMessage':'{{actor}} 出场',
   'message.system.messagePinned':'{{actor}} 锁定了{{message}}','message.system.messageUnpinned':'{{actor}} 取消锁定了{{message}}',
   'message.system.linkedMessage':'一条消息',
+  'chat.request.cityShared':'{{actor}} 已分享城市 · {{invitation}}','weather.chat.requestLabel':'城市请求',
+  'chat.request.joined':'{{actor}} 加入了{{invitation}}','chronelle.openInvite.card':'公开邀约',
 }[key]??key).replace(/\{\{(\w+)\}\}/g,(_,name)=>String(values[name]));
 const isUser = (part: SystemPart) => typeof part !== 'string' && 'userId' in part;
 const message={userId:1,name:'Alice',from:'self',text:'Alice shared their footprint map with this chat',payload:{kind:'system',event:'travel_map_shared',actor_user_id:1}} as ChatMessage;
@@ -50,6 +52,21 @@ test('older notices without a valid message ID keep readable text and a real act
     };
     assert.deepEqual(systemMessageParts(notice, { viewerId: 1 }, t), [
       { userId: 1, name: '我', self: true }, '锁定了一条消息',
+    ]);
+  }
+});
+
+test('weather and public invitation responses link to their original cards', () => {
+  for (const [kind, outcome, phrase, label] of [
+    ['city', 'shared', ' 已分享城市 · ', '城市请求'],
+    ['open_calendar', 'joined', ' 加入了', '公开邀约'],
+  ] as const) {
+    const response: ChatMessage = {
+      ...message, from: 'other',
+      payload: { kind: 'system', event: 'invitation_response', invitation_kind: kind, invitation_outcome: outcome, target_message_id: 47 },
+    };
+    assert.deepEqual(systemMessageParts(response, { viewerId: 2 }, t), [
+      { userId: 1, name: 'Alice', self: false }, phrase, { messageId: 47, label },
     ]);
   }
 });

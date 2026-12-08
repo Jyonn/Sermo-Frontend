@@ -1386,6 +1386,8 @@ export interface ChatMessagePayloadDTO {
   reference_text?: string;
   reference_users?: Array<{user_id:number;name:string}>;
   target_message_id?: number;
+  invitation_kind?: "city" | "calendar" | "open_calendar" | "research" | "submission";
+  invitation_outcome?: "shared" | "declined" | "accepted" | "joined";
   weather_city_recipient_id?: number;
   weather_city_status?: "pending" | "shared" | "declined";
   weather_city_name?: string;
@@ -1877,7 +1879,7 @@ export interface SubmissionInviteDTO {
   invite_id: number;
   chat_id: number;
   role: Exclude<SubmissionRole, "member">;
-  status: "pending" | "accepted" | "expired" | "conflict";
+  status: "pending" | "accepted" | "declined" | "expired" | "conflict";
   inviter: TinyUserDTO;
   invitee: TinyUserDTO;
   created_at: number;

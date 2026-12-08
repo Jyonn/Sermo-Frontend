@@ -1,19 +1,19 @@
 {
-  "id": "2026.12.08.3",
+  "id": "2026.12.08.4",
   "publishedAt": "2026-12-08",
   "locales": {
     "zh-CN": {
-      "title": "聊天邀约与天气请求优化",
+      "title": "聊天卡片与邀请回应",
       "items": [
-        "天气城市请求会与相邻消息合组，发出后可撤回，成功后直接显示共享城市。",
-        "邀约详情可展开查看参加者，邀请卡片采用更紧凑的排版与相对日期。"
+        "天气请求和邀请卡片使用更宽的版式，适配手机窄屏。",
+        "分享城市或回应邀约后，会话内会显示一条可跳回原卡片的系统消息。"
       ]
     },
     "en": {
-      "title": "Chat invitations and weather requests",
+      "title": "Chat cards and invitation responses",
       "items": [
-        "Weather requests stay grouped with nearby messages, can be recalled, and show the shared city.",
-        "Invitation details show an expandable attendee list. Invitation cards use a compact layout and readable dates."
+        "Weather and invitation cards have more room and adapt to narrow screens.",
+        "City shares and invitation responses appear as system messages with a link back to the original card."
       ]
     }
   }

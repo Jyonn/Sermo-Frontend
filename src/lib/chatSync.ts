@@ -11,7 +11,8 @@ export interface SyncedChatMessageItem {
 
 export function newestChatActivity(items: SyncedChatMessageItem[], lastActivity: number) {
   return items.filter(item => !item.updated && item.message.createdAt >= lastActivity
-    && (item.message.kind !== "system" || item.message.payload?.event === "weather_city_request"))
+    && (item.message.kind !== "system" || item.message.payload?.event === "weather_city_request"
+      || item.message.payload?.event === "invitation_response"))
     .reduce<ChatMessage|undefined>((latest,item)=>!latest||item.message.createdAt>=latest.createdAt?item.message:latest,undefined);
 }
 

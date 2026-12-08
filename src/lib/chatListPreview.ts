@@ -8,6 +8,7 @@ import { formatMentionTokens } from "./mentions";
 import { monifaShareUrl } from "./monifa";
 import { socialSharePlatform } from "./socialSharePresentation";
 import { stillfolioShareUrl } from "./stillfolioPicker";
+import { invitationResponseText } from "./systemMessage";
 
 type Tag = readonly [label: TranslationKey, icon: string];
 const messageTags: Partial<Record<MessageKind, Tag>> = {
@@ -125,6 +126,9 @@ function describeMessage({ kind, payload }: PreviewMessage, text: string, label:
       return (i18n.language.startsWith("zh") ? activity.title : activity.title_en || activity.title) || payload?.title;
     }
     case "system":
+      if (payload?.event === "invitation_response" && payload.actor_name) {
+        return invitationResponseText(payload, payload.actor_name, (key, values) => i18n.t(key as TranslationKey, values));
+      }
       if (payload?.event === "weather_city_request") {
         const status = payload.weather_city_status;
         return status && status !== "pending" ? i18n.t(`weather.chat.${status}`) : i18n.t("chronelle.friendInvite.pending");
@@ -148,6 +152,8 @@ export function chatListPreview(message: PreviewMessage): Preview {
     tag = ["research.invitation", "science"];
   } else if (kind === "system" && payload?.event === "weather_city_request") {
     tag = ["weather.chat.requestLabel", "person_pin_circle"];
+  } else if (kind === "system" && payload?.event === "invitation_response") {
+    tag = ["chat.request.responseLabel", payload.invitation_outcome === "declined" ? "close" : "check"];
   } else if (kind === "activity" && (payload?.table_room_code || payload?.landlord_room_code || payload?.room_code || payload?.duel_room)) {
     tag = ["chat.preview.gameRoom", "sports_esports"];
   }

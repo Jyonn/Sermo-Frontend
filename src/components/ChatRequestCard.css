@@ -109,8 +109,20 @@ button.chat-request-card:focus-visible,
 .chat-request-receipt > span:not(.material-symbols-outlined) { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .86; }
 .chat-request-receipt > .chat-request-receipt-jump { font-size: 14px; opacity: .8; }
 
+.message-bubble-wrap.has-chat-request-card {
+  inline-size: min(76vw, 304px);
+}
+.has-chat-request-card > .message-bubble-shell {
+  inline-size: 100%;
+}
+.has-chat-request-card > .message-bubble-shell > .message-bubble {
+  box-sizing: border-box;
+  flex: 1 1 auto;
+  inline-size: 100%;
+  max-inline-size: 100%;
+}
+
 .message-group .message-bubble.is-city-request {
-  inline-size: min(248px, var(--message-bubble-max-width, 76vw));
   padding: 0;
   border: 1px solid var(--line-soft);
   border-radius: 18px;

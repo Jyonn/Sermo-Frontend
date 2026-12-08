@@ -2388,7 +2388,7 @@ export const api = {
   },
 
   respondToChatWeatherCity(chatId: number, messageId: number, body: ChatWeatherReply, expectedScope: string) {
-    return request<{ message: import("../types").ChatMessageDTO }>(`/chats/${chatId}/weather-city/request/${messageId}`, { method: "POST", auth: true, body, expectedScope });
+    return request<{ message: import("../types").ChatMessageDTO; response_message?: import("../types").ChatMessageDTO }>(`/chats/${chatId}/weather-city/request/${messageId}`, { method: "POST", auth: true, body, expectedScope });
   },
 
   setPersonalization(payload: PersonalizationDTO) {

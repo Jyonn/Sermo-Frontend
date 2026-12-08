@@ -1613,6 +1613,8 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
   messageTitle,
 }: MessageBubbleRowProps) {
   const cityRequest = isWeatherCityRequest(message);
+  const requestCard = cityRequest || message.kind === "submission_invite"
+    || (message.kind === "chronelle_invite" && !message.payload?.calendar_invitation?.response_to);
   const showRetry = from === "self" && message.status === "failed" && ["text", "audio", "image"].includes(message.kind);
   const link = messageLinkPresentation(message);
   const separateCaption = Boolean(referencePosition && link?.separateCaption);
@@ -1669,7 +1671,7 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
 
   return (
     <div
-      className={`message-bubble-wrap ${from} ${message.status !== "sent" ? `is-${message.status}` : "is-sent"} ${isEntering ? "is-entering" : ""}${selectionMode ? " is-selection-mode" : ""}${selected ? " is-selected" : ""}${author ? " has-record-shop-author" : ""}${referencePosition ? ` reference-bubble-message is-reference-bubble-${referencePosition}` : ""}`}
+      className={`message-bubble-wrap ${from} ${message.status !== "sent" ? `is-${message.status}` : "is-sent"} ${isEntering ? "is-entering" : ""}${selectionMode ? " is-selection-mode" : ""}${selected ? " is-selected" : ""}${author ? " has-record-shop-author" : ""}${referencePosition ? ` reference-bubble-message is-reference-bubble-${referencePosition}` : ""}${requestCard ? " has-chat-request-card" : ""}`}
       onClick={selectionMode ? (event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -3823,14 +3825,22 @@ function LiveChatsPage({
   const weatherReport = weatherCityState?.report ?? null;
   const chatWeather = weatherReport?.weather ?? null;
 
-  const finishWeatherChange = (panel: NonNullable<typeof weatherPanel>, dto?: ChatMessageDTO) => {
+  const finishWeatherChange = (panel: NonNullable<typeof weatherPanel>, dto?: ChatMessageDTO, responseDto?: ChatMessageDTO) => {
     if (weatherScopeRef.current !== panel.scope) return;
     if (dto) {
       const message = mapChatMessage(dto, currentUserId);
-      setMessages(previous => ({ ...previous, [panel.chatId]: mergeMessages(previous[panel.chatId] ?? [], [message]) }));
-      const item = { chatId: panel.chatId, message, updated: message.payload?.weather_city_status !== "pending" };
+      const items = [{ chatId: panel.chatId, message, updated: message.payload?.weather_city_status !== "pending" }];
+      if (responseDto) {
+        items.push({ chatId: panel.chatId, message: mapChatMessage(responseDto, currentUserId), updated: false });
+        const thread = messagesByChatRef.current[panel.chatId] ?? [];
+        if (selectedChatIdRef.current === panel.chatId && !hasNewerMessagesRef.current
+          && (thread[thread.length - 1]?.id === message.id || isNearThreadBottom(messageScrollRef.current))) {
+          stickToBottomRef.current = true;
+        }
+      }
+      setMessages(previous => ({ ...previous, [panel.chatId]: mergeMessages(previous[panel.chatId] ?? [], items.map(item => item.message)) }));
       setChats(previous => sortChats(previous.map(chat => chat.id === panel.chatId
-        ? { ...chat, ...latestChatListPreview([item], chat, formatChatListTime) } : chat)));
+        ? { ...chat, ...latestChatListPreview(items, chat, formatChatListTime) } : chat)));
     }
     refreshChatWeather();
     setWeatherPanel(previous => previous === panel ? null : previous);
@@ -3849,7 +3859,7 @@ function LiveChatsPage({
   };
   const respondWeatherCity = async (panel: NonNullable<typeof weatherPanel>, messageId: number, reply: ChatWeatherReply) => {
     const result = await api.respondToChatWeatherCity(panel.chatId, messageId, reply, panel.scope);
-    finishWeatherChange(panel, result.message);
+    finishWeatherChange(panel, result.message, result.response_message);
   };
   const declineWeatherRequest = async (messageId: number) => {
     if (!selectedChatId || !weatherScope) return;
