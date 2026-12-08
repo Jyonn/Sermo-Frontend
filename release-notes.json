@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.08.5",
+  "id": "2026.12.08.6",
   "publishedAt": "2026-12-08",
   "locales": {
     "zh-CN": {
-      "title": "桌面液态玻璃导航",
+      "title": "桌面导航",
       "items": [
-        "桌面导航采用一条连续的玻璃栏，切换页面时选中滑块沿栏移动。"
+        "桌面液态玻璃导航恢复独立按钮样式。"
       ]
     },
     "en": {
-      "title": "Liquid Glass desktop navigation",
+      "title": "Desktop navigation",
       "items": [
-        "Desktop navigation uses a single glass bar with a sliding selection as you switch pages."
+        "Restored individual buttons in Liquid Glass desktop navigation."
       ]
     }
   }

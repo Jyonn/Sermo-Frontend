@@ -147,6 +147,24 @@ html[data-site-theme="liquid-glass"]:is([data-liquid-glass-material="christmas"]
   color: var(--seasonal-selected-ink);
 }
 
+@media (min-width: 720px) {
+  html[data-site-theme="liquid-glass"]:is([data-liquid-glass-material="christmas"], [data-liquid-glass-material="birthday"])[data-theme] body
+    .app-nav-routes > .nav-button.active {
+    background-image: var(--seasonal-edge-etch), var(--seasonal-glass-ribbon);
+    background-position: right -6px bottom -3px, center, center;
+    background-size: 80px auto, 100% 100%, 100% 100%;
+    background-repeat: no-repeat;
+    box-shadow: var(--seasonal-selected-rim);
+  }
+
+  html[data-site-theme="liquid-glass"]:is([data-liquid-glass-material="christmas"], [data-liquid-glass-material="birthday"])[data-desktop-nav="collapsed"][data-theme] body
+    .app-nav-routes > .nav-button.active {
+    background-image: var(--seasonal-glass-ribbon);
+    background-position: center;
+    background-size: 100% 100%;
+  }
+}
+
 html[data-site-theme="liquid-glass"]:is([data-liquid-glass-material="christmas"], [data-liquid-glass-material="birthday"])[data-theme] body :is(
   .tab-header-surface .panel-title, .chat-conversation-topbar .chat-topbar-meta
 )[data-liquid-glass="control"] {
