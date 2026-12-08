@@ -4,7 +4,7 @@ import { UserAvatar } from "../components/UserAvatar";
 import { OAuthConsentBrand } from "../components/OAuthConsentBrand";
 import { OAuthVerificationCard } from "../components/OAuthVerificationCard";
 import { oauthVerificationTarget } from "../lib/oauthConsent";
-import { validOAuthReturn, type OAuthClientMetadata } from "../lib/oauthClients";
+import { oauthSitePickerUrl, validOAuthReturn, type OAuthClientMetadata } from "../lib/oauthClients";
 import { api, ApiError, refreshDetachedAuthSession, getDetachedOAuthAdminStatus } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useI18n } from "../lib/language";
@@ -227,6 +227,7 @@ export default function OAuthAuthorizePage() {
           {eligibilityValue?.eligible ? <button className="oauth-primary" disabled={busy || !adminAllowed} onClick={() => void approve()} type="button">{busy ? t("common.loading") : t("apps.allow")}</button> : nextVerification ? <Link className="oauth-primary" to={oauthVerificationTarget(nextVerification, search).to} state={oauthVerificationTarget(nextVerification, search).state} onClick={() => rememberOAuthRequest(search)}>{t(nextVerification === "email" ? "apps.verifyEmailAction" : "apps.verifyPhoneAction")}</Link> : <button className="oauth-primary" type="button" disabled>{t("apps.checkingVerification")}</button>}
         </div>
       </>}
+      {valid && !busy ? <a className="oauth-site-switch" href={oauthSitePickerUrl(search)} referrerPolicy="no-referrer">{t("apps.switchSignInSite")}</a> : null}
     </section>
   </main>;
 }

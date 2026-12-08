@@ -2,6 +2,14 @@ export type OAuthClientMetadata = { id: string; name: string; description: strin
 export type OAuthRevision = { id: number; name: string; description: string; icon_url?: string; redirect_uris: string[]; scopes: string[]; loopback_uris: string[]; status: "draft" | "pending" | "approved" | "rejected"; review_note: string; reviewed_by: string; reviewed_at: string | null };
 export type OAuthApplication = { id: number; client_id: string; owner_id: number | null; enabled: boolean; version: number; approved_revision_id: number | null; revisions: OAuthRevision[]; audit: { actor: string; action: string; version: number; created_at: string }[] };
 
+export function oauthSitePickerUrl(search: string) {
+  const url = new URL("https://api.sermo.jyonn.space/oauth/start");
+  url.search = search;
+  url.searchParams.delete("mode");
+  url.searchParams.delete("site");
+  return url.href;
+}
+
 export function validOAuthReturn(uri: string, callback: string, state: string) {
   const actual = new URL(uri);
   const expected = new URL(callback);

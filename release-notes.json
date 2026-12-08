@@ -1,21 +1,17 @@
 {
-  "id": "2026.12.07.1",
-  "publishedAt": "2026-12-07",
+  "id": "2026.12.08.1",
+  "publishedAt": "2026-12-08",
   "locales": {
     "zh-CN": {
-      "title": "聊天与广场体验优化",
+      "title": "友间登录站点选择",
       "items": [
-        "隐身倒计时简化为小时和分钟，最后一分钟显示秒。",
-        "优化会话列表分隔线、系统消息链接和桌面发送快捷键提示。",
-        "广场统一为列表流，多图发言可横向滑动查看。"
+        "在应用授权页可换到常用的 Frienden 友间或 Sermo 言浪站点继续登录。"
       ]
     },
     "en": {
-      "title": "Chat and Square improvements",
+      "title": "Frienden sign-in site selection",
       "items": [
-        "The invisible countdown shows hours and minutes, then seconds in the final minute.",
-        "Chat dividers, system message links, and desktop composer hints are easier to read.",
-        "Square uses a single-column feed with horizontally scrollable photo strips."
+        "Choose your usual Frienden 友间 or Sermo 言浪 site from an application's authorization page."
       ]
     }
   }

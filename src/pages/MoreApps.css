@@ -89,6 +89,15 @@
 .oauth-switch-account{flex-shrink:0;min-height:36px;padding:8px 10px;border:1px solid var(--line-soft);border-radius:10px;background:var(--bg-surface);color:var(--text-secondary);font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
 .oauth-secondary:hover,.oauth-switch-account:hover{border-color:var(--brand-primary)}
 .oauth-quiet:hover{background:var(--bg-elevated);color:var(--text-primary)}
+.oauth-site-switch {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  text-underline-offset: 3px;
+}
+.oauth-site-switch:hover { color: var(--text-primary); }
 .oauth-primary:disabled{opacity:.55;cursor:not-allowed}
 .oauth-scope-group{display:grid;gap:8px;width:100%}
 .oauth-scope-group>small{font-size:11px;color:var(--text-muted)}

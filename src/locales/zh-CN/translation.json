@@ -5307,6 +5307,7 @@
   ,"apps.noAdminShort": "暂无可用的管理员账号，请登录。"
   ,"apps.adminLoginShort": "管理员登录"
   ,"apps.switchAccountShort": "切换账号"
+  ,"apps.switchSignInSite": "换个站点登录"
   ,"apps.adminProofShort": "空间管理员身份"
   ,"apps.adminSpaceChoice": "请选择要证明管理身份的空间，确认下方实际账号和空间后再同意授权。"
   ,"apps.adminLogin": "以空间管理员身份登录"

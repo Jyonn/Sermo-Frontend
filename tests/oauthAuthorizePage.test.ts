@@ -7,6 +7,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
 import * as scopePolicy from "../src/lib/oauthScopes.ts";
+import * as oauthClients from "../src/lib/oauthClients.ts";
 
 const require=createRequire(import.meta.url);
 const { StaticRouter }=require("react-router-dom/server");
@@ -33,6 +34,7 @@ function render(scene:'chooser'|'selected'|'member'|'general'|'empty'|'login-pen
       if(name==='../lib/stillfolioLogin')return {parseSermoLoginHint:()=>null};
       if(name==='../lib/oauthPending')return {isOAuthLoginPending:()=>scene==='login-pending'};
       if(name==='../lib/oauthScopes')return scopePolicy;
+      if(name==='../lib/oauthClients')return oauthClients;
       if(name==='../lib/spaceEntry')return {getDetectedSpaceSlug:()=>'',buildSpaceHrefForCurrentHost:()=>'/'};
       if(name==='../components/UserAvatar')return {UserAvatar:(props:any)=>React.createElement('span',{className:props.className,'aria-hidden':true},'友')};
       if(name==='../components/OAuthConsentBrand')return {OAuthConsentBrand:()=>React.createElement('div',{className:'oauth-brand-pair'},React.createElement('span',{className:'oauth-brand-icon'},'友'),React.createElement('span',{},'→'),React.createElement('span',{className:'oauth-brand-icon'},'板'))};
@@ -57,6 +59,12 @@ test('selected administrator shows one identity and no alternate-space cards',()
   assert.match(html,/Jyonn Space/);
   assert.match(html,/oauth-switch-account/);
   assert.doesNotMatch(html,/非管理员测试账号|其他空间|oauth-account-list|不应重复展示/);
+});
+
+test('consent can reopen the site picker with the same bound request', () => {
+  const html = render('selected');
+  assert.match(html, new RegExp(`href="https://api\\.sermo\\.jyonn\\.space/oauth/start\\?request_id=${"a".repeat(43)}"`));
+  assert.match(html, /referrerPolicy="no-referrer">换个站点登录/);
 });
 test('current non-admin identity is not presented as consent identity',()=>{
   const html=render('member');

@@ -5309,6 +5309,7 @@
   ,"apps.noAdminShort": "No administrator account available. Please sign in."
   ,"apps.adminLoginShort": "Administrator sign-in"
   ,"apps.switchAccountShort": "Switch account"
+  ,"apps.switchSignInSite": "Change sign-in site"
   ,"apps.adminProofShort": "Space administrator identity"
   ,"apps.adminSpaceChoice": "Choose the space to prove you administer. Confirm the displayed account and space before allowing access."
   ,"apps.adminLogin": "Sign in as a space administrator"
