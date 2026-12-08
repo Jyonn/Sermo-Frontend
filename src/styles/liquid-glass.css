@@ -275,7 +275,7 @@ html[data-site-theme="liquid-glass"] .square-feed-header .square-workspace-tab-g
     width 300ms cubic-bezier(.22, 1, .36, 1), height 300ms cubic-bezier(.22, 1, .36, 1);
 }
 
-html[data-site-theme="liquid-glass"] :is(.square-workspace-tab-group, .message-search-filters) > .sliding-glass-selection[data-positioned] {
+html[data-site-theme="liquid-glass"] :is(.app-nav-routes, .square-workspace-tab-group, .message-search-filters) > .sliding-glass-selection[data-positioned] {
   display: block;
 }
 
@@ -444,6 +444,34 @@ html[data-site-theme="liquid-glass"] .desktop-nav-brand .desktop-nav-space-logo 
 }
 
 @media (min-width: 720px) {
+  html[data-site-theme="liquid-glass"] .app-mobile-nav .app-nav-routes {
+    position: relative;
+    min-height: 0;
+    gap: 3px;
+    padding: 4px;
+    overflow-y: auto;
+    scrollbar-width: none;
+    border-radius: var(--glass-radius-soft);
+  }
+
+  html[data-site-theme="liquid-glass"][data-theme] body .app-mobile-nav .app-nav-routes > .nav-button {
+    min-height: var(--glass-action-size);
+    transform: none;
+  }
+
+  html[data-site-theme="liquid-glass"][data-theme] body .app-mobile-nav .app-nav-routes > .nav-button:not(.active):hover {
+    background: var(--control-hover);
+  }
+
+  html[data-site-theme="liquid-glass"][data-desktop-nav="collapsed"] .app-mobile-nav .app-nav-routes > .nav-button {
+    grid-template-columns: minmax(0, 1fr) 0fr;
+  }
+
+  html[data-site-theme="liquid-glass"] .app-nav-routes > .sliding-glass-selection {
+    top: 0;
+    transform: translate3d(var(--glass-selection-x, 0px), var(--glass-selection-y, 0px), 0);
+  }
+
   html[data-site-theme="liquid-glass"] .desktop-nav-head {
     gap: 8px;
   }
@@ -495,8 +523,16 @@ html[data-site-theme="liquid-glass"] :is(.desktop-nav-user, .app-mobile-nav .nav
   border-radius: 999px;
 }
 
-html[data-site-theme="liquid-glass"] .app-mobile-nav .nav-button {
-  min-height: 50px;
+html[data-site-theme="liquid-glass"][data-theme] body .app-mobile-nav .app-nav-routes > .nav-button {
+  position: relative;
+  z-index: 1;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+html[data-site-theme="liquid-glass"][data-theme] body .app-mobile-nav .app-nav-routes:not(:has(> [data-positioned])) > .nav-button.active {
+  background: var(--glass-active);
 }
 
 html[data-site-theme="liquid-glass"][data-theme] body .app-mobile-nav .nav-button.active,
@@ -693,25 +729,11 @@ html[data-site-theme="liquid-glass"] .research-direct-workspace:has(> .tab-heade
   }
 
   html[data-site-theme="liquid-glass"][data-theme] body .app-mobile-nav .nav-button {
-    position: relative;
-    z-index: 1;
     flex: 1 1 0;
     min-width: 0;
     min-height: 48px;
     padding: 5px 4px;
-    border: 0;
-    background: transparent;
-    box-shadow: none;
     gap: 3px;
-  }
-
-  html[data-site-theme="liquid-glass"][data-theme] body .app-mobile-nav .app-nav-routes:not(:has(> [data-positioned])) > .nav-button.active {
-    background: var(--glass-active);
-    box-shadow: none;
-  }
-
-  html[data-site-theme="liquid-glass"] .app-nav-routes > .sliding-glass-selection[data-positioned] {
-    display: block;
   }
 
   html[data-site-theme="liquid-glass"] .shell-authenticated .chat-list-active .mobile-chat-list-screen,

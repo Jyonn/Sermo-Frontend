@@ -1,19 +1,17 @@
 {
-  "id": "2026.12.08.4",
+  "id": "2026.12.08.5",
   "publishedAt": "2026-12-08",
   "locales": {
     "zh-CN": {
-      "title": "聊天卡片与邀请回应",
+      "title": "桌面液态玻璃导航",
       "items": [
-        "天气请求和邀请卡片使用更宽的版式，适配手机窄屏。",
-        "分享城市或回应邀约后，会话内会显示一条可跳回原卡片的系统消息。"
+        "桌面导航采用一条连续的玻璃栏，切换页面时选中滑块沿栏移动。"
       ]
     },
     "en": {
-      "title": "Chat cards and invitation responses",
+      "title": "Liquid Glass desktop navigation",
       "items": [
-        "Weather and invitation cards have more room and adapt to narrow screens.",
-        "City shares and invitation responses appear as system messages with a link back to the original card."
+        "Desktop navigation uses a single glass bar with a sliding selection as you switch pages."
       ]
     }
   }

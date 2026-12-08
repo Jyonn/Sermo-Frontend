@@ -1,7 +1,6 @@
 const svgNamespace = "http://www.w3.org/2000/svg";
 const filterProperty = "--liquid-glass-lens";
 const marker = "[data-liquid-glass]";
-const mobileDockSelector = ".app-mobile-nav .app-nav-routes";
 const dialogSurfaces = `:is([role="dialog"], [role="alertdialog"], dialog[open]):not(
   :is(.side-drawer, .action-sheet, .annual-recap, .birthday-welcome, .growth-celebration,
       .photo-editor-discard, .pocklo-picker-overlay, .record-shop-album, .voice-live-overlay,
@@ -13,7 +12,7 @@ const themeRoles = {
     .composer-actions-popover, .message-context-menu, .submission-recipient-dropdown, .desktop-tool-popover,
     .composer.is-mobile-quiet .composer-more-reveal.is-open, .mobile-emoji-reveal.is-open .composer-emoji-panel,
     .desktop-emoji-reveal .composer-emoji-panel, .media-drawer-share-menu, .v3-heading-menu`,
-  field: `.square-feed-header-channels, .mobile-quiet-input-row, .mobile-quiet-tool-row,
+  field: `.app-mobile-nav .app-nav-routes, .square-feed-header-channels, .mobile-quiet-input-row, .mobile-quiet-tool-row,
     .desktop-writing-desk-tools, .desktop-writing-desk-input, .media-drawer-transport, .media-drawer-zoom,
     .square-comments-sort, .music-player-buttons, .friend-directory-index, .research-project-navigation .app-page-tabs-items,
     .message-search-input-wrap, .message-search-filters`,
@@ -23,7 +22,7 @@ const themeRoles = {
     .message-selection-title, .chat-back-button, .chat-details-button, .scroll-to-top-button,
     .message-search-date-trigger, .message-search-result-jump, .message-search-audio-tile > button,
     .chat-quick-actions.is-open > .chat-quick-button, .chat-quick-actions.is-open .chat-quick-calendar > .chat-quick-button,
-    .app-mobile-nav .nav-button, .desktop-nav-brand, .desktop-nav-toggle, .desktop-nav-user,
+    .desktop-nav-brand, .desktop-nav-toggle, .desktop-nav-user,
     .menu-share-qr-button, .square-statement-footer > button,
     .square-comment-actions > button, .media-drawer-identity, .media-drawer-done,
     .setting-select-trigger.is-compact, .overlay-icon-button, .square-compose-fab,
@@ -104,13 +103,11 @@ function svgElement<K extends keyof SVGElementTagNameMap>(tag: K, attributes: Re
 }
 
 export function mountLiquidGlass(themeEnabled: boolean) {
-  const mobileDock = themeEnabled ? matchMedia("(max-width: 719px)") : null;
   const selectors: Array<[GlassRole, string]> = [
     ...(themeEnabled ? Object.entries(themeRoles) as Array<[GlassRole, string]> : []),
     ["bubble", bubbleSelector],
     ["swatch", swatchSelector],
   ];
-  if (mobileDock) selectors.push(["field", mobileDockSelector]);
   const candidateSelector = selectors.map(([, selector]) => selector).join(", ");
   const canRefract = /Chrome\//.test(navigator.userAgent) && CSS.supports("backdrop-filter", "url(#liquid-glass-test)");
   const transparency = matchMedia("(prefers-reduced-transparency: reduce)");
@@ -234,7 +231,6 @@ export function mountLiquidGlass(themeEnabled: boolean) {
     scan = 0;
     const candidates = new Map<HTMLElement, GlassRole>();
     for (const [role, selector] of selectors) {
-      if (selector === mobileDockSelector && !mobileDock?.matches) continue;
       for (const element of document.querySelectorAll<HTMLElement>(selector)) {
         if (!candidates.has(element)) candidates.set(element, role);
       }
@@ -288,13 +284,11 @@ export function mountLiquidGlass(themeEnabled: boolean) {
 
   synchronize();
   mutations.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class", "role", "aria-modal", "open", "hidden"] });
-  mobileDock?.addEventListener("change", scheduleSynchronize);
   transparency.addEventListener("change", applyTransparencyPreference);
   return () => {
     mutations.disconnect();
     intersection?.disconnect();
     resize?.disconnect();
-    mobileDock?.removeEventListener("change", scheduleSynchronize);
     transparency.removeEventListener("change", applyTransparencyPreference);
     cancelAnimationFrame(frame);
     cancelAnimationFrame(scan);

@@ -18,6 +18,7 @@ export function SlidingGlassSelection({ activeKey }: { activeKey: string | null 
 
     const position = () => {
       surface.style.setProperty("--glass-selection-x", `${selected.offsetLeft}px`);
+      surface.style.setProperty("--glass-selection-y", `${selected.offsetTop}px`);
       surface.style.setProperty("--glass-selection-width", `${selected.offsetWidth}px`);
       surface.style.setProperty("--glass-selection-height", `${selected.offsetHeight}px`);
       surface.dataset.positioned = "";
