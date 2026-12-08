@@ -22,11 +22,18 @@ const MESSAGE_KIND_BY_TYPE: Record<number, MessageKind> = {
   18: "research_reply",
   19: "flash_image",
   20: "chronelle_invite",
+  21: "weather_city_request",
 };
 const KNOWN_KINDS = new Set<MessageKind>(Object.values(MESSAGE_KIND_BY_TYPE));
 
 export function messageKindFromType(type: number): MessageKind {
   return MESSAGE_KIND_BY_TYPE[type] || "unsupported";
+}
+
+export function normalizeWeatherCityRequest(message: ChatMessage): ChatMessage {
+  const payload = message.payload;
+  if (message.kind !== "system" || payload?.event !== "weather_city_request") return message;
+  return { ...message, kind: "weather_city_request", payload: { ...payload, kind: "weather_city_request" } };
 }
 
 function mapChatMessageSender(message: ChatMessageDTO, currentUserId: number) {
@@ -59,7 +66,7 @@ export function mapChatMessageDTO(
   const text = legacyChatGrant
     ? message.payload?.text || message.user.name
     : message.payload?.text || message.content;
-  return {
+  return normalizeWeatherCityRequest({
     id: message.message_id,
     recordShop: message.record_shop,
     clientId: message.client_message_id || `server:${message.message_id}`,
@@ -76,5 +83,5 @@ export function mapChatMessageDTO(
     status: "sent",
     submissionRound: message.submission_round,
     submissionVisible: message.submission_visible,
-  };
+  });
 }

@@ -51,7 +51,7 @@ export function ChronelleOpenInviteCard({ messageId, invitation, sender }: {
     <ChatRequestCard kind="calendar" label={t("chronelle.openInvite.card")} title={schedule.title}
       detail={date.schedule(schedule)} status={detail?.joined ? "accepted" : status === "chronelle.openInvite.closed" ? "closed" : schedule.status}
       statusLabel={t(status)}
-      className="message-chronelle-invite-card" onOpen={() => setOpen(true)} />
+      onOpen={() => setOpen(true)} />
     {open ? <ChronelleOpenInviteDialog messageId={messageId} preview={schedule} inviter={detail?.inviter ?? sender}
       onDetails={setDetail} onClose={() => setOpen(false)} /> : null}
   </>;

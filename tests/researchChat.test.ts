@@ -17,6 +17,7 @@ const stubs: Record<string, unknown> = {
   "../lib/api": {}, "../lib/toast": {}, "./BottomSheet": {}, "./FeedbackState": {},
   "../lib/language": { i18n: { t }, useI18n: () => ({ t }) },
   "./SettingRow": { SettingGroup: "section", SettingRow: "button" },
+  "./InvitationDetails": { useInvitationDate: () => ({ deadline: (time: number) => String(time) }) },
   "./ChatRequestCard.css": {},
 };
 const requestSource = readFileSync(new URL("../src/components/ChatRequestCard.tsx", import.meta.url), "utf8");
@@ -40,9 +41,9 @@ const invitation: SubmissionInviteDTO = {
 };
 
 test("research cards retain project context and emit the shared invitation event", () => {
-  const card = CollaborationInvitationCard({ invitation, groupClassName: "self" });
+  const card = CollaborationInvitationCard({ invitation });
   const html = renderToStaticMarkup(card);
-  assert.match(html, /message-submission-invite-card self/);
+  assert.match(html, /class="chat-request-card"/);
   assert.match(html, /data-request-kind="research" data-request-status="pending"/);
   assert.match(html, /Project Alpha/);
   assert.match(html, /chat-request-footer/);
@@ -58,7 +59,7 @@ test("research previews and workspace routes exclude ordinary submission invitat
   assert.equal(researchInvitationPreview(ordinary), null);
   assert.equal(researchInvitationPreview(null), null);
   assert.equal(researchInvitationDestination(ordinary), null);
-  assert.match(renderToStaticMarkup(CollaborationInvitationCard({ invitation: ordinary, groupClassName: "" })), /data-request-kind="submission"/);
+  assert.match(renderToStaticMarkup(CollaborationInvitationCard({ invitation: ordinary })), /data-request-kind="submission"/);
 });
 
 test("project links prioritize embedded details and use the same route from both entry points", () => {

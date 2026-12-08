@@ -25,6 +25,7 @@ const messageTags: Partial<Record<MessageKind, Tag>> = {
   official_notice: ["chat.preview.officialNotice", "campaign"],
   submission_invite: ["submission.inviteCardPreview", "mail"],
   chronelle_invite: ["chronelle.friendInvite.card", "event"],
+  weather_city_request: ["weather.chat.requestLabel", "location_on"],
   forward_bundle: ["message.forwardBundlePlaceholder", "forum"],
   activity: ["activity.title", "celebration"],
   voice_call: ["voice.title", "call"],
@@ -125,13 +126,13 @@ function describeMessage({ kind, payload }: PreviewMessage, text: string, label:
       if (!activity) return payload?.title;
       return (i18n.language.startsWith("zh") ? activity.title : activity.title_en || activity.title) || payload?.title;
     }
+    case "weather_city_request": {
+      const status = payload?.weather_city_status ?? "pending";
+      return (status === "shared" && payload?.weather_city_name) || i18n.t(`weather.chat.${status}`);
+    }
     case "system":
       if (payload?.event === "invitation_response" && payload.actor_name) {
         return invitationResponseText(payload, payload.actor_name, (key, values) => i18n.t(key as TranslationKey, values));
-      }
-      if (payload?.event === "weather_city_request") {
-        const status = payload.weather_city_status;
-        return status && status !== "pending" ? i18n.t(`weather.chat.${status}`) : i18n.t("chronelle.friendInvite.pending");
       }
       return text === label ? "" : text;
     case "official_notice": return text === label ? "" : text;
@@ -150,8 +151,6 @@ export function chatListPreview(message: PreviewMessage): Preview {
     tag = ["chronelle.openInvite.card", "event_available"];
   } else if (kind === "submission_invite" && payload?.invitation?.project) {
     tag = ["research.invitation", "science"];
-  } else if (kind === "system" && payload?.event === "weather_city_request") {
-    tag = ["weather.chat.requestLabel", "person_pin_circle"];
   } else if (kind === "system" && payload?.event === "invitation_response") {
     tag = ["chat.request.responseLabel", payload.invitation_outcome === "declined" ? "close" : "check"];
   } else if (kind === "activity" && (payload?.table_room_code || payload?.landlord_room_code || payload?.room_code || payload?.duel_room)) {

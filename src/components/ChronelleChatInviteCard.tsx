@@ -116,7 +116,7 @@ function ChronelleTargetedInviteCard({ messageId, invitation, sender, onJumpToMe
     </button> : <ChatRequestCard kind="calendar" label={t("chronelle.friendInvite.card")} title={schedule.title}
       detail={date.schedule(schedule)}
       status={schedule.status} statusLabel={status(schedule.status)}
-      className="message-chronelle-invite-card" onOpen={() => setOpen(true)} />}
+      onOpen={() => setOpen(true)} />}
     <SettingsDialog className="invitation-detail-dialog" open={open} title={t("chronelle.friendInvite.card")} onClose={() => { if (!sending.current) setOpen(false); }}>
       <div className="chronelle-chat-invite-detail">
         <InvitationOverview schedule={schedule} status={status(schedule.status)} />

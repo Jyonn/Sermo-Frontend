@@ -32,7 +32,7 @@ export function RequestIcon({ name, className }: { name: string; className?: str
 }
 
 export function ChatRequestCard({
-  kind, label, title, status, statusLabel, detail, className, onOpen, actions,
+  kind, label, title, status, statusLabel, detail, onOpen, actions,
 }: {
   kind: RequestKind;
   label: string;
@@ -40,11 +40,9 @@ export function ChatRequestCard({
   status: string;
   statusLabel: string;
   detail?: ReactNode;
-  className?: string;
   onOpen?: () => void;
   actions?: ReactNode;
 }) {
-  const classes = `chat-request-card${className ? ` ${className}` : ""}`;
   const content = <>
     <span className="chat-request-main">
       <span className="chat-request-label"><RequestIcon name={kindIcons[kind]} />{label}</span>
@@ -59,12 +57,12 @@ export function ChatRequestCard({
     </span>
   </>;
   return onOpen ? (
-    <button type="button" className={classes} data-request-kind={kind} data-request-status={status} onClick={event => {
+    <button type="button" className="chat-request-card" data-request-kind={kind} data-request-status={status} onClick={event => {
       event.stopPropagation();
       onOpen();
     }}>{content}</button>
   ) : (
-    <article className={classes} data-request-kind={kind} data-request-status={status}>
+    <article className="chat-request-card" data-request-kind={kind} data-request-status={status}>
       {content}
       {actions ? <div className="chat-request-actions">{actions}</div> : null}
     </article>

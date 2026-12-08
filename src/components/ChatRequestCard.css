@@ -71,22 +71,11 @@
 .chat-request-status > .material-symbols-outlined { font-size: 14px; }
 .chat-request-open { font-size: 17px; opacity: .75; }
 
-button.chat-request-card:focus-visible,
 .chat-request-receipt:focus-visible,
 .chat-request-actions button:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
-
-.message-chronelle-invite-card.chat-request-card {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}
-.message-chronelle-invite-card.chat-request-card .chat-request-main { padding: 0 0 7px; }
-.message-chronelle-invite-card.chat-request-card .chat-request-footer { padding: 6px 0 0; }
 
 .chat-request-receipt {
   display: flex;
@@ -122,20 +111,43 @@ button.chat-request-card:focus-visible,
   max-inline-size: 100%;
 }
 
-.message-group .message-bubble.is-city-request {
+.message-group .message-bubble.is-chat-request {
   padding: 0;
   border: 1px solid var(--line-soft);
   border-radius: 18px;
   background: var(--bg-panel-strong);
   color: var(--text-primary);
   box-shadow: 0 3px 14px color-mix(in srgb, var(--text-primary) 7%, transparent);
+  clip-path: none;
+  mask: none;
+  text-shadow: none;
 }
-html[data-site-theme="liquid-glass"] .message-group .message-bubble.is-city-request {
+
+.message-group .message-bubble.is-chat-request::before,
+.message-group .message-bubble.is-chat-request::after { content: none; }
+
+html[data-site-theme="liquid-glass"] .message-group .message-bubble.is-chat-request {
   border-color: var(--glass-edge);
   background: var(--glass-overlay-fill);
   box-shadow: var(--glass-chrome);
   -webkit-backdrop-filter: blur(14px) saturate(1.08);
   backdrop-filter: blur(14px) saturate(1.08);
+}
+
+.message-group .message-bubble.is-chat-request > .chat-request-card {
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+}
+
+button.chat-request-card { cursor: pointer; }
+.is-chat-request > button.chat-request-card:focus-visible { outline: none; }
+.message-group .message-bubble.is-chat-request:is(:focus-visible, :has(> button.chat-request-card:focus-visible)) {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
 }
 .chat-request-actions {
   display: grid;

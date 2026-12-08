@@ -350,7 +350,7 @@ async function executeRequest<T>(path: string, options: RequestOptions): Promise
   const adminSession = adminAuth ? adminAuthConfig.getSession() : null;
   const platformAdminSession = platformAdminAuth ? platformAdminAuthConfig.getSession() : null;
   const headers = new Headers();
-  headers.set("Accept", "application/json");
+  headers.set("Accept", auth ? "application/json; message-kinds=weather-city-request" : "application/json");
   headers.set(
     "Accept-Language",
     session?.user.language

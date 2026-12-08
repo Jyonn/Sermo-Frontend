@@ -12,7 +12,7 @@ export interface ChatMuteState {
   muted_until: number | null;
   scope?: "group" | "global" | null;
 }
-export type MessageKind = "text" | "image" | "flash_image" | "video" | "audio" | "file" | "location" | "map_access" | "statement" | "sticker" | "system" | "official_notice" | "submission_invite" | "chronelle_invite" | "forward_bundle" | "activity" | "voice_call" | "profile" | "research_task" | "research_comment" | "research_reply" | "unsupported";
+export type MessageKind = "text" | "image" | "flash_image" | "video" | "audio" | "file" | "location" | "map_access" | "statement" | "sticker" | "system" | "official_notice" | "submission_invite" | "chronelle_invite" | "weather_city_request" | "forward_bundle" | "activity" | "voice_call" | "profile" | "research_task" | "research_comment" | "research_reply" | "unsupported";
 export type LinkPreviewStatus = "none" | "pending" | "ready" | "failed";
 
 export interface ApiEnvelope<T> {

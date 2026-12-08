@@ -1,89 +1,4 @@
 
-/* Submission invitations keep their own information layout while wearing the sender's bubble skin. */
-.message-group.other:not(.bubble-style-default) .message-submission-invite-card {
-  --invite-accent: var(--bubble-theme-accent, var(--brand-primary));
-  --invite-surface: var(--bubble-skin-other-bg);
-  --invite-text: var(--bubble-skin-other-color);
-  --invite-muted: color-mix(in srgb, var(--bubble-theme-muted-other, var(--bubble-skin-other-color)) 58%, var(--bubble-skin-other-color));
-  --invite-border: var(--bubble-skin-other-border);
-  --invite-shadow: var(--bubble-skin-other-shadow);
-  --invite-radius: var(--bubble-skin-other-radius, 19px);
-  --invite-border-width: var(--bubble-skin-border-width, 1px);
-  --invite-icon-surface: var(--bubble-theme-icon-other, color-mix(in srgb, var(--bubble-theme-accent) 13%, transparent));
-}
-
-.message-group.self:not(.bubble-style-default) .message-submission-invite-card {
-  --invite-accent: var(--bubble-theme-accent, var(--brand-primary));
-  --invite-surface: var(--bubble-skin-self-bg);
-  --invite-text: var(--bubble-skin-self-color);
-  --invite-muted: color-mix(in srgb, var(--bubble-theme-muted-self, var(--bubble-skin-self-color)) 58%, var(--bubble-skin-self-color));
-  --invite-border: var(--bubble-skin-self-border);
-  --invite-shadow: var(--bubble-skin-self-shadow);
-  --invite-radius: var(--bubble-skin-self-radius, 19px);
-  --invite-border-width: var(--bubble-skin-border-width, 1px);
-  --invite-icon-surface: var(--bubble-theme-icon-self, color-mix(in srgb, var(--bubble-theme-accent) 13%, transparent));
-}
-
-.message-group.bubble-style-fufu.other .message-submission-invite-card {
-  --invite-accent: #525a16;
-  --invite-muted: #5f5140;
-  --invite-icon-surface: rgba(82, 90, 22, .16);
-}
-
-.message-group.bubble-style-fufu.self .message-submission-invite-card {
-  --invite-accent: #d8d17b;
-  --invite-muted: #d8cbb4;
-  --invite-icon-surface: rgba(216, 209, 123, .13);
-}
-
-.message-group:not(.bubble-style-default) .message-bubble.is-submission-invite {
-  min-width: 0;
-  padding: 0 !important;
-  overflow: visible;
-  border: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  clip-path: none;
-  -webkit-mask: none;
-  mask: none;
-  animation: none;
-  text-shadow: none;
-}
-
-.message-group:not(.bubble-style-default) .message-bubble.is-submission-invite::before,
-.message-group:not(.bubble-style-default) .message-bubble.is-submission-invite::after {
-  display: none !important;
-  content: none !important;
-}
-
-.message-group.bubble-style-typewriter .message-submission-invite-card {
-  border-width: 1px 2px 3px;
-  background:
-    linear-gradient(90deg, transparent 0 10px, color-mix(in srgb, var(--invite-text) 18%, transparent) 10px 11px, transparent 11px),
-    repeating-linear-gradient(0deg, transparent 0 21px, color-mix(in srgb, var(--invite-text) 7%, transparent) 21px 22px),
-    radial-gradient(ellipse at 20% 15%, color-mix(in srgb, var(--invite-text) 6%, transparent), transparent 42%),
-    var(--invite-surface);
-  clip-path: polygon(1px 0, calc(100% - 2px) 1px, 100% calc(100% - 2px), 2px 100%, 0 2px);
-  font-family: "JetBrains Mono", monospace;
-  letter-spacing: .012em;
-}
-
-.message-group.bubble-style-receipt .message-submission-invite-card {
-  border: 0;
-  background:
-    radial-gradient(circle at 28% 18%, color-mix(in srgb, var(--invite-text) 5%, transparent), transparent 36%),
-    var(--invite-surface);
-  -webkit-mask:
-    linear-gradient(#000 0 0) center / calc(100% - 8px) 100% no-repeat,
-    radial-gradient(circle at left center, transparent 0 2.5px, #000 3px) left / 8px 11px repeat-y,
-    radial-gradient(circle at right center, transparent 0 2.5px, #000 3px) right / 8px 11px repeat-y;
-  mask:
-    linear-gradient(#000 0 0) center / calc(100% - 8px) 100% no-repeat,
-    radial-gradient(circle at left center, transparent 0 2.5px, #000 3px) left / 8px 11px repeat-y,
-    radial-gradient(circle at right center, transparent 0 2.5px, #000 3px) right / 8px 11px repeat-y;
-  font-family: "JetBrains Mono", monospace;
-}
-
 /* Voice transcript controls sit outside the playback card, while the result
    continues the selected bubble material underneath it. */
 .message-audio-transcribe[aria-expanded="true"] {
@@ -155,28 +70,28 @@
   border-radius: var(--bubble-skin-self-radius, 18px);
 }
 
-.message-group :is(.message-submission-invite-card, .message-activity-card).other.group-start:not(.group-end) {
+.message-group .message-activity-card.other.group-start:not(.group-end) {
   border-bottom-left-radius: 5px;
 }
 
-.message-group :is(.message-submission-invite-card, .message-activity-card).other:not(.group-start).group-end {
+.message-group .message-activity-card.other:not(.group-start).group-end {
   border-top-left-radius: 5px;
 }
 
-.message-group :is(.message-submission-invite-card, .message-activity-card).other:not(.group-start):not(.group-end) {
+.message-group .message-activity-card.other:not(.group-start):not(.group-end) {
   border-top-left-radius: 5px;
   border-bottom-left-radius: 5px;
 }
 
-.message-group.self :is(.message-submission-invite-card, .message-activity-card).self.group-start:not(.group-end) {
+.message-group.self .message-activity-card.self.group-start:not(.group-end) {
   border-bottom-right-radius: 5px;
 }
 
-.message-group.self :is(.message-submission-invite-card, .message-activity-card).self:not(.group-start).group-end {
+.message-group.self .message-activity-card.self:not(.group-start).group-end {
   border-top-right-radius: 5px;
 }
 
-.message-group.self :is(.message-submission-invite-card, .message-activity-card).self:not(.group-start):not(.group-end) {
+.message-group.self .message-activity-card.self:not(.group-start):not(.group-end) {
   border-top-right-radius: 5px;
   border-bottom-right-radius: 5px;
 }
@@ -209,7 +124,7 @@
 }
 
 /* Newspaper cards share one square editorial rule and dotted stock. */
-.message-group.bubble-style-newspaper .message-bubble:not(.is-sticker):not(.is-activity):not(.is-submission-invite) {
+.message-group.bubble-style-newspaper .message-bubble:not(.is-sticker):not(.is-activity):not(.is-chat-request) {
   overflow: hidden;
   border-width: 2px 0 !important;
   border-radius: 0 !important;
@@ -235,16 +150,6 @@
   border-radius: 0 !important;
   background-color: transparent;
   box-shadow: none !important;
-}
-
-.message-group.bubble-style-newspaper .message-submission-invite-card {
-  background:
-    radial-gradient(circle, rgba(20, 20, 20, .07) 0 1px, transparent 1.2px) 0 0 / 5px 5px,
-    var(--invite-surface);
-  font-family: Georgia, "Noto Serif SC", serif;
-  border-width: 2px 0;
-  border-radius: 0;
-  box-shadow: none;
 }
 
 .message-group.bubble-style-newspaper .message-activity-card {
@@ -278,7 +183,7 @@
 
 /* Typewriter paper stays nearly square across every card type. */
 .message-group.bubble-style-typewriter :is(
-  .message-bubble,
+  .message-bubble:where(:not(.is-chat-request)),
   .message-media-frame,
   .message-image-gallery,
   .message-video-card,
@@ -288,7 +193,6 @@
   .message-travel-map-card,
   .message-statement-card,
   .message-forward-bundle-card,
-  .message-submission-invite-card,
   .message-activity-card,
   .message-link-preview-card
 ) {
@@ -324,15 +228,6 @@
   background: #f7fff9;
   box-shadow: 0 4px 12px rgba(31, 77, 61, .12);
   opacity: .96;
-}
-
-.message-group.bubble-style-receipt .message-submission-invite-card::after {
-  display: block;
-  height: 8px;
-  margin: 0 14px 8px;
-  background: repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 3px, currentColor 3px 6px, transparent 6px 8px);
-  content: "";
-  opacity: .52;
 }
 
 /* Pale capsules keep transcript actions readable on saturated outgoing skins. */

@@ -18,7 +18,7 @@ export function researchInvitationPreview(invitation?: SubmissionInviteDTO | nul
   return invitation?.project ? i18n.t("research.invitation") : null;
 }
 
-export function CollaborationInvitationCard({ invitation, groupClassName }: { invitation: SubmissionInviteDTO; groupClassName: string }) {
+export function CollaborationInvitationCard({ invitation }: { invitation: SubmissionInviteDTO }) {
   const { t } = useI18n();
   const date = useInvitationDate();
   const role = t(invitation.role === "reviewer" ? "submission.role.reviewer" : "submission.role.author");
@@ -33,7 +33,6 @@ export function CollaborationInvitationCard({ invitation, groupClassName }: { in
       </span> : null}</>}
     status={invitation.status}
     statusLabel={t(`submission.inviteStatus.${invitation.status}`)}
-    className={`message-submission-invite-card ${groupClassName}`}
     onOpen={() => window.dispatchEvent(new CustomEvent("sermo:submission-invite", { detail: invitation }))}
   />;
 }

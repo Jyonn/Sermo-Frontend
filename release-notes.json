@@ -1,17 +1,19 @@
 {
-  "id": "2026.12.08.6",
+  "id": "2026.12.08.7",
   "publishedAt": "2026-12-08",
   "locales": {
     "zh-CN": {
-      "title": "桌面导航",
+      "title": "聊天邀请卡片",
       "items": [
-        "桌面液态玻璃导航恢复独立按钮样式。"
+        "天气城市请求和其他邀请使用统一的卡片样式。",
+        "天气城市请求支持引用、多选、锁定和删除，也可以在撤回时限内撤回。"
       ]
     },
     "en": {
-      "title": "Desktop navigation",
+      "title": "Chat invitation cards",
       "items": [
-        "Restored individual buttons in Liquid Glass desktop navigation."
+        "Weather city requests and other invitations share the same card style.",
+        "You can reply to, select, pin, and delete weather city requests, or recall them within the recall window."
       ]
     }
   }

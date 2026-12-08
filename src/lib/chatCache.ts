@@ -1,4 +1,5 @@
 import type { Chat, ChatMessage } from "../types";
+import { normalizeWeatherCityRequest } from "./chatMessageMapper";
 
 const DB_NAME = "sermo-chat-cache";
 const DB_VERSION = 3;
@@ -37,7 +38,7 @@ export const CHAT_LIST_UPDATED_EVENT = "sermo:chat-list-updated";
 export type ChatListUpdatedDetail = { scope: string; chats: Chat[]; source: "local" | "server" };
 
 function normalizeMessages(messages: ChatMessage[]) {
-  return [...messages].sort((left, right) => {
+  return messages.map(normalizeWeatherCityRequest).sort((left, right) => {
     if (left.createdAt !== right.createdAt) return left.createdAt - right.createdAt;
     const leftId = typeof left.id === "number" ? left.id : Number.MAX_SAFE_INTEGER;
     const rightId = typeof right.id === "number" ? right.id : Number.MAX_SAFE_INTEGER;

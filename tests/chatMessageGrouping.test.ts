@@ -55,6 +55,8 @@ test("weather requests group with the sender's adjacent messages on both sides",
   const previous = delivery({}, 999);
   const request = delivery({ type: 3, created_at: 102, payload: { kind: "system", event: "weather_city_request" } }, 999);
   const next = delivery({ created_at: 104 }, 999);
+  assert.equal(request.kind, "weather_city_request");
+  assert.equal(delivery({ type: 21, payload: { kind: "weather_city_request" } }, 999).kind, request.kind);
   assert.equal(shouldGroupMessages(request, previous), true);
   assert.equal(shouldGroupMessages(next, request), true);
   assert.equal(shouldGroupMessages(next, { ...request, userId: 43 }), false);

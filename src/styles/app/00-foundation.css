@@ -4185,44 +4185,6 @@ html[data-theme="dark"] .pwa-other-login input { color: var(--entry-ink); }
   font-variation-settings: "wght" 450;
 }
 
-.message-bubble.is-submission-invite {
-  width: min(78vw, 330px);
-  max-width: 330px;
-  padding: 0;
-  border: 0;
-  border-radius: 19px;
-  background: transparent;
-  box-shadow: none;
-  overflow: visible;
-}
-
-.message-submission-invite-card {
-  --invite-accent: var(--brand-primary);
-  --invite-state-accent: var(--invite-accent);
-  --invite-surface:
-    linear-gradient(145deg, color-mix(in srgb, var(--invite-accent) 9%, transparent), transparent 58%),
-    color-mix(in srgb, var(--bg-panel-strong) 96%, transparent);
-  --invite-text: var(--text-primary);
-  --invite-muted: var(--text-muted);
-  --invite-border: color-mix(in srgb, var(--invite-accent) 28%, var(--line-soft));
-  --invite-shadow: 0 8px 22px color-mix(in srgb, var(--text-primary) 8%, transparent);
-  --invite-radius: 19px;
-  --invite-border-width: 1px;
-  --invite-icon-surface: color-mix(in srgb, var(--invite-accent) 13%, var(--bg-surface));
-  display: grid;
-  width: 100%;
-  padding: 0;
-  border: var(--invite-border-width) solid var(--invite-border);
-  border-radius: var(--invite-radius);
-  background: var(--invite-surface);
-  box-shadow: var(--invite-shadow);
-  color: var(--invite-text);
-  font: inherit;
-  text-align: left;
-  overflow: hidden;
-  cursor: pointer;
-}
-
 .submission-invite-card-unavailable {
   display: inline-block;
   padding: 10px 12px;
