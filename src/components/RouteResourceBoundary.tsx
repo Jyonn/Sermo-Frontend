@@ -1,36 +1,43 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 
+import { isRouteResourceLoadError } from "../lib/routeResources";
 import { RouteResourceState } from "./RouteResourceState";
 
 interface BoundaryProps {
   children: ReactNode;
   resetKey: string;
-  fallback: ReactNode;
+  optional: boolean;
 }
 
 interface BoundaryState {
-  failed: boolean;
+  failure: "error" | "runtime-error" | null;
   resetKey: string;
 }
 
 class RouteResourceErrorBoundary extends Component<BoundaryProps, BoundaryState> {
-  state: BoundaryState = { failed: false, resetKey: this.props.resetKey };
+  state: BoundaryState = { failure: null, resetKey: this.props.resetKey };
 
-  static getDerivedStateFromError() {
-    return { failed: true };
+  static getDerivedStateFromError(error: unknown): Pick<BoundaryState, "failure"> {
+    return { failure: isRouteResourceLoadError(error) ? "error" : "runtime-error" };
   }
 
   static getDerivedStateFromProps(props: BoundaryProps, state: BoundaryState) {
-    return props.resetKey === state.resetKey ? null : { failed: false, resetKey: props.resetKey };
+    return props.resetKey === state.resetKey ? null : { failure: null, resetKey: props.resetKey };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error("[sermo:route-resource] load-failed", { error, componentStack: info.componentStack });
+    const message = isRouteResourceLoadError(error) ? "[sermo:route-resource] load-failed" : "[sermo:route] render-failed";
+    console.error(message, { error, componentStack: info.componentStack });
   }
 
+  retry = () => this.setState({ failure: null });
+
   render() {
-    return this.state.failed ? this.props.fallback : this.props.children;
+    const { failure } = this.state;
+    if (!failure) return this.props.children;
+    if (this.props.optional) return null;
+    return <RouteResourceState status={failure} onRetry={failure === "runtime-error" ? this.retry : undefined} />;
   }
 }
 
@@ -38,7 +45,7 @@ export function RouteResourceBoundary({ children, optional = false }: { children
   const location = useLocation();
   return (
     <RouteResourceErrorBoundary
-      fallback={optional ? null : <RouteResourceState status="error" />}
+      optional={optional}
       resetKey={`${location.pathname}${location.search}`}
     >
       {children}

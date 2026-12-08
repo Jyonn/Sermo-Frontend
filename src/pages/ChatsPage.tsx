@@ -865,13 +865,12 @@ function previewFromMessage(message: Pick<ChatMessage, "kind" | "text" | "mentio
   return previewFromKind(message.kind, text);
 }
 
-function clearChatUnread(chat: Chat) {
-  if (chat.unread === 0 && !chat.hasUnreadMention) return chat;
-  return {
-    ...chat,
-    unread: 0,
-    hasUnreadMention: false,
-  };
+function clearChatUnread(chats: Chat[], chatId: number) {
+  const index = chats.findIndex((chat) => chat.id === chatId && (chat.unread !== 0 || chat.hasUnreadMention));
+  if (index === -1) return chats;
+  const next = chats.slice();
+  next[index] = { ...chats[index], unread: 0, hasUnreadMention: false };
+  return next;
 }
 
 function referenceBubbleArtist(message?: ChatMessage) {
@@ -3032,6 +3031,29 @@ function LiveChatsPage({
   const [desktopTranscript,setDesktopTranscript]=useState<LiveTranscript>({status:'connecting',text:'',finalText:'',partialText:''});
   const mobileMicrophoneConfirmedRef = useRef(false);
   const [composerHeight, setComposerHeight] = useState(80);
+  const stopComposerMeasurement = useRef<(() => void) | null>(null);
+  const attachComposer = useCallback((element: HTMLFormElement | null) => {
+    stopComposerMeasurement.current?.();
+    stopComposerMeasurement.current = null;
+    composerRef.current = element;
+    if (!element) return;
+
+    let frame = 0;
+    const scheduleMeasurement = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        setComposerHeight(element.offsetHeight);
+      });
+    };
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(scheduleMeasurement);
+    observer?.observe(element, { box: "border-box" });
+    scheduleMeasurement();
+    stopComposerMeasurement.current = () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+    };
+  }, []);
   const [visualViewportHeight, setVisualViewportHeight] = useState(0);
   const mobileMentionAnchorRef = useRef<HTMLDivElement | null>(null);
   const mentionTouchRef = useRef<{ x: number; y: number; moved: boolean } | null>(null);
@@ -3600,6 +3622,7 @@ function LiveChatsPage({
   );
   const submissionStatusLabel = (status?: SubmissionStatus) => status ? t(`submission.status.${status}` as TranslationKey) : "";
   const selectedChatId = selectedChat && selectedChat.id > 0 ? selectedChat.id : null;
+  const selectedChatHasUnread = Boolean(selectedChat && (selectedChat.unread !== 0 || selectedChat.hasUnreadMention));
   useEffect(() => {
     setOpenInviteChatId(null);
     setReturnedOpenInvite(null);
@@ -4480,7 +4503,7 @@ function LiveChatsPage({
         setHasOlderMessages(hasOlder);
         restoreScroll(true);
         void api.markChatRead(selectedChatId).then(() => {
-          setChats((currentChats) => currentChats.map((chat) => (chat.id === selectedChatId ? clearChatUnread(chat) : chat)));
+          setChats((currentChats) => clearChatUnread(currentChats, selectedChatId));
         });
       } catch (apiError) {
         if (initialBottomAnchorRef.current === selectedChatId) {
@@ -4619,13 +4642,10 @@ function LiveChatsPage({
   }, [selectedChat, selectedMessages.length]);
 
   useEffect(() => {
-    if (!selectedChat) return;
-    setChats((currentChats) => currentChats.map((chat) => (chat.id === selectedChat.id ? clearChatUnread(chat) : chat)));
-  }, [selectedChat]);
-
-  useEffect(() => {
-    return;
-  }, [selectedChat]);
+    if (selectedChatId && selectedChatHasUnread) {
+      setChats((currentChats) => clearChatUnread(currentChats, selectedChatId));
+    }
+  }, [selectedChatId, selectedChatHasUnread]);
 
   useEffect(() => {
     setMessageMenu(null);
@@ -5178,12 +5198,12 @@ function LiveChatsPage({
   }, [selectedChat, selectedMessages.length]);
 
   useEffect(() => {
-    if (!selectedChat) return;
+    if (!selectedChatId) return;
     if (!stickToBottomRef.current) return;
     if (revealAnimatingRef.current) return;
 
     scrollThreadToBottom(messageScrollRef.current, virtualMessageListRef);
-  }, [composerHeight, visualViewportHeight, selectedChat]);
+  }, [composerHeight, visualViewportHeight, selectedChatId]);
 
   useEffect(() => {
     if (!selectedChat || !selectedMessages.length) return;
@@ -5253,7 +5273,7 @@ function LiveChatsPage({
         });
         if (repair.missing.some(message => message.from === "other")) {
           void api.markChatRead(chatId).then(() => {
-            setChats(current => current.map(chat => chat.id === chatId ? clearChatUnread(chat) : chat));
+            setChats(current => clearChatUnread(current, chatId));
           }).catch(() => undefined);
         }
         return;
@@ -5327,7 +5347,7 @@ function LiveChatsPage({
 
       if (selectedIncoming.some((item) => !item.updated&&item.message.from === "other")) {
         void api.markChatRead(selectedChat.id).then(() => {
-          setChats((currentChats) => currentChats.map((chat) => (chat.id === selectedChat.id ? clearChatUnread(chat) : chat)));
+          setChats((currentChats) => clearChatUnread(currentChats, selectedChat.id));
         });
       }
     };
@@ -5636,20 +5656,6 @@ function LiveChatsPage({
     element.style.height = `${Math.max(minHeight, Math.min(element.scrollHeight, maxHeight))}px`;
     element.style.overflowY = element.scrollHeight > maxHeight ? "auto" : "hidden";
   }, [draft]);
-
-  useLayoutEffect(() => {
-    const element = composerRef.current;
-    if (!element || typeof ResizeObserver === "undefined") return;
-
-    const observer = new ResizeObserver(([entry]) => {
-      setComposerHeight(Math.ceil(entry.borderBoxSize?.[0]?.blockSize ?? element.offsetHeight));
-    });
-
-    observer.observe(element, { box: "border-box" });
-    setComposerHeight(element.offsetHeight);
-
-    return () => observer.disconnect();
-  }, [selectedChat, messageSelectionMode, submissionCanSend]);
 
   useLayoutEffect(() => {
     const pane = chatMainPaneRef.current;
@@ -8423,7 +8429,7 @@ function LiveChatsPage({
                 </div>
               ) : (
               <form
-                ref={composerRef}
+                ref={attachComposer}
                 className={`composer${mobileComposerLayout ? " is-mobile-quiet" : " is-desktop-writing-desk"}${anonymousChat ? " has-chat-anonymous-identity" : ""}`}
                 onSubmit={submit}
                 style={{ "--mention-selection-accent": mentionSelectionAccent(pendingMessageAppearance.chatBubbleStyle) } as CSSProperties}

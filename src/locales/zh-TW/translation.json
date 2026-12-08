@@ -772,6 +772,8 @@
   "common.loading": "載入中",
   "common.resourceLoadFailed": "頁面資源載入失敗",
   "common.resourceLoadFailedHint": "請檢查網路後重試，目前頁面資料不會遺失。",
+  "common.pageRuntimeError": "頁面執行異常",
+  "common.pageRuntimeErrorHint": "點選重試，重新開啟目前的頁面。",
   "common.processing": "處理中...",
   "common.operationFailed": "操作沒有完成",
   "common.closePanel": "關閉面板",

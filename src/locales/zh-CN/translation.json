@@ -2125,6 +2125,8 @@
   "common.loading": "加载中",
   "common.resourceLoadFailed": "页面资源加载失败",
   "common.resourceLoadFailedHint": "请检查网络后重试，当前页面数据不会丢失。",
+  "common.pageRuntimeError": "页面运行异常",
+  "common.pageRuntimeErrorHint": "点击重试，重新打开当前页面。",
   "common.processing": "处理中...",
   "common.operationFailed": "操作没有完成",
   "common.closePanel": "关闭面板",

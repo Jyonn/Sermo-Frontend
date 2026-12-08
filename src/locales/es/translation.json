@@ -280,6 +280,8 @@
   "common.loading": "Cargando",
   "common.resourceLoadFailed": "No se pudo cargar esta página",
   "common.resourceLoadFailedHint": "Comprueba la conexión e inténtalo de nuevo. Los datos actuales se conservarán.",
+  "common.pageRuntimeError": "Se produjo un problema en esta página",
+  "common.pageRuntimeErrorHint": "Vuelve a intentarlo para abrir esta página de nuevo.",
   "common.processing": "Procesando...",
   "common.operationFailed": "No pudo completar la acción",
   "common.closePanel": "Panel cerrado",

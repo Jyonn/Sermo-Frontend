@@ -1,10 +1,14 @@
 type RouteResourceKey = "chats" | "square" | "notifications" | "menu" | "developer" | "research";
 
+export function isRouteResourceLoadError(error: unknown) {
+  return error instanceof Error && /dynamically imported module|importing a module script|preload css|loading chunk/i.test(error.message);
+}
+
 function shareRouteLoad<T>(load: () => Promise<T>) {
   let pending: Promise<T> | undefined;
   return () => {
     pending ??= load().catch(async (error: unknown) => {
-      if (!(error instanceof Error) || !/dynamically imported module|importing a module script|preload css|loading chunk/i.test(error.message)) throw error;
+      if (!isRouteResourceLoadError(error)) throw error;
       await new Promise(resolve => setTimeout(resolve, 300));
       return load();
     }).catch(error => {

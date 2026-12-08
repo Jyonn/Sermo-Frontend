@@ -1,5 +1,5 @@
 import type { Chat, ChatMessage } from "../types";
-import { normalizeWeatherCityRequest } from "./chatMessageMapper";
+import { normalizeWeatherCityRequest } from "./chatMessageMapper.ts";
 
 const DB_NAME = "sermo-chat-cache";
 const DB_VERSION = 3;
