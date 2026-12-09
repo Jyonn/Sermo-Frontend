@@ -1214,7 +1214,7 @@ html[data-theme="dark"] .user-profile-panel {
   touch-action: pan-y;
   -webkit-overflow-scrolling: touch;
   overflow-anchor: none;
-  padding: 24px 24px 14px;
+  padding: 24px 24px calc(14px + var(--chat-weather-caption-clearance, 0px));
   display: flex;
   flex-direction: column;
   gap: 18px;
@@ -4261,7 +4261,7 @@ html[data-theme="dark"] .avatar-preset-upload-row.is-locked {
   }
 
   .message-scroll {
-    padding: 16px 14px 10px;
+    padding: 16px 14px calc(10px + var(--chat-weather-caption-clearance, 0px));
   }
 
   .chat-detail-active .composer {

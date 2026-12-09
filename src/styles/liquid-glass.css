@@ -1530,7 +1530,7 @@ html[data-site-theme="liquid-glass"][data-theme] body .chat-detail-active .compo
 
 /* Let the thread run under the dock while keeping the latest message clear at rest. */
 html[data-site-theme="liquid-glass"] .chat-detail-active .chat-detail-scene:has(> form.composer) {
-  --glass-thread-end-inset: calc(var(--chat-composer-height) + var(--glass-composer-bottom-gap) + 8px);
+  --glass-thread-end-inset: calc(var(--chat-composer-height) + var(--glass-composer-bottom-gap) + 8px + var(--chat-weather-caption-clearance, 0px));
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
 }

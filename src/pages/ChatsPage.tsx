@@ -3840,6 +3840,7 @@ function LiveChatsPage({
     `${weatherRevision}:${latestWeatherRequest?.id}:${latestWeatherRequest?.payload?.weather_city_status}:${myWeatherCity?.id}`);
   const weatherReport = weatherCityState?.report ?? null;
   const chatWeather = weatherReport?.weather ?? null;
+  const weatherCityLabel = weatherReport?.city?.city || weatherReport?.city?.region;
 
   const finishWeatherChange = (panel: NonNullable<typeof weatherPanel>, dto?: ChatMessageDTO, responseDto?: ChatMessageDTO) => {
     if (weatherScopeRef.current !== panel.scope) return;
@@ -8247,7 +8248,7 @@ function LiveChatsPage({
                 }}
               >
               {hasDecorativeChatBackground
-                ? <FriendenLivingWallpaper theme={chatBackgroundTheme} weather={chatWeather} preloadWeather /> : null}
+                ? <FriendenLivingWallpaper theme={chatBackgroundTheme} weather={chatWeather} weatherCity={weatherCityLabel} preloadWeather /> : null}
               <div className="christmas-composer-fir" aria-hidden="true" />
               {displayedChat ? <ChatQuickActions key={`${currentUserId}:${displayedChat.id}`} open={showQuickActions} loading={quickActionsLoading} actions={effectiveQuickActions} calendar={chatCalendar && displayedDirectPeer ? <ChatCalendarAvailability data={chatCalendar} friendName={displayedDirectPeer.name} quick /> : undefined} lockedCount={orderedPinnedMessages.length} lockedBy={orderedPinnedMessages[0] ? pinnedByLabel(orderedPinnedMessages[0]) : ""} lockedPreview={orderedPinnedMessages[0] ? pinnedMessagePreview(orderedPinnedMessages[0]) : ""} copyCount={copySuggestions.items.length} copyPreview={copySuggestions.items[0] ? `${copySuggestions.items[0].author} · ${copySuggestions.items[0].content}` : ""} members={displayedChat.detail.members} onSearch={openMessageSearch} onCall={startVoiceCall} onLocked={() => { setPinnedDrawerOpen(true); setQuickActionsExpanded(false); }} onCopy={() => { setGroupCopyOpen(true); setQuickActionsExpanded(false); }} onStatus={() => { setDetailsSheetOpen(true); setQuickActionsExpanded(false); }} /> : null}
               <div
@@ -10289,7 +10290,7 @@ function PreviewChatConversation({ config }: { config: ChatsPagePreviewConfig })
         onContextMenu={(event) => event.preventDefault()}
       >
         <div className={`chat-detail-scene is-preview-scene chat-background-${config.backgroundTheme ?? "default"}${darkWallpaper ? " is-dark-wallpaper" : ""}`} style={previewBackgroundStyle}>
-          <FriendenLivingWallpaper theme={config.backgroundTheme} weather={config.weather} previewWeatherCity={config.weatherCity} />
+          <FriendenLivingWallpaper theme={config.backgroundTheme} weather={config.weather} weatherCity={config.weatherCity} />
           <div className="message-scroll">
             {groups.map((group) => <MessageGroupBlock
               enteringMessageIds={group.messages.filter((message, index) => referenceBubbleArtist(message)

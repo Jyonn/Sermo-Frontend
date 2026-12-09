@@ -36,26 +36,31 @@
   background-image: none;
 }
 
-.city-weather-preview-caption {
+.chat-detail-scene:not(.is-preview-scene):has(> .city-weather-wallpaper) {
+  --chat-weather-caption-clearance: 24px;
+}
+
+.city-weather-caption {
   position: absolute;
   z-index: 1;
-  inset-inline-end: 14px;
-  inset-block-end: 10px;
+  inset-inline-end: 12px;
+  inset-block-end: calc(var(--chat-composer-height, 0px) + var(--glass-composer-bottom-gap, 0px) + 8px);
   display: flex;
   max-inline-size: min(75%, 240px);
   align-items: center;
-  gap: 4px;
-  padding: 4px 9px;
+  gap: 5px;
+  padding: 3px 8px;
   border-radius: 999px;
-  background: rgb(20 29 30 / 72%);
+  background: rgb(20 29 30 / 62%);
   color: #fffaf1;
   font-size: .68rem;
   font-weight: 600;
   line-height: 1.35;
 }
 
-.city-weather-preview-caption > .material-symbols-outlined { font-size: 14px; }
-.city-weather-preview-caption > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.is-preview-scene .city-weather-caption { inset-block-end: 10px; }
+.city-weather-caption-city { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.city-weather-caption-temperature { flex: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .chat-detail-scene .city-weather-wallpaper > .weather-artwork-wallpaper {
   inset: 50% auto auto 50%;

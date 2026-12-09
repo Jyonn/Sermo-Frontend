@@ -1,19 +1,17 @@
 {
-  "id": "2026.12.09.4",
+  "id": "2026.12.09.5",
   "publishedAt": "2026-12-09",
   "locales": {
     "zh-CN": {
-      "title": "广场卡片与图片浏览",
+      "title": "聊天背景温度",
       "items": [
-        "广场收窄左右留白，优化正文排版。无正文的发言会紧接作者行展示媒体。",
-        "发言图片预览更清晰。抖音等分享卡片与视频尺寸对齐，音乐卡片适应内容宽度，多图横滑到末尾时保留边距。"
+        "天气背景会在输入框上方显示所选城市与当前气温。"
       ]
     },
     "en": {
-      "title": "Square cards and galleries",
+      "title": "Chat wallpaper temperature",
       "items": [
-        "Square has narrower side margins and more readable post text. Media follows the author line when there’s no caption.",
-        "Photo previews are sharper. Social shares match video sizing, music cards fit the post, and galleries leave space after the last image."
+        "Weather wallpapers show the selected city and its current temperature above the message composer."
       ]
     }
   }

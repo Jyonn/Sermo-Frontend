@@ -8,6 +8,7 @@ export type WeatherKind = typeof weatherKinds[number];
 export type WeatherCondition = {
   daylight: boolean;
   expires_at: number;
+  temperature_celsius?: number;
 } & ({ code: number; kind?: never } | { kind: WeatherKind; code?: never });
 
 export interface HomeCity {
@@ -38,11 +39,13 @@ export function isWeatherBackgroundStyle(value: unknown): value is WeatherBackgr
 
 export function currentWeather(value: unknown): WeatherCondition | null {
   if (!value || typeof value !== "object") return null;
-  const { code, kind, daylight, expires_at } = value as Partial<WeatherCondition>;
+  const { code, kind, daylight, expires_at, temperature_celsius } = value as Partial<WeatherCondition>;
   if (typeof daylight !== "boolean" || typeof expires_at !== "number" || !Number.isFinite(expires_at)
     || expires_at * 1000 <= Date.now()) return null;
-  if (typeof code === "number" && Number.isInteger(code) && code >= 0 && code <= 99) return { code, daylight, expires_at };
-  return code === undefined && kind && weatherKinds.includes(kind) ? { kind, daylight, expires_at } : null;
+  const conditions = { daylight, expires_at,
+    ...(typeof temperature_celsius === "number" && Number.isFinite(temperature_celsius) ? { temperature_celsius } : {}) };
+  if (typeof code === "number" && Number.isInteger(code) && code >= 0 && code <= 99) return { ...conditions, code };
+  return code === undefined && kind && weatherKinds.includes(kind) ? { ...conditions, kind } : null;
 }
 
 export function homeCityLabel(place: HomeCity, language: string) {

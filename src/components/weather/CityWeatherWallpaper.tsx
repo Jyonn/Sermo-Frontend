@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
-import { isWeatherStyle, type WeatherBackgroundStyle, type WeatherCondition, type WeatherStyle } from "../../lib/cityWeather";
+import { currentWeather, isWeatherStyle, type WeatherBackgroundStyle, type WeatherCondition, type WeatherStyle } from "../../lib/cityWeather";
+import { useI18n } from "../../lib/language";
 import { WeatherArtwork } from "../WeatherArtwork";
 import { rgba } from "../weatherPainting";
 import { cityWeatherStyles } from "./cityWeatherStyles";
@@ -53,15 +54,16 @@ function weatherScene(theme: Theme, code: number | undefined, kind: WeatherCondi
 
 type WeatherScene = ReturnType<typeof weatherScene>;
 
-export function CityWeatherWallpaper({ theme, weather, previewCityLabel, sample = false, animate = true, preview, preloadWeather = false }: {
+export function CityWeatherWallpaper({ theme, weather, cityLabel, sample = false, animate = true, preview, preloadWeather = false }: {
   theme: Theme;
   weather?: WeatherCondition | null;
-  previewCityLabel?: string;
+  cityLabel?: string;
   sample?: boolean;
   animate?: boolean;
   preview?: { scenario: WeatherScenario; daylight: boolean };
   preloadWeather?: boolean;
 }) {
+  const { language } = useI18n();
   const { code, kind, daylight = preview?.daylight ?? true } = weather ?? {};
   const previewScenario = preview?.scenario;
   const scene = useMemo(() => weatherScene(theme, code, kind, daylight, sample, previewScenario), [theme, code, kind, daylight, sample, previewScenario]);
@@ -100,10 +102,14 @@ export function CityWeatherWallpaper({ theme, weather, previewCityLabel, sample 
   }, [activeTheme]);
 
   const displayedScene = current ?? scene;
+  const celsius = cityLabel ? currentWeather(weather)?.temperature_celsius : undefined;
+  const temperature = celsius === undefined ? undefined : new Intl.NumberFormat(language, {
+    style: "unit", unit: "celsius", unitDisplay: "narrow",
+  }).format(Math.round(celsius) || 0);
 
   return (
     <div
-      aria-hidden={!previewCityLabel || undefined}
+      aria-hidden={!cityLabel || undefined}
       className={`city-weather-wallpaper${animate ? "" : " is-still"}`}
       data-weather-code={code}
       data-weather-night={!displayedScene.daylight || undefined}
@@ -121,9 +127,9 @@ export function CityWeatherWallpaper({ theme, weather, previewCityLabel, sample 
           : <WeatherArtwork key={layer.key} style={layer.style} kind={layer.kind} daylight={layer.daylight}
             palette={layer.palette} animate={animate} transparent className={layerClass} />;
       })}
-      {previewCityLabel && <span className="city-weather-preview-caption">
-        <span className="material-symbols-outlined" aria-hidden="true">location_on</span>
-        <span>{previewCityLabel}</span>
+      {cityLabel && <span className="city-weather-caption">
+        <span className="city-weather-caption-city">{cityLabel}</span>
+        {temperature && <><span aria-hidden="true">·</span><span className="city-weather-caption-temperature">{temperature}</span></>}
       </span>}
     </div>
   );
