@@ -35,7 +35,7 @@ test('all implemented permissions have Chinese and English consent descriptions'
     {key:'chat' as const,scopes:['chat.read','chat.write','chat.modify']},
     {key:'square' as const,scopes:['square.read','square.write']},
     {key:'submission' as const,scopes:['submission.read','submission.write','submission.modify']},
-    {key:'contacts' as const,scopes:['contacts.read','contacts.write','contacts.modify','contacts.friends.read']},
+    {key:'contacts' as const,scopes:['contacts.read','contacts.write','contacts.modify','contacts.friends.read','contacts.friends.link']},
     {key:'personal' as const,scopes:['personal.read','personal.modify']},
   ];
   const scopes=groups.flatMap(group=>group.scopes);

@@ -7,6 +7,7 @@ const describedScopes = [
   ...legacyScopes,
   ...oauthDomains.flatMap(domain => ["read", "write", "modify"].map(action => `${domain}.${action}`)).filter(scope => scope !== "square.modify" && scope !== "personal.write"),
   "contacts.friends.read",
+  "contacts.friends.link",
 ];
 export const legacyScopeCatalog: OAuthScopeCatalogEntry[] = legacyScopes.map(scope => ({ scope, domain: "personal", action: "read", status: "legacy", available: true }));
 
