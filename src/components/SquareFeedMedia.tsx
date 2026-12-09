@@ -63,7 +63,11 @@ export function SquareFeedMedia({ items, onOpen, onScrollPosition, eager = false
       <div className="square-feed-media-rail" data-swipe-ignore={multiple ? "" : undefined} onScroll={multiple ? event => updatePosition(event.currentTarget) : undefined} ref={railRef}>
         {items.map((item, index) => {
           const isVideo = item.kind === "video";
-          const source = item.thumbnail_uri || item.uri;
+          // Square's display URL serves a higher-resolution image sized by the server.
+          // Keep GIF previews lightweight in the feed.
+          const thumbnail = item.thumbnail_uri;
+          const source = item.mime_type === "image/gif" || !item.uri ? thumbnail || item.uri : item.uri;
+          const fallback = source === item.uri ? thumbnail : item.uri;
           const key = `${item.media_id}:${source}`;
           const knownRatio = naturalMediaRatio(item.metadata?.pixel_width, item.metadata?.pixel_height);
           const aspect = knownRatio ?? measuredRatios[key] ?? (isVideo ? 16 / 9 : 1);
@@ -96,7 +100,9 @@ export function SquareFeedMedia({ items, onOpen, onScrollPosition, eager = false
                   if (measured !== null) rememberRatio(measured);
                 } : undefined}
                 onError={event => {
-                  if (source !== item.uri && event.currentTarget.getAttribute("src") === source) event.currentTarget.src = item.uri;
+                  if (fallback && fallback !== source && event.currentTarget.getAttribute("src") === source) {
+                    event.currentTarget.src = fallback;
+                  }
                 }}
               />
             </button>}

@@ -1763,7 +1763,7 @@ html[data-theme="dark"] :is(.personalization-bubble-stage.bubble-style-fufu,.mes
   grid-auto-rows: max-content;
   width: min(680px, 100%);
   margin: 0 auto;
-  padding: 4px 18px 110px;
+  padding: 4px 12px 110px;
   gap: 18px;
 }
 

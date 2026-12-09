@@ -530,7 +530,7 @@ html[data-theme="dark"] .side-drawer[class*="statement-detail-theme-"] .square-c
 
   .square-statement-feed > .square-inline-statement > .square-statement-card {
     margin: 0;
-    padding: 18px 16px 20px;
+    padding: 18px 8px 20px;
     scroll-margin-top: 65px;
     border-right: 0;
     border-bottom-color: color-mix(in srgb, var(--line-soft) 54%, transparent);
@@ -540,7 +540,7 @@ html[data-theme="dark"] .side-drawer[class*="statement-detail-theme-"] .square-c
 
   .square-virtual-feed > .virtual-dynamic-list-row > .square-inline-statement > .square-statement-card {
     margin: 0;
-    padding: 18px 16px 20px;
+    padding: 18px 8px 20px;
     scroll-margin-top: 65px;
     border-right: 0;
     border-bottom-color: color-mix(in srgb, var(--line-soft) 54%, transparent);

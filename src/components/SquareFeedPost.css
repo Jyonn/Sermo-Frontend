@@ -1,7 +1,7 @@
 .square-statement-card.is-feed-post {
   --square-feed-author-line: 20px;
-  --square-feed-body-line: 20px;
-  --square-feed-avatar-size: calc(var(--square-feed-author-line) + var(--square-feed-body-line) + 8px);
+  --square-feed-body-line: 22px;
+  --square-feed-avatar-size: calc(var(--square-feed-author-line) + var(--square-feed-body-line) + 6px);
   --square-feed-indent: calc(var(--square-feed-avatar-size) + 10px);
   --square-feed-media-gap: 8px;
 }
@@ -11,11 +11,6 @@
   min-block-size: var(--square-feed-author-line);
   padding-inline-start: var(--square-feed-indent);
   gap: 4px;
-}
-
-.is-feed-post > .square-statement-author:not(:has(+ .square-feed-caption)) {
-  min-block-size: var(--square-feed-avatar-size);
-  align-items: start;
 }
 
 .is-feed-post .square-statement-avatar-button {
@@ -29,9 +24,9 @@
   transform-origin: top left;
 }
 
-/* 40px for the author and caption rows, growing to 48px at rest. */
+/* 42px for the author and caption rows, growing to 48px at rest. */
 .is-feed-post.has-short-caption .square-statement-avatar-button {
-  transform: scale(calc(1 - var(--square-feed-avatar-progress, 0) / 6));
+  transform: scale(calc(1 - var(--square-feed-avatar-progress, 0) / 8));
 }
 
 .is-feed-post .square-statement-avatar-button > :is(.square-statement-avatar, .square-anonymous-avatar) {
@@ -85,9 +80,17 @@
   inline-size: min(430px, calc(100% - var(--square-feed-indent)));
 }
 
+.square-statement-card.is-feed-post > :is(.square-external-media, .square-chat-record, .square-statement-audio) {
+  margin-block-start: var(--square-feed-media-gap);
+}
+
 .square-statement-card.is-feed-post > .square-external-media:has(.platform-media-card) {
   inline-size: calc(100% - var(--square-feed-indent));
-  margin-block: var(--square-feed-media-gap) 0;
+  margin-block-end: 0;
+}
+
+.square-statement-card.is-feed-post > .square-chat-record {
+  inline-size: calc(100% - var(--square-feed-indent));
 }
 
 .is-feed-post > .square-external-media > * {
@@ -104,10 +107,16 @@
   object-fit: cover;
 }
 
+.square-feed-caption {
+  margin-block-start: 5px;
+}
+
 .square-statement-card.is-feed-post .square-feed-caption .square-statement-text {
   margin: 0;
   font-size: 14px;
+  font-weight: 400;
   line-height: var(--square-feed-body-line);
+  letter-spacing: 0.015em;
 }
 
 .square-feed-caption .qzone-inline-emoticon {

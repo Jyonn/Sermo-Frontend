@@ -2814,9 +2814,10 @@ html[data-theme="dark"] body .growth-level-detail {
   }
 
   .square-desktop-workspace .square-feed-column {
+    --square-feed-gutter: 12px;
     grid-template-columns: minmax(0, 1fr);
     width: 100%;
-    padding: 0 18px 34px;
+    padding: 0 var(--square-feed-gutter) 34px;
     gap: 0;
   }
 
@@ -2825,9 +2826,9 @@ html[data-theme="dark"] body .growth-level-detail {
   .square-desktop-workspace .square-virtual-feed > .virtual-dynamic-list-row > .square-inline-statement.is-focused {
     z-index: auto;
     box-sizing: border-box;
-    width: calc(100% + 36px);
-    margin-inline: -18px;
-    padding-inline: 18px;
+    width: calc(100% + 2 * var(--square-feed-gutter));
+    margin-inline: calc(-1 * var(--square-feed-gutter));
+    padding-inline: var(--square-feed-gutter);
     background: color-mix(in srgb, var(--brand-primary) 9%, transparent);
     box-shadow: inset 4px 0 0 var(--brand-primary);
   }

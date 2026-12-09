@@ -5449,13 +5449,7 @@ html[data-theme="dark"] .submission-member-picker-body .member-picker-status-loc
   }
 
   .square-desktop-workspace .square-feed-column {
-    padding-inline: 12px;
-  }
-
-  .square-desktop-workspace .square-virtual-feed > .virtual-dynamic-list-row > .square-inline-statement.is-focused {
-    width: calc(100% + 24px);
-    margin-inline: -12px;
-    padding-inline: 12px;
+    --square-feed-gutter: 8px;
   }
 
 }
