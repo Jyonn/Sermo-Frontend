@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import pagoraLogo from "../assets/pagora-logo.svg";
 import { api } from "../lib/api";
 import { useI18n } from "../lib/language";
 import { usePageActive } from "../lib/pageActivity";
@@ -46,14 +47,15 @@ export function PagoraShareCard({ url, kind }: { url: string; kind: "book" | "ex
   const excerpt = ready?.kind === "excerpt" ? ready : null;
   const label = t(kind === "book" ? "pagora.shareBook" : "pagora.shareExcerpt");
   const author = ready?.author || t("pagora.unknownAuthor");
-  const source = excerpt ? `${excerpt.title} · ${author}` : "";
 
   return (
     <div className="pagora-share-card" ref={root} data-palette={book?.palette} aria-busy={visible && active && !preview}>
       <a className="pagora-share-main" href={url} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()}>
         <span className="pagora-share-kicker">
-          <span><strong>Pagora</strong><span aria-hidden="true"> · </span>{label}</span>
-          <span className="material-symbols-outlined" aria-hidden="true">open_in_new</span>
+          <img className="pagora-share-logo" src={pagoraLogo} alt="Pagora" width="89" height="28" />
+          <span className="pagora-share-type">
+            {label} <span className="material-symbols-outlined" aria-hidden="true">north_east</span>
+          </span>
         </span>
         {book && (
           <span className="pagora-share-book">
@@ -67,23 +69,30 @@ export function PagoraShareCard({ url, kind }: { url: string; kind: "book" | "ex
           </span>
         )}
         {excerpt && (
-          <>
-            <blockquote className="pagora-share-quote">{excerpt.quote}</blockquote>
-            <span className="pagora-share-source">{source}</span>
-            {excerpt.reader_name && (
-              <span className="pagora-share-reader">
-                <ShareImage className="pagora-share-avatar" url={excerpt.reader_avatar} fallback={Array.from(excerpt.reader_name)[0]} />
-                <span>{excerpt.reader_name}</span>
-              </span>
-            )}
-          </>
+          <div className="pagora-share-excerpt">
+            <span className="pagora-share-quotation" aria-hidden="true">“</span>
+            <div className="pagora-share-quotation-copy">
+              <blockquote className="pagora-share-quote">{excerpt.quote}</blockquote>
+              <span className="pagora-share-source"><cite>{excerpt.title}</cite><span>{author}</span></span>
+            </div>
+          </div>
         )}
         {!ready && <span className="pagora-share-status">{t(preview?.status === "gone" ? "pagora.shareGone" : preview ? "pagora.openShare" : "link.generatingPreview")}</span>}
       </a>
-      {excerpt?.source_url && (
-        <a className="pagora-share-original" href={excerpt.source_url} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()}>
-          {t("pagora.openOriginal")} <span aria-hidden="true">↗</span>
-        </a>
+      {excerpt && (excerpt.reader_name || excerpt.source_url) && (
+        <div className="pagora-share-footer">
+          {excerpt.reader_name && (
+            <span className="pagora-share-reader">
+              <ShareImage className="pagora-share-avatar" url={excerpt.reader_avatar} fallback={Array.from(excerpt.reader_name)[0]} />
+              <span>{t("pagora.sharedBy", { name: excerpt.reader_name })}</span>
+            </span>
+          )}
+          {excerpt.source_url && (
+            <a className="pagora-share-original" href={excerpt.source_url} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()}>
+              {t("pagora.openOriginal")} <span className="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+            </a>
+          )}
+        </div>
       )}
     </div>
   );

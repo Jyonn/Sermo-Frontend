@@ -4016,6 +4016,7 @@
   "pagora.shareGone": "Share no longer available",
   "pagora.openShare": "View in Pagora",
   "pagora.openOriginal": "Open original passage",
+  "pagora.sharedBy": "Shared by {{name}}",
   "link.parseFailed": "Page details could not be parsed",
   "link.unavailable": "Link details are unavailable",
   "link.openDirectly": "You can still open the link",

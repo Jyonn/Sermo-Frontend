@@ -4011,6 +4011,7 @@
   "pagora.shareGone": "分享已失效",
   "pagora.openShare": "在 Pagora 查看",
   "pagora.openOriginal": "打开原文",
+  "pagora.sharedBy": "{{name}} 分享",
   "link.parseFailed": "暂未解析出网页信息",
   "link.unavailable": "链接信息暂不可用",
   "link.openDirectly": "仍可直接打开链接",

@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.09.10",
+  "id": "2026.12.09.11",
   "publishedAt": "2026-12-09",
   "locales": {
     "zh-CN": {
       "title": "Pagora 分享卡片",
       "items": [
-        "聊天和广场能预览 Pagora 的书籍与书摘分享。"
+        "聊天与广场的 Pagora 卡片现已加入正式标志，并重新排版封面与书摘。"
       ]
     },
     "en": {
       "title": "Pagora share cards",
       "items": [
-        "Preview Pagora books and excerpts shared in chats and Square."
+        "Pagora cards in chats and Square now feature the official logo and redesigned book and excerpt layouts."
       ]
     }
   }
