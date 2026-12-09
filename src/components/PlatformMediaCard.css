@@ -1,5 +1,5 @@
 .platform-media-card { position: relative; display: block; width: min(100%, 280px); height: 260px; overflow: hidden; padding: 0; border: 0; border-radius: 18px; color: #fff; background: #1a2422; text-align: left; cursor: pointer; isolation: isolate; }
-.platform-media-card.is-fit-media{width:100%;height:auto}
+.platform-media-card.is-fit-media{width:100%;height:auto;aspect-ratio:var(--platform-media-ratio)}
 .platform-media-card.is-embedded-cover { border-radius: 0; }
 .square-note .platform-media-card.is-embedded-cover:focus-visible { outline-offset: -3px; }
 .platform-media-card.is-fit-media>.platform-media-cover{position:absolute;inset:0;object-fit:contain}

@@ -13,10 +13,12 @@
 
 .square-feed-media.has-multiple .square-feed-media-rail {
   --square-media-height: min(74cqi, 410px);
+  --square-media-end-inset: 12px;
   overflow-x: auto;
   scrollbar-width: none;
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
+  scroll-padding-inline-end: var(--square-media-end-inset);
 }
 
 .square-feed-media-rail::-webkit-scrollbar { display: none; }
@@ -43,6 +45,11 @@
 .square-feed-media-item:first-child {
   margin-inline-start: var(--square-feed-indent, 0px);
   scroll-margin-inline-start: var(--square-feed-indent, 0px);
+}
+
+.square-feed-media.has-multiple .square-feed-media-item:last-child {
+  margin-inline-end: var(--square-media-end-inset);
+  scroll-snap-align: end;
 }
 
 .square-feed-media-item > button {

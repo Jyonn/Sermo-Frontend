@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.09.2",
+  "id": "2026.12.09.3",
   "publishedAt": "2026-12-09",
   "locales": {
     "zh-CN": {
-      "title": "广场发言排版",
+      "title": "广场卡片与图片浏览",
       "items": [
-        "发言的作者信息收在一行，长正文可展开。单张照片和视频铺满内容列，多张媒体可横滑预览。"
+        "抖音等分享卡片与视频尺寸对齐，音乐卡片适应内容宽度，多图横滑到末尾时保留边距。"
       ]
     },
     "en": {
-      "title": "Square post layout",
+      "title": "Square cards and galleries",
       "items": [
-        "Posts show author details on one line and let you expand longer text. A single photo or video fills the content column. Swipe to browse multiple items."
+        "Social shares follow video preview sizing, music cards fit the post, and scrolling galleries leave space after the last image."
       ]
     }
   }

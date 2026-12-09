@@ -1,4 +1,4 @@
-import { useLayoutEffect,useRef,useState, type ReactNode } from "react";
+import { useLayoutEffect,useRef,useState, type CSSProperties, type ReactNode } from "react";
 import {naturalMediaRatio} from '../lib/squareNoteMedia';
 import { useI18n } from "../lib/language";
 import "./MediaWaitFeedback.css";
@@ -29,8 +29,9 @@ export function PlatformMediaCard({author, cover, kindLabel, logo, onClick, open
   useLayoutEffect(()=>{if(imageRef.current?.complete&&imageRef.current.naturalWidth){rememberSize(imageRef.current);setCoverResult({uri:cover,status:'ready'})}},[cover,fitMedia]);
   const coverState = coverResult && coverResult.uri === cover ? coverResult.status : cover ? "loading" : "error";
   const creator = author?.trim() === source ? '' : author?.trim();
+  const ratio = naturalMediaRatio(aspectRatio, 1) ?? (coverRatio?.uri === cover ? coverRatio?.ratio : null) ?? 4 / 3;
   return <button aria-busy={opening} aria-label={hideTitle ? `${source} · ${title}` : undefined}
-    style={fitMedia?{aspectRatio:naturalMediaRatio(aspectRatio,1)??(coverRatio && coverRatio.uri===cover?coverRatio.ratio:null)??4/3}:undefined}
+    style={fitMedia ? { "--platform-media-ratio": ratio } as CSSProperties : undefined}
     className={`platform-media-card${fitMedia?' is-fit-media':''}${embeddedCover ? ' is-embedded-cover' : ''}${coverState === "loading" ? " is-cover-loading" : ""}`}
     data-caption={!hideTitle || Boolean(creator)} disabled={opening} onClick={(event) => { event.stopPropagation(); onClick(); }} type="button">
     {cover && coverState !== "error" ? <img alt="" ref={imageRef} className="platform-media-cover" loading="lazy" onError={() => setCoverResult({ uri: cover, status: "error" })} onLoad={event=>{setCoverResult({ uri: cover, status: "ready" });rememberSize(event.currentTarget)}} referrerPolicy="no-referrer" src={cover} /> : <span className="platform-media-cover is-unavailable"><span aria-hidden="true" className="material-symbols-outlined">image_not_supported</span></span>}

@@ -8,6 +8,7 @@ import {MediaLightbox, type MediaLightboxItem} from './ImageLightbox';
 import {isDouyinVideoData} from './DouyinVideoPreview';
 import {isSocialMediaData} from './SocialMediaPreview';
 import {hasSocialShareMetadata, isRepeatedShareText, socialShareTitle} from '../lib/socialSharePresentation';
+import {naturalMediaRatio} from '../lib/squareNoteMedia';
 import './SocialLinkPreview.css';
 
 /** Opening, playing cached media and paid resolution are three separate actions. */
@@ -26,6 +27,7 @@ export function SocialLinkPreview({preview:current,url,rootRef,onPreviewChange,p
   const historyKey=useRef(`social-detail-${current?.preview_id || (dy ? 'douyin' : 'xiaohongshu')}`);
   const gallery=media&&'images' in media&&Array.isArray(media.images)?media.images:[];
   const video=media&&'video_url' in media&&typeof media.video_url==='string'?media.video_url:'';
+  const aspectRatio = media && 'width' in media ? naturalMediaRatio(media.width, media.height) : null;
   const previewTitle=socialShareTitle(current),title=previewTitle || t('link.preview');
   const author=media?.author||'',cover=current?.image_url||(media&&'cover_url' in media?media.cover_url:undefined),canonical=current?.url||url;
   const hasMetadata=hasSocialShareMetadata(current);
@@ -55,7 +57,7 @@ export function SocialLinkPreview({preview:current,url,rootRef,onPreviewChange,p
     <div className="social-link-row" ref={rootRef} onClick={event=>event.stopPropagation()}>
       <div className="social-link-card" aria-busy={inProgress}>{hasMetadata?<PlatformMediaCard title={title} author={author} source={source} logo={logo} cover={cover}
         kindLabel={gallery.length?`${gallery.length} ${t('social.photos')}`:t('social.video')} playIcon={gallery.length?undefined:'play_arrow'}
-        fitMedia={fitMedia} embeddedCover={embeddedCover} hideTitle={embeddedCover && Boolean(previewTitle)}
+        fitMedia={fitMedia} aspectRatio={aspectRatio} embeddedCover={embeddedCover} hideTitle={embeddedCover && Boolean(previewTitle)}
         onClick={()=>{setIndex(0);setOpen(true)}}/>:<a className="message-link-preview-card no-image is-unavailable" href={url} target="_blank" rel="noreferrer"><div className="message-link-preview-text"><strong className="message-link-preview-title">{source}</strong><span className="message-link-preview-desc">{url}</span></div><span className="message-link-preview-placeholder" aria-hidden="true">↗</span></a>}</div>
       {inProgress?<span className="social-link-parse is-parsing" role="status">{t('link.parse.parsing')}</span>
         :!hasMetadata?<button type="button" className="social-link-parse" onClick={ask}><span className="material-symbols-outlined" aria-hidden="true">link</span>{t('link.parse.action')}</button>:null}

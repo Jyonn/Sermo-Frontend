@@ -44,7 +44,11 @@ export function SquareFeedMedia({ items, onOpen, onScrollPosition, eager = false
     const rail = railRef.current;
     if (!rail) return;
     const range = rail.scrollWidth - rail.clientWidth;
-    const stops = Array.from(rail.children, (item, index) => index === 0 ? 0 : Math.min((item as HTMLElement).offsetLeft, range));
+    const stops = Array.from(rail.children, (item, index) => {
+      if (index === 0) return 0;
+      if (index === rail.children.length - 1) return range;
+      return Math.min((item as HTMLElement).offsetLeft, range);
+    });
     const target = direction === 1
       ? stops.find(stop => stop > rail.scrollLeft + 1) ?? range
       : stops.reverse().find(stop => stop < rail.scrollLeft - 1) ?? 0;
