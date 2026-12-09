@@ -19,8 +19,11 @@ test("feed remains mounted and detail does not overwrite feed card refs", () => 
   assert.match(square, /preserveFeedLayout=\{inDetail && !desktopWorkspace\}/);
 });
 test("detail media loads eagerly and cached video covers are checked before paint", () => {
-  assert.match(square, /loading=\{detail \? "eager" : "lazy"\}/);
-  assert.match(square, /eager=\{detail\}/);
+  assert.match(square, /<SquareFeedMedia[^>]*eager=\{detail\}/);
+  const rail = readFileSync(new URL("../src/components/SquareFeedMedia.tsx", import.meta.url), "utf8");
+  assert.match(rail, /const loadImmediately = eager && index === 0/);
+  assert.match(rail, /loading=\{loadImmediately \? "eager" : "lazy"\}/);
+  assert.match(rail, /eager=\{loadImmediately\}/);
   const video = readFileSync(new URL("../src/components/StatementVideoThumbnail.tsx", import.meta.url), "utf8");
   assert.match(video, /useLayoutEffect\(\(\) =>/);
   assert.match(video, /imageRef.current\?\.complete && imageRef.current.naturalWidth > 0/);

@@ -2518,6 +2518,8 @@
   "square.tapToRecord": "Tap to start recording",
   "square.tapToStop": "Tap to stop, up to 60 seconds",
   "square.comment": "Comment",
+  "square.expandText": "Show more",
+  "square.collapseText": "Show less",
   "square.comments": "Comments",
   "square.commentSortLabel": "Comment order",
   "square.commentsHot": "Top",

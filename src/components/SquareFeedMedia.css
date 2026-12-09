@@ -1,0 +1,104 @@
+.square-feed-media {
+  position: relative;
+  container-type: inline-size;
+  min-inline-size: 0;
+  margin-block-start: var(--square-feed-media-gap, 12px);
+}
+
+.square-feed-media-rail {
+  position: relative;
+  display: flex;
+  gap: 8px;
+}
+
+.square-feed-media.has-multiple .square-feed-media-rail {
+  --square-media-height: min(74cqi, 410px);
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+}
+
+.square-feed-media-rail::-webkit-scrollbar { display: none; }
+
+.square-feed-media-item {
+  position: relative;
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  inline-size: calc(100% - var(--square-feed-indent, 0px));
+  min-inline-size: 0;
+  aspect-ratio: var(--square-media-ratio);
+  overflow: hidden;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: var(--bg-elevated);
+}
+
+.square-feed-media.has-multiple .square-feed-media-item {
+  block-size: var(--square-media-height);
+  inline-size: min(80%, calc(var(--square-media-height) * var(--square-media-ratio)));
+  scroll-snap-align: start;
+}
+
+.square-feed-media-item:first-child {
+  margin-inline-start: var(--square-feed-indent, 0px);
+  scroll-margin-inline-start: var(--square-feed-indent, 0px);
+}
+
+.square-feed-media-item > button {
+  position: absolute;
+  inset: 0;
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.square-feed-media-item > .statement-video-thumbnail { cursor: pointer; }
+
+.square-feed-media-item img {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.square-feed-media-item > button:focus-visible {
+  outline: 2px solid var(--brand-primary);
+  outline-offset: -3px;
+}
+
+.square-feed-media > .square-feed-media-step { display: none; }
+
+@media (hover: hover) and (pointer: fine) {
+  .square-feed-media > .square-feed-media-step:not(:disabled) {
+    position: absolute;
+    inset-block-start: 50%;
+    display: grid;
+    place-items: center;
+    inline-size: 36px;
+    block-size: 36px;
+    padding: 0;
+    border: 1px solid rgb(255 255 255 / 28%);
+    border-radius: 50%;
+    background: rgb(22 24 27 / 74%);
+    color: white;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-50%);
+  }
+
+  .square-feed-media-step.is-previous { inset-inline-start: 8px; }
+  .square-feed-media-step.is-next { inset-inline-end: 8px; }
+
+  .square-feed-media:hover > .square-feed-media-step:not(:disabled),
+  .square-feed-media:focus-within > .square-feed-media-step:not(:disabled) {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}

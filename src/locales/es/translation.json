@@ -635,6 +635,8 @@
   "square.tapToRecord": "Toque para comenzar a grabar",
   "square.tapToStop": "Toque para detenerse, hasta 60 segundos",
   "square.comment": "Comentario",
+  "square.expandText": "Mostrar más",
+  "square.collapseText": "Mostrar menos",
   "square.comments": "comentarios",
   "square.commentSortLabel": "orden de comentarios",
   "square.commentsHot": "arriba",

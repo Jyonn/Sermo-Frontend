@@ -1132,6 +1132,8 @@
   "square.tapToRecord": "點選開始錄音",
   "square.tapToStop": "點選停止，最長 60 秒",
   "square.comment": "評論",
+  "square.expandText": "展開",
+  "square.collapseText": "收起",
   "square.comments": "評論",
   "square.commentSortLabel": "評論排序",
   "square.commentsHot": "熱門",

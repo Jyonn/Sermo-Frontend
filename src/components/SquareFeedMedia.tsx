@@ -1,0 +1,114 @@
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useI18n } from "../lib/language";
+import { naturalMediaRatio } from "../lib/squareNoteMedia";
+import type { SquareStatementMediaDTO } from "../types";
+import { StatementVideoThumbnail } from "./StatementVideoThumbnail";
+import "./SquareFeedMedia.css";
+
+export function SquareFeedMedia({ items, onOpen, onScrollPosition, eager = false }: {
+  items: SquareStatementMediaDTO[];
+  onOpen: (index: number) => void;
+  onScrollPosition?: (offset: number, range: number) => void;
+  eager?: boolean;
+}) {
+  const { t } = useI18n();
+  const railRef = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ previous: false, next: false });
+  const [measuredRatios, setMeasuredRatios] = useState<Record<string, number>>({});
+  const multiple = items.length > 1;
+
+  function updatePosition(rail: HTMLDivElement) {
+    const range = rail.scrollWidth - rail.clientWidth;
+    const offset = Math.min(range, Math.max(0, rail.scrollLeft));
+    const previous = offset > 1;
+    const next = range - offset > 1;
+    setEdges(current => current.previous === previous && current.next === next ? current : { previous, next });
+    onScrollPosition?.(offset, range);
+  }
+
+  useEffect(() => {
+    const rail = railRef.current;
+    if (!rail) return;
+    if (!multiple) {
+      onScrollPosition?.(0, 0);
+      return;
+    }
+    updatePosition(rail);
+    const observer = new ResizeObserver(() => updatePosition(rail));
+    observer.observe(rail);
+    for (const item of rail.children) observer.observe(item);
+    return () => observer.disconnect();
+  }, [items, multiple, onScrollPosition]);
+
+  function step(direction: -1 | 1) {
+    const rail = railRef.current;
+    if (!rail) return;
+    const range = rail.scrollWidth - rail.clientWidth;
+    const stops = Array.from(rail.children, (item, index) => index === 0 ? 0 : Math.min((item as HTMLElement).offsetLeft, range));
+    const target = direction === 1
+      ? stops.find(stop => stop > rail.scrollLeft + 1) ?? range
+      : stops.reverse().find(stop => stop < rail.scrollLeft - 1) ?? 0;
+    rail.scrollTo({
+      left: target,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+    });
+  }
+
+  return (
+    <div className={`square-feed-media${multiple ? " has-multiple" : ""}`} onClick={event => event.stopPropagation()}>
+      <div className="square-feed-media-rail" data-swipe-ignore={multiple ? "" : undefined} onScroll={multiple ? event => updatePosition(event.currentTarget) : undefined} ref={railRef}>
+        {items.map((item, index) => {
+          const isVideo = item.kind === "video";
+          const source = item.thumbnail_uri || item.uri;
+          const key = `${item.media_id}:${source}`;
+          const knownRatio = naturalMediaRatio(item.metadata?.pixel_width, item.metadata?.pixel_height);
+          const aspect = knownRatio ?? measuredRatios[key] ?? (isVideo ? 16 / 9 : 1);
+          const ratio = multiple ? Math.max(0.5, Math.min(2, aspect)) : Math.max(3 / 5, Math.min(5 / 3, aspect));
+          const label = t(isVideo ? "media.video" : "media.imagePreview");
+          const accessibleLabel = multiple ? `${label} ${index + 1} / ${items.length}` : label;
+          const open = () => onOpen(index);
+          const loadImmediately = eager && index === 0;
+          const rememberRatio = (value: number) => {
+            if (knownRatio === null) setMeasuredRatios(current => current[key] === value ? current : { ...current, [key]: value });
+          };
+
+          return <div className="square-feed-media-item" key={key} style={{ "--square-media-ratio": ratio } as CSSProperties}>
+            {isVideo ? <StatementVideoThumbnail
+              ariaLabel={accessibleLabel}
+              durationSeconds={item.duration_seconds}
+              eager={loadImmediately}
+              onClick={open}
+              onCoverSize={knownRatio === null ? rememberRatio : undefined}
+              thumbnailUri={item.thumbnail_uri}
+            /> : <button aria-label={accessibleLabel} onClick={open} type="button">
+              <img
+                alt=""
+                decoding="async"
+                draggable={false}
+                loading={loadImmediately ? "eager" : "lazy"}
+                src={source}
+                onLoad={knownRatio === null ? event => {
+                  const measured = naturalMediaRatio(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight);
+                  if (measured !== null) rememberRatio(measured);
+                } : undefined}
+                onError={event => {
+                  if (source !== item.uri && event.currentTarget.getAttribute("src") === source) event.currentTarget.src = item.uri;
+                }}
+              />
+            </button>}
+          </div>;
+        })}
+      </div>
+      {multiple ? (
+        <>
+          <button aria-label={t("media.previousImage")} className="square-feed-media-step is-previous" disabled={!edges.previous} onClick={() => step(-1)} type="button">
+            <span aria-hidden="true" className="material-symbols-outlined">chevron_left</span>
+          </button>
+          <button aria-label={t("media.nextImage")} className="square-feed-media-step is-next" disabled={!edges.next} onClick={() => step(1)} type="button">
+            <span aria-hidden="true" className="material-symbols-outlined">chevron_right</span>
+          </button>
+        </>
+      ) : null}
+    </div>
+  );
+}

@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.09.1",
+  "id": "2026.12.09.2",
   "publishedAt": "2026-12-09",
   "locales": {
     "zh-CN": {
-      "title": "广场图片预览",
+      "title": "广场发言排版",
       "items": [
-        "广场图片预览更紧凑，横滑列表铺满发言内容宽度，每张图按自身比例调整宽度。"
+        "发言的作者信息收在一行，长正文可展开。单张照片和视频铺满内容列，多张媒体可横滑预览。"
       ]
     },
     "en": {
-      "title": "Square photo previews",
+      "title": "Square post layout",
       "items": [
-        "Square photo previews are more compact, with adaptive photo widths and a full-width scrolling gallery."
+        "Posts show author details on one line and let you expand longer text. A single photo or video fills the content column. Swipe to browse multiple items."
       ]
     }
   }

@@ -1,6 +1,6 @@
 import {useActivityOverlay} from '../lib/activityOverlay';
 import {isTabletopGame} from '../lib/tabletop';
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type UIEvent as ReactUIEvent } from "react";
+import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type UIEvent as ReactUIEvent } from "react";
 import {useSquareSync} from '../lib/useSquareSync';
 import {filterSquareRemoved,reconcileSquareItems} from '../lib/squareSync';
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -26,7 +26,6 @@ import { useActivityCatalog } from "../lib/activityData";
 import { ActivityCampaignCard, ActivityTitle } from "../components/ActivityCampaignCard";
 import { AccountRoleBadge } from "../components/AccountRoleBadge";
 import { MediaLightbox } from "../components/ImageLightbox";
-import { StatementVideoThumbnail } from "../components/StatementVideoThumbnail";
 import { MediaMetadataPanel } from "../components/MediaMetadataPanel";
 import { PhotoEditorDrawer } from "../components/PhotoEditorDrawer";
 import { MentionComposerInput, type MentionComposerHandle } from "../components/MentionComposerInput";
@@ -52,7 +51,8 @@ import { TravelMapDrawer } from "../components/TravelMapDrawer";
 import { UserAvatar } from "../components/UserAvatar";
 import { UserProfilePanel } from "../components/UserProfilePanel";
 import { VirtualDynamicList } from "../components/VirtualDynamicList";
-import {SquareFeedPhotos} from '../components/SquareFeedPhotos';
+import { SquareFeedMedia } from "../components/SquareFeedMedia";
+import "../components/SquareFeedPost.css";
 import {SquareNoteDetail,SquareNoteDetailHeader} from '../components/SquareNoteDetail';
 import {squareDetailView,squareStatementSearch} from '../lib/squareNoteMedia';
 import {SquareChannelPager} from '../components/SquareChannelPager';
@@ -299,7 +299,7 @@ function shareChatTitle(chat: ChatDTO, currentUserId?: number) {
   return chat.title || shareChatPeer(chat, currentUserId)?.name || "FRIENDEN";
 }
 
-function StatementCard({ statement, canInteract, cardRef, chatBackgroundTheme, chatBackgroundUri, detail = false, preserveFeedLayout = false, onDelete, onEdit, onHistory, onLike, onMute, onOpen, onOpenChatImage, onOpenChatVideo, onOpenImage, onOpenLocation, onOpenProfile, onOpenVideo, onPin, onShare }: {
+function StatementCard({ statement, canInteract, cardRef, chatBackgroundTheme, chatBackgroundUri, detail = false, preserveFeedLayout = false, onDelete, onEdit, onHistory, onLike, onMute, onOpen, onOpenChatImage, onOpenChatVideo, onOpenMedia, onOpenLocation, onOpenProfile, onPin, onShare }: {
   statement: SquareStatementDTO;
   canInteract: boolean;
   cardRef?: (node: HTMLElement | null) => void;
@@ -313,25 +313,56 @@ function StatementCard({ statement, canInteract, cardRef, chatBackgroundTheme, c
   onLike: () => void;
   onMute: () => void;
   onOpen: () => void;
-  onOpenImage: (index: number) => void;
+  onOpenMedia: (index: number) => void;
   onOpenChatImage: (uris: string[], index: number, metadata?: Array<ImageMetadataDTO | null>) => void;
   onOpenChatVideo: (uri: string, metadata: VideoMetadataDTO | null) => void;
   onOpenLocation: () => void;
   onOpenProfile: () => void;
-  onOpenVideo: () => void;
   onPin: () => void;
   onShare: () => void;
 }) {
   const { t,language } = useI18n();
   const [menuPosition, setMenuPosition] = useState<{ top: number; left: number } | null>(null);
+  const [captionLines, setCaptionLines] = useState(1);
+  const [captionExpanded, setCaptionExpanded] = useState(false);
+  const captionId = useId();
+  const captionRef = useRef<HTMLParagraphElement>(null);
+  const avatarRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
-  const images = statement.media.filter((item) => item.kind === "image");
+  const visuals = useMemo(() => statement.media.filter(item => item.kind !== "audio"), [statement.media]);
   const audio = statement.media.find((item) => item.kind === "audio");
-  const video = statement.media.find((item) => item.kind === "video");
+  const feedLayout = !detail || preserveFeedLayout;
   const anonymousName = t("square.anonymousUser");
   const qqUser = isUnclaimedQqUser(statement.user);
   const caption = socialShareCaption(statement.text, statement.external_media);
+  const postedAt = formatSquareTime(statement.created_at, language, t("time.yesterday"));
+  const showCaptionToggle = feedLayout && !detail && captionLines > 5;
+  const collapseCaption = feedLayout && !detail && !captionExpanded;
+  const hasMenu = statement.can_edit || statement.can_pin || statement.can_delete || statement.can_mute || (feedLayout && !!statement.edited_at);
+
+  useLayoutEffect(() => {
+    const node = captionRef.current;
+    if (!node) return;
+    const measure = () => {
+      const height = node.offsetHeight;
+      const lineHeight = Number.parseFloat(getComputedStyle(node).lineHeight);
+      if (height && lineHeight) setCaptionLines(Math.round(height / lineHeight));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [caption, feedLayout]);
+
+  const syncAvatarToMedia = useCallback((offset: number, range: number) => {
+    const avatar = avatarRef.current;
+    if (!avatar) return;
+    const travel = Math.min(avatar.offsetWidth, range);
+    const progress = travel > 0 ? Math.min(1, offset / travel) : 0;
+    avatar.style.setProperty("--square-feed-avatar-progress", String(progress));
+  }, []);
+
   useEffect(() => {
     if (!menuPosition) return;
     const close = (event: PointerEvent) => {
@@ -350,13 +381,13 @@ function StatementCard({ statement, canInteract, cardRef, chatBackgroundTheme, c
     };
   }, [menuPosition]);
   return (
-    <article className={`square-statement-card${detail ? preserveFeedLayout ? "" : " is-detail" : " is-clickable"}`} onClick={detail ? undefined : onOpen} onKeyDown={detail ? undefined : (event) => {
+    <article className={`square-statement-card${detail ? preserveFeedLayout ? "" : " is-detail" : " is-clickable"}${feedLayout ? " is-feed-post" : ""}${feedLayout && (!caption || captionLines <= 1) ? " has-short-caption" : ""}`} onClick={detail ? undefined : onOpen} onKeyDown={detail ? undefined : (event) => {
       if (event.target !== event.currentTarget || (event.key !== "Enter" && event.key !== " ")) return;
       event.preventDefault();
       onOpen();
     }} ref={cardRef} role={detail ? undefined : "button"} tabIndex={detail ? undefined : 0}>
       <header className="square-statement-author">
-        <button className={`square-statement-avatar-button${statement.is_anonymous ? " is-anonymous" : ""}`} disabled={statement.is_anonymous} onClick={(event) => { event.stopPropagation(); if (!statement.is_anonymous) onOpenProfile(); }} type="button">
+        <button className={`square-statement-avatar-button${statement.is_anonymous ? " is-anonymous" : ""}`} disabled={statement.is_anonymous} onClick={(event) => { event.stopPropagation(); if (!statement.is_anonymous) onOpenProfile(); }} ref={avatarRef} type="button">
           {statement.is_anonymous ? <span className="square-anonymous-avatar"><span className="material-symbols-outlined">person</span></span> : <UserAvatar
             className="square-statement-avatar"
             frame={statement.user.avatar_frame_style}
@@ -367,17 +398,32 @@ function StatementCard({ statement, canInteract, cardRef, chatBackgroundTheme, c
         <div className="square-statement-author-copy">
           <div className={`square-statement-author-name${statement.user.is_permanent_vip ? " is-vip" : ""}`}>
             <strong>{statement.is_anonymous ? anonymousName : statement.user.name}</strong>
-            {!statement.is_anonymous && qqUser ? <QqSourceTag /> : !statement.is_anonymous && !statement.user.official && statement.user.growth_level ? <GrowthLevelBadge level={statement.user.growth_level} name={statement.user.growth_level_name} /> : null}
-            {!statement.is_anonymous && statement.user.official ? <AccountRoleBadge kind="official" /> : null}
-            {!statement.is_anonymous && statement.user.operator ? <AccountRoleBadge kind="operator" /> : null}
+            {feedLayout ? <>
+              {!statement.is_anonymous && !!statement.user.growth_level ? <GrowthLevelBadge level={statement.user.growth_level} label={`LV ${statement.user.growth_level}`} /> : null}
+              <span className="square-feed-post-time">{postedAt}</span>
+            </> : <>
+              {!statement.is_anonymous && qqUser ? <QqSourceTag /> : !statement.is_anonymous && !statement.user.official && statement.user.growth_level ? <GrowthLevelBadge level={statement.user.growth_level} name={statement.user.growth_level_name} /> : null}
+              {!statement.is_anonymous && statement.user.official ? <AccountRoleBadge kind="official" /> : null}
+              {!statement.is_anonymous && statement.user.operator ? <AccountRoleBadge kind="operator" /> : null}
+            </>}
           </div>
-          <span className="square-post-time">{formatSquareTime(statement.created_at,language,t('time.yesterday'))}
+          {!feedLayout ? <span className="square-post-time">{postedAt}
             {!!statement.edited_at && <SquareEditedLabel onHistory={onHistory} />}
-          </span>
+          </span> : null}
         </div>
-        {statement.can_pin || statement.can_delete || statement.can_mute ? <button aria-expanded={Boolean(menuPosition)} aria-label={t("common.more")} className="square-statement-menu" onClick={(event) => { event.stopPropagation(); const rect = event.currentTarget.getBoundingClientRect(); const width = 164; setMenuPosition((current) => current ? null : { top: rect.bottom + 6, left: Math.max(8, Math.min(window.innerWidth - width - 8, rect.right - width)) }); }} ref={menuButtonRef} type="button"><span className="material-symbols-outlined">more_horiz</span></button> : null}
+        {hasMenu ? <button aria-expanded={Boolean(menuPosition)} aria-label={t("common.more")} className="square-statement-menu" onClick={(event) => { event.stopPropagation(); const rect = event.currentTarget.getBoundingClientRect(); const width = 164; setMenuPosition((current) => current ? null : { top: rect.bottom + 6, left: Math.max(8, Math.min(window.innerWidth - width - 8, rect.right - width)) }); }} ref={menuButtonRef} type="button"><span className="material-symbols-outlined">more_horiz</span></button> : null}
       </header>
-      {caption ? <p className="square-statement-text"><InlineRichText emoticons={statement.inline_emoticons} text={caption} /></p> : null}
+      {caption ? feedLayout ? (
+        <div className="square-feed-caption">
+          <div className={collapseCaption ? "is-truncated" : undefined} id={captionId}>
+            <p className="square-statement-text" ref={captionRef}><InlineRichText emoticons={statement.inline_emoticons} text={caption} /></p>
+          </div>
+          {showCaptionToggle ? <button aria-controls={captionId} aria-expanded={captionExpanded} className="square-feed-caption-toggle"
+            onClick={event => { event.stopPropagation(); setCaptionExpanded(expanded => !expanded); }} type="button">
+            {t(captionExpanded ? "square.collapseText" : "square.expandText")}
+          </button> : null}
+        </div>
+      ) : <p className="square-statement-text"><InlineRichText emoticons={statement.inline_emoticons} text={caption} /></p> : null}
       {statement.external_media ? (
         <div className="square-external-media" onClick={(event) => event.stopPropagation()}>
           <LinkPreviewCard preview={statement.external_media} statementId={statement.statement_id} />
@@ -402,9 +448,8 @@ function StatementCard({ statement, canInteract, cardRef, chatBackgroundTheme, c
           />
         </div>
       ) : null}
-      {images.length ? <SquareFeedPhotos images={images} onOpenImage={onOpenImage} eager={detail} /> : null}
+      {visuals.length ? <SquareFeedMedia items={visuals} onOpen={onOpenMedia} onScrollPosition={feedLayout ? syncAvatarToMedia : undefined} eager={detail} /> : null}
       {audio ? <SquareStatementAudio audio={audio} /> : null}
-      {video ? <StatementVideoThumbnail className="square-statement-video" durationSeconds={video.duration_seconds} eager={detail} onClick={() => onOpenVideo()} thumbnailUri={video.thumbnail_uri} /> : null}
       {statement.location ? <button aria-label={statement.location.address || t("square.location")} className="square-statement-location" onClick={(event) => { event.stopPropagation(); onOpenLocation(); }} type="button"><span className="material-symbols-outlined">location_on</span><span>{statement.location.address || `${statement.location.latitude.toFixed(4)}, ${statement.location.longitude.toFixed(4)}`}</span><span className="material-symbols-outlined">chevron_right</span></button> : null}
       <footer className="square-statement-footer">
         <button className={statement.liked ? "is-liked" : ""} disabled={!canInteract} onClick={(event) => { event.stopPropagation(); onLike(); }} type="button"><span className="material-symbols-outlined">favorite</span><span>{statement.like_count || t("square.like")}</span></button>
@@ -419,6 +464,9 @@ function StatementCard({ statement, canInteract, cardRef, chatBackgroundTheme, c
           {statement.can_edit && <button onClick={() => { setMenuPosition(null); onEdit(); }} type="button">
             <span className="material-symbols-outlined">edit</span><span>{t("square.editStatement")}</span>
           </button>}
+          {feedLayout && statement.edited_at ? <button onClick={() => { setMenuPosition(null); onHistory(); }} type="button">
+            <span className="material-symbols-outlined">history</span><span>{t("square.editHistory")}</span>
+          </button> : null}
           {statement.can_pin ? <button onClick={() => { setMenuPosition(null); onPin(); }} type="button"><span className="material-symbols-outlined">keep</span><span>{statement.is_pinned ? t("square.unpinStatement") : t("square.pinStatement")}</span></button> : null}
           {statement.can_mute ? <button onClick={() => { setMenuPosition(null); onMute(); }} type="button"><span className="material-symbols-outlined">voice_over_off</span><span>{t("square.muteAuthor")}</span></button> : null}
           {statement.can_delete ? <button className="is-danger" onClick={() => { setMenuPosition(null); onDelete(); }} type="button"><span className="material-symbols-outlined">delete</span><span>{t("common.delete")}</span></button> : null}
@@ -868,10 +916,7 @@ export default function SquarePage() {
     }).catch(() => undefined);
   };
 
-  const openStatementMedia = (statement: SquareStatementDTO, kind: "image" | "video", position = 0) => {
-    const selected = statement.media.filter(item => item.kind === kind)[position];
-    if (!selected) return;
-    const index = statement.media.filter(item => item.kind !== "audio").indexOf(selected);
+  const openStatementMedia = (statement: SquareStatementDTO, index: number) => {
     setGallery({ statement, index });
     refreshStatementMedia(statement.statement_id);
   };
@@ -2116,7 +2161,7 @@ export default function SquarePage() {
           <strong>{t("square.statementDetail")}</strong>
           <span aria-hidden="true" />
         </header> : null}
-        <StatementCard detail={inDetail} preserveFeedLayout={inDetail && !desktopWorkspace} canInteract={canPublish} cardRef={inDetail ? undefined : panelActive ? (node) => { if (node) statementCardRefs.current.set(statement.statement_id, node); else statementCardRefs.current.delete(statement.statement_id); } : undefined} chatBackgroundTheme={currentUser?.chat_background_theme} chatBackgroundUri={currentUser?.chat_background_uri} onDelete={() => setDeleteStatementId(statement.statement_id)} onEdit={() => openStatementEditor(statement)} onHistory={() => setStatementHistoryId(statement.statement_id)} onLike={() => void toggleStatementLike(statement)} onMute={() => setMuteStatement(statement)} onOpen={() => { if (!focused) openStatement(statement.statement_id); }} onOpenChatImage={(uris, index, metadata = []) => setChatRecordGallery({ uris, index, metadata })} onOpenChatVideo={(uri, metadata) => setChatRecordVideo({ uri, metadata })} onOpenImage={(index) => openStatementMedia(statement, "image", index)} onOpenLocation={() => statement.location && setChatRecordLocation({ location: statement.location, owner: statement.user })} onOpenProfile={() => openUserProfile(statement.user)} onOpenVideo={() => openStatementMedia(statement, "video")} onPin={() => void toggleStatementPinned(statement)} onShare={() => openStatementShare(statement)} statement={statement} />
+        <StatementCard detail={inDetail} preserveFeedLayout={inDetail && !desktopWorkspace} canInteract={canPublish} cardRef={inDetail ? undefined : panelActive ? (node) => { if (node) statementCardRefs.current.set(statement.statement_id, node); else statementCardRefs.current.delete(statement.statement_id); } : undefined} chatBackgroundTheme={currentUser?.chat_background_theme} chatBackgroundUri={currentUser?.chat_background_uri} onDelete={() => setDeleteStatementId(statement.statement_id)} onEdit={() => openStatementEditor(statement)} onHistory={() => setStatementHistoryId(statement.statement_id)} onLike={() => void toggleStatementLike(statement)} onMute={() => setMuteStatement(statement)} onOpen={() => { if (!focused) openStatement(statement.statement_id); }} onOpenChatImage={(uris, index, metadata = []) => setChatRecordGallery({ uris, index, metadata })} onOpenChatVideo={(uri, metadata) => setChatRecordVideo({ uri, metadata })} onOpenMedia={(index) => openStatementMedia(statement, index)} onOpenLocation={() => statement.location && setChatRecordLocation({ location: statement.location, owner: statement.user })} onOpenProfile={() => openUserProfile(statement.user)} onPin={() => void toggleStatementPinned(statement)} onShare={() => openStatementShare(statement)} statement={statement} />
         {focused && inlineStatementExpanded && !desktopWorkspace ? <div className="square-inline-discussion">{discussionContent}</div> : null}
       </div>
     </Fragment>;
@@ -2483,7 +2528,7 @@ export default function SquarePage() {
         <div className="square-comments-drawer">
           <div className="square-comments-scroll">
             <div className="square-statement-detail-stage">
-              {activeCommentStatement ? <StatementCard canInteract={canPublish} chatBackgroundTheme={currentUser?.chat_background_theme} chatBackgroundUri={currentUser?.chat_background_uri} detail onDelete={() => setDeleteStatementId(activeCommentStatement.statement_id)} onEdit={() => openStatementEditor(activeCommentStatement)} onHistory={() => setStatementHistoryId(activeCommentStatement.statement_id)} onLike={() => void toggleStatementLike(activeCommentStatement)} onMute={() => setMuteStatement(activeCommentStatement)} onOpen={() => undefined} onOpenChatImage={(uris, index, metadata = []) => setChatRecordGallery({ uris, index, metadata })} onOpenChatVideo={(uri, metadata) => setChatRecordVideo({ uri, metadata })} onOpenImage={(index) => openStatementMedia(activeCommentStatement, "image", index)} onOpenLocation={() => activeCommentStatement.location && setChatRecordLocation({ location: activeCommentStatement.location, owner: activeCommentStatement.user })} onOpenProfile={() => openUserProfile(activeCommentStatement.user)} onOpenVideo={() => openStatementMedia(activeCommentStatement, "video")} onPin={() => void toggleStatementPinned(activeCommentStatement)} onShare={() => openStatementShare(activeCommentStatement)} statement={activeCommentStatement} /> : null}
+              {activeCommentStatement ? <StatementCard canInteract={canPublish} chatBackgroundTheme={currentUser?.chat_background_theme} chatBackgroundUri={currentUser?.chat_background_uri} detail onDelete={() => setDeleteStatementId(activeCommentStatement.statement_id)} onEdit={() => openStatementEditor(activeCommentStatement)} onHistory={() => setStatementHistoryId(activeCommentStatement.statement_id)} onLike={() => void toggleStatementLike(activeCommentStatement)} onMute={() => setMuteStatement(activeCommentStatement)} onOpen={() => undefined} onOpenChatImage={(uris, index, metadata = []) => setChatRecordGallery({ uris, index, metadata })} onOpenChatVideo={(uri, metadata) => setChatRecordVideo({ uri, metadata })} onOpenMedia={(index) => openStatementMedia(activeCommentStatement, index)} onOpenLocation={() => activeCommentStatement.location && setChatRecordLocation({ location: activeCommentStatement.location, owner: activeCommentStatement.user })} onOpenProfile={() => openUserProfile(activeCommentStatement.user)} onPin={() => void toggleStatementPinned(activeCommentStatement)} onShare={() => openStatementShare(activeCommentStatement)} statement={activeCommentStatement} /> : null}
             </div>
             {discussionContent}
           </div>

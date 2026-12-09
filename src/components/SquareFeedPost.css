@@ -1,0 +1,123 @@
+.square-statement-card.is-feed-post {
+  --square-feed-author-line: 20px;
+  --square-feed-body-line: 20px;
+  --square-feed-avatar-size: calc(var(--square-feed-author-line) + var(--square-feed-body-line) + 8px);
+  --square-feed-indent: calc(var(--square-feed-avatar-size) + 10px);
+  --square-feed-media-gap: 8px;
+}
+
+.is-feed-post > .square-statement-author {
+  position: relative;
+  min-block-size: var(--square-feed-author-line);
+  padding-inline-start: var(--square-feed-indent);
+  gap: 4px;
+}
+
+.is-feed-post > .square-statement-author:not(:has(+ .square-feed-caption)) {
+  min-block-size: var(--square-feed-avatar-size);
+  align-items: start;
+}
+
+.is-feed-post .square-statement-avatar-button {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  display: grid;
+  inline-size: var(--square-feed-avatar-size);
+  block-size: var(--square-feed-avatar-size);
+  place-items: center;
+  transform-origin: top left;
+}
+
+/* 40px for the author and caption rows, growing to 48px at rest. */
+.is-feed-post.has-short-caption .square-statement-avatar-button {
+  transform: scale(calc(1 - var(--square-feed-avatar-progress, 0) / 6));
+}
+
+.is-feed-post .square-statement-avatar-button > :is(.square-statement-avatar, .square-anonymous-avatar) {
+  inline-size: var(--square-feed-avatar-size);
+  block-size: var(--square-feed-avatar-size);
+}
+
+.is-feed-post .square-statement-author-copy {
+  flex: 1 1 auto;
+}
+
+.is-feed-post .square-statement-author-name {
+  block-size: var(--square-feed-author-line);
+  gap: 6px;
+  line-height: var(--square-feed-author-line);
+}
+
+.is-feed-post .square-statement-author-name .growth-level-badge {
+  min-inline-size: 0;
+  block-size: 16px;
+  padding-inline: 4px;
+  border-radius: 4px;
+}
+
+.square-feed-post-time {
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.square-feed-post-time::before {
+  content: "·";
+  margin-inline-end: 5px;
+}
+
+.is-feed-post .square-statement-menu {
+  flex: none;
+  inline-size: 28px;
+  block-size: 28px;
+  margin-block: -4px;
+}
+
+.square-feed-caption,
+.square-statement-card.is-feed-post > :is(.square-external-media, .square-chat-record, .square-statement-audio, .square-statement-location, .square-statement-footer) {
+  margin-inline-start: var(--square-feed-indent);
+}
+
+.square-statement-card.is-feed-post .square-feed-caption .square-statement-text {
+  margin: 0;
+  font-size: 14px;
+  line-height: var(--square-feed-body-line);
+}
+
+.square-feed-caption .qzone-inline-emoticon {
+  inline-size: 18px;
+  block-size: 18px;
+  vertical-align: -3px;
+}
+
+.square-feed-caption > .is-truncated {
+  max-block-size: calc(5 * var(--square-feed-body-line));
+  overflow: clip;
+}
+
+.square-feed-caption-toggle {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 28px;
+  padding: 0;
+  border: 0;
+  color: var(--brand-primary-press);
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.square-feed-caption-toggle:hover { text-decoration: underline; }
+
+.square-statement-card.is-feed-post > .square-statement-location {
+  max-inline-size: calc(100% - var(--square-feed-indent));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-feed-post.has-short-caption .square-statement-avatar-button { transform: none; }
+}

@@ -635,6 +635,8 @@
   "square.tapToRecord": "録音を開始するにはタップします",
   "square.tapToStop": "60秒まで止まるためにタップする",
   "square.comment": "コメント",
+  "square.expandText": "もっと見る",
+  "square.collapseText": "折りたたむ",
   "square.comments": "コメント",
   "square.commentSortLabel": "コメントの順序",
   "square.commentsHot": "上",

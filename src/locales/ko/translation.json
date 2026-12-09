@@ -635,6 +635,8 @@
   "square.tapToRecord": "녹음을 시작하기 위해 누르십시오",
   "square.tapToStop": "60초까지 멈추기 위해 탭",
   "square.comment": "댓글",
+  "square.expandText": "더 보기",
+  "square.collapseText": "접기",
   "square.comments": "댓글",
   "square.commentSortLabel": "댓글 순서",
   "square.commentsHot": "위",
