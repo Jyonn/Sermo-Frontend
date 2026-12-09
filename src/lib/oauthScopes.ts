@@ -3,7 +3,11 @@ export type OAuthDomain = typeof oauthDomains[number];
 export type OAuthScopeCatalogEntry = { scope: string; domain: OAuthDomain; action: "read" | "write" | "modify"; status: "legacy" | "implemented" | "planned" | "unsupported"; available: boolean };
 export type OAuthPermissionGroup = { key: OAuthDomain; scopes: string[] };
 const legacyScopes = ["profile", "email", "phone", "vip"];
-const describedScopes = [...legacyScopes, ...oauthDomains.flatMap(domain => ["read", "write", "modify"].map(action => `${domain}.${action}`)).filter(scope => scope !== "square.modify" && scope !== "personal.write")];
+const describedScopes = [
+  ...legacyScopes,
+  ...oauthDomains.flatMap(domain => ["read", "write", "modify"].map(action => `${domain}.${action}`)).filter(scope => scope !== "square.modify" && scope !== "personal.write"),
+  "contacts.friends.read",
+];
 export const legacyScopeCatalog: OAuthScopeCatalogEntry[] = legacyScopes.map(scope => ({ scope, domain: "personal", action: "read", status: "legacy", available: true }));
 
 // A deployment without the new metadata can describe only legacy identity scopes.

@@ -25,15 +25,17 @@ test('consent requires complete, unique, correctly grouped server permission met
   assert.equal(consentPermissionGroups(['chat.read'],[{key:'personal',scopes:['chat.read']}]),null);
   assert.equal(consentPermissionGroups(['square.modify'],[{key:'square',scopes:['square.modify']}]),null);
   assert.equal(consentPermissionGroups(['chat.send']),null);
+  assert.equal(consentPermissionGroups(['contacts.friends.read']),null);
+  assert.equal(consentPermissionGroups(['contacts.friends.read'],[{key:'personal',scopes:['contacts.friends.read']}]),null);
   assert.deepEqual(consentPermissionGroups(['profile','email']),[{key:'personal',scopes:['profile','email']}]);
 });
 
-test('all thirteen implemented permissions have Chinese and English consent descriptions',()=>{
+test('all implemented permissions have Chinese and English consent descriptions',()=>{
   const groups = [
     {key:'chat' as const,scopes:['chat.read','chat.write','chat.modify']},
     {key:'square' as const,scopes:['square.read','square.write']},
     {key:'submission' as const,scopes:['submission.read','submission.write','submission.modify']},
-    {key:'contacts' as const,scopes:['contacts.read','contacts.write','contacts.modify']},
+    {key:'contacts' as const,scopes:['contacts.read','contacts.write','contacts.modify','contacts.friends.read']},
     {key:'personal' as const,scopes:['personal.read','personal.modify']},
   ];
   const scopes=groups.flatMap(group=>group.scopes);

@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.09.7",
+  "id": "2026.12.09.8",
   "publishedAt": "2026-12-09",
   "locales": {
     "zh-CN": {
-      "title": "手势解锁布局",
+      "title": "好友列表授权",
       "items": [
-        "居中的手势解锁面板增加了上下留白。"
+        "获批的应用可单独申请读取好友列表，由你在登录时确认。"
       ]
     },
     "en": {
-      "title": "Gesture unlock layout",
+      "title": "Friend list permission",
       "items": [
-        "The centered gesture unlock panel has more space at the top and bottom."
+        "Approved apps can request access to your friend list, with your consent at sign-in."
       ]
     }
   }
