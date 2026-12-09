@@ -1,16 +1,20 @@
 .square-feed-photos {
   position: relative;
+  container-type: inline-size;
+  inline-size: 100%;
   min-inline-size: 0;
-  max-inline-size: 560px;
   margin-block-start: 12px;
 }
 
 .square-feed-photo-rail {
+  /* 60% of the previous single-photo preview height. */
+  --square-photo-height: min(45cqi, 207px);
   display: flex;
   gap: 8px;
 }
 
 .square-feed-photos.has-multiple .square-feed-photo-rail {
+  --square-photo-height: min(44.4cqi, 246px);
   overflow-x: auto;
   scrollbar-width: none;
   overscroll-behavior-x: contain;
@@ -20,9 +24,11 @@
 .square-feed-photo-rail::-webkit-scrollbar { display: none; }
 
 .square-feed-photo-rail > button {
-  flex: 0 0 min(100%, 460px);
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  block-size: var(--square-photo-height);
+  inline-size: min(80%, calc(var(--square-photo-height) * var(--square-photo-ratio)));
   min-inline-size: 0;
-  aspect-ratio: 4 / 3;
   overflow: hidden;
   padding: 0;
   border: 1px solid var(--line-soft);
@@ -32,8 +38,6 @@
 }
 
 .square-feed-photos.has-multiple .square-feed-photo-rail > button {
-  flex-basis: min(74%, 410px);
-  aspect-ratio: 1;
   scroll-snap-align: start;
 }
 

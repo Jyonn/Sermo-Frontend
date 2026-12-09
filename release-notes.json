@@ -1,19 +1,17 @@
 {
-  "id": "2026.12.08.8",
-  "publishedAt": "2026-12-08",
+  "id": "2026.12.09.1",
+  "publishedAt": "2026-12-09",
   "locales": {
     "zh-CN": {
-      "title": "聊天稳定性修复",
+      "title": "广场图片预览",
       "items": [
-        "修复聊天输入框重复更新导致的页面崩溃。",
-        "页面运行异常时，可直接重试当前页面。"
+        "广场图片预览更紧凑，横滑列表铺满发言内容宽度，每张图按自身比例调整宽度。"
       ]
     },
     "en": {
-      "title": "Chat stability fixes",
+      "title": "Square photo previews",
       "items": [
-        "Fixed a crash caused by repeated chat composer layout updates.",
-        "Retrying after a runtime error reopens the current page."
+        "Square photo previews are more compact, with adaptive photo widths and a full-width scrolling gallery."
       ]
     }
   }
