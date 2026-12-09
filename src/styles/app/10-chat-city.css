@@ -2119,6 +2119,12 @@ html[data-theme="dark"] .personalization-bubble-stage {
   text-align: center;
 }
 
+.gesture-unlock-stage {
+  min-height: 0;
+  margin: auto;
+  grid-template-rows: auto auto auto;
+}
+
 .gesture-lock-heading {
   align-self: end;
   display: grid;

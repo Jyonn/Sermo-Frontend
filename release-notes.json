@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.09.5",
+  "id": "2026.12.09.6",
   "publishedAt": "2026-12-09",
   "locales": {
     "zh-CN": {
-      "title": "聊天背景温度",
+      "title": "手势解锁布局",
       "items": [
-        "天气背景会在输入框上方显示所选城市与当前气温。"
+        "手势解锁区域在宽屏和高屏上整体居中。"
       ]
     },
     "en": {
-      "title": "Chat wallpaper temperature",
+      "title": "Gesture unlock layout",
       "items": [
-        "Weather wallpapers show the selected city and its current temperature above the message composer."
+        "Gesture unlock is centered on wide and tall screens."
       ]
     }
   }

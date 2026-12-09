@@ -441,7 +441,7 @@ export function GestureUnlockScreen({ scope, preference, userName, onUnlocked, o
 
   return (
     <main className="gesture-lock-screen" data-overlay-layer>
-      <section className="gesture-lock-stage" ref={stageRef} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <section className="gesture-lock-stage gesture-unlock-stage" ref={stageRef} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <header className="gesture-lock-heading">
           <h1 id={titleId}>{t("gesture.title")}</h1>
           <p>{userName ? t("gesture.welcomeUser", { name: userName }) : t("gesture.welcome")}</p>
