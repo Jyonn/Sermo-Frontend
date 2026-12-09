@@ -6,6 +6,7 @@ import { dropShareUrl } from "./dropPicker";
 import { i18n, type TranslationKey } from "./language";
 import { formatMentionTokens } from "./mentions";
 import { monifaShareUrl } from "./monifa";
+import { pagoraShareReference } from "./pagoraShare";
 import { socialSharePlatform } from "./socialSharePresentation";
 import { stillfolioShareUrl } from "./stillfolioPicker";
 import { invitationResponseText } from "./systemMessage";
@@ -42,6 +43,8 @@ const linkTags: Record<string, Tag> = {
   xiaohongshu_video: ["chat.preview.xiaohongshuVideo", "smart_display"],
   xiaohongshu_gallery: ["chat.preview.xiaohongshuGallery", "photo_library"],
   stillfolio_collection: ["chat.preview.stillfolio", "collections"],
+  pagora_book: ["pagora.shareBook", "menu_book"],
+  pagora_excerpt: ["pagora.shareExcerpt", "format_quote"],
 };
 
 function linkTag(text: string, preview?: LinkPreviewDTO | null): Tag | undefined {
@@ -64,6 +67,8 @@ function linkTag(text: string, preview?: LinkPreviewDTO | null): Tag | undefined
   if (dropShareUrl(url)) return ["drop.diaryTitle", "book"];
   if (monifaShareUrl(url)) return ["monifa.shared", "key"];
   if (stillfolioShareUrl(url)) return linkTags.stillfolio_collection;
+  const pagora = pagoraShareReference(rawUrl) || pagoraShareReference(url);
+  if (pagora) return linkTags[`pagora_${pagora.kind}`];
 
   let parsed: URL;
   try {
@@ -92,6 +97,7 @@ function compactText(value: unknown) {
 
 function linkDescription(preview?: LinkPreviewDTO | null) {
   const data = preview?.provider_data;
+  if (data?.provider === "pagora_book" || data?.provider === "pagora_excerpt") return "";
   const title = compactText(data?.title) || compactText(preview?.title);
   const artists = data && "artists" in data && Array.isArray(data.artists)
     ? data.artists.map(compactText).filter(Boolean).join(i18n.t("common.nameSeparator")) : "";

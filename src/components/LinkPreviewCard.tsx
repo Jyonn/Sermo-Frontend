@@ -7,9 +7,11 @@ import {CURRENT_RELEASE} from '../lib/pwaUpdate';
 import {needsContentUpgrade} from '../lib/contentCompatibility';
 import {dropShareUrl} from '../lib/dropPicker';
 import {monifaShareUrl} from '../lib/monifa';
+import {pagoraShareReference} from '../lib/pagoraShare';
 import {isPockloSong} from '../lib/pockloSong';
 import {DropDiaryCard} from './DropDiaryCard';
 import {MonifaOtpCard} from './MonifaOtpCard';
+import {PagoraShareCard} from './PagoraShareCard';
 import {PockloSongCard} from './PockloSongCard';
 import {isPockloShare,PockloShareCard} from './PockloShareCard';
 import {isMusicData,MusicPreview} from './NeteaseMusicPreview';
@@ -35,6 +37,7 @@ export const LinkPreviewCard=memo(function LinkPreviewCard({preview,url='',messa
   const musicSource=typeof messageId==='number'?{surface:'chat' as const,source_id:messageId}:
     statementId!==undefined?{surface:'square' as const,source_id:statementId}:undefined;
   const drop=dropShareUrl(url)||dropShareUrl(currentUrl),monifa=monifaShareUrl(url)||monifaShareUrl(currentUrl);
+  const pagora=pagoraShareReference(url)||pagoraShareReference(currentUrl);
   useEffect(()=>setResolved(preview??null),[preview]);
   useEffect(()=>{
     if(!root)return;
@@ -43,7 +46,7 @@ export const LinkPreviewCard=memo(function LinkPreviewCard({preview,url='',messa
     return()=>observer.disconnect();
   },[root]);
   useEffect(()=>{
-    if(!active||!visible||drop||monifa||!pending)return;
+    if(!active||!visible||drop||monifa||pagora||!pending)return;
     let cancelled=false,attempts=0,timer:ReturnType<typeof setTimeout>|undefined;
     const poll=async()=>{
       try{
@@ -56,13 +59,14 @@ export const LinkPreviewCard=memo(function LinkPreviewCard({preview,url='',messa
       if(++attempts<40)timer=setTimeout(()=>void poll(),2000);
     };
     timer=setTimeout(()=>void poll(),900);return()=>{cancelled=true;clearTimeout(timer)};
-  },[active,visible,drop,monifa,pending,social,currentUrl,messageId]);
+  },[active,visible,drop,monifa,pagora?.url,pending,social,currentUrl,messageId]);
 
   // Keep the card itself as the root in chat so existing bubble skins still apply.
   function content(){
     if(needsContentUpgrade(resolved?.min_client_version,CURRENT_RELEASE.id))return <UnsupportedContentNotice minVersion={resolved?.min_client_version} title={resolved?.title||resolved?.site_name} url={currentUrl}/>;
     if(drop)return <DropDiaryCard url={drop}/>;
     if(monifa)return <MonifaOtpCard url={monifa}/>;
+    if(pagora)return <PagoraShareCard key={pagora.url} url={pagora.url} kind={pagora.kind}/>;
     if(social)return <SocialLinkPreview preview={resolved} url={currentUrl} rootRef={setRoot} onPreviewChange={setResolved}
       parsing={pending||sending} fitMedia={fitMedia} embeddedCover={presentation==='cover'} {...chatMedia}/>;
     const data=resolved?.provider_data;

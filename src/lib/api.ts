@@ -1755,6 +1755,12 @@ export const api = {
     });
   },
 
+  getPagoraSharePreview(url: string, signal?: AbortSignal) {
+    return request<import("./pagoraShare").PagoraSharePreview>("/messages/pagora-preview", {
+      method: "POST", auth: true, body: { text: url }, signal,
+    });
+  },
+
   resolveExternalMedia(text: string) {
     return request<LinkPreviewDTO & { supported?: boolean }>("/messages/external-media-preview", {
       method: "POST",

@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.09.9",
+  "id": "2026.12.09.10",
   "publishedAt": "2026-12-09",
   "locales": {
     "zh-CN": {
-      "title": "同应用好友",
+      "title": "Pagora 分享卡片",
       "items": [
-        "应用可在你授权后找到同一空间中也绑定了该应用的好友。"
+        "聊天和广场能预览 Pagora 的书籍与书摘分享。"
       ]
     },
     "en": {
-      "title": "Friends on the same app",
+      "title": "Pagora share cards",
       "items": [
-        "With your permission, apps can find friends in the same space who also linked that app."
+        "Preview Pagora books and excerpts shared in chats and Square."
       ]
     }
   }
