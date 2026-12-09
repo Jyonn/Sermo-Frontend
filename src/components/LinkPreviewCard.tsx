@@ -1,4 +1,4 @@
-import {memo,useEffect,useState} from 'react';
+import {memo,useCallback,useEffect,useState} from 'react';
 import type {LinkPreviewDTO} from '../types';
 import {api} from '../lib/api';
 import {usePageActive} from '../lib/pageActivity';
@@ -23,22 +23,46 @@ import {UnsupportedContentNotice} from './UnsupportedContentNotice';
 import './LinkPreviewCard.css';
 import {SocialLinkPreview} from './SocialLinkPreview';
 import {isSocialUrl} from '../lib/socialSharePresentation';
+import {useAuth} from '../lib/auth';
+import {ShareResourceCache} from '../lib/shareResourceCache';
 
 function hostname(url:string){try{return new URL(url).hostname.replace(/^www\./,'')}catch{return ''}}
 
+const READY_PREVIEW_TTL = 120_000;
+const cardPreviews = new ShareResourceCache<LinkPreviewDTO>(192);
+
 /** One link lifecycle and provider dispatcher for chat, shares, composers and feeds. */
 export const LinkPreviewCard=memo(function LinkPreviewCard({preview,url='',messageId,statementId,sending=false,fitMedia=false,presentation='card',onReplyMedia}:{preview?:LinkPreviewDTO|null;url?:string;messageId?:number|string;statementId?:number;sending?:boolean;fitMedia?:boolean;presentation?:'card'|'cover';onReplyMedia?:()=>void}){
-  const {t}=useI18n(),active=usePageActive();
-  const [resolved,setResolved]=useState(preview??null),[root,setRoot]=useState<HTMLElement|null>(null),[visible,setVisible]=useState(false);
-  const currentUrl=resolved?.url||preview?.url||url;
+  const {t}=useI18n(),active=usePageActive(),{session}=useAuth();
+  const scope=session?`${session.user.space_id}:${session.user.user_id}`:'';
+  const referenceUrl=url||preview?.url||'';
+  const key=scope&&referenceUrl?`${scope}|${referenceUrl}`:'';
+  const [updated,setUpdated]=useState<{key:string;value:LinkPreviewDTO;source:typeof preview}>();
+  const [root,setRoot]=useState<HTMLElement|null>(null),[visible,setVisible]=useState(false);
+  const network=updated?.key===key&&updated.source===preview ? updated.value : null;
+  const incoming=network??preview??null;
+  const cached=key?cardPreviews.get(key):undefined;
+  const resolved=incoming?.status==='ready' ? incoming : cached??incoming;
+  const currentUrl=resolved?.url||referenceUrl;
   const social=isSocialUrl(currentUrl);
-  const pending=resolved?.status==='pending'||resolved?.parsing===true;
+  const pending=incoming?.status==='pending'||incoming?.parsing===true;
+  const waiting=pending||(!incoming&&!social&&!sending);
+  const hasCachedPreview=Boolean(cached);
   const chatMedia = {chatPreview: messageId !== undefined, onReply: onReplyMedia};
   const musicSource=typeof messageId==='number'?{surface:'chat' as const,source_id:messageId}:
     statementId!==undefined?{surface:'square' as const,source_id:statementId}:undefined;
   const drop=dropShareUrl(url)||dropShareUrl(currentUrl),monifa=monifaShareUrl(url)||monifaShareUrl(currentUrl);
   const pagora=pagoraShareReference(url)||pagoraShareReference(currentUrl);
-  useEffect(()=>setResolved(preview??null),[preview]);
+  const acceptPreview=useCallback((next:LinkPreviewDTO)=>{
+    if(key&&next.status==='ready')cardPreviews.remember(key,{value:next,validUntil:performance.now()+READY_PREVIEW_TTL});
+    if(key&&(next.status==='failed'||next.status==='none'))cardPreviews.invalidate(key);
+    setUpdated({key,value:next,source:preview});
+  },[key,preview]);
+  useEffect(()=>{
+    if(key&&preview?.status==='ready'&&!cardPreviews.get(key)){
+      cardPreviews.remember(key,{value:preview,validUntil:performance.now()+READY_PREVIEW_TTL});
+    }
+  },[key,preview]);
   useEffect(()=>{
     if(!root)return;
     const observer=new IntersectionObserver(([entry])=>setVisible(entry.isIntersecting),{rootMargin:'160px'});
@@ -46,28 +70,28 @@ export const LinkPreviewCard=memo(function LinkPreviewCard({preview,url='',messa
     return()=>observer.disconnect();
   },[root]);
   useEffect(()=>{
-    if(!active||!visible||drop||monifa||pagora||!pending)return;
+    if(!active||(!visible&&!hasCachedPreview)||!key||drop||monifa||pagora||!waiting)return;
     let cancelled=false,attempts=0,timer:ReturnType<typeof setTimeout>|undefined;
     const poll=async()=>{
       try{
-        const next=typeof messageId==='number'?await api.getMessageLinkPreview(messageId):await api.resolveExternalMedia(currentUrl);
+        const next=typeof messageId==='number'?await api.getMessageLinkPreview(messageId,scope):await api.resolveExternalMedia(referenceUrl,scope);
         if(cancelled)return;
-        setResolved(next);
+        acceptPreview(next);
         if(next.status!=='pending'&&!next.parsing)return;
         if(social)attempts=0;
       }catch{if(cancelled)return}
       if(++attempts<40)timer=setTimeout(()=>void poll(),2000);
     };
     timer=setTimeout(()=>void poll(),900);return()=>{cancelled=true;clearTimeout(timer)};
-  },[active,visible,drop,monifa,pagora?.url,pending,social,currentUrl,messageId]);
+  },[active,visible,hasCachedPreview,key,drop,monifa,pagora?.url,waiting,social,scope,referenceUrl,messageId,acceptPreview]);
 
   // Keep the card itself as the root in chat so existing bubble skins still apply.
   function content(){
     if(needsContentUpgrade(resolved?.min_client_version,CURRENT_RELEASE.id))return <UnsupportedContentNotice minVersion={resolved?.min_client_version} title={resolved?.title||resolved?.site_name} url={currentUrl}/>;
     if(drop)return <DropDiaryCard url={drop}/>;
-    if(monifa)return <MonifaOtpCard url={monifa}/>;
+    if(monifa)return <MonifaOtpCard key={key} url={monifa}/>;
     if(pagora)return <PagoraShareCard key={pagora.url} url={pagora.url} kind={pagora.kind}/>;
-    if(social)return <SocialLinkPreview preview={resolved} url={currentUrl} rootRef={setRoot} onPreviewChange={setResolved}
+    if(social)return <SocialLinkPreview key={key} preview={resolved} url={currentUrl} rootRef={setRoot} onPreviewChange={acceptPreview}
       parsing={pending||sending} fitMedia={fitMedia} embeddedCover={presentation==='cover'} {...chatMedia}/>;
     const data=resolved?.provider_data;
     if(resolved?.status==='ready'){

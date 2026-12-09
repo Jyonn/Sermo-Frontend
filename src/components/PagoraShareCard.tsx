@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import pagoraLogo from "../assets/pagora-logo.svg";
-import { api } from "../lib/api";
 import { useI18n } from "../lib/language";
 import { usePageActive } from "../lib/pageActivity";
-import type { PagoraSharePreview } from "../lib/pagoraShare";
+import { usePagoraSharePreview } from "../lib/pagoraShareResource";
 import "./PagoraShareCard.css";
 
 function ShareImage({ url, fallback, className }: { url: string; fallback: ReactNode; className: string }) {
@@ -23,25 +22,13 @@ export function PagoraShareCard({ url, kind }: { url: string; kind: "book" | "ex
   const active = usePageActive();
   const root = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
-  const [preview, setPreview] = useState<PagoraSharePreview | null>(null);
+  const preview = usePagoraSharePreview(url, visible && active);
   useEffect(() => {
     if (!root.current) return;
     const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { rootMargin: "120px" });
     observer.observe(root.current);
     return () => observer.disconnect();
   }, []);
-  useEffect(() => {
-    setPreview(null);
-    if (!visible || !active) return;
-    const controller = new AbortController();
-    api.getPagoraSharePreview(url, controller.signal).then((result) => {
-      if (!controller.signal.aborted) setPreview(result);
-    }).catch(() => {
-      if (!controller.signal.aborted) setPreview({ status: "error" });
-    });
-    return () => controller.abort();
-  }, [active, visible, url]);
-
   const ready = preview?.status === "ready" ? preview : null;
   const book = ready?.kind === "book" ? ready : null;
   const excerpt = ready?.kind === "excerpt" ? ready : null;

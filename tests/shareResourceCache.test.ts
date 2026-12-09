@@ -34,3 +34,19 @@ test('invalidating a share prevents an in-flight response from restoring it', as
   await request;
   assert.equal(cache.get('share'), undefined);
 });
+
+test('a cached card is readable while refresh runs and an unavailable result replaces it', async () => {
+  let now = 0;
+  const cache = new ShareResourceCache<string>(4, () => now);
+  cache.remember('account:share', { value: 'original card', validUntil: 80 });
+  let finish: (value: { value: string; validUntil: number }) => void = () => {};
+  const refresh = cache.load('account:share', () => new Promise(resolve => { finish = resolve; }), true);
+  await Promise.resolve();
+  assert.equal(cache.get('account:share'), 'original card');
+  assert.equal(cache.get('other:share'), undefined);
+  finish({ value: 'gone', validUntil: 100 });
+  await refresh;
+  assert.equal(cache.get('account:share'), 'gone');
+  now = 100;
+  assert.equal(cache.get('account:share'), undefined);
+});

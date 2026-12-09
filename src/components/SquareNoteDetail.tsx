@@ -9,7 +9,7 @@ import {UserAvatar} from './UserAvatar';
 import {AccountRoleBadge} from './AccountRoleBadge';
 import {LinkPreviewCard} from './LinkPreviewCard';
 import {socialShareCaption} from '../lib/socialSharePresentation';
-import {isStillfolioCollection,revalidateCollection} from './StillfolioPreview';
+import {isStillfolioCollection,useStillfolioCollection} from './StillfolioPreview';
 import {MediaLightbox, type MediaLightboxItem} from './ImageLightbox';
 import {MediaMetadataPanel} from './MediaMetadataPanel';
 import {MediaWaitFeedback} from './MediaWaitFeedback';
@@ -48,11 +48,11 @@ export function SquareNoteDetailHeader({panel, onDismiss, children}: {
 export function SquareNoteDetail(p:Props){
   const {t,language}=useI18n(),s=p.statement;
   const initial=s.external_media?.status==='ready'&&isStillfolioCollection(s.external_media.provider_data)?s.external_media.provider_data:null;
-  const [collection,setCollection]=useState(initial),[index,setIndex]=useState(0),[lightbox,setLightbox]=useState<number|null>(null),[info,setInfo]=useState(false);
+  const collection=useStillfolioCollection(initial,s.external_media?.preview_id);
+  const [index,setIndex]=useState(0),[lightbox,setLightbox]=useState<number|null>(null),[info,setInfo]=useState(false);
   const [imageRatios,setImageRatios]=useState<Record<string,number>>({});
   const track=useRef<HTMLDivElement>(null),comments=useRef<HTMLDivElement>(null);
   const currentIndex=useRef(index);currentIndex.current=index;
-  useEffect(()=>{setCollection(initial);if(!initial||!s.external_media?.preview_id)return;let live=true;void revalidateCollection(s.external_media.preview_id).then(next=>{if(live&&next?.canonical_url===initial.canonical_url)setCollection(next)}).catch(()=>undefined);return()=>{live=false}},[initial,s.external_media?.preview_id]);
   const photos=useMemo(()=>squareNotePhotos(s,collection),[s,collection]);
   useEffect(()=>{setIndex(current=>Math.max(0,Math.min(current,photos.length-1)))},[photos.length]);
   useLayoutEffect(()=>{const el=track.current;if(!el)return;const align=()=>{el.scrollLeft=el.clientWidth*currentIndex.current};align();const observer=new ResizeObserver(align);observer.observe(el);return()=>observer.disconnect()},[photos.length]);

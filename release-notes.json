@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.09.11",
+  "id": "2026.12.09.12",
   "publishedAt": "2026-12-09",
   "locales": {
     "zh-CN": {
-      "title": "Pagora 分享卡片",
+      "title": "链接卡片加载",
       "items": [
-        "聊天与广场的 Pagora 卡片现已加入正式标志，并重新排版封面与书摘。"
+        "再次打开链接卡片会优先展示缓存。聊天中的 Pagora 卡片会给头像留出空间。"
       ]
     },
     "en": {
-      "title": "Pagora share cards",
+      "title": "Link card loading",
       "items": [
-        "Pagora cards in chats and Square now feature the official logo and redesigned book and excerpt layouts."
+        "Link cards can show cached previews when reopened. Pagora cards in chats leave room for avatars."
       ]
     }
   }

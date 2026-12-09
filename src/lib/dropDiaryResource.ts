@@ -5,6 +5,7 @@ import {remainingShareSeconds, type DropDiaryPreview} from './dropDiary';
 import {ShareResourceCache} from './shareResourceCache';
 
 const REVALIDATE_MS = 60_000;
+const MAX_CACHE_AGE_MS = 2 * REVALIDATE_MS;
 type DiaryRead = {key: string; data: DropDiaryPreview; deadline: number; refreshAt: number};
 const previews = new ShareResourceCache<DiaryRead>();
 
@@ -61,7 +62,8 @@ export function useDropDiary(url: string, enabled: boolean, detail = false) {
         } else {
           result = await previews.load(key, async () => {
             const value = await readDiary(url, scope, key, false, new AbortController());
-            return {value, validUntil: value.data.status === 'error' ? 0 : value.refreshAt};
+            if (value.data.status === 'error') throw new Error('Diary preview unavailable');
+            return {value, validUntil: value.deadline ? Math.min(value.deadline, performance.now() + MAX_CACHE_AGE_MS) : value.refreshAt};
           }, refresh);
         }
         if (!active || version !== generation) return;
@@ -74,7 +76,9 @@ export function useDropDiary(url: string, enabled: boolean, detail = false) {
         }
       } catch {
         if (!active || version !== generation) return;
-        setRead({key, data: {status: 'error'}, deadline: 0, refreshAt: 0});
+        const cached = detail ? undefined : previews.get(key);
+        lastDeadline = cached?.deadline ?? lastDeadline;
+        setRead(cached ?? {key, data: {status: 'error'}, deadline: 0, refreshAt: 0});
         timer = setTimeout(() => void load(true), REVALIDATE_MS);
       }
     }
@@ -91,7 +95,7 @@ export function useDropDiary(url: string, enabled: boolean, detail = false) {
     };
   }, [url, scope, key, enabled, detail, revision]);
 
-  const current = read?.key === key ? read : undefined;
+  const current = read?.key === key ? read : !detail && key ? previews.get(key) : undefined;
   useEffect(() => {
     if (!enabled || current?.data.status !== 'ready') return;
     const {deadline} = current;

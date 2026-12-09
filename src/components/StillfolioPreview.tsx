@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
+import { useAuth } from "../lib/auth";
+import { ShareResourceCache } from "../lib/shareResourceCache";
 import type { StillfolioCollectionDTO } from "../types";
 import { ImageLightbox } from "./ImageLightbox";
 import { useI18n } from "../lib/language";
@@ -19,36 +21,38 @@ export function isStillfolioCollection(value: unknown): value is StillfolioColle
   } catch { return false; }
 }
 
-const collectionChecks = new Map<number, { expiresAt: number; request: Promise<StillfolioCollectionDTO | null> }>();
+const collections = new ShareResourceCache<StillfolioCollectionDTO | null>();
 
-export function revalidateCollection(previewId: number) {
-  const cached = collectionChecks.get(previewId);
-  if (cached && cached.expiresAt > Date.now()) return cached.request;
-  const request = api.refreshExternalMedia(previewId).then((preview) =>
-    isStillfolioCollection(preview.provider_data) ? preview.provider_data : null,
-  ).catch((error) => { collectionChecks.delete(previewId); throw error; });
-  if (collectionChecks.size >= 100) collectionChecks.delete(collectionChecks.keys().next().value!);
-  collectionChecks.set(previewId, { expiresAt: Date.now() + 60_000, request });
-  return request;
+export function useStillfolioCollection(initial: StillfolioCollectionDTO | null, previewId?: number) {
+  const { session } = useAuth();
+  const scope = session ? `${session.user.space_id}:${session.user.user_id}` : "";
+  const url = initial?.canonical_url;
+  const key = scope && url ? `${scope}|${url}` : "";
+  const [loaded, setLoaded] = useState<{ key: string; collection: StillfolioCollectionDTO }>();
+  useEffect(() => {
+    if (!key || !previewId) return;
+    let active = true;
+    void collections.load(key, async () => {
+      const preview = await api.refreshExternalMedia(previewId, false, false, scope);
+      const data = preview.provider_data;
+      const next = preview.status === "ready" && isStillfolioCollection(data) && data.canonical_url === url ? data : null;
+      return { value: next, validUntil: performance.now() + 60_000 };
+    }).then((collection) => {
+      if (active && collection) setLoaded({ key, collection });
+    }).catch(() => undefined);
+    return () => { active = false; };
+  }, [key, url, previewId, scope]);
+  return key ? collections.get(key) ?? (loaded?.key === key ? loaded.collection : initial) : initial;
 }
 
 export function StillfolioPreview({ collection: initialCollection, previewId }: { collection: StillfolioCollectionDTO; previewId?: number }) {
   const { t } = useI18n();
-  const [collection, setCollection] = useState(initialCollection);
+  const collection = useStillfolioCollection(initialCollection, previewId) ?? initialCollection;
   const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(0);
   useEffect(() => {
-    setCollection(initialCollection);
-    if (!previewId) return;
-    let active = true;
-    void revalidateCollection(previewId).then((next) => {
-      if (active && next && next.canonical_url === initialCollection.canonical_url) {
-        setCollection(next);
-        setIndex((current) => Math.max(0, Math.min(current, next.images.length - 1)));
-      }
-    }).catch(() => undefined);
-    return () => { active = false; };
-  }, [initialCollection, previewId]);
+    setIndex((current) => Math.max(0, Math.min(current, collection.images.length - 1)));
+  }, [collection.images.length]);
   const title = collection.title || "留幅作品集";
   const images = collection.images;
   return <>

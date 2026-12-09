@@ -1,3 +1,22 @@
+.message-sender-group:has(.pagora-share-card) {
+  inline-size: min(100%, calc(23.75rem + 38px));
+}
+
+.message-sender-group:has(.pagora-share-card) > .message-bubbles {
+  flex: 1;
+  container-type: inline-size;
+}
+
+.message-bubble.is-link-preview > .message-text-stack.has-link-preview:has(> .pagora-share-card) {
+  inline-size: min(23.75rem, 100cqi);
+  max-inline-size: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.message-text-stack > .pagora-share-card {
+  inline-size: 100%;
+}
+
 .pagora-share-card {
   --pagora-paper: #fcf8ec;
   --pagora-ink: #243229;

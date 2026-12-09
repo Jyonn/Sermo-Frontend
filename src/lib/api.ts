@@ -547,7 +547,7 @@ export const api = {
   saveBirthdayLetterDraft(userId:number, platform:boolean, body:{birthday_year:number;title:string;body:string}) {
     return request<import('./birthdayTypes').BirthdayLetterDraft>(platform?`/platform-admin/members/${userId}/birthday-letter`:`/spaces/admin/users/${userId}/birthday-letter`,{platformAdminAuth:platform,adminAuth:!platform,method:'POST',body});
   },
-  getMonifaOtp(url:string,signal?:AbortSignal){return request<import('./monifa').MonifaOtp>('/messages/monifa-otp',{method:'POST',body:{text:url},auth:true,signal})},
+  getMonifaOtp(url:string,signal?:AbortSignal,expectedScope?:string){return request<import('./monifa').MonifaOtp>('/messages/monifa-otp',{method:'POST',body:{text:url},auth:true,signal,expectedScope})},
   getResourceCollection(slug: string, signal?: AbortSignal) {
     return request<import('../types').ResourceCollectionDTO>(`/resources/collections/${encodeURIComponent(slug)}`, { signal });
   },
@@ -1748,32 +1748,35 @@ export const api = {
     });
   },
 
-  getMessageLinkPreview(message_id: number) {
+  getMessageLinkPreview(message_id: number, expectedScope?: string) {
     return request<LinkPreviewDTO>("/messages/link-preview", {
       auth: true,
       query: { message_id },
+      expectedScope,
     });
   },
 
-  getPagoraSharePreview(url: string, signal?: AbortSignal) {
+  getPagoraSharePreview(url: string, signal?: AbortSignal, expectedScope?: string) {
     return request<import("./pagoraShare").PagoraSharePreview>("/messages/pagora-preview", {
-      method: "POST", auth: true, body: { text: url }, signal,
+      method: "POST", auth: true, body: { text: url }, signal, expectedScope,
     });
   },
 
-  resolveExternalMedia(text: string) {
+  resolveExternalMedia(text: string, expectedScope?: string) {
     return request<LinkPreviewDTO & { supported?: boolean }>("/messages/external-media-preview", {
       method: "POST",
       auth: true,
       body: { text },
+      expectedScope,
     });
   },
 
-  refreshExternalMedia(preview_id: number, force = false, confirmed=false) {
+  refreshExternalMedia(preview_id: number, force = false, confirmed=false, expectedScope?: string) {
     return request<LinkPreviewDTO & { supported?: boolean; refreshed?: boolean }>("/messages/external-media-preview/refresh", {
       method: "POST",
       auth: true,
       body: { preview_id, force, confirmed },
+      expectedScope,
     });
   },
 

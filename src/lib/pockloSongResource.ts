@@ -89,10 +89,12 @@ function useSongRead(reference: SongReference | null, enabled: boolean, fetchCov
           metadata.invalidate(key);
           covers.invalidate(key);
         }
-        if (live) setState({key, error: status, loading: false});
+        const song = metadata.get(key);
+        const lease = fetchCover ? covers.get(key) : undefined;
+        if (live) setState({key, song, cover: song && lease?.version === song.version ? lease.url : undefined, error: song ? undefined : status, loading: false});
       }
     }
-    if (refresh) setState({key, loading: true});
+    if (refresh) setState(current => current.key === key && current.song ? current : {key, loading: true});
     void load(token, id, key);
     return () => {live = false;};
   }, [key, token, id, version, enabled, fetchCover, revision]);
