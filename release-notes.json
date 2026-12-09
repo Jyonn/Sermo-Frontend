@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.09.6",
+  "id": "2026.12.09.7",
   "publishedAt": "2026-12-09",
   "locales": {
     "zh-CN": {
       "title": "手势解锁布局",
       "items": [
-        "手势解锁区域在宽屏和高屏上整体居中。"
+        "居中的手势解锁面板增加了上下留白。"
       ]
     },
     "en": {
       "title": "Gesture unlock layout",
       "items": [
-        "Gesture unlock is centered on wide and tall screens."
+        "The centered gesture unlock panel has more space at the top and bottom."
       ]
     }
   }
