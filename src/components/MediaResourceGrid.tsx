@@ -1,5 +1,6 @@
 import { forwardRef, useState, type ReactNode } from "react";
 import { RelativeDateSections } from "./RelativeDateSections";
+import type { ChatDateMagicWindow } from "../lib/chatDateMagic";
 
 export interface MediaResourceGridItem {
   id: string | number;
@@ -26,8 +27,9 @@ export const MediaResourceGrid = forwardRef<HTMLDivElement, {
   onSelect: (item: MediaResourceGridItem) => void;
   renderAction?: (item: MediaResourceGridItem) => ReactNode;
   onImageError?: (item: MediaResourceGridItem) => void;
-}>(function MediaResourceGrid({ items, highlightedId, onSelect, renderAction, onImageError }, ref) {
-  return <RelativeDateSections identity={(item) => item.id} items={items} timestamp={(item) => item.createdAt}>
+  dateMagic?: ChatDateMagicWindow | null;
+}>(function MediaResourceGrid({ items, highlightedId, onSelect, renderAction, onImageError, dateMagic }, ref) {
+  return <RelativeDateSections dateMagic={dateMagic} identity={(item) => item.id} items={items} timestamp={(item) => item.createdAt}>
     {(group) => <div className="shared-media-grid" ref={ref}>
       {group.map((item) => <article className={`shared-media-tile${highlightedId === item.id ? " is-highlighted" : ""}`} data-resource-id={item.id} key={item.id}>
         <button aria-label={item.label} className="shared-media-preview" onClick={() => onSelect(item)} type="button">

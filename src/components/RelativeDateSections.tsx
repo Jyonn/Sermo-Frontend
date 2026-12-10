@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
+import { magicChatDateLabel, type ChatDateMagicWindow } from "../lib/chatDateMagic";
 import { i18n, localeForLanguage, useI18n } from "../lib/language";
+import { ChatDateMagicMark } from "./ChatDateMagicMark";
 
 const BASE_TIME_ZONE = "Asia/Shanghai";
 
@@ -36,23 +38,30 @@ export function RelativeDateSections<T>({
   identity,
   children,
   className = "",
+  dateMagic,
 }: {
   items: T[];
   timestamp: (item: T) => number;
   identity: (item: T) => string | number;
   children: (items: T[], label: string) => ReactNode;
   className?: string;
+  dateMagic?: ChatDateMagicWindow | null;
 }) {
-  const { language } = useI18n();
-  const groups = new Map<string, T[]>();
+  const { language, locale } = useI18n();
+  const groups = new Map<string, { label: string; magic: boolean; items: T[] }>();
   items.forEach((item) => {
-    const label = relativeDateLabel(timestamp(item), language);
-    groups.set(label, [...(groups.get(label) ?? []), item]);
+    const time = timestamp(item);
+    const magic = magicChatDateLabel(dateMagic, time, locale);
+    const label = magic ?? relativeDateLabel(time, language);
+    const key = magic ? `magic:${dateMagic?.date}` : label;
+    const group = groups.get(key);
+    if (group) group.items.push(item);
+    else groups.set(key, { label, magic: Boolean(magic), items: [item] });
   });
   return <div className={`resource-date-sections ${className}`.trim()}>
-    {[...groups].map(([label, group]) => <section className="resource-date-section" key={`${label}:${identity(group[0])}`}>
-      <h3>{label}</h3>
-      {children(group, label)}
+    {[...groups].map(([key, group]) => <section className="resource-date-section" key={`${key}:${identity(group.items[0])}`}>
+      <h3>{group.magic ? <ChatDateMagicMark label={group.label} /> : group.label}</h3>
+      {children(group.items, group.label)}
     </section>)}
   </div>;
 }

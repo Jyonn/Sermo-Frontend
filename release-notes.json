@@ -1,16 +1,18 @@
 {
-  "id": "2026.12.11.1",
+  "id": "2026.12.11.2",
   "publishedAt": "2026-12-11",
   "locales": {
     "zh-CN": {
-      "title": "Pagora 镜像分享",
+      "title": "回到过去",
       "items": [
+        "获赠「回到过去」魔法的成员，当天的聊天消息会以特别样式显示为同年 1 月 1 日，次日零点恢复真实日期。",
         "Pagora 镜像站的书籍和书摘链接也能生成分享卡片，点击可从镜像站打开。"
       ]
     },
     "en": {
-      "title": "Pagora mirror shares",
+      "title": "Back in Time",
       "items": [
+        "Members granted Back in Time see that day’s chat messages dated January 1 with a special style. Real dates return at midnight Beijing time.",
         "Book and excerpt links from the Pagora mirror now generate share cards and open on the mirror."
       ]
     }

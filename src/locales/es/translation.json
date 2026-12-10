@@ -1,4 +1,11 @@
 {
+  "chat.dateMagic": "Viaje al pasado",
+  "management.dateMagicHint": "Los mensajes de este miembro del día elegido mostrarán el 1 de enero de ese año. La fecha real se restablece a medianoche, hora de Pekín.",
+  "management.dateMagicDate": "Fecha de activación",
+  "management.dateMagicGrant": "Conceder magia",
+  "management.dateMagicFailed": "No se pudo conceder la magia. Inténtalo de nuevo.",
+  "management.dateMagicGranted": "Viaje al pasado concedido para el {{date}}.",
+  "management.dateMagicAlreadyGranted": "Este miembro ya tiene Viaje al pasado para el {{date}}.",
   "chat.newMessageCount": "{{count}} mensajes nuevos",
   "chat.newMessageCount_one": "{{count}} mensaje nuevo",
   "chat.newMessageCount_other": "{{count}} mensajes nuevos",

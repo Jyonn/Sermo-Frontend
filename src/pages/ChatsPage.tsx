@@ -144,6 +144,8 @@ import { ApiError, api } from "../lib/api";
 import { createNoiseReducedAudioCapture, preferredAudioMimeType, readMicrophonePermission, requestMicrophoneAccess, type NoiseReducedAudioCapture } from "../lib/audioCapture";
 import { AUDIO_SPECTRUM_WINDOW_SIZE } from "../lib/audioSpectrum";
 import { useAuth } from "../lib/auth";
+import { isMagicChatTimestamp, magicChatDateLabel, magicChatTimestampLabel, type ChatDateMagicWindow } from "../lib/chatDateMagic";
+import { ChatDateMagicMark } from "../components/ChatDateMagicMark";
 import { buildChatCacheScope, chatCache, CHAT_LIST_UPDATED_EVENT, type ChatListUpdatedDetail } from "../lib/chatCache";
 import { applyChatMetadata, avatarPresenceClass } from "../lib/chatPresence";
 import { CHAT_SYNC_EVENT, type ChatSyncEventDetail } from "../lib/chatSync";
@@ -1490,6 +1492,7 @@ function groupRenderSignature(group: MessageGroup, enteringMessageIds: string[])
     avatarCacheKey: group.avatarCacheKey,
     avatarFrameStyle: group.avatarFrameStyle,
     dividerLabel: group.dividerLabel,
+    magicDivider: group.magicDivider,
     messages: group.messages.map((message) => ({
       clientId: message.clientId,
       kind: message.kind,
@@ -1832,6 +1835,12 @@ function MessageAvatarMentionTarget({ children, name, onMention, onOpenProfile }
   );
 }
 
+function MessageGroupDivider({ group }: { group: MessageGroup }) {
+  return group.dividerLabel ? <div className="day-divider">
+    {group.magicDivider ? <ChatDateMagicMark label={group.dividerLabel} /> : group.dividerLabel}
+  </div> : null;
+}
+
 const MessageGroupBlock = memo(function MessageGroupBlock({
   auditPreview,
   enteringMessageIds,
@@ -1887,7 +1896,7 @@ const MessageGroupBlock = memo(function MessageGroupBlock({
     );
     return (
       <div>
-        {group.dividerLabel ? <div className="day-divider">{group.dividerLabel}</div> : null}
+        <MessageGroupDivider group={group} />
         {auditPreview ? <AuditStandaloneMessage message={systemMessage} onOpenActions={onOpenActions}>{row}</AuditStandaloneMessage> : row}
       </div>
     );
@@ -1921,7 +1930,7 @@ const MessageGroupBlock = memo(function MessageGroupBlock({
     );
     return (
       <div>
-        {group.dividerLabel ? <div className="day-divider">{group.dividerLabel}</div> : null}
+        <MessageGroupDivider group={group} />
         {canOpenSubmission ? (
           <button
             aria-label={i18n.t("message.officialNotice.openSubmission")}
@@ -1978,7 +1987,7 @@ const MessageGroupBlock = memo(function MessageGroupBlock({
           <small>{i18n.t("submission.currentRoundPrivateHint")}</small>
         </header>
       ) : null}
-      {group.dividerLabel ? <div className="day-divider">{group.dividerLabel}</div> : null}
+      <MessageGroupDivider group={group} />
       <div className={`message-sender-group ${group.from}${selectionMode ? " is-selection-mode" : ""}${group.anonymousPersona ? " has-anonymous-persona" : ""}`}
         style={group.anonymousPersona ? anonymousPersonaStyle(group.anonymousPersona) : undefined}>
         {selectionMode && groupAvatar ? (
@@ -2108,18 +2117,23 @@ interface MessageGroup {
   isPermanentVip?: boolean;
   avatarFrameStyle?: ChatMessage["avatarFrameStyle"];
   dividerLabel?: string;
+  magicDivider?: boolean;
   submissionCurrent?: boolean;
   submissionCurrentStart?: boolean;
   submissionCurrentEnd?: boolean;
   messages: ChatMessage[];
 }
 
-function buildMessageGroups(sourceMessages: ChatMessage[], separateMessages = false): MessageGroup[] {
+function buildMessageGroups(sourceMessages: ChatMessage[], separateMessages = false, dateMagic?: ChatDateMagicWindow | null): MessageGroup[] {
   const messages = mergeBgmEntranceMessages(sourceMessages);
   const groups: MessageGroup[] = [];
   messages.forEach((message, index) => {
     const previous = messages[index - 1];
-    const dividerLabel = shouldShowThreadDivider(message, previous) ? formatThreadDivider(message.createdAt) : undefined;
+    const startsMagicDate = isMagicChatTimestamp(dateMagic, message.createdAt)
+      && (!previous || !isMagicChatTimestamp(dateMagic, previous.createdAt));
+    const showDivider = startsMagicDate || shouldShowThreadDivider(message, previous);
+    const magicLabel = showDivider ? magicChatTimestampLabel(dateMagic, message.createdAt, getActiveLocale()) : undefined;
+    const dividerLabel = showDivider ? magicLabel ?? formatThreadDivider(message.createdAt) : undefined;
     const lastGroup = groups[groups.length - 1];
     if (
       !separateMessages
@@ -2143,6 +2157,7 @@ function buildMessageGroups(sourceMessages: ChatMessage[], separateMessages = fa
       isPermanentVip: message.isPermanentVip,
       avatarFrameStyle: message.avatarFrameStyle,
       dividerLabel,
+      magicDivider: Boolean(magicLabel),
       messages: [message],
     });
   });
@@ -2593,7 +2608,7 @@ function LiveChatsPage({
   const navigate = useNavigate();
   const location = useLocation();
   const { chatId } = useParams();
-  const { session } = useAuth();
+  const { session, chatDateMagic } = useAuth();
   const submissionMode = purpose === "submission";
   const routeSearchParams = new URLSearchParams(location.search);
   const requestedSubmissionView = routeSearchParams.get("view");
@@ -4337,7 +4352,7 @@ function LiveChatsPage({
     });
   }, [selectedChat, selectedMessages]);
 
-  const messageGroups = useMemo(() => buildMessageGroups(selectedMessages), [selectedMessages]);
+  const messageGroups = useMemo(() => buildMessageGroups(selectedMessages, false, chatDateMagic), [selectedMessages, chatDateMagic, t]);
   const openConversationMedia = (uris: string[], index: number, metadata: Array<ImageMetadataDTO | null>, messageIds: Array<number | null>) => {
     const id = messageIds[index];
     const items: ChatPreviewImage[] = selectedMessages.flatMap(message => {
@@ -7863,6 +7878,10 @@ function LiveChatsPage({
     }
   };
 
+  const renderChatListTime = (chat: Chat) => {
+    const magicDate = magicChatDateLabel(chatDateMagic, chat.lastActivity, getActiveLocale());
+    return magicDate ? <ChatDateMagicMark label={magicDate} /> : formatChatListTime(chat.lastActivity);
+  };
   const renderChatItem = (chat: Chat, active: boolean) => {
     const counterparts = chat.submissionCounterparts ?? [];
     const counterpartNames = counterparts.map((member) => member.name).join(t("common.nameSeparator"));
@@ -7904,7 +7923,7 @@ function LiveChatsPage({
         </div>
       </div>
       <div className="chat-meta">
-        <div className="chat-time">{chat.time}</div>
+        <div className="chat-time">{renderChatListTime(chat)}</div>
         {chat.submission ? <span className={`submission-thread-status is-${chat.submission.status}`}>{submissionStatusLabel(chat.submission.status)}</span> : null}
         {chat.pinned ? <span className="chat-pin-label">{t("chat.pinned")}</span> : null}
       </div>
@@ -8822,7 +8841,7 @@ function LiveChatsPage({
           id: chat.id,
           title: chat.title,
           preview: chat.preview || chat.subtitle,
-          time: chat.time,
+          time: renderChatListTime(chat),
           pinned: chat.pinned,
           avatarUri: chat.avatarUri,
           avatarCacheKey: chat.avatarCacheKey,
@@ -8900,6 +8919,7 @@ function LiveChatsPage({
             backgroundUri={paintedChatBackgroundUri}
             weather={chatWeather}
             className="forward-bundle-chat-preview"
+            dateMagic={chatDateMagic}
             firstPersonUserId={currentUserId || null}
             messages={forwardBundleItemsAsMessages(forwardBundlePreview?.items ?? [])}
             onOpenImage={(uris, index, metadata = [], messageIds = []) => setImagePreview({ uris, index, metadata, messageIds })}
@@ -8921,6 +8941,7 @@ function LiveChatsPage({
         <ChatPreview
           backgroundTheme={currentUserMe?.chat_background_theme ?? "default"}
           backgroundUri={paintedChatBackgroundUri}
+          dateMagic={chatDateMagic}
           weather={chatWeather}
           className="pinned-message-chat-preview"
           firstPersonUserId={currentUserId}
@@ -9261,12 +9282,13 @@ function LiveChatsPage({
               </div>
             ) : null}
             {[MESSAGE_TYPE_IMAGE, MESSAGE_TYPE_VIDEO].includes(messageSearchType ?? -1) ? <MediaResourceGrid
+              dateMagic={chatDateMagic}
               highlightedId={messageSearchHighlightId}
               items={messageSearchMediaItems}
               onSelect={(item) => openMessageSearchMedia(Number(item.id))}
-            /> : messageSearchType === MESSAGE_TYPE_AUDIO ? <RelativeDateSections identity={(message) => message.message_id} items={messageSearchResults} timestamp={(message) => message.created_at}>
+            /> : messageSearchType === MESSAGE_TYPE_AUDIO ? <RelativeDateSections dateMagic={chatDateMagic} identity={(message) => message.message_id} items={messageSearchResults} timestamp={(message) => message.created_at}>
               {(group) => <div className="message-search-audio-grid">{group.map((message) => message.payload?.uri ? <SearchAudioTile avatarUri={message.user.avatar_uri} durationSeconds={message.payload.duration_seconds} key={message.message_id} name={message.user.name} onJump={() => revealMessageFromSearch(message.message_id)} src={message.payload.uri} /> : null)}</div>}
-            </RelativeDateSections> : <RelativeDateSections identity={(message) => message.message_id} items={messageSearchResults} timestamp={(message) => message.created_at}>
+            </RelativeDateSections> : <RelativeDateSections dateMagic={chatDateMagic} identity={(message) => message.message_id} items={messageSearchResults} timestamp={(message) => message.created_at}>
               {(group) => <div className="message-search-date-group">{group.map((message) => {
               const typeIcon = {
                 [MESSAGE_TYPE_TEXT]: "chat_bubble",
@@ -9330,6 +9352,7 @@ function LiveChatsPage({
       </SideDrawer>
       {searchPreviewSource ? <MediaLightbox
         chatPreview
+        dateMagic={chatDateMagic}
         index={messageSearchPreviewIndex}
         items={messageSearchMediaResults.map((message) => ({
           id: message.message_id,
@@ -9742,7 +9765,7 @@ function LiveChatsPage({
         type="file"
       />
       {imagePreview ? (
-        <ChatImagePreview key={`${imagePreview.chatId}:${imagePreview.uris[0]}`} chatId={imagePreview.fromPinned ? undefined : imagePreview.chatId} initialIndex={imagePreview.index}
+        <ChatImagePreview key={`${imagePreview.chatId}:${imagePreview.uris[0]}`} chatId={imagePreview.fromPinned ? undefined : imagePreview.chatId} dateMagic={chatDateMagic} initialIndex={imagePreview.index}
           originalIds={imagePreview.uris.map((uri, index) => imagePreview.messageIds[index] ?? uri)}
           images={imagePreview.mixedMedia ?? imagePreview.uris.map((uri, index) => {
             const message = selectedMessages.find((item) => item.id === imagePreview.messageIds[index]);
@@ -9760,6 +9783,7 @@ function LiveChatsPage({
       {videoPreview ? (
         <MediaLightbox
           chatPreview
+          dateMagic={chatDateMagic}
           key={videoPreview.uri}
           index={0}
           items={[{
@@ -10358,6 +10382,7 @@ export function ChatPreview({
   backgroundTheme = "default",
   backgroundUri,
   weather,
+  dateMagic,
   bare = false,
   className = "",
   firstPersonUserId,
@@ -10378,6 +10403,7 @@ export function ChatPreview({
   backgroundTheme?: ChatBackgroundTheme;
   backgroundUri?: string | null;
   weather?: WeatherCondition | null;
+  dateMagic?: ChatDateMagicWindow | null;
   bare?: boolean;
   className?: string;
   firstPersonUserId?: number | null;
@@ -10407,9 +10433,9 @@ export function ChatPreview({
     [firstPersonUserId, messages],
   );
   const groups = useMemo(() => {
-    const nextGroups = buildMessageGroups(mappedMessages, separateMessages);
+    const nextGroups = buildMessageGroups(mappedMessages, separateMessages, dateMagic);
     return showDividers ? nextGroups : nextGroups.map((group) => ({ ...group, dividerLabel: undefined }));
-  }, [mappedMessages, separateMessages, showDividers]);
+  }, [mappedMessages, separateMessages, showDividers, dateMagic]);
   const noop = () => undefined;
   const backgroundStyle = backgroundTheme === "custom" && backgroundUri
     ? ({ "--chat-background-image": `url("${backgroundUri.replace(/"/g, "%22")}")` } as CSSProperties)

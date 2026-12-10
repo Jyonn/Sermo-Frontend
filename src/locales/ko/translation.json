@@ -1,4 +1,11 @@
 {
+  "chat.dateMagic": "과거로 돌아가기",
+  "management.dateMagicHint": "이 멤버가 지정한 날에 주고받은 메시지는 같은 해 1월 1일로 표시됩니다. 베이징 시간 기준 다음 날 자정에 실제 날짜로 돌아갑니다.",
+  "management.dateMagicDate": "적용 날짜",
+  "management.dateMagicGrant": "마법 부여",
+  "management.dateMagicFailed": "마법을 부여하지 못했습니다. 다시 시도해 주세요.",
+  "management.dateMagicGranted": "{{date}}에 과거로 돌아가는 마법을 부여했습니다.",
+  "management.dateMagicAlreadyGranted": "이 멤버에게 이미 {{date}}의 과거로 돌아가는 마법이 부여되었습니다.",
   "chat.newMessageCount": "새 메시지 {{count}}개",
   "chat.newMessageCount_one": "새 메시지 {{count}}개",
   "chat.newMessageCount_other": "새 메시지 {{count}}개",

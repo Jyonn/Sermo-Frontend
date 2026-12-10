@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
+import type { ChatDateMagicWindow } from "../lib/chatDateMagic";
 import { isChatHistoryMedia, mergeChatImages, readNewerChatImagePage, readOlderChatMediaPage, type ChatPreviewImage } from "../lib/chatImageHistory";
 import { useI18n } from "../lib/language";
 import { showToast } from "../lib/toast";
@@ -7,10 +8,11 @@ import { MediaLightbox } from "./ImageLightbox";
 import type { ChatMessageDTO, ImageMetadataDTO, VideoMetadataDTO } from "../types";
 import { MediaMetadataPanel } from "./MediaMetadataPanel";
 
-export function ChatImagePreview({ images, initialIndex, chatId, originalIds, onClose, onJumpToMessage, onForwardMessage, onReplyMessage }: {
+export function ChatImagePreview({ images, initialIndex, chatId, dateMagic, originalIds, onClose, onJumpToMessage, onForwardMessage, onReplyMessage }: {
   images: ChatPreviewImage[];
   initialIndex: number;
   chatId?: number;
+  dateMagic?: ChatDateMagicWindow | null;
   originalIds?: Array<string | number>;
   onClose: () => void;
   onJumpToMessage?: (messageId: number) => void;
@@ -105,6 +107,7 @@ export function ChatImagePreview({ images, initialIndex, chatId, originalIds, on
     onBoundary={(direction) => void load(direction, true)}
     onJumpToMessage={active?.messageId && onJumpToMessage ? () => onJumpToMessage(active.messageId!) : undefined}
     chatPreview
+    dateMagic={dateMagic}
     onForward={source && !source.is_deleted && onForwardMessage ? () => onForwardMessage(source) : undefined}
     onReply={source && !source.is_deleted && onReplyMessage ? () => onReplyMessage(source) : undefined}
     navigationLabel={`${collectionIndex >= 0 ? collectionIndex + 1 : gallery.index + 1} / ${collectionIndex >= 0 ? collection.length : gallery.items.length}`} />;

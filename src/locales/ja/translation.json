@@ -1,4 +1,11 @@
 {
+  "chat.dateMagic": "過去へ戻る",
+  "management.dateMagicHint": "このメンバーが指定日に送受信したメッセージは、同じ年の1月1日として表示されます。北京時間の翌日午前0時に実際の日付に戻ります。",
+  "management.dateMagicDate": "適用日",
+  "management.dateMagicGrant": "魔法を授ける",
+  "management.dateMagicFailed": "魔法を授けられませんでした。もう一度お試しください。",
+  "management.dateMagicGranted": "{{date}} の「過去へ戻る」を授けました。",
+  "management.dateMagicAlreadyGranted": "このメンバーには {{date}} の「過去へ戻る」が既に授けられています。",
   "chat.newMessageCount": "新着メッセージ {{count}} 件",
   "chat.newMessageCount_one": "新着メッセージ {{count}} 件",
   "chat.newMessageCount_other": "新着メッセージ {{count}} 件",

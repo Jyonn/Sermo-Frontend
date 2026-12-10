@@ -1,4 +1,11 @@
 {
+  "chat.dateMagic": "Back in Time",
+  "management.dateMagicHint": "This member’s messages from the selected day will show January 1 of that year. Real dates return at midnight Beijing time.",
+  "management.dateMagicDate": "Effective date",
+  "management.dateMagicGrant": "Grant magic",
+  "management.dateMagicFailed": "Could not grant the magic. Try again.",
+  "management.dateMagicGranted": "Back in Time granted for {{date}}.",
+  "management.dateMagicAlreadyGranted": "This member already has Back in Time for {{date}}.",
   "chat.newMessageCount": "{{count}} new messages",
   "chat.newMessageCount_one": "{{count}} new message",
   "chat.newMessageCount_other": "{{count}} new messages",

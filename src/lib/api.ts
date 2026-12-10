@@ -1,6 +1,7 @@
 import { createResearchApi } from "./researchApi";
 import { isRecordShopReferenceArtist } from "./recordShopReferenceTheme";
 import type { ChatWeatherCity, ChatWeatherReply, HomeCity, WeatherCondition } from "./cityWeather";
+import type { ChatDateMagicWindow } from "./chatDateMagic";
 import { rememberAvatarFrames } from "./avatarFrameCache";
 import { mergeSessionUser } from "./sessionUser";
 import { sameSessionAccount, sessionRenewalId, withRequestDeadline } from "./sessionRenewal";
@@ -978,8 +979,8 @@ export const api = {
   },
 
   heartbeat(signal?: AbortSignal) {
-    return withRequestDeadline(8_000, deadline => request<Record<string, never>>(
-      "/users/heartbeat", { auth: true, method: "POST", signal: deadline },
+    return withRequestDeadline(8_000, deadline => request<{ chat_date_magic?: ChatDateMagicWindow[] }>(
+      "/users/heartbeat", { auth: true, method: "POST", query: { chat_date_magic: 1 }, signal: deadline },
     ), signal);
   },
 
@@ -2461,6 +2462,11 @@ export const api = {
   },
   getPlatformMemberChats(userId: number, signal?: AbortSignal) {
     return request<ChatDTO[]>(`/platform-admin/members/${userId}/chats`, { platformAdminAuth: true, signal });
+  },
+  grantChatDateMagic(spaceId: number, userId: number, date: string) {
+    return request<{ date: string; created: boolean }>(`/platform-admin/spaces/${spaceId}/members/${userId}/chat-date-magic`, {
+      method: "POST", platformAdminAuth: true, body: { date },
+    });
   },
   setFounderMedal(userId: number, year: number, enabled: boolean) {
     return request<{ founder_medal_years: number[] }>(`/platform-admin/members/${userId}/founder-medal`, {

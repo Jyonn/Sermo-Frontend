@@ -10,7 +10,7 @@ export interface ChatTargetPickerItem {
   id: number;
   title: string;
   preview: string;
-  time?: string;
+  time?: ReactNode;
   pinned?: boolean;
   avatarUri?: string | null;
   avatarCacheKey?: string | null;

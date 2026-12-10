@@ -24,6 +24,8 @@ import {ChatSharePicker} from './ChatSharePicker';
 import {useMediaDrawerCarousel} from './useMediaDrawerCarousel';
 import {isDesktopMediaPreview, useMediaDrawerGestures} from './useMediaDrawerGestures';
 import './MediaDrawer.css';
+import { magicChatTimestampLabel, type ChatDateMagicWindow } from '../lib/chatDateMagic';
+import { ChatDateMagicMark } from './ChatDateMagicMark';
 
 export interface MediaLightboxItem {
   id?: number | string;
@@ -82,6 +84,7 @@ export interface MediaLightboxProps {
   onForward?: () => void;
   onReply?: () => void;
   chatPreview?: boolean;
+  dateMagic?: ChatDateMagicWindow | null;
   forwardLink?: string;
   onApproachingStart?: () => void;
   onBoundary?: (direction: 'older' | 'newer') => void;
@@ -145,7 +148,7 @@ export function MediaDrawer(props: MediaLightboxProps) {
 
 function MediaDrawerContent({
   item, index, items, altPrefix, editor, fixedFitImage, initialInfo, source: platform, sharedDetail,
-  onClose, onIndexChange, onApproachingEnd, onApproachingStart, onJumpToMessage, onForward, onReply, chatPreview, forwardLink, onBoundary,
+  onClose, onIndexChange, onApproachingEnd, onApproachingStart, onJumpToMessage, onForward, onReply, chatPreview, dateMagic, forwardLink, onBoundary,
   hasNext, hasPrevious, loading, totalCount, navigationLabel, fileNamePrefix = 'frienden', historyKey,
 }: MediaLightboxProps & {item: MediaLightboxItem}) {
   const {locale, t} = useI18n();
@@ -380,6 +383,7 @@ function MediaDrawerContent({
     if (!date || !Number.isFinite(date.getTime())) return null;
     return {date, label: new Intl.DateTimeFormat(locale, {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'}).format(date)};
   }, [item.createdAt, locale]);
+  const magicTime = item.createdAt ? magicChatTimestampLabel(dateMagic, item.createdAt, locale) : undefined;
   const dimmed = immersive || adjusting;
   const loadingPhase = fixedFitImage || editor
     ? (gestures.fitted.width || adjusting ? 'idle' : 'loading')
@@ -545,7 +549,8 @@ function MediaDrawerContent({
             {!item.owner && platform?.logo && <img className="media-drawer-avatar" src={platform.logo} alt="" />}
             <span className="media-drawer-identity-text">
               <strong>{identityLabel}</strong>
-              {sentAt ? <time dateTime={sentAt.date.toISOString()}>{sentAt.label}</time>
+              {magicTime ? <small><ChatDateMagicMark label={magicTime} /></small>
+                : sentAt ? <time dateTime={sentAt.date.toISOString()}>{sentAt.label}</time>
                 : !fixedFitImage && (items.length > 1 || totalCount) ? <small>{navigationLabel ?? `${index + 1} / ${totalCount ?? items.length}`}</small> : null}
             </span>
             {onJumpToMessage && icon('arrow_outward')}

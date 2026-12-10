@@ -1,4 +1,11 @@
 {
+  "chat.dateMagic": "回到过去",
+  "management.dateMagicHint": "按北京时间生效。该成员当天收发的聊天消息会显示为同年 1 月 1 日，次日零点恢复真实日期。",
+  "management.dateMagicDate": "生效日期",
+  "management.dateMagicGrant": "赐予魔法",
+  "management.dateMagicFailed": "未能赐予魔法，请重试。",
+  "management.dateMagicGranted": "已赐予 {{date}} 的回到过去魔法。",
+  "management.dateMagicAlreadyGranted": "该成员已拥有 {{date}} 的回到过去魔法。",
   "chat.newMessageCount": "{{count}} 条新消息",
   "chat.newMessageCount_one": "{{count}} 条新消息",
   "chat.newMessageCount_other": "{{count}} 条新消息",

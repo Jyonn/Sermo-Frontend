@@ -28,10 +28,12 @@ import { usePageActive } from "./pageActivity";
 import { useGestureLockAfterMinutes } from "./useGestureLockAfterMinutes";
 import { applySessionUserPatch } from "./sessionUser";
 import { needsSessionRenewal, sameSessionAccount, sessionRenewalId } from "./sessionRenewal";
+import { isMagicChatTimestamp, type ChatDateMagicWindow } from "./chatDateMagic";
 
 interface AuthContextValue {
   ready: boolean;
   session: AuthSession | null;
+  chatDateMagic: ChatDateMagicWindow | null;
   setSession: (session: AuthSession | null) => void;
   patchSessionUser: (patch: Partial<AuthSession["user"]>) => void;
   loginFromJoin: (payload: JoinResponseDTO) => void;
@@ -39,6 +41,7 @@ interface AuthContextValue {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+const NO_CHAT_DATE_MAGIC: ChatDateMagicWindow[] = [];
 
 configureApiAuth({
   getSession: () => authStorage.get(),
@@ -58,6 +61,11 @@ function toSession(payload: JoinResponseDTO): AuthSession {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const pageActive = usePageActive();
   const [session, setSessionState] = useState<AuthSession | null>(() => authStorage.get());
+  const scope = session ? `${session.user.space_id}:${session.user.user_id}` : null;
+  const [magicSnapshot, setMagicSnapshot] = useState<{ scope: string; windows: ChatDateMagicWindow[] }>();
+  const magicWindows = magicSnapshot?.scope === scope ? magicSnapshot.windows : NO_CHAT_DATE_MAGIC;
+  const [, updateMagicClock] = useState(0);
+  const chatDateMagic = magicWindows.find((window) => isMagicChatTimestamp(window, Date.now() / 1000)) ?? null;
   // Restoring the local identity is synchronous; renewal only refreshes its API credential.
   const ready = true;
 
@@ -78,6 +86,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   });
 
   useEffect(() => authStorage.subscribe(setSessionState), []);
+
+  useEffect(() => {
+    if (!magicWindows.length) return;
+    let timer: number | undefined;
+    const schedule = () => {
+      window.clearTimeout(timer);
+      const now = Date.now();
+      const next = magicWindows.flatMap((window) => [window.starts_at, window.ends_at])
+        .map((seconds) => seconds * 1000)
+        .filter((boundary) => boundary > now);
+      if (next.length) timer = window.setTimeout(refresh, Math.min(...next) - now);
+    };
+    const refresh = () => {
+      updateMagicClock((value) => value + 1);
+      schedule();
+    };
+    refresh();
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [magicWindows]);
 
   useEffect(() => {
     const slug = getDetectedSpaceSlug();
@@ -141,7 +172,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [setSession]);
 
   useEffect(() => {
-    if (!ready || !session || !pageActive) return;
+    if (!ready || !session || !scope || !pageActive) return;
     const controller = new AbortController();
     let inFlight = false;
     const sendHeartbeat = () => {
@@ -149,6 +180,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       inFlight = true;
       api
         .heartbeat(controller.signal)
+        .then((response) => {
+          if (controller.signal.aborted) return;
+          const windows = response?.chat_date_magic ?? NO_CHAT_DATE_MAGIC;
+          setMagicSnapshot((current) => {
+            if (current?.scope === scope && current.windows.length === windows.length
+              && current.windows.every((window, index) => window.date === windows[index].date)) return current;
+            return { scope, windows };
+          });
+        })
         .catch(() => undefined)
         .finally(() => {
           inFlight = false;
@@ -161,18 +201,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       window.clearInterval(timer);
       controller.abort();
     };
-  }, [pageActive, ready, session?.accessToken]);
+  }, [pageActive, ready, scope, session?.accessToken]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
       ready,
       session,
+      chatDateMagic,
       setSession,
       patchSessionUser,
       loginFromJoin,
       logout,
     }),
-    [loginFromJoin, logout, patchSessionUser, ready, session, setSession]
+    [chatDateMagic, loginFromJoin, logout, patchSessionUser, ready, session, setSession]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
