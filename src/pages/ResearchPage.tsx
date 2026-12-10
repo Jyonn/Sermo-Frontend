@@ -553,7 +553,7 @@ function ResearchWorkspacePage() {
             onChat={() => { setPanel(null); setChatOpen(true); }} onDanger={() => setConfirm({ action: owner ? "dissolve" : "leave" })}
             onStatus={async status => { if (!await mutate({ action: "settings", status })) throw new Error("Status update failed"); }} />}
         </SideDrawer>
-        <SideDrawer showTitle className="research-workflow-drawer research-writing-drawer" historyKey="research-task-create" open={panel === "task"}
+        <SideDrawer showTitle className="research-workflow-drawer research-writing-drawer research-task-editor-drawer" historyKey="research-task-create" open={panel === "task"}
           onClose={() => { if (!busy) setPanel(null); }} title={t(editingTask ? "researchFlow.editTask" : "research.addTask")}>
           {current && <ResearchTaskEditor key={editingTask ? task?.id : "new"} project={current} task={editingTask ? task : undefined}
             busy={busy} error={error} onSave={async body => { const ok = await mutate(body); if (ok) setPanel(null); return ok; }} />}

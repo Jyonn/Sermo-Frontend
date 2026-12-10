@@ -126,30 +126,37 @@ export function ResearchTaskEditor({ project, task, busy, error, onSave }: {
     void onSave({ action: task ? "task_edit" : "task", task_id: task?.id, title, body, start: range.from,
       end: range.to || null, assignees: members, reporting: kind === "none" || !rule ? {} : { [kind]: rule } });
   }}>
-    <label>{t("researchFlow.taskName")}<input name="title" defaultValue={task?.title} maxLength={160} required disabled={busy} /></label>
-    <ResearchAssigneesField members={project.members} selected={assignees} onChange={ids => { setAssignees(ids); setValidation(""); }} disabled={busy} />
-    <DateRangeField value={range} onChange={setRange} />
-    <section className="research-task-editor-section">
-      <h3>{t("researchFlow.taskInstructions")}</h3>
-      <MarkdownInput value={body} onChange={setBody} rows={5} required mobileImmersive={false} workspace />
-    </section>
-    <section className="research-task-editor-section">
-      <SelectControl value={kind} label={t("researchFlow.reportSchedule")} disabled={busy}
-        options={["none", ...kinds].map(value => ({ value, label: t(`researchFlow.frequency.${value}` as TranslationKey) }))}
-        onChange={value => setRules(value === "none" ? {} : { [value]: rules[value as ReportKind] || { amount: 0, reward_type: rewards[0].id } })} />
-      {kind !== "none" && rule && <details className="research-form-options" open={rule.amount > 0 || undefined}>
-        <summary>{t("researchWorkbench.reportRewards")}</summary>
-        <div className="research-task-report-reward">
-          <SelectControl label={t("researchFlow.reward")} value={rule.reward_type || rewards[0].id}
-            options={rewards.map(reward => ({ value: reward.id, label: reward.name || t(`researchFlow.${reward.id}` as TranslationKey) }))}
-            onChange={value => setRules({ [kind]: { ...rule, reward_type: value } })} disabled={busy} />
-          <label>{t("researchFlow.rewardAmount")}<input type="number" inputMode="numeric" min={0} max={10000}
-            value={rule.amount} onChange={event => setRules({ [kind]: { ...rule, amount: Number(event.target.value) } })} disabled={busy} /></label>
-        </div>
-      </details>}
-    </section>
-    {(validation || error) && <p className="research-form-error" role="alert">{validation || error}</p>}
+    <div className="research-task-editor-fields">
+      <label className="research-task-title-field">{t("researchFlow.taskName")}
+        <input name="title" defaultValue={task?.title} maxLength={160} required disabled={busy} />
+      </label>
+      <section className="research-task-description-field">
+        <h3>{t("researchFlow.taskInstructions")}</h3>
+        <MarkdownInput value={body} onChange={setBody} rows={6} required mobileImmersive={false} workspace />
+      </section>
+      <div className="research-task-config">
+        <ResearchAssigneesField members={project.members} selected={assignees}
+          onChange={ids => { setAssignees(ids); setValidation(""); }} disabled={busy} />
+        <DateRangeField value={range} onChange={setRange} compact />
+        <section className="research-task-reporting-field">
+          <SelectControl value={kind} label={t("researchFlow.reportSchedule")} disabled={busy}
+            options={["none", ...kinds].map(value => ({ value, label: t(`researchFlow.frequency.${value}` as TranslationKey) }))}
+            onChange={value => setRules(value === "none" ? {} : { [value]: rules[value as ReportKind] || { amount: 0, reward_type: rewards[0].id } })} />
+          {kind !== "none" && rule && <details className="research-form-options" open={rule.amount > 0 || undefined}>
+            <summary>{t("researchWorkbench.reportRewards")}</summary>
+            <div className="research-task-report-reward">
+              <SelectControl label={t("researchFlow.reward")} value={rule.reward_type || rewards[0].id}
+                options={rewards.map(reward => ({ value: reward.id, label: reward.name || t(`researchFlow.${reward.id}` as TranslationKey) }))}
+                onChange={value => setRules({ [kind]: { ...rule, reward_type: value } })} disabled={busy} />
+              <label>{t("researchFlow.rewardAmount")}<input type="number" inputMode="numeric" min={0} max={10000}
+                value={rule.amount} onChange={event => setRules({ [kind]: { ...rule, amount: Number(event.target.value) } })} disabled={busy} /></label>
+            </div>
+          </details>}
+        </section>
+      </div>
+    </div>
     <footer className="research-task-editor-footer">
+      {(validation || error) && <p className="research-form-error" role="alert">{validation || error}</p>}
       <button className="button" type="submit" disabled={busy || !body.trim()}>{t(busy ? "common.processing" : task ? "research.save" : "research.addTask")}</button>
     </footer>
   </form>;

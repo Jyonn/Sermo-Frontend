@@ -1,19 +1,17 @@
 {
-  "id": "2026.12.10.2",
+  "id": "2026.12.10.3",
   "publishedAt": "2026-12-10",
   "locales": {
     "zh-CN": {
-      "title": "本设备锁屏设置",
+      "title": "科研任务编辑",
       "items": [
-        "自动锁屏时长可在各设备单独设置，同一账号仍共用手势密码。",
-        "刷新网页后，已锁定的会话仍需解锁。"
+        "桌面端加宽发布任务窗口，任务说明和设置分栏显示。手机上也可以随时点击底部的发布按钮。"
       ]
     },
     "en": {
-      "title": "Device-specific auto-lock",
+      "title": "Research task editing",
       "items": [
-        "Each device can use a different auto-lock interval with the same account gesture.",
-        "Refreshing the page keeps a locked session locked."
+        "The wider desktop task editor puts instructions and settings side by side. The publish button stays within reach on mobile."
       ]
     }
   }
