@@ -426,7 +426,8 @@ function StatementCard({ statement, canInteract, cardRef, chatBackgroundTheme, c
       ) : <p className="square-statement-text"><InlineRichText emoticons={statement.inline_emoticons} text={caption} /></p> : null}
       {statement.external_media ? (
         <div className="square-external-media" onClick={(event) => event.stopPropagation()}>
-          <LinkPreviewCard preview={statement.external_media} statementId={statement.statement_id} fitMedia={feedLayout} />
+          <LinkPreviewCard preview={statement.external_media} statementId={statement.statement_id} fitMedia={feedLayout}
+            bookSharer={statement.is_anonymous ? undefined : statement.user} />
         </div>
       ) : null}
       {statement.chat_record?.items?.length ? (

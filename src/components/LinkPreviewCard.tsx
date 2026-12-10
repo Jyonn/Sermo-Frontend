@@ -11,7 +11,7 @@ import {pagoraShareReference} from '../lib/pagoraShare';
 import {isPockloSong} from '../lib/pockloSong';
 import {DropDiaryCard} from './DropDiaryCard';
 import {MonifaOtpCard} from './MonifaOtpCard';
-import {PagoraShareCard} from './PagoraShareCard';
+import {PagoraShareCard,type PagoraBookSharer} from './PagoraShareCard';
 import {PockloSongCard} from './PockloSongCard';
 import {isPockloShare,PockloShareCard} from './PockloShareCard';
 import {isMusicData,MusicPreview} from './NeteaseMusicPreview';
@@ -32,7 +32,7 @@ const READY_PREVIEW_TTL = 120_000;
 const cardPreviews = new ShareResourceCache<LinkPreviewDTO>(192);
 
 /** One link lifecycle and provider dispatcher for chat, shares, composers and feeds. */
-export const LinkPreviewCard=memo(function LinkPreviewCard({preview,url='',messageId,statementId,sending=false,fitMedia=false,presentation='card',onReplyMedia}:{preview?:LinkPreviewDTO|null;url?:string;messageId?:number|string;statementId?:number;sending?:boolean;fitMedia?:boolean;presentation?:'card'|'cover';onReplyMedia?:()=>void}){
+export const LinkPreviewCard=memo(function LinkPreviewCard({preview,url='',messageId,statementId,sending=false,fitMedia=false,presentation='card',onReplyMedia,bookSharer}:{preview?:LinkPreviewDTO|null;url?:string;messageId?:number|string;statementId?:number;sending?:boolean;fitMedia?:boolean;presentation?:'card'|'cover';onReplyMedia?:()=>void;bookSharer?:PagoraBookSharer}){
   const {t}=useI18n(),active=usePageActive(),{session}=useAuth();
   const scope=session?`${session.user.space_id}:${session.user.user_id}`:'';
   const referenceUrl=url||preview?.url||'';
@@ -90,7 +90,7 @@ export const LinkPreviewCard=memo(function LinkPreviewCard({preview,url='',messa
     if(needsContentUpgrade(resolved?.min_client_version,CURRENT_RELEASE.id))return <UnsupportedContentNotice minVersion={resolved?.min_client_version} title={resolved?.title||resolved?.site_name} url={currentUrl}/>;
     if(drop)return <DropDiaryCard url={drop}/>;
     if(monifa)return <MonifaOtpCard key={key} url={monifa}/>;
-    if(pagora)return <PagoraShareCard key={pagora.url} url={pagora.url} kind={pagora.kind}/>;
+    if(pagora)return <PagoraShareCard key={pagora.url} url={pagora.url} kind={pagora.kind} bookSharer={bookSharer}/>;
     if(social)return <SocialLinkPreview key={key} preview={resolved} url={currentUrl} rootRef={setRoot} onPreviewChange={acceptPreview}
       parsing={pending||sending} fitMedia={fitMedia} embeddedCover={presentation==='cover'} {...chatMedia}/>;
     const data=resolved?.provider_data;

@@ -1464,6 +1464,9 @@ function renderMessageContent(
         </span>
       ) : null}
       <LinkPreviewCard messageId={message.id} preview={message.payload?.link_preview} url={link.url}
+        bookSharer={!message.anonymous && !message.anonymousPersona ? {
+          name: message.name, avatar_uri: message.avatarUri, avatar_cache_key: message.avatarCacheKey,
+        } : undefined}
         sending={message.status === "pending"} onReplyMedia={link.onReplyMedia} />
     </div>
   );

@@ -152,6 +152,16 @@ html[data-theme="dark"] .pagora-share-logo {
   font-weight: 650;
 }
 
+.pagora-share-avatar > .pagora-share-book-sharer-avatar {
+  inline-size: 100%;
+  block-size: 100%;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+}
+
+.pagora-share-avatar .avatar-image { object-fit: cover; }
+
 .pagora-share-book-copy {
   display: grid;
   gap: 5px;

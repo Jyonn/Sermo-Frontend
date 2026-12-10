@@ -3,7 +3,11 @@ import pagoraLogo from "../assets/pagora-logo.svg";
 import { useI18n } from "../lib/language";
 import { usePageActive } from "../lib/pageActivity";
 import { usePagoraSharePreview } from "../lib/pagoraShareResource";
+import type { TinyUserDTO } from "../types";
+import { PlainAvatar } from "./UserAvatar";
 import "./PagoraShareCard.css";
+
+export type PagoraBookSharer = Pick<TinyUserDTO, "name" | "avatar_uri" | "avatar_cache_key">;
 
 function ShareImage({ url, fallback, className }: { url: string; fallback: ReactNode; className: string }) {
   const [failedUrl, setFailedUrl] = useState("");
@@ -17,7 +21,11 @@ function ShareImage({ url, fallback, className }: { url: string; fallback: React
   );
 }
 
-export function PagoraShareCard({ url, kind }: { url: string; kind: "book" | "excerpt" }) {
+export function PagoraShareCard({ url, kind, bookSharer }: {
+  url: string;
+  kind: "book" | "excerpt";
+  bookSharer?: PagoraBookSharer;
+}) {
   const { t } = useI18n();
   const active = usePageActive();
   const root = useRef<HTMLDivElement>(null);
@@ -34,6 +42,8 @@ export function PagoraShareCard({ url, kind }: { url: string; kind: "book" | "ex
   const excerpt = ready?.kind === "excerpt" ? ready : null;
   const label = t(kind === "book" ? "pagora.shareBook" : "pagora.shareExcerpt");
   const author = ready?.author || t("pagora.unknownAuthor");
+  const sharerName = (kind === "book" ? bookSharer?.name : excerpt?.reader_name)?.trim();
+  const originalUrl = excerpt?.source_url;
 
   return (
     <div className="pagora-share-card" ref={root} data-palette={book?.palette} aria-busy={visible && active && !preview}>
@@ -66,16 +76,23 @@ export function PagoraShareCard({ url, kind }: { url: string; kind: "book" | "ex
         )}
         {!ready && <span className="pagora-share-status">{t(preview?.status === "gone" ? "pagora.shareGone" : preview ? "pagora.openShare" : "link.generatingPreview")}</span>}
       </a>
-      {excerpt && (excerpt.reader_name || excerpt.source_url) && (
+      {(sharerName || originalUrl) && (
         <div className="pagora-share-footer">
-          {excerpt.reader_name && (
-            <span className="pagora-share-reader">
-              <ShareImage className="pagora-share-avatar" url={excerpt.reader_avatar} fallback={Array.from(excerpt.reader_name)[0]} />
-              <span>{t("pagora.sharedBy", { name: excerpt.reader_name })}</span>
-            </span>
+          {sharerName && (
+            <div className="pagora-share-reader">
+              {kind === "book" ? (
+                <div className="pagora-share-avatar" aria-hidden="true">
+                  <PlainAvatar className="pagora-share-book-sharer-avatar" name={sharerName}
+                    uri={bookSharer?.avatar_uri} cacheKey={bookSharer?.avatar_cache_key} />
+                </div>
+              ) : (
+                <ShareImage className="pagora-share-avatar" url={excerpt?.reader_avatar ?? ""} fallback={Array.from(sharerName)[0]} />
+              )}
+              <span>{t("pagora.sharedBy", { name: sharerName })}</span>
+            </div>
           )}
-          {excerpt.source_url && (
-            <a className="pagora-share-original" href={excerpt.source_url} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()}>
+          {originalUrl && (
+            <a className="pagora-share-original" href={originalUrl} target="_blank" rel="noreferrer" onClick={(event) => event.stopPropagation()}>
               {t("pagora.openOriginal")} <span className="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
             </a>
           )}
