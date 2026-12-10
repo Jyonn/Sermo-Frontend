@@ -20,10 +20,10 @@ function harness(cached=false){
     useEffect(effect:()=>any,deps:any[]){const i=index++;const previous=slots[i];if(!previous||deps.some((v,j)=>v!==previous.deps[j])){jobs.push(()=>{previous?.cleanup?.();slots[i]={deps,cleanup:effect()}})}},
   };
   const api={getGestureLockPrefs:()=>new Promise((resolve,reject)=>requests.push({resolve,reject}))};
-  const gesture={getGestureLockScope:(s:any)=>`${s.user.space_id}:${s.user.user_id}`,readCachedGestureLockPreference:()=>({found:cached,preference:null}),isGestureUnlocked:()=>false,isGestureLockPreferenceEnabled:(p:any)=>!!p?.enabled,cacheGestureLockPreference(){},listenGestureLockPreferenceUpdated:(fn:any)=>{listener=fn;return()=>{listener=undefined}},markGestureLocked(){}};
+  const gesture={getGestureLockScope:(s:any)=>`${s.user.space_id}:${s.user.user_id}`,readCachedGestureLockPreference:()=>({found:cached,preference:null}),isGestureUnlocked:()=>false,isGestureLockPreferenceEnabled:(p:any)=>!!p?.enabled,cacheGestureLockPreference(){},initializeDeviceGestureLockAfterMinutes(){},listenGestureLockPreferenceUpdated:(fn:any)=>{listener=fn;return()=>{listener=undefined}},markGestureLocked(){}};
   const exports:any={};const require=createRequire(import.meta.url);
   runInNewContext(ts.transpileModule(readFileSync(new URL('../src/lib/auth.tsx',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,{
-    exports,require:(name:string)=>name==='react'?hooks:name==='react/jsx-runtime'?require(name):name==='react-router-dom'?{useLocation:()=>({pathname:'/app/chats',search:''}),Navigate:()=>null}:name==='./api'?{api,configureApiAuth(){}}:name==='./gestureLock'?gesture:name==='./i18n'?{i18n:{t:(key:string)=>key}}:name==='../components/GestureLock'?{GestureUnlockScreen:()=>null}:{},
+    exports,require:(name:string)=>name==='react'?hooks:name==='react/jsx-runtime'?require(name):name==='react-router-dom'?{useLocation:()=>({pathname:'/app/chats',search:''}),Navigate:()=>null}:name==='./api'?{api,configureApiAuth(){}}:name==='./gestureLock'?gesture:name==='./useGestureLockAfterMinutes'?{useGestureLockAfterMinutes:()=>1}:name==='./i18n'?{i18n:{t:(key:string)=>key}}:name==='../components/GestureLock'?{GestureUnlockScreen:()=>null}:{},
   });
   function render(){index=0;const view=exports.RequireAuth({children:'chat-page'});const work=jobs;jobs=[];work.forEach(fn=>fn());return view}
   return{render,requests,refresh:()=>{session={...session,accessToken:'renewed'}},switchAccount:()=>{session={accessToken:'other',user:{user_id:2,space_id:1,name:'Other'}}},recheck:()=>listener?.(),update:(p:any)=>listener?.(p)};
@@ -33,13 +33,13 @@ const restoring=(view:any)=>view.type==='main'&&view.props.className==='auth-res
 
 test('initial unknown security policy blocks the page until checked',async()=>{
   const h=harness();assert.ok(restoring(h.render()));assert.ok(restoring(h.render()));
-  h.requests[0].resolve({enabled:false});await settle();assert.equal(h.render().props.children[0],'chat-page');
+  h.requests[0].resolve({enabled:false});await settle();assert.equal(h.render(),'chat-page');
 });
 test('same-account token renewal and explicit rechecks keep the page mounted',async()=>{
   const h=harness();h.render();h.requests[0].resolve({enabled:false});await settle();h.render();
-  h.refresh();h.render();assert.equal(h.render().props.children[0],'chat-page');assert.equal(h.requests.length,2);
+  h.refresh();h.render();assert.equal(h.render(),'chat-page');assert.equal(h.requests.length,2);
   h.requests[1].reject(new Error('offline'));await settle();h.render();
-  h.recheck();assert.equal(h.render().props.children[0],'chat-page');assert.equal(h.requests.length,3);
+  h.recheck();assert.equal(h.render(),'chat-page');assert.equal(h.requests.length,3);
 });
 test('a different account does not reuse the previous account security policy',async()=>{
   const h=harness();h.render();h.requests[0].resolve({enabled:false});await settle();h.render();

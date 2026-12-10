@@ -6,6 +6,7 @@ import {
   emitGestureLockPreferenceUpdated,
   markGestureUnlocked,
   normalizeGestureLockAfterMinutes,
+  setDeviceGestureLockAfterMinutes,
   verifyGesturePattern,
 } from "../lib/gestureLock";
 import { ApiError, api } from "../lib/api";
@@ -175,6 +176,7 @@ interface GestureSetupPanelProps {
   scope: string | null;
   canEnable: boolean;
   preference: GestureLockPreferenceDTO | null;
+  autoLockMinutes: number;
   onChanged: (preference: GestureLockPreferenceDTO) => void;
   onClose: () => void;
 }
@@ -216,11 +218,11 @@ function GestureRange({
   );
 }
 
-export function GestureSetupPanel({ scope, canEnable, preference, onChanged, onClose }: GestureSetupPanelProps) {
+export function GestureSetupPanel({ scope, canEnable, preference, autoLockMinutes, onChanged, onClose }: GestureSetupPanelProps) {
   const { t } = useI18n();
   const enabled = Boolean(preference?.enabled && preference.pattern_hash && preference.salt);
   const [firstPattern, setFirstPattern] = useState("");
-  const [timeoutMinutes, setTimeoutMinutes] = useState(normalizeGestureLockAfterMinutes(preference?.lock_after_minutes));
+  const [timeoutMinutes, setTimeoutMinutes] = useState(autoLockMinutes);
   const [status, setStatus] = useState(
     enabled
       ? t("gesture.enabled")
@@ -233,8 +235,8 @@ export function GestureSetupPanel({ scope, canEnable, preference, onChanged, onC
   const [verifyingDisable, setVerifyingDisable] = useState(false);
 
   useEffect(() => {
-    setTimeoutMinutes(normalizeGestureLockAfterMinutes(preference?.lock_after_minutes));
-  }, [preference?.lock_after_minutes]);
+    setTimeoutMinutes(autoLockMinutes);
+  }, [autoLockMinutes]);
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -274,7 +276,7 @@ export function GestureSetupPanel({ scope, canEnable, preference, onChanged, onC
     }
     setSaving(true);
     try {
-      const payload = await buildGestureLockPayload(pattern, timeoutMinutes);
+      const payload = await buildGestureLockPayload(pattern);
       const nextPreference = await api.updateGestureLockPrefs(payload);
       markGestureUnlocked(scope);
       emitGestureLockPreferenceUpdated(nextPreference);
@@ -309,23 +311,15 @@ export function GestureSetupPanel({ scope, canEnable, preference, onChanged, onC
     }
   };
 
-  const commitTimeout = async (nextValue: number) => {
-    if (saving) return;
-    const next = Math.min(MAX_GESTURE_LOCK_AFTER_MINUTES, Math.max(1, nextValue));
-    if (!enabled || next === normalizeGestureLockAfterMinutes(preference?.lock_after_minutes)) return;
-    setSaving(true);
-    try {
-      const nextPreference = await api.updateGestureLockPrefs({ lock_after_minutes: next });
-      emitGestureLockPreferenceUpdated(nextPreference);
-      setTimeoutMinutes(normalizeGestureLockAfterMinutes(nextPreference.lock_after_minutes));
-      setStatus(t("gesture.updated"));
-      onChanged(nextPreference);
-    } catch (error) {
-      setTimeoutMinutes(normalizeGestureLockAfterMinutes(preference?.lock_after_minutes));
-      fail(apiErrorMessage(error, t("common.saveFailed")));
-    } finally {
-      setSaving(false);
+  const commitTimeout = (next: number) => {
+    if (saving || !enabled || next === autoLockMinutes) return;
+    if (!setDeviceGestureLockAfterMinutes(scope, next)) {
+      setTimeoutMinutes(autoLockMinutes);
+      fail(t("common.saveFailed"));
+      return;
     }
+    setStatus(t("gesture.updated"));
+    setTone("success");
   };
 
   const verifyDisable = async (pattern: string) => {
@@ -351,7 +345,7 @@ export function GestureSetupPanel({ scope, canEnable, preference, onChanged, onC
       <section className="gesture-lock-stage" aria-label={t("gesture.title")}>
         <header className="gesture-lock-heading">
           <h1>{verifyingDisable ? t("gesture.disable") : t("gesture.title")}</h1>
-          <p className={`gesture-lock-message gesture-lock-message-${tone}`} role="status">{drawing ? prompt : t("gesture.enabled")}</p>
+          <p className={`gesture-lock-message gesture-lock-message-${tone}`} role="status">{drawing ? prompt : tone === "normal" ? t("gesture.enabled") : status}</p>
         </header>
 
         <div className={`gesture-lock-content${drawing ? " is-drawing" : " is-managing"}`}>
@@ -363,7 +357,7 @@ export function GestureSetupPanel({ scope, canEnable, preference, onChanged, onC
                 saving={saving}
                 value={timeoutMinutes}
                 onChange={setTimeoutMinutes}
-                onCommit={(value) => void commitTimeout(value)}
+                onCommit={commitTimeout}
               />
             )
           ) : !canEnable ? (

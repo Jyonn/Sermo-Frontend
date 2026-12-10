@@ -83,7 +83,8 @@ import { growthStageForLevel } from "../lib/growth-stage";
 import { FeatureDiscoveryMarker, useFeatureDiscovery } from "../lib/featureDiscovery";
 import {CallShortcutDiscoveryMarker,useCallShortcutDiscovery} from '../lib/callShortcutDiscovery';
 import { getWebReminderPreferences, mapWebReminderPreferences, setWebReminderPreferences, type WebReminderPreferences } from "../lib/webReminderPreferences";
-import { getGestureLockAfterMinutes, getGestureLockScope } from "../lib/gestureLock";
+import { getGestureLockScope } from "../lib/gestureLock";
+import { useGestureLockAfterMinutes } from "../lib/useGestureLockAfterMinutes";
 import { HeaderSyncIndicator } from "../components/HeaderSyncIndicator";
 import { ForwardArrowIcon } from "../components/ForwardArrowIcon";
 import { TabPageHeader } from "../components/TabPageHeader";
@@ -1144,7 +1145,7 @@ export default function MenuPage() {
   };
 
   const gestureEnabled = Boolean(gesturePreference?.enabled && gesturePreference.pattern_hash && gesturePreference.salt);
-  const gestureLockAfterMinutes = getGestureLockAfterMinutes(gesturePreference);
+  const gestureLockAfterMinutes = useGestureLockAfterMinutes(gestureScope, gesturePreference);
 
   const updateWebReminderPrefs = async (patch: Partial<WebReminderPreferences>) => {
     const previous = webReminderPrefs;
@@ -3752,6 +3753,7 @@ export default function MenuPage() {
           scope={gestureScope}
           canEnable={emailVerified}
           preference={gesturePreference}
+          autoLockMinutes={gestureLockAfterMinutes}
           onClose={() => setGestureSheetOpen(false)}
           onChanged={setGesturePreference}
         />

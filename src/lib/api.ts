@@ -2198,10 +2198,9 @@ export const api = {
   },
 
   updateGestureLockPrefs(payload: {
-    enabled?: 0 | 1;
+    enabled: 0 | 1;
     pattern_hash?: string;
     salt?: string;
-    lock_after_minutes?: number;
   }) {
     return request<GestureLockPreferenceDTO>("/users/me/gesture-lock", {
       method: "POST",

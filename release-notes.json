@@ -1,17 +1,19 @@
 {
-  "id": "2026.12.10.1",
+  "id": "2026.12.10.2",
   "publishedAt": "2026-12-10",
   "locales": {
     "zh-CN": {
-      "title": "Pagora 书籍分享",
+      "title": "本设备锁屏设置",
       "items": [
-        "Pagora 书籍卡片新增分享者的头像和昵称。"
+        "自动锁屏时长可在各设备单独设置，同一账号仍共用手势密码。",
+        "刷新网页后，已锁定的会话仍需解锁。"
       ]
     },
     "en": {
-      "title": "Pagora book shares",
+      "title": "Device-specific auto-lock",
       "items": [
-        "Pagora book cards now show the sharer's name and avatar."
+        "Each device can use a different auto-lock interval with the same account gesture.",
+        "Refreshing the page keeps a locked session locked."
       ]
     }
   }

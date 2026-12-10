@@ -6,7 +6,9 @@ const LOCKED_PREFIX = "sermo:gesture-locked:v1";
 const DECOY_PREFIX = "sermo:gesture-decoy:v1";
 const ACTIVITY_PREFIX = "sermo:gesture-activity:v1";
 const PREFERENCE_PREFIX = "sermo:gesture-preference:v1";
+const DEVICE_TIMEOUT_PREFIX = "sermo:gesture-device-timeout:v1";
 const PREFERENCE_UPDATED_EVENT = "sermo:gesture-lock-preference-updated";
+const DEVICE_TIMEOUT_UPDATED_EVENT = "sermo:gesture-device-timeout-updated";
 export const DEFAULT_GESTURE_LOCK_AFTER_MINUTES = 1;
 export const MAX_GESTURE_LOCK_AFTER_MINUTES = 30;
 
@@ -85,7 +87,7 @@ export function isGestureLockPreferenceEnabled(preference: GestureLockPreference
 
 export function isGestureUnlocked(scope: string | null) {
   if (!scope || typeof window === "undefined") return false;
-  return window.sessionStorage.getItem(unlockKey(scope)) === "1";
+  return !isGestureLocked(scope) && window.sessionStorage.getItem(unlockKey(scope)) === "1";
 }
 
 export function isGestureLocked(scope: string | null) {
@@ -99,6 +101,7 @@ export function isGestureAccessSuppressed(scope: string | null) {
 
 export function markGestureLocked(scope: string | null) {
   if (!scope || typeof window === "undefined") return;
+  window.sessionStorage.removeItem(unlockKey(scope));
   window.sessionStorage.setItem(lockedKey(scope), "1");
 }
 
@@ -148,22 +151,62 @@ export function getGestureLastActivity(scope: string | null) {
   return Number(window.sessionStorage.getItem(activityKey(scope)) || 0);
 }
 
-export function getGestureLockAfterMinutes(preference: GestureLockPreferenceDTO | null | undefined) {
+function readDeviceGestureLockAfterMinutes(scope: string | null) {
+  if (!scope || typeof window === "undefined") return null;
+  try {
+    const stored = window.localStorage.getItem(`${DEVICE_TIMEOUT_PREFIX}:${scope}`);
+    return stored === null ? null : normalizeGestureLockAfterMinutes(stored);
+  } catch {
+    return null;
+  }
+}
+
+export function getGestureLockAfterMinutes(scope: string | null, preference: GestureLockPreferenceDTO | null | undefined) {
+  const stored = readDeviceGestureLockAfterMinutes(scope);
+  if (stored !== null) return stored;
   return normalizeGestureLockAfterMinutes(preference?.lock_after_minutes);
 }
 
-export function getGestureLockAfterMs(preference: GestureLockPreferenceDTO | null | undefined) {
-  return getGestureLockAfterMinutes(preference) * 60 * 1000;
+export function setDeviceGestureLockAfterMinutes(scope: string | null, minutes: number) {
+  if (!scope || typeof window === "undefined") return false;
+  try {
+    window.localStorage.setItem(`${DEVICE_TIMEOUT_PREFIX}:${scope}`, String(normalizeGestureLockAfterMinutes(minutes)));
+  } catch {
+    return false;
+  }
+  window.dispatchEvent(new CustomEvent(DEVICE_TIMEOUT_UPDATED_EVENT, { detail: scope }));
+  return true;
 }
 
-export async function buildGestureLockPayload(pattern: string, lockAfterMinutes = DEFAULT_GESTURE_LOCK_AFTER_MINUTES) {
+// Preserve the previous setting once for each browser profile and account.
+export function initializeDeviceGestureLockAfterMinutes(scope: string | null, preference: GestureLockPreferenceDTO | null) {
+  if (!scope || !isGestureLockPreferenceEnabled(preference) || readDeviceGestureLockAfterMinutes(scope) !== null) return;
+  setDeviceGestureLockAfterMinutes(scope, normalizeGestureLockAfterMinutes(preference?.lock_after_minutes));
+}
+
+export function subscribeDeviceGestureLockAfterMinutes(scope: string | null, update: () => void) {
+  if (!scope || typeof window === "undefined") return () => undefined;
+  const onLocal = (event: Event) => {
+    if ((event as CustomEvent<string>).detail === scope) update();
+  };
+  const onStorage = (event: StorageEvent) => {
+    if (event.storageArea === window.localStorage && (event.key === null || event.key === `${DEVICE_TIMEOUT_PREFIX}:${scope}`)) update();
+  };
+  window.addEventListener(DEVICE_TIMEOUT_UPDATED_EVENT, onLocal);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener(DEVICE_TIMEOUT_UPDATED_EVENT, onLocal);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+export async function buildGestureLockPayload(pattern: string) {
   const salt = createGestureSalt();
   const pattern_hash = await hashGesturePattern(pattern, salt);
   return {
     enabled: 1 as const,
     pattern_hash,
     salt,
-    lock_after_minutes: normalizeGestureLockAfterMinutes(lockAfterMinutes),
   };
 }
 

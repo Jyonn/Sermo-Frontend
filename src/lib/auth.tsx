@@ -8,8 +8,8 @@ import {
   clearGestureUnlock,
   cacheGestureLockPreference,
   getGestureLastActivity,
-  getGestureLockAfterMs,
   getGestureLockScope,
+  initializeDeviceGestureLockAfterMinutes,
   isGestureUnlocked,
   isGestureLockPreferenceEnabled,
   listenGestureLockPreferenceUpdated,
@@ -25,6 +25,7 @@ import type { AuthSession, GestureLockPreferenceDTO, JoinResponseDTO } from "../
 import { i18n } from "./i18n";
 import { reconcileWebPushSubscription } from "./webPush";
 import { usePageActive } from "./pageActivity";
+import { useGestureLockAfterMinutes } from "./useGestureLockAfterMinutes";
 import { applySessionUserPatch } from "./sessionUser";
 import { needsSessionRenewal, sameSessionAccount, sessionRenewalId } from "./sessionRenewal";
 
@@ -192,6 +193,7 @@ export function RequireAuth({ children }: { children: JSX.Element }) {
   const initialGestureCache = readCachedGestureLockPreference(gestureScope);
   const [gestureUnlocked, setGestureUnlocked] = useState(() => isGestureUnlocked(gestureScope));
   const [gesturePreference, setGesturePreference] = useState<GestureLockPreferenceDTO | null>(initialGestureCache.preference);
+  const gestureLockAfterMinutes = useGestureLockAfterMinutes(gestureScope, gesturePreference);
   const [gesturePreferenceReady, setGesturePreferenceReady] = useState(initialGestureCache.found || gestureUnlocked);
   const [gesturePreferenceError, setGesturePreferenceError] = useState(false);
   const [gestureRetry, setGestureRetry] = useState(0);
@@ -215,12 +217,14 @@ export function RequireAuth({ children }: { children: JSX.Element }) {
       ? gesturePreferenceSnapshot.current
       : readCachedGestureLockPreference(gestureScope);
     gesturePreferenceSnapshot.current = { scope: gestureScope, ...cached };
+    initializeDeviceGestureLockAfterMinutes(gestureScope, cached.preference);
     setGesturePreference(cached.preference);
     setGesturePreferenceReady(cached.found || isGestureUnlocked(gestureScope));
     setGesturePreferenceError(false);
     const loadPreference = (nextPreference?: GestureLockPreferenceDTO) => {
       if (nextPreference) {
         gesturePreferenceSnapshot.current = { scope: gestureScope, found: true, preference: nextPreference };
+        initializeDeviceGestureLockAfterMinutes(gestureScope, nextPreference);
         cacheGestureLockPreference(gestureScope, nextPreference);
         setGesturePreference(nextPreference);
         setGesturePreferenceReady(true);
@@ -232,6 +236,7 @@ export function RequireAuth({ children }: { children: JSX.Element }) {
         .then((preference) => {
           if (cancelled) return;
           gesturePreferenceSnapshot.current = { scope: gestureScope, found: true, preference };
+          initializeDeviceGestureLockAfterMinutes(gestureScope, preference);
           cacheGestureLockPreference(gestureScope, preference);
           setGesturePreference(preference);
           setGesturePreferenceReady(true);
@@ -255,6 +260,7 @@ export function RequireAuth({ children }: { children: JSX.Element }) {
   useEffect(() => {
     if (!gestureScope || !gestureUnlocked || !isGestureLockPreferenceEnabled(gesturePreference)) return;
 
+    const timeoutMs = gestureLockAfterMinutes * 60 * 1000;
     let timer: number | undefined;
     const listenerOptions: AddEventListenerOptions = { capture: true, passive: true };
 
@@ -266,9 +272,12 @@ export function RequireAuth({ children }: { children: JSX.Element }) {
 
     const schedule = () => {
       if (timer) window.clearTimeout(timer);
-      const timeoutMs = getGestureLockAfterMs(gesturePreference);
       const lastActivity = getGestureLastActivity(gestureScope) || Date.now();
       const remaining = timeoutMs - (Date.now() - lastActivity);
+      if (remaining <= 0) {
+        lock();
+        return;
+      }
       timer = window.setTimeout(() => {
         const latestActivity = getGestureLastActivity(gestureScope) || lastActivity;
         if (Date.now() - latestActivity >= timeoutMs) {
@@ -286,7 +295,6 @@ export function RequireAuth({ children }: { children: JSX.Element }) {
 
     const handleVisibilityChange = () => {
       if (document.visibilityState !== "visible") return;
-      const timeoutMs = getGestureLockAfterMs(gesturePreference);
       const lastActivity = getGestureLastActivity(gestureScope);
       if (lastActivity && Date.now() - lastActivity >= timeoutMs) {
         lock();
@@ -307,7 +315,7 @@ export function RequireAuth({ children }: { children: JSX.Element }) {
       events.forEach((eventName) => window.removeEventListener(eventName, recordActivity, listenerOptions));
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [gesturePreference, gestureScope, gestureUnlocked, session?.accessToken]);
+  }, [gestureLockAfterMinutes, gesturePreference, gestureScope, gestureUnlocked, session?.accessToken]);
 
   useEffect(() => {
     if (!gestureScope || gestureUnlocked || !isGestureLockPreferenceEnabled(gesturePreference)) return;
