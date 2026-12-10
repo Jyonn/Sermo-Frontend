@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.10.3",
-  "publishedAt": "2026-12-10",
+  "id": "2026.12.11.1",
+  "publishedAt": "2026-12-11",
   "locales": {
     "zh-CN": {
-      "title": "科研任务编辑",
+      "title": "Pagora 镜像分享",
       "items": [
-        "桌面端加宽发布任务窗口，任务说明和设置分栏显示。手机上也可以随时点击底部的发布按钮。"
+        "Pagora 镜像站的书籍和书摘链接也能生成分享卡片，点击可从镜像站打开。"
       ]
     },
     "en": {
-      "title": "Research task editing",
+      "title": "Pagora mirror shares",
       "items": [
-        "The wider desktop task editor puts instructions and settings side by side. The publish button stays within reach on mobile."
+        "Book and excerpt links from the Pagora mirror now generate share cards and open on the mirror."
       ]
     }
   }

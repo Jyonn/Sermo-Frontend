@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import pagoraLogo from "../assets/pagora-logo.svg";
 import { useI18n } from "../lib/language";
 import { usePageActive } from "../lib/pageActivity";
+import { pagoraOriginalUrl } from "../lib/pagoraShare";
 import { usePagoraSharePreview } from "../lib/pagoraShareResource";
 import type { TinyUserDTO } from "../types";
 import { PlainAvatar } from "./UserAvatar";
@@ -21,8 +22,9 @@ function ShareImage({ url, fallback, className }: { url: string; fallback: React
   );
 }
 
-export function PagoraShareCard({ url, kind, bookSharer }: {
+export function PagoraShareCard({ url, previewUrl, kind, bookSharer }: {
   url: string;
+  previewUrl: string;
   kind: "book" | "excerpt";
   bookSharer?: PagoraBookSharer;
 }) {
@@ -30,7 +32,7 @@ export function PagoraShareCard({ url, kind, bookSharer }: {
   const active = usePageActive();
   const root = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
-  const preview = usePagoraSharePreview(url, visible && active);
+  const preview = usePagoraSharePreview(previewUrl, visible && active);
   useEffect(() => {
     if (!root.current) return;
     const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { rootMargin: "120px" });
@@ -43,7 +45,7 @@ export function PagoraShareCard({ url, kind, bookSharer }: {
   const label = t(kind === "book" ? "pagora.shareBook" : "pagora.shareExcerpt");
   const author = ready?.author || t("pagora.unknownAuthor");
   const sharerName = (kind === "book" ? bookSharer?.name : excerpt?.reader_name)?.trim();
-  const originalUrl = excerpt?.source_url;
+  const originalUrl = pagoraOriginalUrl(excerpt?.source_url, url);
 
   return (
     <div className="pagora-share-card" ref={root} data-palette={book?.palette} aria-busy={visible && active && !preview}>

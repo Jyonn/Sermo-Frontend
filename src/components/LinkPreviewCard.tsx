@@ -90,7 +90,7 @@ export const LinkPreviewCard=memo(function LinkPreviewCard({preview,url='',messa
     if(needsContentUpgrade(resolved?.min_client_version,CURRENT_RELEASE.id))return <UnsupportedContentNotice minVersion={resolved?.min_client_version} title={resolved?.title||resolved?.site_name} url={currentUrl}/>;
     if(drop)return <DropDiaryCard url={drop}/>;
     if(monifa)return <MonifaOtpCard key={key} url={monifa}/>;
-    if(pagora)return <PagoraShareCard key={pagora.url} url={pagora.url} kind={pagora.kind} bookSharer={bookSharer}/>;
+    if(pagora)return <PagoraShareCard key={pagora.url} {...pagora} bookSharer={bookSharer}/>;
     if(social)return <SocialLinkPreview key={key} preview={resolved} url={currentUrl} rootRef={setRoot} onPreviewChange={acceptPreview}
       parsing={pending||sending} fitMedia={fitMedia} embeddedCover={presentation==='cover'} {...chatMedia}/>;
     const data=resolved?.provider_data;
