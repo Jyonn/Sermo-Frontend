@@ -1,6 +1,19 @@
 export const RECAP_ART = "/activity/year-end-letter/envelope.webp";
 export const RECAP_TIME_ZONE = "Asia/Shanghai";
 
+export const RECAP_MESSAGE_FORMATS = ["text", "image", "video", "audio", "sticker", "file", "location", "share"] as const;
+
+export interface RecapChatActivity {
+  first_day: string | null;
+  busiest_day: { date: string; count: number } | null;
+  longest_streak: { days: number; start: string; end: string } | null;
+  peak_hour: { hour: number; count: number } | null;
+  night_count: number;
+  direct_count: number;
+  group_count: number;
+  formats: Record<(typeof RECAP_MESSAGE_FORMATS)[number], number>;
+}
+
 export interface AnnualRecapData {
   year: number;
   through: string;
@@ -12,6 +25,7 @@ export interface AnnualRecapData {
   latest_local_time: string | null;
   monthly_message_counts?: number[];
   conversation_count?: number;
+  chat_activity?: RecapChatActivity;
   square?: { posts: number; comments: number; received_likes: number } | null;
 }
 
@@ -26,6 +40,11 @@ export function lastRecapDay(recap: Pick<AnnualRecapData, "year" | "through">): 
 
 export function recapMonth(date: Date): number {
   return Number(new Intl.DateTimeFormat("en", { month: "numeric", timeZone: RECAP_TIME_ZONE }).format(date));
+}
+
+export function recapCalendarDay(day: string): Date {
+  // The API sends a Shanghai calendar day, not a timestamp.
+  return new Date(`${day}T00:00:00+08:00`);
 }
 
 export function recapCounts(counts: number[] | undefined): number[] | null {

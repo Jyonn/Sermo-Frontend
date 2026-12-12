@@ -1,19 +1,17 @@
 {
-  "id": "2026.12.12.1",
+  "id": "2026.12.12.2",
   "publishedAt": "2026-12-12",
   "locales": {
     "zh-CN": {
       "title": "年末来信",
       "items": [
-        "从菜单首屏打开年末来信，按章节回顾这一年，继续上次阅读或保存个人纪念卡。",
-        "网络不稳时，菜单仍可使用，加载失败的资料可以单独重试。"
+        "年末来信新增聊天节奏与消息类型两章，可以回顾最长连续聊天、消息最多的一天、凌晨消息，以及私聊和群聊的消息量。"
       ]
     },
     "en": {
       "title": "Your year-end letter",
       "items": [
-        "Open your year-end letter from the Menu, jump between chapters, resume reading, or save a personal keepsake.",
-        "The Menu stays usable on an unstable connection and lets you retry loading your details."
+        "Your year-end letter now includes your longest chat streak, busiest day, late-night messages, and a breakdown by conversation and message type."
       ]
     }
   }

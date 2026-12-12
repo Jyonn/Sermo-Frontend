@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { ApiError, api } from "../lib/api";
 import { lastRecapDay, recapCounts, recapMonth, RECAP_TIME_ZONE, type AnnualRecapData } from "../lib/annualRecap";
 import { useI18n } from "../lib/language";
+import { RecapFormats, RecapRhythm } from "./AnnualRecapStats";
 import "./AnnualRecap.css";
 
 type Chapter = { id: string; title: string; section?: string; content: ReactNode };
@@ -149,7 +150,7 @@ export function AnnualRecap({ name, spaceName, scope, onClose }: {
     content: <p className="annual-recap-letter">{t("recap.opening")}</p>,
   }];
   if (recap && through) {
-    const { favorite_chat: favorite, favorite_public_sticker: sticker, square } = recap;
+    const { favorite_chat: favorite, favorite_public_sticker: sticker, square, chat_activity: activity } = recap;
     chapters.push({
       id: "chat", section: t("recap.chatsSection"), title: t("recap.chatTitle"),
       content: recap.personal_message_count > 0 ? <>
@@ -161,6 +162,16 @@ export function AnnualRecap({ name, spaceName, scope, onClose }: {
         {counts && <MonthlyChart counts={counts} year={recap.year} through={through} />}
       </> : <p className="annual-recap-empty"><Icon name="forum" />{t("recap.noChats")}</p>,
     });
+    if (activity && recap.personal_message_count > 0) chapters.push(
+      {
+        id: "rhythm", section: t("recap.chatsSection"), title: t("recap.rhythmTitle"),
+        content: <RecapRhythm activity={activity} />,
+      },
+      {
+        id: "formats", section: t("recap.chatsSection"), title: t("recap.formatsTitle"),
+        content: <RecapFormats activity={activity} />,
+      },
+    );
     if (favorite || lateTime) chapters.push({
       id: "conversations", section: t("recap.chatsSection"), title: t(favorite ? "recap.favorite" : "recap.lateLabel"),
       content: <>
