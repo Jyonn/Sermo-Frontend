@@ -777,8 +777,10 @@ export const api = {
     return request<SpaceDTO>("/spaces/me", { auth: true, signal });
   },
 
-  getAnnualRecap(signal?: AbortSignal) {
-    return request<import("../components/AnnualRecap").AnnualRecapData>("/spaces/annual-recap", { auth: true, signal });
+  getAnnualRecap(expectedScope: string, signal?: AbortSignal) {
+    return request<import("./annualRecap").AnnualRecapData>("/spaces/annual-recap", {
+      auth: true, expectedScope, signal, cache: "no-store",
+    });
   },
 
   getAdminDashboard(signal?: AbortSignal) {

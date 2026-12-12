@@ -1,4 +1,13 @@
 {
+  "recap.entryCaption": "Open your year in Frienden",
+  "recap.contents": "Chapters",
+  "recap.resume": "Resume",
+  "recap.backToLetter": "Return to the letter",
+  "recap.togetherTitle": "The year we spent together",
+  "recap.unavailable": "This letter is currently unavailable in this space.",
+  "recap.saveKeepsake": "Save a keepsake",
+  "recap.keepsakeHint": "The card contains your message total and active days.",
+  "recap.keepsakeSaved": "Your keepsake has started downloading.",
   "chat.dateMagic": "Back in Time",
   "management.dateMagicHint": "This member’s messages from the selected day will show January 1 of that year. Real dates return at midnight Beijing time.",
   "management.dateMagicDate": "Effective date",

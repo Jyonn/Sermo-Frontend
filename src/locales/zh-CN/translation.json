@@ -1,4 +1,13 @@
 {
+  "recap.entryCaption": "翻开你在友间的这一年",
+  "recap.contents": "目录",
+  "recap.resume": "继续阅读",
+  "recap.backToLetter": "继续读信",
+  "recap.togetherTitle": "一起度过的这一年",
+  "recap.unavailable": "这封信目前未在此空间开放。",
+  "recap.saveKeepsake": "保存纪念卡",
+  "recap.keepsakeHint": "纪念卡仅含年度消息数和活跃天数。",
+  "recap.keepsakeSaved": "纪念卡已开始下载。",
   "chat.dateMagic": "回到过去",
   "management.dateMagicHint": "按北京时间生效。该成员当天收发的聊天消息会显示为同年 1 月 1 日，次日零点恢复真实日期。",
   "management.dateMagicDate": "生效日期",

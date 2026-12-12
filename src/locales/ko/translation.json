@@ -1,4 +1,13 @@
 {
+  "recap.entryCaption": "Frienden에서 보낸 한 해를 펼쳐 보세요",
+  "recap.contents": "목차",
+  "recap.resume": "이어 읽기",
+  "recap.backToLetter": "편지로 돌아가기",
+  "recap.togetherTitle": "함께 보낸 한 해",
+  "recap.unavailable": "이 공간에서는 아직 편지를 볼 수 없어요.",
+  "recap.saveKeepsake": "기념 카드 저장",
+  "recap.keepsakeHint": "카드에는 올해 보낸 메시지 수와 활동 일수가 담겨요.",
+  "recap.keepsakeSaved": "기념 카드를 다운로드하고 있어요.",
   "chat.dateMagic": "과거로 돌아가기",
   "management.dateMagicHint": "이 멤버가 지정한 날에 주고받은 메시지는 같은 해 1월 1일로 표시됩니다. 베이징 시간 기준 다음 날 자정에 실제 날짜로 돌아갑니다.",
   "management.dateMagicDate": "적용 날짜",

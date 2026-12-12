@@ -1,4 +1,13 @@
 {
+  "recap.entryCaption": "Abre tu año en Frienden",
+  "recap.contents": "Capítulos",
+  "recap.resume": "Seguir leyendo",
+  "recap.backToLetter": "Volver a la carta",
+  "recap.togetherTitle": "El año que pasamos juntos",
+  "recap.unavailable": "La carta aún no está disponible en este espacio.",
+  "recap.saveKeepsake": "Guardar un recuerdo",
+  "recap.keepsakeHint": "La tarjeta incluye el total de mensajes y los días de actividad.",
+  "recap.keepsakeSaved": "Empezó la descarga de tu tarjeta.",
   "chat.dateMagic": "Viaje al pasado",
   "management.dateMagicHint": "Los mensajes de este miembro del día elegido mostrarán el 1 de enero de ese año. La fecha real se restablece a medianoche, hora de Pekín.",
   "management.dateMagicDate": "Fecha de activación",

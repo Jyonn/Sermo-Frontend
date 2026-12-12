@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ChangeEvent } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ChangeEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import QRCode from "qrcode";
 import { downloadFriendInviteImage } from "../lib/friendInviteImage";
@@ -101,7 +101,7 @@ import {useInterfacePreferences, type OfflineDisplay} from '../lib/interfacePref
 import { buildTabCacheScope, readTabCache, writeTabCache } from "../lib/tabCache";
 import { isStandalonePwa } from "../lib/pwaInstall";
 import { useSpaceFeatures } from "../lib/spaceFeatures";
-import { AnnualRecap } from "../components/AnnualRecap";
+import { AnnualRecapEntry } from "../components/AnnualRecapEntry";
 import { recordShopArtists, recordShopFeltPreviewAlbums, recordShopPreviews } from "../lib/recordShopPreview";
 import { RecordShopBubbleArt } from "../components/RecordShopBubbleArt";
 import { RecordShopReferenceBubbleArt } from "../components/RecordShopReferenceBubble";
@@ -119,6 +119,7 @@ import {PersonalThemeSettings,personalThemeLabels} from '../components/PersonalT
 import { checkForPwaUpdate, CURRENT_RELEASE, getPwaUpdateCheckSnapshot, subscribePwaUpdateCheck } from "../lib/pwaUpdate";
 import { getChatLayoutDiagnostics, setChatLayoutDiagnosticsEnabled, setDebuggerVisible, subscribeChatLayoutDiagnostics } from "../lib/chatLayoutDiagnostics";
 
+const AnnualRecap = lazy(() => import("../components/AnnualRecap").then(module => ({ default: module.AnnualRecap })));
 const MAX_NICKNAME_LENGTH = 8;
 const EMAIL_THRESHOLD_OPTIONS = [10, 20, 30, 60, 120, 180, 360, 720, 1440];
 
@@ -453,7 +454,8 @@ export default function MenuPage() {
   const { session, logout, patchSessionUser, setSession } = useAuth();
   const {acknowledge:acknowledgeCallShortcut}=useCallShortcutDiscovery();
   const spaceFeatures = useSpaceFeatures();
-  const [annualRecapOpen, setAnnualRecapOpen] = useState(false);
+  const [annualRecapScope, setAnnualRecapScope] = useState<string | null>(null);
+  const recapCloseRequest = useRef<(() => void) | null>(null);
   const visibleNotificationCategories = notificationCategoriesForSpace(spaceFeatures);
   const { setSession: setAdminSession } = useAdminAuth();
   const { discover: discoverFeature, feature: discoveryFeature } = useFeatureDiscovery();
@@ -461,6 +463,7 @@ export default function MenuPage() {
   const webPushAccountRef = useRef('');
   webPushAccountRef.current = `${session?.user.space_id}:${currentUserId}`;
   const [viewState, setViewState] = useState<AppViewState>("idle");
+  const [menuReload, setMenuReload] = useState(0);
   const [isDesktopViewport, setIsDesktopViewport] = useState(() =>
     typeof window !== "undefined" && window.matchMedia("(min-width: 901px)").matches
   );
@@ -1239,44 +1242,36 @@ export default function MenuPage() {
       setWebReminderPreferences(cached.data.webReminderPrefs);
       setViewState("ready");
     } else {
+      setSpace(null);
+      setMe(null);
+      setPrefs(emptyPrefs);
       setViewState("loading");
     }
     setSyncing(true);
     setError(null);
     setQqIdentity(null);
+    setInstantEndpoints([]);
+    setWechatBound(false);
 
-    Promise.all([
-      api.getSpaceMe(controller.signal),
-      api.getUserMe(controller.signal),
-      api.getWebReminderPrefs(controller.signal).catch(() => null),
-      api.getGestureLockPrefs(controller.signal).catch(() => null),
-      api.getQQIdentity(controller.signal).catch(() => null),
-      api.getWechatMiniProgramBinding(controller.signal).catch(() => null),
-    ])
-      .then(async ([spaceInfo, meInfo, webReminderInfo, gestureInfo, qqIdentityInfo, wechatBinding]) => {
-        const [prefRows, endpointRows] = meInfo.has_password
-          ? await Promise.all([
-              api.getNotificationPrefs(controller.signal),
-              api.getInstantNotificationEndpoints(controller.signal),
-            ])
-          : [[], []];
-        const nextWebReminderPrefs = webReminderInfo ? mapWebReminderPreferences(webReminderInfo) : getWebReminderPreferences();
+    const hydrateOptional = <T,>(request: Promise<T>, apply: (value: T) => void) => {
+      void request.then((value) => {
+        if (!controller.signal.aborted) apply(value);
+      }).catch(() => undefined);
+    };
+    hydrateOptional(api.getWebReminderPrefs(controller.signal), (value) => {
+      const next = mapWebReminderPreferences(value);
+      setWebReminderPrefs(next);
+      setWebReminderPreferences(next);
+    });
+    hydrateOptional(api.getGestureLockPrefs(controller.signal), setGesturePreference);
+    hydrateOptional(api.getQQIdentity(controller.signal), setQqIdentity);
+    hydrateOptional(api.getWechatMiniProgramBinding(controller.signal), (value) => setWechatBound(Boolean(value?.bound)));
+
+    Promise.all([api.getSpaceMe(controller.signal), api.getUserMe(controller.signal)])
+      .then(([spaceInfo, meInfo]) => {
+        if (controller.signal.aborted) return;
         setSpace(spaceInfo);
         setMe(meInfo);
-        setPrefs(mapPrefs(prefRows));
-        setInstantEndpoints(endpointRows);
-        setGesturePreference(gestureInfo);
-        setQqIdentity(qqIdentityInfo);
-        setWechatBound(Boolean(wechatBinding?.bound));
-        setWebReminderPrefs(nextWebReminderPrefs);
-        setWebReminderPreferences(nextWebReminderPrefs);
-        writeTabCache(cacheScope, "menu", {
-          space: spaceInfo,
-          me: meInfo,
-          prefs: mapPrefs(prefRows),
-          gesturePreference: gestureInfo,
-          webReminderPrefs: nextWebReminderPrefs,
-        });
         patchSessionUser({
           has_password: meInfo.has_password,
           verified: meInfo.verified,
@@ -1294,21 +1289,25 @@ export default function MenuPage() {
           last_heartbeat: meInfo.last_heartbeat,
         });
         setViewState("ready");
-      })
-      .catch((apiError) => {
-        if (controller.signal.aborted) return;
-        if (!cached) {
-          const message = apiError instanceof ApiError ? apiError.message : t("menu.loadFailed");
-          setError(message);
-          setViewState("error");
+        if (meInfo.has_password) {
+          hydrateOptional(api.getNotificationPrefs(controller.signal), (rows) => setPrefs(mapPrefs(rows)));
+          hydrateOptional(api.getInstantNotificationEndpoints(controller.signal), (rows) => {
+            if (Array.isArray(rows)) setInstantEndpoints(rows);
+          });
+        } else {
+          setPrefs(emptyPrefs);
+          setInstantEndpoints([]);
         }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted && !cached) setViewState("error");
       })
       .finally(() => {
         if (!controller.signal.aborted) setSyncing(false);
       });
 
     return () => controller.abort();
-  }, [cacheScope, currentUserId]);
+  }, [cacheScope, currentUserId, menuReload]);
 
   useEffect(() => {
     if (viewState !== "ready" || !space || !me) return;
@@ -1634,15 +1633,16 @@ export default function MenuPage() {
         closeAuthSheet();
         return;
       }
-      const [prefRows, identity] = await Promise.all([
-        api.getNotificationPrefs(),
-        space?.qq_binding_available ? api.getQQIdentity().catch(() => null) : Promise.resolve(null),
-      ]);
-      setPrefs(mapPrefs(prefRows));
-      if (identity) setQqIdentity(identity);
       setAuthPending(false);
       setAuthCode("");
       showToast(authSheetChannel === "email" ? t("contact.emailVerified") : authSheetChannel === "sms" ? t("contact.phoneBound") : t("contact.bound"));
+      const boundAccount = webPushAccountRef.current;
+      void api.getNotificationPrefs().then((rows) => {
+        if (webPushAccountRef.current === boundAccount) setPrefs(mapPrefs(rows));
+      }).catch(() => undefined);
+      if (space?.qq_binding_available) void api.getQQIdentity().then((identity) => {
+        if (identity && webPushAccountRef.current === boundAccount) setQqIdentity(identity);
+      }).catch(() => undefined);
     } catch (apiError) {
       if (apiError instanceof ApiError && apiError.identifier === "PASSWORD_NOT_SET") {
         closeAuthSheet();
@@ -2267,6 +2267,9 @@ export default function MenuPage() {
   const showSquarePreferences = !spaceFeatures.ready || spaceFeatures.squareEnabled && spaceFeatures.squareExploreEnabled;
   const canOpenSpaceDashboard = Boolean(me?.official ?? session?.user.official);
   const canOpenDiagnostics = Boolean(me?.verified ?? session?.user.verified);
+  const recapScope = session && spaceFeatures.annualRecapAvailable
+    ? `${session.user.space_id}:${session.user.user_id}` : null;
+  const annualRecapOpen = Boolean(recapScope && annualRecapScope === recapScope);
   const menuIcon = (icon: string) => <span className="material-symbols-outlined" aria-hidden="true">{icon}</span>;
   const updateStatus = updateChecking ? t("update.checking")
     : updateCheckResult?.updateAvailable ? t("update.available")
@@ -2324,6 +2327,11 @@ export default function MenuPage() {
             <QrCodeIcon />
           </button>
         </div>
+        {recapScope && <AnnualRecapEntry onOpen={() => setAnnualRecapScope(recapScope)} />}
+        {viewState === "error" && <div className="menu-load-notice" role="status">
+          <span>{t("menu.loadFailed")}</span>
+          <button className="ghost-button" onClick={() => setMenuReload(value => value + 1)} type="button">{t("common.retry")}</button>
+        </div>}
         <nav className="menu-category-list" aria-label={t("menu.title")}>
           <SettingGroup>
             <SettingRow icon={menuIcon("manage_accounts")} onClick={() => setAccountMenuOpen(true)}
@@ -2412,8 +2420,6 @@ export default function MenuPage() {
         <div className="more-apps-drawer menu-settings-section">
           <SettingGroup>
             <SettingRow title={t("activity.title")} onClick={() => setActivitiesOpen(true)} />
-            {spaceFeatures.annualRecapAvailable && session
-              ? <SettingRow title={t("recap.title")} onClick={() => setAnnualRecapOpen(true)} /> : null}
           </SettingGroup>
           <section className="more-apps-group" aria-label={t("apps.externalGroup")}>
             <h2>{t("apps.externalGroup")}</h2>
@@ -2459,8 +2465,15 @@ export default function MenuPage() {
         onClose={() => setActivitiesOpen(false)} title={t("activity.title")} showTitle>
         {activitiesOpen ? <ActivityDirectory vip={me?.permanent_vip_campaign} /> : null}
       </SideDrawer>
-      {spaceFeatures.annualRecapAvailable && session && annualRecapOpen
-        ? <AnnualRecap key={session.user.user_id} name={session.user.name} spaceName={space?.name} onClose={() => setAnnualRecapOpen(false)} /> : null}
+      {recapScope && session && <SideDrawer className="annual-recap-drawer" fullViewport fullscreen headerless
+        floatingBack={false} trapFocus historyKey="annual-recap" open={annualRecapOpen}
+        title={t("recap.title")} closeRequestRef={recapCloseRequest}
+        onRouteOpen={() => setAnnualRecapScope(recapScope)} onClose={() => setAnnualRecapScope(null)}>
+        {annualRecapOpen && <Suspense fallback={<div className="annual-recap-chunk-wait" role="status">{t("common.loading")}</div>}>
+          <AnnualRecap key={recapScope} scope={recapScope} name={session.user.name} spaceName={space?.name}
+            onClose={() => recapCloseRequest.current?.()} />
+        </Suspense>}
+      </SideDrawer>}
       <PockloDrawer key={pockloScope} open={pockloOpen} onClose={() => setPockloOpen(false)} scope={pockloScope} returnError={pockloReturnError} />
       <DropDrawer key={'drop:'+pockloScope} open={dropOpen} onClose={()=>setDropOpen(false)} scope={pockloScope} returnError={dropReturnError}/>
       <SideDrawer historyKey="chronelle" open={chronelleDetailsOpen} onRouteOpen={() => setChronelleDetailsOpen(true)}

@@ -1,4 +1,13 @@
 {
+  "recap.entryCaption": "Frienden で過ごした一年を振り返る",
+  "recap.contents": "目次",
+  "recap.resume": "続きから",
+  "recap.backToLetter": "手紙に戻る",
+  "recap.togetherTitle": "一緒に過ごした一年",
+  "recap.unavailable": "このスペースでは手紙を利用できません。",
+  "recap.saveKeepsake": "記念カードを保存",
+  "recap.keepsakeHint": "カードには年間メッセージ数と活動日数が入ります。",
+  "recap.keepsakeSaved": "記念カードのダウンロードを開始しました。",
   "chat.dateMagic": "過去へ戻る",
   "management.dateMagicHint": "このメンバーが指定日に送受信したメッセージは、同じ年の1月1日として表示されます。北京時間の翌日午前0時に実際の日付に戻ります。",
   "management.dateMagicDate": "適用日",
