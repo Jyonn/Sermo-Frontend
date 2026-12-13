@@ -1,0 +1,420 @@
+/* One fixed stage inside the drawer. Both axes are local, including in rotated portrait mode. */
+.game-table-drawer:has(.table-lobby, .landlord-room, .four-player-room) > .drawer-body { padding: 0; }
+.landlord-activity, .four-player {
+  --table-ink: #fff8e7;
+  --table-muted: #c9dfd6;
+  --table-accent: #ffda8b;
+  --table-edge: #ffde9f50;
+  --table-felt: #23694e;
+  --table-shadow: #071f1b;
+  --table-seat: #102f27;
+  --table-rim: #8e5d37;
+  --table-bright: #f4bb5e;
+  --rail: max(12px, 2cqw);
+  --weave: repeating-linear-gradient(45deg, #fff7e508 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(-45deg, #0e090912 0 1px, transparent 1px 4px);
+  height: 100%;
+  min-height: 0;
+  container: club / size;
+  isolation: isolate;
+  color: var(--table-ink);
+  background: var(--table-shadow);
+  color-scheme: dark;
+}
+.game-shuangkou {
+  --table-muted: #f4d7cf;
+  --table-accent: #ffdc9f;
+  --table-felt: #963f41;
+  --table-shadow: #290f1b;
+  --table-seat: #461d28;
+  --table-rim: #9b573f;
+  --table-bright: #ffa86b;
+}
+.game-mahjong {
+  --table-muted: #c5e1df;
+  --table-accent: #ffdf9b;
+  --table-felt: #1e7876;
+  --table-shadow: #081f25;
+  --table-seat: #103537;
+  --table-rim: #9a7449;
+  --table-bright: #ffc570;
+}
+:is(.landlord-activity,.four-player) button { -webkit-tap-highlight-color: transparent; }
+:is(.landlord-activity,.four-player) button:focus-visible { outline: 2px solid #fff4c7; outline-offset: 2px; }
+:is(.landlord-activity,.four-player) .user-avatar .avatar-label {
+  display: grid; place-items: center; font-size: 12px; white-space: nowrap; line-height: 1.1;
+}
+.landlord-primary,.landlord-secondary,.landlord-text-button,.table-directory-tools > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px clamp(12px, 2cqw, 20px);
+  min-height: clamp(36px, 8cqh, 46px);
+  border: 1px solid transparent;
+  border-radius: 13px;
+  font-size: clamp(.82rem, 1.8cqw, .96rem);
+  font-weight: 750;
+  line-height: 1.15;
+  white-space: nowrap;
+  cursor: pointer;
+  color: inherit;
+  background: none;
+  transition: filter .15s, transform .15s, box-shadow .15s;
+}
+.landlord-primary {
+  color: #432605;
+  border-color: #ffe2a2;
+  background: linear-gradient(#ffebad, var(--table-bright));
+  box-shadow: inset 0 1px #fff7de, 0 2px #99531f, 0 5px 12px #09000033;
+}
+.landlord-secondary {
+  color: var(--table-ink);
+  background: linear-gradient(#ffffff10, transparent),var(--table-seat);
+  border-color: var(--table-edge);
+  box-shadow: inset 0 1px #ffffff0c, 0 2px 3px #0002;
+}
+.landlord-text-button,.table-directory-tools > button { min-height: 34px; padding-inline: 8px; color: var(--table-muted); font-size: .83rem; }
+:is(.landlord-primary,.landlord-secondary,.landlord-text-button,.table-directory-tools > button):enabled:hover { filter: brightness(1.12); }
+:is(.landlord-primary,.landlord-secondary,.landlord-text-button,.table-directory-tools > button):enabled:active { transform: translateY(2px); box-shadow: none; }
+:is(.landlord-primary,.landlord-secondary,.landlord-text-button):disabled { cursor: default; opacity: .48; box-shadow: none; }
+:is(.landlord-primary,.landlord-secondary,.landlord-text-button,.table-directory-tools) .material-symbols-outlined { font-size: 19px; }
+.landlord-rules { display: grid; gap: 13px; margin: 0; padding-inline-start: 20px; color: var(--text-secondary); font-size: .9rem; line-height: 1.65; }
+
+/* Lobby: an illustrated playing-card front and a live seating list. */
+.table-lobby {
+  display: grid;
+  height: 100%;
+  grid-template: minmax(0,1fr) / 43% minmax(0,1fr);
+  padding-inline: var(--game-safe-left,0px) var(--game-safe-right,0px);
+  background: radial-gradient(ellipse at 45% 0%,var(--table-seat),transparent 85%);
+}
+.table-poster {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 24px 12%;
+  background: var(--weave), radial-gradient(ellipse at 48% 45%,var(--table-felt),var(--table-shadow) 103%);
+  border-right: 1px solid var(--table-edge);
+}
+.table-poster::before,.table-poster::after {
+  content: '';
+  position: absolute;
+  inset: var(--rail);
+  pointer-events: none;
+  border: 1px solid var(--table-edge);
+  border-radius: 50px 12px;
+  z-index: -1;
+}
+.table-poster::after { inset: calc(var(--rail) + 5px); border-radius: 45px 8px; opacity: .48; }
+.table-poster-copy { text-align: center; display: grid; justify-items: center; gap: clamp(6px,2.2cqh,14px); }
+.table-poster-copy small,.table-turn {
+  display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--table-accent);
+}
+.table-poster-copy small { letter-spacing: .15em; font-weight: 700; font-size: .79rem; }
+.table-poster-copy small::before,.table-poster-copy small::after,.table-turn::before,.table-turn::after {
+  content: ''; height: 1px; width: 30px; background: linear-gradient(90deg,transparent,currentColor); opacity: .7;
+}
+.table-poster-copy small::after,.table-turn::after { transform: scaleX(-1); }
+.table-poster-copy .campaign-title-art { max-width: 100%; width: 28cqw; height: min(14cqh,100px); object-fit: contain; }
+.table-poster-copy strong { font: bold clamp(1.25rem,5cqw,3rem)/1.1 Georgia,serif; }
+.table-poster-copy p { max-width: 18em; margin: 0; color: var(--table-ink); font-size: clamp(.75rem,1.8cqw,.94rem); text-wrap: balance; line-height: 1.65; }
+.table-fan {
+  --tile-width: min(10cqw,17cqh);
+  --card-width: var(--tile-width);
+  display: flex; justify-content: center; align-items: center;
+  height: 32cqh; margin-top: 2cqh; filter: drop-shadow(0 14px 9px #10080044);
+}
+.table-fan > img { width: min(32cqw, 39cqh); height: 100%; object-fit: contain; transform: rotate(-8deg); }
+.table-fan > :nth-child(1):not(img) { transform: translate(19%,10%) rotate(-19deg); }
+.table-fan > :nth-child(2) { z-index: 1; transform: translateY(-4%) rotate(-2deg); }
+.table-fan > :nth-child(3) { transform: translate(-19%,9%) rotate(19deg); }
+.table-fan .playing-card { font-size: min(3cqw,5cqh); padding: 6px; }
+.table-fan .mahjong-tile { border-radius: 10%; border-bottom-width: 7px; }
+.table-directory {
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0,1fr);
+  min-width: 0;
+  padding: max(var(--game-room-toolbar-bottom),13cqh) 4cqw max(12px,var(--game-safe-bottom,0px));
+  gap: clamp(5px,2cqh,16px);
+}
+.table-directory-tools { display: flex; align-items: center; gap: 1cqw; flex-wrap: wrap; }
+.table-directory-tools > button { padding-inline: 1px 10px; }
+.table-directory-tools .material-symbols-outlined { color: var(--table-accent); }
+.table-create { width: 100%; min-height: clamp(40px,10cqh,56px); font-size: 1rem; gap: 9px; }
+.table-create > :last-child { margin-inline-start: auto; }
+.table-directory h3 { display: flex; align-items: center; gap: 8px; margin: 1.8cqh 0 0; font-size: .94rem; }
+.table-directory h3 span { color: var(--table-accent); font: 700 .85rem/1.2 system-ui; }
+.table-room-list { overflow-y: auto; scrollbar-width: thin; border-top: 1px solid var(--table-edge); }
+.table-room-list ul { list-style: none; margin: 0; padding: 0; }
+.table-room-list li { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 10px; padding-block: clamp(8px,2.5cqh,17px); border-bottom: 1px solid #ffffff14; }
+.table-room-avatar { width: 38px; height: 38px; border-radius: 13px; }
+.table-room-list li b,.table-room-list li small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; display: block; font-size: .9rem; }
+.table-room-list li small { color: var(--table-muted); margin-top: 4px; font-size: .74rem; }
+.table-room-list .landlord-secondary { min-height: 36px; padding: 4px 6px 4px 12px; gap: 0; font-size: .85rem; }
+.table-directory p { margin-block: 12px; font-size: .87rem; line-height: 1.55; color: var(--table-muted); }
+.table-empty { display: grid; justify-items: center; text-align: center; gap: 7px; padding-top: 2cqh; }
+.table-empty .material-symbols-outlined { font-size: 34px; color: var(--table-accent); }
+.table-places { display: inline-flex; gap: .35em; vertical-align: .06em; margin-right: 7px; }
+.table-places i { height: .56em; width: .56em; border-radius: 50%; border: 1px solid var(--table-edge); }
+.table-places .is-taken { background: var(--table-accent); box-shadow: 0 0 7px #ffcf772e; }
+.table-gathering { display: grid; justify-items: center; gap: clamp(5px,1.65cqh,12px); }
+.table-gathering .table-places { margin: 0; font-size: 1.25rem; gap: .65em; }
+.table-gathering strong { font-size: clamp(1.12rem,4.4cqh,1.9rem); letter-spacing: .05em; }
+.table-gathering > span { color: var(--table-muted); font-size: .82rem; }
+.table-gathering button { margin-top: 4px; }
+
+/* The title and exit live in SideDrawer's floating toolbar; reserve both hit boxes. */
+.game-table-drawer:has(.landlord-room,.four-player-room) .landlord-drawer-title { display: block; width: min(13vw,96px); }
+.game-table-drawer .drawer-floating-identity .landlord-drawer-title .campaign-title-art { display: block; max-width: 100%; }
+:is(.landlord-room,.four-player-room) {
+  --gutter: max(10px,1.65cqw);
+  --south-height: clamp(40px,9cqh,52px);
+  position: relative;
+  display: grid;
+  height: 100%;
+  grid-template-rows: auto minmax(0,1fr) auto;
+  gap: clamp(5px,1.6cqh,11px);
+  padding: var(--drawer-control-top) max(var(--gutter),var(--game-safe-right,0px))
+    max(8px,var(--game-safe-bottom,0px)) max(var(--gutter),var(--game-safe-left,0px));
+  background: radial-gradient(ellipse at 50% 45%,var(--table-felt),var(--table-seat) 66%,var(--table-shadow));
+}
+.landlord-board,.landlord-room .landlord-table-actions { display: contents; }
+:is(.landlord-room,.four-player-room) .game-table-hud {
+  min-block-size: var(--overlay-control-size);
+  padding-inline: calc(min(13vw,96px) + 15px) calc(var(--overlay-control-size) + 16px);
+}
+.game-table-drawer:has(.game-room-header-controls > :nth-child(2)) .game-table-hud {
+  padding-inline-end: calc(2 * var(--overlay-control-size) + 24px);
+}
+:is(.landlord-room,.four-player-room) .game-table-meta { padding-inline-start: 12px; border-inline-start: 1px solid var(--table-edge); }
+:is(.landlord-room,.four-player-room) .game-table-meta small { font-size: .72rem; }
+:is(.landlord-room,.four-player-room) .game-table-opening {
+  padding: 2px 8px; background: #030f103d; border-radius: 10px;
+  box-shadow: inset 0 1px 3px #06070745,0 1px #ffffff14;
+}
+:is(.landlord-room,.four-player-room) .game-table-opening > span { min-height: 28px; }
+:is(.landlord-room,.four-player-room) .game-table-opening-cards .playing-card { font-size: .68rem; }
+:is(.landlord-room,.four-player-room) .game-table-opening-cards .playing-card::after { content: none; }
+:is(.landlord-room,.four-player-room) .game-table-meta-actions { gap: 4px; }
+:is(.landlord-room,.four-player-room) :is(.game-table-tools button,.game-table-meta-actions button,.table-trustee) {
+  border-radius: 50%; border: 1px solid #fff6d032; background: #060c112b; color: var(--table-ink);
+  min-height: 34px; min-width: 34px; padding: 0;
+}
+:is(.landlord-room,.four-player-room) .game-table-meta-actions > button:first-child {
+  border-radius: 16px; padding: 3px 10px; font-size: .77rem;
+}
+.landlord-arena,.four-player-arena {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,3.6fr) minmax(0,1fr);
+  min-height: 0;
+  gap: 5px;
+  align-items: center;
+  padding: clamp(6px,2.5cqh,18px) clamp(9px,2.4cqw,24px);
+  border-radius: clamp(32px,15cqh,100px);
+  border: 1px solid var(--table-rim);
+  background: var(--weave), radial-gradient(ellipse at 50% 38%,color-mix(in srgb,var(--table-felt),white 7%),var(--table-felt) 48%,var(--table-seat) 102%);
+  box-shadow: inset 0 0 0 3px #160b0b77, inset 0 1px 0 4px var(--table-edge), inset 0 5px 19px #0006,
+    0 2px 2px #ffdfaa24,0 4px 10px #070f111f;
+}
+:is(.landlord-arena,.four-player-arena)::before {
+  content: ''; position: absolute; inset: clamp(8px,2.3cqh,16px); border: 1px solid #f7db9f33;
+  border-radius: inherit; pointer-events: none; z-index: -1;
+}
+:is(.landlord-arena,.four-player-arena)::after {
+  content: ''; position: absolute; inset: 11% auto; height: 78%; aspect-ratio: 1;
+  justify-self: center; border-radius: 50%; border: 1px solid #ffe1a711;
+  box-shadow: 0 0 0 5px #ffffff05,0 0 0 18px #ffffff03; z-index: -1; pointer-events: none;
+}
+.landlord-center,.four-player-center {
+  display: grid; align-content: safe center; text-align: center; gap: clamp(4px,1.5cqh,12px);
+  min-width: 0; min-height: 0; max-height: 100%; overflow: auto; scrollbar-width: thin;
+}
+.table-turn { min-width: 0; min-height: 26px; margin-inline: auto; max-width: 100%; color: var(--table-ink); }
+.table-turn > strong { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; font-size: clamp(.89rem,3.8cqh,1.28rem); line-height: 1.4; }
+.table-turn[data-mine] { color: #ffdf93; text-shadow: 0 1px 4px #431d0b70; }
+.table-turn::before,.table-turn::after { flex-shrink: 0; width: clamp(10px,4cqw,40px); }
+.table-play-type { color: var(--table-accent); border-inline-start: 1px solid var(--table-edge); padding-inline-start: 7px; font-size: .8rem; white-space: nowrap; }
+:is(.landlord-room,.four-player-room) .game-played-hand { display: grid; gap: 6px; min-width: 0; container-type: inline-size; }
+:is(.landlord-room,.four-player-room) .game-played-hand small { color: var(--table-ink); font-size: .8rem; }
+:is(.landlord-room,.four-player-room) .game-played-hand .is-compact {
+  --card-width: clamp(36px,12.8cqh,69px); --card-max-step: calc(var(--card-width)*.86); padding-bottom: 5px;
+}
+:is(.landlord-room,.four-player-room) .game-round-result { flex-wrap: nowrap; }
+:is(.landlord-room,.four-player-room) .game-seat-score { font-size: .95rem; font-weight: 800; }
+@media (prefers-reduced-motion:no-preference) {
+  .table-turn[data-mine] > strong { animation: club-call .29s ease-out; }
+  @keyframes club-call { from { opacity: .4; transform: scale(.92); } }
+}
+
+/* Seats are anchored to the felt. Keep the south controls in their own row. */
+.landlord-seat,.four-player-seat {
+  position: relative;
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 9px 5px 5px;
+  border: 1px solid #ffedc136;
+  border-radius: 18px;
+  background: color-mix(in srgb,var(--table-shadow) 83%,transparent);
+  box-shadow: 0 3px 7px #0002,inset 0 1px #ffffff0c;
+}
+:is(.landlord-arena,.four-player-arena) > :is(.landlord-seat,.four-player-seat):not(.is-north) {
+  justify-self: center;
+  flex-direction: column;
+  text-align: center;
+  min-width: min(100%, 100px);
+  padding: clamp(6px,1.8cqh,13px) 9px;
+  gap: clamp(5px,1.5cqh,10px);
+}
+.landlord-seat-avatar,.four-player-avatar { height: 32px; width: 32px; flex-shrink: 0; border-radius: 11px; }
+:is(.landlord-arena,.four-player-arena) > :not(.is-north) :is(.landlord-seat-avatar,.four-player-avatar) {
+  width: clamp(34px,10.5cqh,59px); height: clamp(34px,10.5cqh,59px); border-radius: 36%;
+}
+.landlord-seat-copy,.table-player-copy { min-width: 0; max-width: 100%; display: grid; gap: 2px; }
+:is(.landlord-seat-copy,.table-player-copy) > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .85rem; line-height: 1.25; }
+.landlord-seat-copy small,.table-player-copy > span,.landlord-seat.is-empty small { font-size: .72rem; color: var(--table-muted); }
+:is(.landlord-seat,.four-player-seat).is-turn {
+  border-color: var(--table-accent); box-shadow: 0 0 0 2px #f4c06c39,0 4px 12px #0003;
+}
+:is(.landlord-seat,.four-player-seat).is-empty { background: #100b0f24; color: var(--table-muted); font-size: .78rem; border-style: dashed; }
+:is(.landlord-seat,.four-player-seat).is-ready :is(.landlord-seat-copy small,.table-player-copy span) { color: var(--table-accent); }
+:is(.landlord-room,.four-player-room) .game-seat-clock { border-radius: 50%; font-size: .85rem; min-width: 29px; height: 29px; }
+:is(.landlord-arena,.four-player-arena) .game-seat .game-seat-clock { position: absolute; top: -6px; right: -6px; }
+.four-player-arena .game-seat.is-north .game-seat-clock { position: static; }
+.table-turn .game-seat-clock {
+  --seat-accent: var(--table-accent);
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 0 0 2px #1c211a66,0 0 0 3px #f7d58c60;
+  text-shadow: none;
+}
+.table-turn .game-seat-clock.is-urgent { background: #b73d2d; color: white; box-shadow: 0 0 0 2px #ffc490; }
+:is(.landlord-room,.four-player-room) .game-quick-voice-picker {
+  width: min(306px,61cqw);
+  max-height: calc(100cqh - var(--game-room-toolbar-bottom) - 68px - var(--game-safe-bottom,0px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+:is(.landlord-arena,.four-player-arena) .game-reaction-anchor:not([data-side=north]) .game-reaction-picker {
+  inset-block: 50% auto;
+  transform: translateY(-50%);
+}
+:is(.landlord-room,.four-player-room) .game-reaction-mark { font-size: 13px; }
+:is(.landlord-seat,.four-player-seat)[data-low] :is(.landlord-seat-copy small,.table-player-copy > span) {
+  color: #ffac91; font-weight: 800;
+}
+.table-leads { display: flex; justify-content: center; gap: 7px; padding-block: 4px; }
+.table-leads button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  width: min(28%,115px);
+  min-height: 43px;
+  padding: clamp(4px,1.5cqh,11px) 3px;
+  border: 1px solid var(--table-edge);
+  border-radius: 11px;
+  background: #071a1b61;
+  font-size: .8rem;
+  line-height: 1.1;
+  color: var(--table-ink);
+  cursor: pointer;
+}
+.table-leads button span { color: var(--table-accent); font: bold .8rem/1 Georgia,serif; }
+.table-leads button[aria-pressed=true],.table-leads button:enabled:hover { border-color: var(--table-accent); background: var(--table-shadow); }
+.landlord-passed { color: var(--table-accent); font-size: .74rem; white-space: nowrap; }
+.landlord-host-mark,.table-player-copy strong small { display: inline-flex; margin-inline-start: 4px; vertical-align: middle; color: var(--table-accent); }
+.landlord-host-mark .material-symbols-outlined,.table-player-copy strong .material-symbols-outlined { font-size: 13px; }
+.landlord-play-controls,.four-player-controls {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  align-items: center;
+  justify-items: center;
+  min-height: var(--south-height);
+  gap: clamp(4px,1cqh,9px);
+}
+.landlord-controls,.four-player-actions {
+  display: flex; align-items: center; justify-content: center; gap: clamp(5px,1.1cqw,12px);
+  max-width: calc(100% - 256px); min-height: var(--south-height);
+}
+.landlord-play-controls :is(.landlord-controls,.landlord-table-actions,.landlord-rematch) > .landlord-seat,.four-player-controls > .is-south {
+  position: absolute; bottom: 0; left: 0; height: var(--south-height); max-width: min(22cqw,162px);
+}
+:is(.landlord-room,.four-player-room) .table-trustee {
+  position: absolute; right: 0; bottom: calc((var(--south-height) - 38px) / 2);
+  width: 38px; height: 38px; font-size: 0; gap: 0;
+}
+:is(.landlord-room,.four-player-room):has(.game-quick-voice) .table-trustee { right: 46px; }
+:is(.landlord-room,.four-player-room) .table-trustee[aria-pressed=true] { color: var(--table-shadow); background: var(--table-accent); }
+:is(.landlord-room,.four-player-room) .game-quick-voice > button { border-radius: 50%; }
+.landlord-room > .game-quick-voice { right: max(var(--gutter),var(--game-safe-right,0px)); bottom: calc(max(8px,var(--game-safe-bottom,0px)) + (var(--south-height) - 38px) / 2); }
+.four-player-controls .game-quick-voice { right: 0; bottom: calc((var(--south-height) - 38px) / 2); }
+.landlord-reconnecting,.four-player-placeholder { position: absolute; bottom: 100%; margin: 0; padding: 4px 12px; color: #fff; border-radius: 9px; background: #823625; font-size: .8rem; }
+:is(.landlord-room,.four-player-room) .selectable-hand { width: 100%; container-type: inline-size; }
+:is(.landlord-room,.four-player-room) .is-selectable {
+  --card-width: clamp(39px,13.9cqh,76px);
+  --card-max-step: calc(var(--card-width)*.72);
+  padding-block: clamp(10px,2.6cqh,17px) 5px;
+}
+:is(.landlord-controls,.four-player-actions) .landlord-secondary:not(.table-reset) { min-width: clamp(62px,10cqw,99px); }
+:is(.landlord-controls,.four-player-actions) .landlord-primary { min-width: clamp(72px,12cqw,121px); }
+:is(.landlord-controls,.four-player-actions) .table-reset { width: 38px; padding-inline: 6px; }
+:is(.landlord-controls,.four-player-actions) .table-submit { flex-direction: column; gap: 0; height: clamp(36px,8cqh,46px); padding: 1px 8px; }
+.table-submit small { font-size: .67rem; max-width: 13cqw; overflow: hidden; text-overflow: ellipsis; }
+.table-submit:disabled:has(small) { opacity: 1; color: #fbe2cb; background: #6e352c; border-color: #e7946f88; }
+@container club (height < 465px) {
+  :is(.landlord-room,.four-player-room) .table-turn .game-seat-clock { min-width: 23px; height: 23px; font-size: .78rem; }
+  .four-player-room .game-played-hand .is-compact { --card-width: clamp(30px,10.6cqh,48px); padding-bottom: 3px; }
+  .four-player-room .four-player-last { gap: 2px; }
+  .four-player-last .game-play-caption { font-size: .76rem; }
+  .four-player-room .table-turn { min-height: 20px; }
+  .four-player-room .table-turn strong { font-size: .87rem; }
+  :is(.landlord-arena,.four-player-arena) > :is(.landlord-seat,.four-player-seat):not(.is-north) { padding-block: 6px; gap: 5px; }
+}
+@container club (height < 380px) {
+  :is(.landlord-room,.four-player-room) .game-quick-voice-picker { width: min(405px,74cqw); }
+  :is(.landlord-room,.four-player-room) .game-quick-voice-presets { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  :is(.landlord-room,.four-player-room) .game-quick-voice-presets button { gap: 4px; padding-inline: 4px; font-size: .74rem; }
+  :is(.landlord-room,.four-player-room) .game-quick-voice-presets button:first-child { grid-column: span 2; }
+  .table-turn { gap: 6px; }
+  .table-turn::before,.table-turn::after { display: none; }
+  .four-player-room .table-turn .game-seat-clock { min-width: 20px; height: 20px; font-size: .72rem; }
+  :is(.landlord-room,.four-player-room) { gap: 3px; }
+  .four-player-room .is-selectable { --card-width: 11.8cqh; padding-block: 9px 3px; }
+  .four-player-room .game-played-hand .is-compact { --card-width: 9.8cqh; }
+  .four-player-room .four-player-last .game-play-caption { min-height: 16px; }
+  .four-player-room .four-player-last small,.table-play-type { font-size: .72rem; }
+  .four-player-room .game-moment-badge { --art-size: 19px; min-height: 20px; }
+  .game-mahjong .mahjong-rivers { --tile-width: 4.5cqh; }
+  .game-mahjong .mahjong-hand { --tile-width: min(6.1cqw,10.5cqh); padding-block: 11px 3px; }
+  .game-mahjong .mahjong-latest { --tile-width: 16px; }
+}
+@container club (width < 740px) {
+  :is(.landlord-arena,.four-player-arena) > :is(.landlord-seat,.four-player-seat):not(.is-north) { padding-inline: 4px; }
+  .landlord-seat-copy small,.table-player-copy > span { font-size: .68rem; }
+  .table-directory-tools button { font-size: .75rem; padding-inline-end: 3px; }
+  .table-directory-tools { flex-wrap: nowrap; }
+  .table-directory-tools .material-symbols-outlined { font-size: 16px; }
+  .table-directory { padding-inline: 2.5cqw; }
+  .table-room-list li small > span:not(.table-places) { display: none; }
+  .table-poster { padding-inline: 10%; }
+  .landlord-controls,.four-player-actions { max-width: calc(100% - 200px); gap: 5px; }
+  .landlord-controls > button,.four-player-actions > button { padding-inline: 9px; }
+  .game-table-meta-actions > button:first-child { padding-inline: 6px; }
+  :is(.landlord-room,.four-player-room) .game-table-meta { padding-inline-start: 6px; }
+  .landlord-play-controls :is(.landlord-controls,.landlord-table-actions,.landlord-rematch) > .landlord-seat,.four-player-controls > .is-south { gap: 4px; padding-inline: 3px 5px; }
+  .game-seat .game-seat-clock { font-size: .75rem; width: 25px; height: 25px; min-width: 25px; }
+  .game-seat .landlord-host-mark,.game-seat .table-player-copy strong small { display: none; }
+  .table-turn::before,.table-turn::after { display: none; }
+  .four-player-controls > .is-south .table-player-copy > span { font-size: .67rem; }
+}

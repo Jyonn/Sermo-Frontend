@@ -4,7 +4,8 @@ const suits = ['tabletop.characters', 'tabletop.dots', 'tabletop.bamboo'] as con
 const honors = ['tabletop.east', 'tabletop.south', 'tabletop.west', 'tabletop.north',
   'tabletop.redDragon', 'tabletop.greenDragon', 'tabletop.whiteDragon'] as const;
 
-export function MahjongTile({tile, selected, drawn, highlighted, disabled, onClick}: {
+export function MahjongTile({tile, selected, drawn, highlighted, matching, ready, disabled, onClick}: {
+  matching?: boolean; ready?: boolean;
   tile: number | null; selected?: boolean; drawn?: boolean; highlighted?: boolean; disabled?: boolean; onClick?: () => void;
 }) {
   const {t} = useI18n();
@@ -17,7 +18,9 @@ export function MahjongTile({tile, selected, drawn, highlighted, disabled, onCli
   const label = honor ? t(honor) : t(suits[row], {count: column + 1});
   const content = <span className="mahjong-face" aria-hidden="true"
     style={{backgroundPosition: `${column * 100 / 8}% ${row * 100 / 3}%`}} />;
-  const className = `mahjong-tile${drawn ? ' is-drawn' : ''}${highlighted ? ' is-highlighted' : ''}`;
-  return onClick ? <button type="button" className={className} aria-pressed={selected ?? false} aria-label={label} disabled={disabled} onClick={onClick}>{content}</button>
+  const className = `mahjong-tile${drawn ? ' is-drawn' : ''}${highlighted ? ' is-highlighted' : ''}${matching ? ' is-matching' : ''}`;
+  return onClick ? <button type="button" className={className} aria-pressed={selected ?? false} aria-label={ready ? `${label} · ${t('club.afterDiscard')}` : label} disabled={disabled} onClick={onClick}>
+    {content}{ready && <small>{t('club.wait')}</small>}
+  </button>
     : <span role="img" className={className} aria-label={label}>{content}</span>;
 }

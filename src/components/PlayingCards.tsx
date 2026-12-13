@@ -6,6 +6,15 @@ import './PlayingCards.css';
 const ranks = ['3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A', '2'];
 const suits = ['♠', '♥', '♣', '♦'];
 
+function JokerMark() {
+  return <svg className="playing-joker" aria-hidden="true" viewBox="0 0 36 40" fill="currentColor">
+    <path d="M9 22Q8 11 3 12Q8 5 14 14Q13 6 21 4Q18 9 22 14Q29 6 33 12Q27 12 27 22Q18 17 9 22Z" />
+    <circle cx="3" cy="13" r="2.5" /><circle cx="22" cy="4" r="2.6" /><circle cx="33" cy="13" r="2.5" />
+    <path d="M9 25Q18 20 27 25Q24 37 18 38Q12 37 9 25Z" />
+    <path fill="ivory" d="M12 26L17 27L15 29ZM24 26L19 27L21 29ZM14 31Q18 33 22 31Q18 38 14 31Z" />
+  </svg>;
+}
+
 export {playingCardRank};
 
 export function PlayingCard({id, selected, preview, disabled, resolvedRank, onClick}: {
@@ -18,9 +27,9 @@ export function PlayingCard({id, selected, preview, disabled, resolvedRank, onCl
   const rank = joker ? (face === 53 ? '★★' : '★') : ranks[playingCardRank(id)];
   const suit = joker ? '✦' : suits[face % 4];
   const label = joker ? t(face === 53 ? 'landlord.bigJoker' : 'landlord.smallJoker') : `${rank} ${suit}`;
-  const className = `playing-card${face === 53 || suit === '♥' || suit === '♦' ? ' is-red' : ''}${joker ? ' is-joker' : ''}`;
+  const className = `playing-card${face === 53 || suit === '♥' || suit === '♦' ? ' is-red' : ''}${joker ? ' is-joker' : rank === '10' ? ' is-ten' : ''}`;
   const wildcard = resolvedRank !== undefined && resolvedRank !== playingCardRank(id);
-  const content = <><b aria-hidden="true">{rank}</b>{joker ? <img aria-hidden="true" src="/icons/frienden-app-32-v3.png" alt="" draggable={false} /> : <span aria-hidden="true">{suit}</span>}
+  const content = <><b aria-hidden="true">{rank}</b>{joker ? <JokerMark /> : <span aria-hidden="true">{suit}</span>}
     {wildcard && <small className="playing-card-wild" title={label}>{ranks[resolvedRank] ?? '☆'}</small>}</>;
   return onClick
     ? <button type="button" className={className} data-preview={preview || undefined} data-suit={suit} aria-label={label} aria-pressed={Boolean(selected)} disabled={disabled} onClick={onClick}>{content}</button>
@@ -72,7 +81,13 @@ export function SelectableHand({cards, selected, disabled, onSelect}: {
       if (range.length) commit(range);
     }
   }
-  return <div className="selectable-hand">
+  return <div className="selectable-hand" onKeyDown={event => {
+    if (!disabled && selected.length && event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      onSelect([]);
+    }
+  }}>
     <div className="playing-card-stack is-selectable" role="group" aria-label={t('landlord.yourHand')}
       style={{'--card-overlaps':Math.max(1,cards.length-1)} as CSSProperties}
       onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={finish} onPointerCancel={event => finish(event,true)}

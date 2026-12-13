@@ -4,7 +4,7 @@
 }
 .game-table-drawer > .drawer-body { overscroll-behavior: contain; }
 .game-table-drawer .drawer-floating-identity { pointer-events: none; }
-.game-table-drawer:has(.landlord-lobby-layout, .duel-lobby-layout, .four-player-lobby-layout) .drawer-floating-identity { visibility: hidden; }
+.game-table-drawer:has(.table-lobby, .duel-lobby-layout) .drawer-floating-identity { visibility: hidden; }
 body:has([data-game-room]) .chat-sync-popup { z-index: 650; }
 
 @media (min-width: 720px) and (pointer: fine) {

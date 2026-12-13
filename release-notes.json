@@ -1,17 +1,19 @@
 {
-  "id": "2026.12.12.2",
-  "publishedAt": "2026-12-12",
+  "id": "2026.12.13.1",
+  "publishedAt": "2026-12-13",
   "locales": {
     "zh-CN": {
-      "title": "年末来信",
+      "title": "牌桌焕新",
       "items": [
-        "年末来信新增聊天节奏与消息类型两章，可以回顾最长连续聊天、消息最多的一天、凌晨消息，以及私聊和群聊的消息量。"
+        "斗地主、双扣和麻将重排了大厅与牌桌。等人时可直接邀请好友，轮到你时倒计时就在桌面中央。",
+        "斗地主和双扣支持领出时点选牌型、连续换提示和一键取消选牌。麻将新增听牌提示，选牌时会标亮桌上的同牌。"
       ]
     },
     "en": {
-      "title": "Your year-end letter",
+      "title": "A fresh seat at the table",
       "items": [
-        "Your year-end letter now includes your longest chat streak, busiest day, late-night messages, and a breakdown by conversation and message type."
+        "New lobbies and tables for Dou Dizhu, Shuangkou and Mahjong. Invite friends from the table and see your countdown beside the turn prompt.",
+        "Preview opening plays, cycle hints and clear selected cards. Mahjong now shows winning waits and highlights matching tiles."
       ]
     }
   }
