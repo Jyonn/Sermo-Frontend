@@ -57,7 +57,7 @@ export function AppBottomNav() {
   const loadedIdentityRef = useRef<string | null>(null);
   const sessionUserId = session?.user.user_id ?? null;
   const sessionSpaceId = session?.user.space_id ?? null;
-  const research = useResearchBadge(features.researchEnabled && sessionUserId ? `${sessionSpaceId}:${sessionUserId}` : "", pageActive);
+  const research = useResearchBadge(features.researchEnabled && sessionUserId ? `${sessionSpaceId}:${sessionUserId}` : "", pageActive, location.pathname.startsWith("/app/research"));
   const sessionAccessToken = session?.accessToken ?? null;
   const effectivePathname = location.pathname === "/friend-invite" && session ? "/app/chats" : location.pathname;
   const cacheScope = useMemo(

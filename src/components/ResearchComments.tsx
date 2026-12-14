@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { filterDiscussion, type DiscussionFilter, matchesResearchDiscussion, researchDiscussionDay } from "../lib/researchDiscussion";
+import { ReportHistory } from "./ResearchReportHistory";
+import { discussionWindow, pageThreads, filterDiscussion, type DiscussionFilter, matchesResearchDiscussion, researchDiscussionDay } from "../lib/researchDiscussion";
 import { useResearchDraft } from "../lib/researchDraft";
 import { researchDate, researchExcerpt } from "../lib/researchWorkbench";
 import { useI18n, type TranslationKey } from "../lib/language";
@@ -16,12 +17,13 @@ import { SelectControl, SettingRow, SettingSwitch } from "./SettingRow";
 import { SideDrawer } from "./SideDrawer";
 import { UserProfilePanel } from "./UserProfilePanel";
 import type { ResearchMutation } from "./ResearchWorkflow";
+import { useDiscussionReceipts } from "../lib/researchReceipts";
 import "./ResearchComments.css";
 
 type Send = (body: string, replyTo?: string, responseTo?: number) => Promise<boolean>;
 
-export function ResearchComments({ project, task, userId, scope, onScope, writable, busy, send, header, children, mutate, focusProgressId, error }: {
-  project: ResearchProject; task: ResearchTask; userId: number; scope: string; writable: boolean; busy: boolean;
+export function ResearchComments({ account, project, task, userId, scope, onScope, writable, busy, send, header, children, mutate, focusProgressId, error }: {
+  account: string; project: ResearchProject; task: ResearchTask; userId: number; scope: string; writable: boolean; busy: boolean;
   send: Send; mutate: ResearchMutation; header?: ReactNode; children?: ReactNode; focusProgressId?: string; error?: string;
   onScope: (value: string) => void;
 }) {
@@ -29,6 +31,28 @@ export function ResearchComments({ project, task, userId, scope, onScope, writab
   const [mode, setMode] = useState<DiscussionFilter>("all");
   const [keyword, setKeyword] = useState("");
   const [searching, setSearching] = useState(false);
+  const [history,setHistory]=useState(false);
+  const [anchor,setAnchor]=useState<string|undefined>(focusProgressId);
+  const [jump,setJump]=useState(0);
+  const [updates,markUpdates]=useState<string[]>([]);
+  const previousEntries=useRef<Set<string>>();
+  const scroll=useRef<HTMLDivElement>(null);
+  useDiscussionReceipts(scroll, account, task.id, markUpdates);
+  useEffect(()=>{
+    const before=previousEntries.current;
+    const ids=new Set(task.progress.map(row=>row.id));
+    previousEntries.current=ids;
+    if(!before)return;
+    const arrived=task.progress.filter(row=>row.user_id!==userId&&!before.has(row.id));
+    const bounds=scroll.current?.getBoundingClientRect();
+    const hidden=arrived.filter(row=>{
+      const node=document.getElementById("research-progress-"+row.id);
+      const rect=node?.getBoundingClientRect();
+      return !rect||!bounds||!!node?.closest('[aria-hidden="true"]')||rect.top<bounds.top||rect.bottom>bounds.bottom;
+    });
+    markUpdates(old=>[...hidden.map(row=>row.id),...old.filter(id=>ids.has(id))]);
+  },[task.progress,userId]);
+  const [pages,setPages]=useState({key:"",above:0,below:0});
   function resetFilters() {
     setDay("all");
     onScope("all");
@@ -37,6 +61,10 @@ export function ResearchComments({ project, task, userId, scope, onScope, writab
     setSearching(false);
     setFolded([]);
   }
+  function locate(id:string){
+    setHistory(false);resetFilters();setAnchor(id);setJump(value=>value+1);
+    markUpdates(old=>old.filter(item=>item!==id));
+  }
   const [day, setDay] = useState("all");
   const [editor, setEditor] = useState<{ replyTo?: string; editId?: string } | null>(null);
   const [deleting, setDeleting] = useState<ResearchProgress | null>(null);
@@ -44,7 +72,7 @@ export function ResearchComments({ project, task, userId, scope, onScope, writab
   const [profile, setProfile] = useState<TinyUserDTO | null>(null);
   const [award, setAward] = useState<{ userId: number; sourceId: string; awardId?: string } | null>(null);
   const [folded, setFolded] = useState<number[]>([]);
-  const revealMatches = Boolean(keyword.trim()) || mode === "awaiting";
+  const revealMatches = Boolean(keyword.trim()) || mode==="myQuestions" || mode === "awaiting" || scope!=="all" || day!=="all";
   const [expanded, setExpanded] = useState<number | null>(null);
   const commentIds = useRef(new Map<string, number>());
   const owner = project.members.some(member => member.id === userId && member.owner);
@@ -99,19 +127,42 @@ export function ResearchComments({ project, task, userId, scope, onScope, writab
       parent_id: root !== entry.id ? commentIds.current.get(root) : null, reply_to_user: parent ? person(parent.user_id) : null };
   };
 
-  const focusedRoot = focusProgressId ? commentIds.current.get(roots.get(focusProgressId) || "") : undefined;
+  const rootId=anchor?roots.get(anchor):undefined;
+  const focusedRoot=rootId?commentIds.current.get(rootId):undefined;
+  const pageKey=JSON.stringify([mode,keyword,scope,selectedDay,anchor]);
+  const page=pages.key===pageKey?pages:{key:pageKey,above:0,below:0};
+  const focusIndex=mode==="all"&&!keyword.trim()&&scope==="all"&&selectedDay==="all"&&rootId
+    ?rootEntries.findIndex(row=>row.id===rootId):0;
+  const {start,end}=discussionWindow(rootEntries.length,focusIndex,page.above,page.below);
+  useEffect(()=>{setAnchor(focusProgressId);},[focusProgressId]);
   useEffect(() => {
-    if (!focusProgressId || !focusedRoot) return;
+    const viewport = scroll.current;
+    if (!anchor || !focusedRoot || !viewport) return;
+    // Resolve both the previously open and the destination thread before measuring.
+    viewport.dataset.locating = "true";
     resetFilters();
     setExpanded(focusedRoot);
     let second = 0;
     const first = requestAnimationFrame(() => {
-      second = requestAnimationFrame(() => document.getElementById(`research-progress-${focusProgressId}`)?.scrollIntoView({
-        block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
-      }));
+      second = requestAnimationFrame(() => {
+        const node = document.getElementById(`research-progress-${anchor}`);
+        const position = node?.getBoundingClientRect();
+        const bounds = viewport.getBoundingClientRect();
+        delete viewport.dataset.locating;
+        if (!position || !viewport.contains(node)) return;
+        const offset = Math.max(12, (bounds.height - position.height) / 2);
+        viewport.scrollTo({
+          top: viewport.scrollTop + position.top - bounds.top - offset,
+          behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+        });
+      });
     });
-    return () => { cancelAnimationFrame(first); cancelAnimationFrame(second); };
-  }, [focusProgressId, focusedRoot]);
+    return () => {
+      delete viewport.dataset.locating;
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+  }, [anchor, focusedRoot, jump]);
 
   const target = editor?.replyTo ? byId.get(editor.replyTo) : undefined;
   const edited = editor?.editId ? byId.get(editor.editId) : undefined;
@@ -126,7 +177,7 @@ export function ResearchComments({ project, task, userId, scope, onScope, writab
 
   return <section className="research-task-comments">
     {header && <div className="research-task-sticky">{header}</div>}
-    <div className="research-comments-scroll">
+    <div className="research-comments-scroll" ref={scroll}>
       {children}
       <div className="research-progress-head">
         <h2>{t("researchWorkbench.discussion")}</h2>
@@ -142,8 +193,8 @@ export function ResearchComments({ project, task, userId, scope, onScope, writab
       </div>
       {items.length > 0 && <div className="lab-discussions">
         <div className="lab-filters" role="group" aria-label={t("lab.threadFilter")}>
-          {(["all","reports","awaiting"] as const).map(value => {
-            const n = items.filter(item => filterDiscussion(item, value, userId, "")).length;
+          {(["all","reports","awaiting","myQuestions"] as const).map(value => {
+            const n = items.filter(item => filterDiscussion(item, value, userId, keyword) && matchesResearchDiscussion(item,selectedDay,scope==="all"?null:Number(scope))).length;
             if (!n && value !== mode) return null;
             return <button type="button" key={value} aria-pressed={mode === value} onClick={() => { setFolded([]); setMode(value); }}>
               {t(`lab.${value}`)} <span>{n}</span>
@@ -154,6 +205,9 @@ export function ResearchComments({ project, task, userId, scope, onScope, writab
             <span className="material-symbols-outlined" aria-hidden="true">{searching ? "close" : "search"}</span>
           </button>
         </div>
+        {mode==="reports"&&<button type="button" className="research-inline-action lab-see-reports" onClick={()=>setHistory(true)}>
+          <span className="material-symbols-outlined" aria-hidden="true">history</span>{t("lab.history")}
+        </button>}
         {searching && <label className="research-task-search">
           <span className="material-symbols-outlined" aria-hidden="true">search</span>
           <input autoFocus type="search" placeholder={t("lab.findComments")} aria-label={t("lab.findComments")}
@@ -161,7 +215,10 @@ export function ResearchComments({ project, task, userId, scope, onScope, writab
         </label>}
       </div>}
       <div className="square-comment-list">
-        {rootEntries.map(entry => {
+        {start>0&&<button className="ghost-button lab-thread-more" type="button" onClick={()=>setPages({...page,above:page.above+pageThreads})}>
+          {t("lab.loadRecent",{count:start})}
+        </button>}
+        {rootEntries.slice(start,end).map(entry => {
           const root = dto(entry);
           const thread = [...(replies.get(entry.id) ?? [])].reverse().map(dto);
           return <CommentThread key={entry.id} comment={{ ...root, replies: thread, reply_count: thread.length }}
@@ -189,9 +246,10 @@ export function ResearchComments({ project, task, userId, scope, onScope, writab
             }}
             renderContent={comment => {
               const item = byCommentId.get(comment.comment_id)!;
+              const reply=item.resolved_reply_id;
               const awards = bonuses.filter(bonus => bonus.source_id === item.id);
               return <div id={`research-progress-${item.id}`}
-                className={`research-comment-anchor${focusProgressId === item.id ? " is-highlighted" : ""}${item.report_kind ? " is-report" : ""}`}>
+                className={`research-comment-anchor${anchor === item.id ? " is-highlighted" : ""}${item.report_kind ? " is-report" : ""}`}>
                 <div className="research-flow-metadata">
                   {!belongs(item) && <small>{t("researchFlow.replyContext")}</small>}
                   {item.report_kind && <>
@@ -204,6 +262,10 @@ export function ResearchComments({ project, task, userId, scope, onScope, writab
                   {item.response_to && <strong className={`research-answer-status ${item.resolved_at ? "is-resolved" : "is-pending"}`}>
                     {t(item.resolved_at ? "researchFlow.answered" : "researchFlow.response")} · {person(item.response_to).name}
                   </strong>}
+                  {reply&&byId.has(reply)&&<button className="lab-jump-response" type="button"
+                    onClick={event=>{event.stopPropagation();locate(reply);}}>{t("lab.seeAnswer")}
+                    <span className="material-symbols-outlined" aria-hidden="true">subdirectory_arrow_right</span>
+                  </button>}
                 </div>
                 <Markdown body={comment.text} />
                 {(awards.length > 0 || owner && writable && item.user_id !== userId) && <div className="research-note-awards">
@@ -217,6 +279,9 @@ export function ResearchComments({ project, task, userId, scope, onScope, writab
               </div>;
             }} />;
         })}
+        {end<rootEntries.length&&<button className="ghost-button lab-thread-more" type="button" onClick={()=>setPages({...page,below:page.below+pageThreads})}>
+          {t("lab.loadEarlier",{count:rootEntries.length-end})}
+        </button>}
       </div>
       {!rootEntries.length && <QuietState icon="forum"
         title={t(task.progress.length ? "researchWorkbench.noMatchingUpdate" : "research.noProgress")}
@@ -224,12 +289,23 @@ export function ResearchComments({ project, task, userId, scope, onScope, writab
         action={items.length ? <button className="ghost-button" type="button" onClick={resetFilters}>{t("lab.clearFilters")}</button> : undefined} />}
     </div>
 
+    {history&&<ReportHistory task={task} members={project.members} viewer={userId} close={()=>setHistory(false)}
+      locate={locate}/>}
+    {updates.length>0&&<div className="lab-discussion-arrival">
+      <button type="button" onClick={()=>locate(updates[updates.length-1])} aria-live="polite">
+        <span className="material-symbols-outlined" aria-hidden="true">forum</span>
+        {t("lab.newDiscussion",{count:updates.length})}
+      </button>
+      <button type="button" aria-label={t("common.close")} onClick={()=>markUpdates([])}>
+        <span className="material-symbols-outlined" aria-hidden="true">close</span>
+      </button>
+    </div>}
     {writable && <div className="research-compose-dock">
       <button type="button" className="button" disabled={busy} onClick={() => setEditor({})}>
         <span className="material-symbols-outlined" aria-hidden="true">edit_note</span>{t("researchWorkbench.writeUpdate")}
       </button>
     </div>}
-    <SideDrawer className="research-workflow-drawer research-writing-drawer" showTitle historyKey="research-write-update" open={Boolean(editor) && writable && (!editor?.editId || Boolean(edited))}
+    <SideDrawer requireOpen className="research-workflow-drawer research-writing-drawer" showTitle historyKey="research-write-update" open={Boolean(editor) && writable && (!editor?.editId || Boolean(edited))}
       title={t(edited ? "research.editProgress" : target ? "researchWorkbench.publishReply" : "researchWorkbench.writeUpdate")} onClose={() => { if (!busy) setEditor(null); }}>
       {editor && <ResearchNoteEditor key={editor.editId || editor.replyTo || "update"}
         draftKey={`note:${userId}:${project.id}:${task.id}:${editor.editId ? `edit:${editor.editId}` : editor.replyTo || ""}`}
@@ -240,6 +316,7 @@ export function ResearchComments({ project, task, userId, scope, onScope, writab
             : await send(body, editor.replyTo, recipient);
           if (ok) {
             resetFilters();
+            setAnchor(target?.id??edited?.id);
             if (target) setExpanded(commentIds.current.get(roots.get(target.id) ?? target.id) ?? null);
             setEditor(null);
           }
@@ -258,12 +335,12 @@ export function ResearchComments({ project, task, userId, scope, onScope, writab
       }}>
       {deleteFailed && <p role="alert" className="research-form-error">{error || t("research.failed")}</p>}
     </ConfirmDialog>
-    <SideDrawer className="research-workflow-drawer" open={Boolean(award)} historyKey="research-comment-award"
+    <SideDrawer requireOpen className="research-workflow-drawer" open={Boolean(award)} historyKey="research-comment-award"
       title={t("researchFlow.award")} onClose={() => { if (!busy) setAward(null); }}>
       {award && <ResearchAwardForm key={award.awardId || award.sourceId} award={bonuses.find(item => item.id === award.awardId)}
         project={project} userId={award.userId} sourceId={award.sourceId} busy={busy} mutate={mutate} onDone={() => setAward(null)} />}
     </SideDrawer>
-    <SideDrawer headerless historyKey="research-comment-profile" open={Boolean(profile)} onClose={() => setProfile(null)} title={t("profile.details")}>
+    <SideDrawer requireOpen headerless historyKey="research-comment-profile" open={Boolean(profile)} onClose={() => setProfile(null)} title={t("profile.details")}>
       {profile && <UserProfilePanel userId={profile.user_id} initialUser={profile} />}
     </SideDrawer>
   </section>;
@@ -275,29 +352,30 @@ function ResearchNoteEditor({ draftKey, task, target, targetName, targets, edite
 }) {
   const { t } = useI18n();
   const [body, setBody] = useResearchDraft(draftKey, edited?.body);
-  const [request, setRequest] = useState(false);
+  const [storedTarget,rememberTarget]=useResearchDraft(draftKey+":recipient");
+  const [request, setRequest] = useState(()=>targets.some(member=>member.id===Number(storedTarget)));
   const [failed, setFailed] = useState(false);
-  const [recipient, setRecipient] = useState(() => String(targets.find(member => member.id === target?.user_id)?.id || targets[0]?.id || ""));
-  const recipientId = targets.some(member => member.id === Number(recipient)) ? Number(recipient) : targets[0]?.id;
+  const [recipient, setRecipient] = useState(() => storedTarget || String(targets.find(member => member.id === target?.user_id)?.id || targets[0]?.id || ""));
+  const recipientId = targets.some(member => member.id === Number(recipient)) ? Number(recipient) : undefined;
   return <form className="research-form research-note-form" onSubmit={async event => {
     event.preventDefault();
-    if (busy || !body.trim()) return;
+    if (busy || !body.trim() || (request&&!recipientId)) return;
     setFailed(false);
     const ok = await onSend(body, request ? recipientId : undefined);
-    if (ok) setBody("");
+    if (ok) {setBody("");rememberTarget("");}
     else setFailed(true);
   }}>
     <div className="research-report-context"><strong>{task.title}</strong></div>
     {target && <blockquote className="research-note-context"><strong>{targetName}</strong><small>{researchExcerpt(target)}</small></blockquote>}
     <MarkdownInput value={body} onChange={setBody} rows={8} required mobileImmersive={false} workspace />
     {targets.length > 0 && <SettingRow title={t(owner ? "researchFlow.needsAnswer" : "researchFlow.askMentor")} trailing={
-      <SettingSwitch label={t(owner ? "researchFlow.needsAnswer" : "researchFlow.askMentor")} checked={request} onChange={setRequest} disabled={busy} />
+      <SettingSwitch label={t(owner ? "researchFlow.needsAnswer" : "researchFlow.askMentor")} checked={request} onChange={value=>{setRequest(value);rememberTarget(value?recipient:"");}} disabled={busy} />
     } />}
     {request && targets.length > 1 && <SelectControl label={t("researchFlow.answerTarget")} value={String(recipientId ?? "")}
-      onChange={setRecipient} options={targets.map(member => ({ value: String(member.id), label: member.name }))} disabled={busy} />}
+      onChange={value=>{setRecipient(value);rememberTarget(value);}} options={targets.map(member => ({ value: String(member.id), label: member.name }))} disabled={busy} />}
     {failed && <p role="alert" className="research-form-error">{error || t("research.failed")}</p>}
     <footer className="research-task-editor-footer">
-      <button className="button" disabled={busy || !body.trim()} type="submit">{t(busy ? "common.processing" : edited ? "common.save" : target ? "researchWorkbench.publishReply" : "researchWorkbench.publishUpdate")}</button>
+      <button className="button" disabled={busy || !body.trim() || (request&&!recipientId)} type="submit">{t(busy ? "common.processing" : edited ? "common.save" : target ? "researchWorkbench.publishReply" : "researchWorkbench.publishUpdate")}</button>
     </footer>
   </form>;
 }

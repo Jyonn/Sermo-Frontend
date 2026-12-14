@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { resourcePath, visibleResources, formatResourceSize, resourceHost, resourceFileLabel } from '../src/lib/researchResources.ts';
+import { moveDestinations, resourcePath, visibleResources, formatResourceSize, resourceHost, resourceFileLabel } from '../src/lib/researchResources.ts';
 
 const folder=(id:number,parent_id:number|null)=>({id,parent_id,kind:'folder' as const,name:`Folder ${id}`,size:null,creator_id:1,created_at:'2026-10-29',can_delete:true});
 test('resource navigation preserves the two-level path and handles root',()=>{
@@ -38,4 +38,13 @@ test('project and task materials share the resource browser',()=>{
   assert.doesNotMatch(overview,/ResearchResourceSummary/);
   assert.match(chat,/research-chat-project-section/);
   assert.match(chat,/if \(onProjectDetails\) onProjectDetails\(\)/);
+});
+
+test('a file matches its folders and uploader, moves respect the two level limit',()=>{
+  const link={...folder(4,2), kind:"link" as const, name:"Test plan"};
+  const items=[folder(1,null),folder(2,1),folder(3,null),link];
+  assert.deepEqual(visibleResources(items,null,"plan 李 1","link","recent",[{name:"李老师",id:1,owner:true}]),[link]);
+  assert.deepEqual(moveDestinations(items,items[0]),[]);
+  assert.deepEqual(moveDestinations(items,items[1]).map(d=>d.value),["1","3"]);
+  assert.deepEqual(moveDestinations(items,link).map(d=>d.label),["Folder 1","Folder 1 / Folder 2","Folder 3"]);
 });

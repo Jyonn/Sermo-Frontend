@@ -302,12 +302,12 @@
   font-size: .86rem;
 }
 .research-task-search:focus-within { outline: 2px solid var(--brand-primary); }
-.research-direct-workspace .research-task-browser .research-task-row {
+:is(.research-task-browser, .research-workflow-drawer) .research-task-row {
   grid-template-columns: minmax(0, 1fr) 16px;
   padding: 13px 16px;
   border-radius: 0;
 }
-.research-direct-workspace .research-task-browser .research-task-row-copy { gap: 5px; }
+:is(.research-task-browser, .research-workflow-drawer) .research-task-row-copy { gap: 5px; }
 .research-task-row-copy > strong {
   display: -webkit-box;
   -webkit-box-orient: vertical;

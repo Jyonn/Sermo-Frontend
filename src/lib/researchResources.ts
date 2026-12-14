@@ -1,4 +1,4 @@
-import type { ResearchResource } from './research';
+import type { ResearchMember, ResearchResource } from './research';
 
 export function formatResourceSize(bytes:number|null) {
   if(!bytes)return '0 B';
@@ -8,9 +8,18 @@ export function formatResourceSize(bytes:number|null) {
 }
 export function resourceHost(url?:string|null){try{return new URL(url||'').hostname;}catch{return '';}}
 export function resourceFileLabel(name:string){return name.includes('.')?name.split('.').pop()!.slice(0,6).toUpperCase():'FILE';}
-export function visibleResources(items:ResearchResource[],parent:number|null,query:string,kind:string,sort:string) {
-  const search=query.trim().toLocaleLowerCase();
-  return items.filter(item=>(search?`${item.name} ${item.url||''}`.toLocaleLowerCase().includes(search):item.parent_id===parent)&&(kind==='all'||item.kind===kind))
+export function visibleResources(items:ResearchResource[],parent:number|null,query:string,kind:string,sort:string, members:ResearchMember[]=[]) {
+  const words = query.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
+  const authors = new Map(members.map(member => [member.id, member.name]));
+  const folders = new Map(items.filter(row => row.kind === 'folder').map(row => [row.id, row]));
+  return items.filter(item => {
+    if (kind !== 'all' && item.kind !== kind) return false;
+    if (!words.length) return item.parent_id === parent;
+    const folder = item.parent_id && folders.get(item.parent_id);
+    const ancestor = folder && folder.parent_id && folders.get(folder.parent_id);
+    const text = [item.name, item.url, authors.get(item.creator_id), folder && folder.name, ancestor && ancestor.name].join(' ').toLocaleLowerCase();
+    return words.every(word => text.includes(word));
+  })
     .sort((a,b)=>sort==='name'?a.name.localeCompare(b.name):b.created_at.localeCompare(a.created_at)||b.id-a.id);
 }
 
@@ -24,5 +33,16 @@ export function resourcePath(items:ResearchResource[],parent:number|null) {
     current=items.find(item=>item.id===next);
   }
   return path;
+}
+
+
+export function moveDestinations(items: ResearchResource[], entry: ResearchResource) {
+  const hasFolders = entry.kind === "folder" && items.some(row => row.parent_id === entry.id && row.kind === "folder");
+  const folders = items.filter(row => row.kind === "folder" && row.id !== entry.id &&
+    (entry.kind !== "folder" || (!hasFolders && !row.parent_id)));
+  return folders.map(row => ({
+    value: String(row.id),
+    label: resourcePath(items, row.id).map(item => item.name).join(" / "),
+  })).sort((a,b) => a.label.localeCompare(b.label));
 }
 

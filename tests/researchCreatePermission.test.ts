@@ -23,5 +23,5 @@ test('creation uses the capability preflight and shows errors in the open form',
   assert.match(page,/label=\{t\("research.create"\)\} onClick=\{\(\) => void startCreate\(\)\}/);
   assert.match(page,/researchCreateRestriction\(me\)[\s\S]+showPanel\("create"\)/);
   assert.match(page,/setError\(message\)/);
-  assert.match(page,/<ResearchCreateFlow busy=\{busy\} error=\{error\}/);
+  assert.match(page,/<ResearchCreateFlow key=\{account\} account=\{account\} busy=\{busy\} error=\{error\}/);
 });

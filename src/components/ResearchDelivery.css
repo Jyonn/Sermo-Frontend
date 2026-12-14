@@ -1,0 +1,79 @@
+.lab-delivery-link,
+.lab-submissions > button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 4px;
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--lab-rule);
+  font: inherit;
+  font-size: .89rem;
+  text-align: start;
+  color: var(--text-primary);
+  background: transparent;
+  overflow-wrap: anywhere;
+}
+.lab-delivery-link { margin-block: 10px; padding: 14px 10px; border: 0; background: var(--lab-wash); border-radius: 14px; }
+.lab-delivery-link span, .lab-submissions > button small[data-status] { color: var(--lab-ink); }
+.lab-delivery-link span:not(.material-symbols-outlined) { font-size: .79rem; }
+.lab-delivery-link .material-symbols-outlined, .lab-submissions .material-symbols-outlined { font-size: 18px; }
+.lab-submissions > button:not(:disabled):hover { background: var(--lab-wash); }
+.lab-submissions .lab-portrait { width: 32px; height: 32px; }
+.lab-delivery { display: grid; gap: 18px; padding: 8px clamp(16px,4vw,28px) calc(28px + env(safe-area-inset-bottom)); grid-template-columns: minmax(0,1fr); }
+.lab-delivery h2 { font-size: 1.2rem; margin: 0; overflow-wrap: anywhere; line-height: 1.42; }
+.lab-delivery header, .lab-review-form small, .lab-review-form footer { display: flex; gap: 10px; justify-content: space-between; align-items: center; }
+.lab-delivery header { flex-wrap: wrap; }
+.lab-delivery header b { font-size: .87rem; overflow-wrap: anywhere; }
+.lab-delivery time, .lab-delivery p, .lab-review-form small { font-size: .8rem; color: var(--lab-quiet); }
+.lab-delivery article { border-radius: 18px; padding: 15px; border: 1px solid var(--lab-rule); background: color-mix(in srgb,var(--bg-soft) 76%,transparent); }
+.lab-delivery article > header b { color: var(--lab-ink); }
+.lab-delivery article[data-status="changes"] > header b { color: var(--lab-warm); }
+.lab-delivery article section { border-top: 1px solid var(--lab-rule); margin-top: 12px; padding-top: 12px; }
+.lab-delivery article section > span { display: block; margin-top: 12px; font-size: .88rem; }
+.lab-delivery article .v3-markdown p { font-size: .92rem; color: var(--text-primary); }
+.lab-delivery article .v3-markdown > :last-child { margin-bottom: 0; }
+.lab-delivery-history summary { font-size: .87rem; color: var(--lab-ink); cursor: pointer; min-height: 38px; }
+.lab-delivery-history article { margin-bottom: 12px; }
+.lab-review-form, .lab-review-form label { display: grid; gap: 10px; min-width: 0; }
+.lab-review-form label { font-size: .89rem; font-weight: 650; }
+.lab-review-form textarea {
+  padding: 12px;
+  font: inherit;
+  font-weight: 400;
+  font-size: 1rem;
+  line-height: 1.64;
+  border: 1px solid var(--line-soft);
+  color: var(--text-primary);
+  background-color: var(--bg-soft);
+  width: 100%;
+  min-width: 0;
+  resize: vertical;
+  border-radius: 14px;
+}
+.lab-review-form textarea:focus-visible { outline: 2px solid var(--lab-ink); outline-offset: 1px; }
+.lab-review-form small { line-height: 1.6; align-items: start; }
+.lab-review-form small > span { white-space: nowrap; margin-left: auto; }
+.lab-review-form footer { margin-top: 10px; }
+.lab-review-form footer button { flex: 1; min-height: 44px; white-space: normal; }
+.lab-review-form footer .button { background: var(--lab-ink); color: var(--bg-canvas); }
+
+.lab-work-files { display:grid; gap:6px; min-width:0; margin-block:8px; }
+.lab-work-files > div { display:flex; min-width:0; align-items:center; }
+.lab-work-document {
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto;
+  align-items:center; gap:7px; flex:1; min-width:0; min-height:42px;
+  text-align:start; font-size:.83rem; border-radius:12px;
+  border:1px solid var(--lab-rule); color:var(--text-primary);
+  background:color-mix(in srgb,var(--bg-panel) 64%,transparent); padding:8px 10px;
+}
+.lab-work-files .material-symbols-outlined { font-size:18px; }
+.lab-work-document span:nth-child(2) { overflow-wrap:anywhere; }
+.lab-work-document small { color:var(--lab-quiet); font-size:.74rem; }
+.lab-work-document[aria-busy=true] { opacity:.6; }
+.lab-work-remove { display:grid; place-items:center; height:42px; width:38px; padding:0; color:var(--text-muted); background:none; border:none; }
+.lab-work-files > .research-inline-action { justify-self:start; min-height:40px; }
+.lab-work-files [role=alert] { color:var(--text-primary); }
+.lab-work-files, .lab-review-form { grid-template-columns:minmax(0,1fr); }

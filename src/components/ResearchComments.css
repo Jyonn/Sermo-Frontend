@@ -25,3 +25,40 @@
 .research-flow-metadata>.research-answer-status{font-size:11px;font-weight:500}.research-flow-metadata>.research-answer-status.is-pending{color:color-mix(in srgb,#cf973b 85%,var(--text-primary))}.research-flow-metadata>.research-answer-status.is-resolved{color:var(--text-muted)}.research-comment-anchor.is-report{padding:14px 16px;margin-block:8px;border:1px solid color-mix(in srgb,var(--brand-primary) 20%,var(--line-soft));border-radius:12px;background:color-mix(in srgb,var(--brand-primary) 4%,var(--bg-canvas))}.research-comment-anchor.is-report .research-flow-metadata{padding-bottom:10px;margin-bottom:8px;border-bottom:1px solid var(--line-soft)}.research-comment-anchor.is-report .research-flow-metadata>strong:first-child{font-size:12px;font-weight:750;color:var(--brand-primary)}
 .research-discussion-dates{position:sticky;top:-1px;z-index:2;display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:10px 0;margin-bottom:8px;background:var(--bg-canvas);border-bottom:1px solid var(--line-soft)}.research-discussion-dates>button{display:grid;align-content:center;gap:4px;flex:0 0 auto;min-width:62px;min-height:48px;padding:7px 11px;border:1px solid transparent;border-radius:9px;box-shadow:none;background:transparent;color:var(--text-muted);font:inherit;font-size:12px;white-space:nowrap}.research-discussion-dates>button[aria-pressed=true]{border-color:var(--line-soft);background:var(--bg-soft);color:var(--text-primary)}.research-discussion-dates strong{font-size:12px;font-weight:600}.research-discussion-dates small{font-size:10px;font-weight:400}.research-discussion-dates>button:focus-visible{outline:2px solid var(--brand-primary);outline-offset:-2px}
 .research-progress-head>.setting-select{min-height:30px;max-width:180px;padding:4px 7px}.research-progress-head .setting-select-value{font-size:11px}
+
+.lab-thread-more { display:flex; width:100%; min-height:42px; justify-content:center; margin-block:10px; }
+.lab-see-reports { align-self:flex-start; margin-top:6px; min-height:36px; }
+.lab-report-history>header, .lab-read-report { display:flex; align-items:center; gap:10px; }
+.lab-report-history>header { justify-content:space-between; padding-block:8px 14px; }
+.lab-report-history>header>strong { overflow-wrap:anywhere; }
+.lab-report-history>header>button { flex:none; }
+.lab-report-history>section:not(.lab-record-search) { padding:12px 0; border-bottom:1px solid var(--line-soft); min-width:0; }
+.lab-report-history h3 { font-size:.79rem; color:var(--text-secondary); margin:4px 0 9px; }
+.lab-read-report { background:none; border:none; width:100%; font:inherit; color:inherit; text-align:start; padding:0; min-height:42px; }
+.lab-read-report strong { flex:1; min-width:0; overflow-wrap:anywhere; font-size:.94rem; }
+.lab-read-report small { color:var(--brand-primary); }
+.lab-report-history>section>p { color:var(--text-secondary); font-size:.89rem; line-height:1.7; overflow-wrap:anywhere; margin:6px 0; }
+.lab-report-history .v3-markdown { margin-block:12px; font-size:.93rem; line-height:1.7; overflow-wrap:anywhere; max-width:100%; overflow-x:auto; }
+.lab-report-history .lab-record-search { margin-bottom:8px; }
+.lab-report-history .lab-record-search input[type=search] { width:100%; min-width:0; min-height:42px; border-radius:14px; border:1px solid var(--line-soft); background:var(--bg-panel); color:inherit; font:inherit; padding-inline:38px 10px; }
+
+.research-comments-scroll[data-locating] .square-comment-replies-shell { transition:none; }
+.research-task-comments .research-comment-anchor.is-highlighted {
+  border-inline-start:3px solid var(--brand-primary);
+  padding-inline-start:12px;
+  background:color-mix(in srgb,var(--brand-primary) 10%,var(--bg-panel));
+}
+.lab-report-history .research-inline-action { min-height:40px; }
+.lab-report-history .lab-record-summary>span { line-height:1.65; }
+
+.research-flow-metadata .lab-jump-response, .lab-discussion-arrival button {
+  display:inline-flex; align-items:center; justify-content:center; gap:4px; padding:0; border:0;
+  background:none; font:inherit; color:inherit; min-height:36px; font-weight:650;
+}
+.lab-discussion-arrival {
+  flex:none; display:flex; align-items:center; gap:12px; margin:7px auto; padding:1px 8px 1px 14px;
+  background:var(--bg-panel); color:var(--brand-primary); border:1px solid var(--line-soft);
+  border-radius:30px; box-shadow:0 3px 12px rgb(0 0 0 / 8%); font-size:.83rem;
+}
+.lab-discussion-arrival button:last-child { min-width:36px; }
+.lab-jump-response .material-symbols-outlined, .lab-discussion-arrival .material-symbols-outlined { font-size:17px; }

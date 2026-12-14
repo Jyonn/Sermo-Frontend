@@ -35,7 +35,7 @@
 .research-meetings{padding:0;flex:1;min-height:0}
 .research-meetings article{justify-content:flex-start;padding:22px 0;gap:18px}.research-meetings article:first-child{border-top:0}.research-meetings article>div{flex:1}.research-meetings article>div>strong{font-size:15px;line-height:1.7}.research-meetings article>a{display:inline-flex;align-items:center;gap:6px}
 .research-meeting-date{display:grid;place-items:center;align-content:center;gap:4px;min-width:52px;min-height:60px;border-radius:12px;background:var(--bg-canvas);color:var(--text-primary)}.research-meeting-date strong{font-size:23px;line-height:1}.research-meeting-date small{font-size:11px}
-@media(max-width:719px){.research-calendar-controls{gap:8px}.research-calendar-controls>.friend-request-tabs{min-width:180px}.research-calendar-controls>.friend-request-tabs>button{padding:9px 10px;font-size:12px}.research-calendar-tools .ghost-button>span:not(.material-symbols-outlined){display:none}.research-meetings article{flex-wrap:wrap;gap:12px}.research-meetings article>.ghost-button{margin-left:64px}.research-calendar-members{flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding-bottom:8px}.research-calendar-members label{flex-shrink:0}.research-calendar-frame{min-height:360px}}
+@media(max-width:719px){.research-calendar-controls{gap:8px}.research-calendar-controls>.friend-request-tabs{min-width:180px}.research-calendar-controls>.friend-request-tabs>button{padding:9px 10px;font-size:12px}.research-calendar-tools .ghost-button>span:not(.material-symbols-outlined){display:none}.research-meetings article{flex-wrap:wrap;gap:12px}.research-calendar-members{flex-wrap:nowrap;overflow-x:auto;max-width:100%;padding-bottom:8px}.research-calendar-members label{flex-shrink:0}.research-calendar-frame{min-height:360px}}
 @media(max-width:719px){.research-calendar{padding:14px 18px}.research-calendar-controls>p{flex-basis:100%}.research-calendar-frame{min-height:360px}.research-calendar-members label{font-size:12px;padding:9px}}
 @media(max-height:500px){.research-calendar{padding:10px 18px;gap:8px}.research-calendar-frame{flex:none;height:320px}.research-calendar-controls>p{min-width:0}}
 @media(max-height:500px){.research-calendar-frame iframe{min-height:0}.research-page:has(.research-calendar)>.tab-sticky-header{height:auto}}
@@ -72,6 +72,27 @@
 .research-meeting-time-grid .date-picker-field-trigger { width:100%; }
 .research-meeting-time-grid .date-picker-field-trigger strong { font-size:13px; }
 .research-meeting-form input[type=time] { min-height:40px; padding:6px 8px; font-variant-numeric:tabular-nums; }
-.research-meeting-submit { align-items:center; flex-wrap:wrap; gap:8px 12px; }
-.research-meeting-submit > p { flex:1; min-width:min(180px,100%); margin:0; font-size:12px; }
+.research-meeting-form .research-meeting-submit {
+  position:sticky; bottom:0; z-index:2; background:var(--bg-panel);
+  padding:10px 0 max(12px,env(safe-area-inset-bottom)); align-items:center; flex-wrap:wrap; gap:8px 12px;
+}
+.research-meeting-submit > .button { flex:0 0 auto; width:auto; }
+.research-meeting-form fieldset { scroll-margin-bottom:100px; }
+.research-meeting-submit > p { flex:1; min-width:min(110px,100%); margin:0; font-size:12px; }
 .research-meeting-submit > .research-form-error { flex:0 0 100%; }
+
+.research-meetings .lab-meeting { align-items:flex-start; gap:10px; padding-block:16px; flex-wrap:wrap; }
+.research-meetings .lab-meeting > div { display:grid; gap:4px; }
+.lab-meeting time { font-size:13px; font-weight:650; color:var(--text-secondary); font-variant-numeric:tabular-nums; }
+.lab-meeting p { margin:0; line-height:1.55; }
+.lab-meeting details { font-size:12px; color:var(--text-secondary); }
+.lab-meeting summary { cursor:pointer; padding-block:4px; }
+.lab-meeting-meta { display:flex; flex-wrap:wrap; align-items:baseline; column-gap:12px; }
+.lab-meeting-meta > details[open] { flex-basis:100%; }
+.lab-meeting .ghost-button { max-width:40%; min-height:38px; padding-inline:12px; white-space:normal; }
+.lab-meeting[data-live] small, .lab-meeting-check small { font-weight:700; color:var(--accent); }
+.lab-meeting-check { padding:12px; border:1px solid var(--line-soft); border-radius:16px; margin-block:10px; }
+.lab-meeting-check h3 { margin:0 0 8px; }
+.lab-meeting-connection { display:flex; gap:8px; align-items:center; flex-wrap:wrap; font-size:13px; color:var(--text-secondary); }
+.lab-meeting-connection span { flex:1 1 160px; }
+.research-meetings > .research-task-search { margin-block:4px 12px; }

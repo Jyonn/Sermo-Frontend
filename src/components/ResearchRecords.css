@@ -1,0 +1,43 @@
+.lab-record-search { display:grid; gap:10px; min-width:0; }
+.lab-record-search>label { display:grid; align-items:center; position:relative; min-width:0; }
+.lab-record-search>label>.material-symbols-outlined { position:absolute; inset-inline-start:12px; font-size:19px; color:var(--text-muted); }
+.research-form .lab-record-search input[type=search] { width:100%; min-width:0; padding-inline-start:39px; min-height:42px; }
+.lab-record-pickers { display:flex; gap:8px; }
+.lab-record-pickers .setting-select-trigger.is-compact { flex:1; min-width:0; max-width:100%; min-height:40px; padding-inline:12px; }
+.lab-record-pickers .setting-select-trigger.is-compact>span:first-child { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.lab-record-summary { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; font-size:.82rem; }
+.lab-record-summary>span { display:flex; margin-inline-end:auto; gap:6px 12px; flex-wrap:wrap; min-width:0; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; color:var(--text-secondary); }
+.lab-record-summary>button { border:0; background:none; color:var(--brand-primary); padding:6px 0; flex:none; font:inherit; }
+.research-points-list>section>div, .research-ledger-row>div { overflow-wrap:anywhere; min-width:0; }
+.research-ledger-row>span { max-width:40%; overflow-wrap:anywhere; font-weight:650; font-variant-numeric:tabular-nums; }
+.research-form .lab-ledger-list { margin-block-start:-12px; }
+.research-form .lab-ledger-list p { white-space:pre-wrap; }
+.research-form>.lab-record-heading { margin:4px 0 -6px; font-size:1rem; }
+
+.lab-claim-states, .lab-reward-summary { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:4px; }
+.lab-claim-states { padding:4px; border-radius:18px; background:color-mix(in srgb, currentColor 5%, transparent); }
+.lab-claim-states button { border:0; font:inherit; display:grid; align-content:start; justify-items:center; padding:9px 2px; gap:2px; background:transparent; color:var(--text-secondary); border-radius:14px; }
+.lab-claim-states button[aria-pressed=true] { color:var(--lab-ink); background:var(--bg-elevated); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lab-ink) 25%,transparent),0 2px 6px rgb(0 0 0 / 8%); }
+.lab-claim-states strong { font-size:1.05rem; font-variant-numeric:tabular-nums; }
+.lab-claim-states span, .lab-reward-summary strong { font-size:.77rem; overflow-wrap:anywhere; }
+.lab-reward-summary { padding:12px 0; border-block:1px solid var(--line-soft); }
+.lab-reward-summary section { display:grid; gap:2px; grid-template-columns:1fr auto; align-items:center; padding-inline:6px; }
+.lab-reward-summary section+section { border-inline-start:1px solid var(--line-soft); }
+.lab-reward-summary section>div { grid-column:1/-1; grid-row:3; color:var(--text-secondary); }
+.lab-reward-summary section>span { font-size:21px; }
+.lab-reward-summary section>b { grid-column:1/-1; font-size:1.28rem; overflow-wrap:anywhere; line-height:1.3; font-variant-numeric:tabular-nums; }
+.lab-reward-summary section button { grid-column:2; grid-row:1; width:36px; height:36px; }
+.lab-reward-summary section button span { font-size:16px; }
+@media (max-width:480px) {
+  .research-workflow-drawer .research-form:has(.lab-record-search) { padding-inline:14px; gap:14px; }
+  .lab-claim-states { gap:2px; }
+}
+
+.lab-record-summary > button.lab-export-records { display:inline-flex; gap:4px; align-items:center; min-height:38px; color:var(--lab-ink); font-weight:650; }
+.lab-export-records > span { font-size:17px; }
+
+html[data-site-theme="liquid-glass"] .confirm-dialog.lab-export-dialog {
+  background-color:color-mix(in srgb, var(--bg-elevated) 80%, var(--bg-canvas));
+}
+.lab-export-dialog .confirm-dialog-copy p { line-height:1.5; overflow-wrap:anywhere; font-size:.92rem; }
+.lab-export-dialog > small { display:block; line-height:1.55; font-weight:450; color:var(--text-secondary); }

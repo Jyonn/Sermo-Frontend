@@ -81,6 +81,9 @@ export function ResearchCurrentReport({ project, task, owner, userId, busy, muta
 }) {
   const { t, language } = useI18n();
   const [confirm, setConfirm] = useState(false);
+  const [showRoster, setShowRoster] = useState(false);
+  const [rosterView, setRosterView] = useState<"all"|"waiting"|"submitted">("all");
+  const [name, setName] = useState("");
   const workflow = project.workflow;
   const kind = reportKinds.find(rule => task.reporting?.[rule]);
   if (!workflow || !kind || project.status !== "active" || taskPhase(task, workflow.report_periods.daily) !== "active") return null;
@@ -91,24 +94,56 @@ export function ResearchCurrentReport({ project, task, owner, userId, busy, muta
   const reminded = task.reminded_on === workflow.report_periods.daily;
   const { report: myReport, removed: myReportRemoved } = reportForMember(task, kind, start, userId);
   if (owner ? roster.length === 0 : !workflow.reportable_task_ids.includes(task.id)) return null;
+  const large = roster.length > 3;
+  const done = roster.length - pending.length;
+  const tally = t("researchWorkbench.reportTally", {done, total: roster.length});
+  const list = large ? roster.filter(row => {
+    const sent = Boolean(row.report || row.removed);
+    return (rosterView === "all" || (rosterView === "submitted") === sent)
+      && row.member.name.toLowerCase().includes(name.toLowerCase().trim());
+  }) : roster;
+  const people = <ul className="research-report-roster">
+    {list.map(({ member, report, removed }) => <li key={member.id}>
+      <PlainAvatar className="research-workbench-avatar" name={member.name} uri={member.avatar_uri} cacheKey={member.avatar_cache_key} />
+      <strong>{member.name}</strong>
+      {report ? <button className="research-inline-action" type="button" onClick={() => { setShowRoster(false); onOpen(report.id); }}>{t("researchWorkbench.viewReport")}</button>
+        : <span className="research-muted">{t(removed ? "researchWorkbench.reportBodyRemoved" : "researchWorkbench.notSubmitted")}</span>}
+    </li>)}
+  </ul>;
   return <section className="research-current-report">
     <header>
       <div><h3>{t("researchWorkbench.currentReport", { kind: label })}</h3>
         <small><time dateTime={start}>{researchDate(start, language)}</time></small>
       </div>
-      {owner ? <span className="research-report-tally">{t("researchWorkbench.reportTally", { done: roster.filter(row => row.report || row.removed).length, total: roster.length })}</span>
+      {owner ? large ? <button type="button" className="research-inline-action lab-open-roster"
+        onClick={() => { setRosterView("all"); setName(""); setShowRoster(true); }}>{tally}
+        <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+      </button> : <span className="research-report-tally">{tally}</span>
         : myReport ? <button type="button" className="ghost-button" onClick={() => onOpen(myReport.id)}>{t("researchWorkbench.viewReport")}</button>
         : myReportRemoved ? <span className="research-muted">{t("researchWorkbench.reportBodyRemoved")}</span>
         : <button type="button" className="button" onClick={() => onWrite(kind)}>{t("researchFlow.writeReport", { kind: label })}</button>}
     </header>
-    {owner && <ul className="research-report-roster">
-      {roster.map(({ member, report, removed }) => <li key={member.id}>
-        <PlainAvatar className="research-workbench-avatar" name={member.name} uri={member.avatar_uri} cacheKey={member.avatar_cache_key} />
-        <strong>{member.name}</strong>
-        {report ? <button className="research-inline-action" type="button" onClick={() => onOpen(report.id)}>{t("researchWorkbench.viewReport")}</button>
-          : <span className="research-muted">{t(removed ? "researchWorkbench.reportBodyRemoved" : "researchWorkbench.notSubmitted")}</span>}
-      </li>)}
-    </ul>}
+    {owner && (large ? <>
+      <progress className="lab-report-meter" value={done} max={roster.length} aria-label={tally} />
+      <SideDrawer requireOpen open={showRoster} showTitle historyKey="research-roster" className="research-workflow-drawer"
+        title={t("researchWorkbench.currentReport", {kind:label})} onClose={() => setShowRoster(false)}>
+        <div className="lab-picker-list">
+          <p>{researchDate(start,language)} · {tally}</p>
+          <label className="research-task-search">
+            <span className="material-symbols-outlined" aria-hidden="true">search</span>
+            <input type="search" value={name} onChange={e => setName(e.target.value)}
+              placeholder={t("research.searchMembers")} aria-label={t("research.searchMembers")}/>
+          </label>
+          <div className="lab-filters">
+            {([["all", t("lab.all"), roster.length], ["waiting", t("researchWorkbench.notSubmitted"), pending.length],
+              ["submitted", t("lab.submitted"), done]] as const).map(([id, label, count]) =>
+              <button type="button" key={id} aria-pressed={id === rosterView} onClick={() => setRosterView(id)}>{label} <span>{count}</span></button>)}
+          </div>
+          {people}
+          {!list.length && <p role="status">{t("lab.noMatches")}</p>}
+        </div>
+      </SideDrawer>
+    </> : people)}
     {pending.length > 0 && <div className="lab-remind">
       <button type="button" className="research-inline-action" disabled={reminded || busy} onClick={() => setConfirm(true)}>
         <span className="material-symbols-outlined" aria-hidden="true">{reminded ? "done_all" : "notifications_active"}</span>

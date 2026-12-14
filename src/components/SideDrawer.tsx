@@ -30,6 +30,8 @@ interface SideDrawerProps {
   children: ReactNode;
   historyKey?: string;
   historyMode?: "stack" | "route";
+  /** Drawers whose contents require a validated model must not open from a URL alone. */
+  requireOpen?: boolean;
   onRouteOpen?: () => void;
   headerless?: boolean;
   showTitle?: boolean;
@@ -76,6 +78,7 @@ export function SideDrawer({
   closeRequestRef,
   children,
   historyKey,
+  requireOpen = false,
   historyMode = "stack",
   onRouteOpen,
   headerless = false,
@@ -100,7 +103,7 @@ export function SideDrawer({
   const routePath = useMemo(() => drawerPathFromSearch(location.search), [location.search]);
   const routeIndex = routePath.findIndex((item) => item === routeKey || item === title);
   const routeRequested = historyMode === "stack" && routeIndex >= 0;
-  const visible = open || routeRequested;
+  const visible = open || (routeRequested && !requireOpen);
   const registeredRef = useRef(false);
   const adoptedRef = useRef(false);
   const onCloseRef = useRef(onClose);

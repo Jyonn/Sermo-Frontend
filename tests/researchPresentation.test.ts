@@ -70,7 +70,9 @@ test('research uses framed avatars and one member picker rather than initial pla
 test('project creation uses one form and description remains editable Markdown', () => {
   const flow=source('components/ResearchCreateFlow.tsx');
   assert.match(flow, /<SideDrawer/);
-  assert.match(flow, /<DateRangeField value=\{range\} onChange=\{setRange\}/);
+  assert.match(flow, /<DateRangeField compact value=\{\{ from: start, to: end \|\| "" \}\} onChange=\{range => edit/);
+  assert.match(flow, /useResearchDraft\(.create:\$\{account\}/);
+  assert.match(flow, /if \(created\) save\(""\)/);
   assert.match(flow, /<MarkdownInput value=\{description\}/);
   assert.match(flow, /end: range.to \|\| null/);
   assert.match(source('components/ResearchWorkspace.tsx'), /<Markdown body=\{project.description\}/);
@@ -105,7 +107,7 @@ test('Markdown tools are single-line, uniform and use a floating heading menu', 
 
 test('research preserves its root panel while nested drawers float, and shares Square comments', () => {
   const page=source('pages/ResearchPage.tsx');
-  assert.match(page,/<div className="research-project-surface">/);
+  assert.match(page,/<div ref=\{surface\} className="research-project-surface">/);
   assert.match(page,/<FloatingDrawerScope>[\s\S]*<SideDrawer[^>]*historyKey="research-chat"/);
   const panels=source('components/DesktopPanelWorkspace.tsx');
   assert.match(panels,/createPortal\(<div className=\{.*detached-drawer-slot/);

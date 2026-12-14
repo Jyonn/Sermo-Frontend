@@ -62,6 +62,6 @@ test('phone descriptions use the immersive editor and task notes keep writing an
   assert.match(comments,/<MarkdownInput[^>]+mobileImmersive=\{false\} workspace/);
   assert.match(source('components/ResearchMarkdownInput.tsx'),/className="v3-md-modes"/);
   assert.doesNotMatch(source('components/ResearchWorkspace.tsx'),/editDescription|HeaderIconButton/);
-  assert.match(source('components/ResearchProjectDetails.tsx'),/onClick=\{owner\?onDescription/);
+  assert.match(source('components/ResearchProjectDetails.tsx'),/owner && <button[^>]+onClick=\{onDescription\}/);
   assert.doesNotMatch(source('styles/app/40-square-platform.css'),/\.square-comment-thread header span\{/);
 });

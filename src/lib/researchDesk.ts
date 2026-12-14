@@ -4,11 +4,16 @@ export function noticeDestination(item: ResearchNotice) {
   const params = new URLSearchParams({ project: String(item.project_id), notice: String(item.id) });
   if (item.task_id) params.set("task", item.task_id);
   if (item.progress_id) params.set("progress", item.progress_id);
+  if (item.delivery_id) params.set("delivery", item.delivery_id);
   if (item.claim_id) params.set("claim", item.claim_id);
   if (item.resource_id) params.set("resource", String(item.resource_id));
   if (item.action === "report_reminder" && item.report_kind && item.period_start) {
     params.set("report", item.report_kind);
     params.set("period", item.period_start);
+  }
+  if (item.action === "milestone") {
+    params.set("calendar", "1");
+    if (item.milestone_id) params.set("milestone", item.milestone_id);
   }
   if (item.meeting_id) {
     params.set("calendar", "1");

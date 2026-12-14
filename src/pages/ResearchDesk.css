@@ -1,5 +1,5 @@
 /* Shared notebook details, scaled to the working panel rather than the window. */
-.research-direct-workspace, .lab-inbox-content, .research-writing-drawer {
+.research-direct-workspace, .lab-inbox-content, .research-workflow-drawer {
   --lab-leaf: #14705d;
   --lab-ink: color-mix(in srgb, var(--lab-leaf) 88%, var(--text-primary));
   --lab-wash: color-mix(in srgb, var(--lab-leaf) 10%, transparent);
@@ -7,7 +7,7 @@
   --lab-warm: color-mix(in srgb, #ce8227 57%, var(--text-primary));
   --lab-rule: color-mix(in srgb, var(--text-primary) 12%, transparent);
 }
-html[data-theme="dark"] :is(.research-direct-workspace, .lab-inbox-content, .research-writing-drawer) { --lab-leaf: #85d7be; }
+html[data-theme="dark"] :is(.research-direct-workspace, .lab-inbox-content, .research-workflow-drawer) { --lab-leaf: #85d7be; }
 .lab-bell .square-header-tool { position: relative; overflow: visible; }
 .lab-bell .unread-indicator { inset: -4px -3px auto auto; }
 .research-direct-workspace .lab-heading { margin-bottom: 20px; padding-bottom: 18px; }
@@ -33,6 +33,18 @@ html[data-theme="dark"] :is(.research-direct-workspace, .lab-inbox-content, .res
 }
 .research-direct-workspace .research-archive-heading { margin-block: 12px; }
 .lab-queue { margin: 18px 0 28px; }
+.research-project-switch { position: relative; }
+.lab-invite-mark { position: absolute; inset: 2px 2px auto auto; width: 9px; height: 9px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 1px var(--bg-panel); }
+.lab-starter > p { font-size: .9rem; line-height: 1.7; color: var(--lab-quiet); }
+.lab-starter .research-workbench-list { margin-top: 16px; }
+.lab-create-tip { color: var(--text-secondary); line-height: 1.65; }
+.lab-invitations { margin-top: 8px; }
+.lab-invitations > p, .lab-invitations small { margin: 0; color: var(--lab-quiet); line-height: 1.55; font-size: .81rem; }
+.lab-invitations > article { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 20px; padding: 14px 0; border-bottom: 1px solid var(--lab-rule); }
+.lab-invitations > article > div { display: grid; gap: 4px; flex: 1 1 235px; min-width: 0; overflow-wrap: anywhere; }
+.lab-queue.lab-invitations strong { white-space: normal; line-height: 1.4; }
+.lab-invitations footer { display: flex; gap: 10px; margin-inline-start: auto; flex-wrap: wrap; }
+.lab-invitations footer > button { width: auto; min-height: 40px; padding-inline: 17px; font-size: .875rem; border-radius: 24px; }
 .lab-queue > header { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
 .lab-queue h2 { font-size: 1.06rem; margin: 0 0 6px; }
 .lab-queue strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -226,7 +238,14 @@ html[data-site-theme="liquid-glass"] .confirm-dialog.lab-confirm { background-co
 .lab-outline { flex-wrap: wrap; }
 .lab-outline button { padding: 0; min-height: 32px; }
 .resource-item[data-focus=true] { border-radius: 14px; background: color-mix(in srgb, var(--brand-primary) 12%, transparent); }
-.lab-inbox .drawer-body { overflow: auto; overscroll-behavior: contain; }
+.side-drawer.has-floating-toolbar:is(.lab-inbox,.research-workflow-drawer,.research-resource-drawer):not(.research-task-editor-drawer) > .drawer-body {
+  --drawer-toolbar-space:0px;
+  margin-block-start:calc(var(--drawer-control-top) + var(--overlay-control-size) + 10px);
+  height:auto;
+  min-height:0;
+  overflow:auto;
+  overscroll-behavior:contain;
+}
 .lab-inbox-content { padding: 5px clamp(16px,4vw,26px) calc(20px + env(safe-area-inset-bottom)); }
 .lab-inbox-tools .app-page-tabs { width: auto; min-width: 0; }
 .lab-inbox-tools .app-page-tabs-items { gap: 15px; }
@@ -321,3 +340,43 @@ html[data-site-theme="liquid-glass"] .confirm-dialog.lab-confirm { background-co
 .lab-brief-avatar { width: 30px; height: 30px; border-radius: 50%; font-size: .7rem; flex: none; }
 .lab-brief-group ul { list-style: none; padding: 0; margin: 15px 0 8px; display: flex; flex-wrap: wrap; gap: 12px 19px; }
 .lab-brief-group li { gap: 6px; font-size: .83rem; max-width: 100%; }
+
+.lab-project-description { display: grid; min-width: 0; padding: 15px 16px; gap: 10px; border-top: 1px solid var(--line-soft); }
+.lab-project-description header { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: .9rem; }
+.lab-project-description small { color: var(--text-muted); }
+.lab-project-description .v3-markdown { min-width: 0; font-size: .87rem; line-height: 1.7; }
+.lab-project-description .v3-markdown > :last-child { margin-bottom: 0; }
+.lab-member-work { padding: 16px clamp(16px, 4vw, 28px) calc(30px + env(safe-area-inset-bottom)); }
+.lab-member-work > header { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+.lab-member-work .chat-detail-member-avatar { flex: none; width: 52px; height: 52px; }
+.lab-member-work h3 { margin: 4px 0; font-size: 1rem; overflow-wrap: anywhere; }
+.lab-member-work > h3 { margin-top: 28px; }
+.lab-member-work > header small, .lab-member-update time, .lab-member-update span { color: var(--text-secondary); }
+.lab-member-work > .setting-group { margin-top: 24px; }
+.lab-member-work .research-task-row { width: 100%; padding-inline: 0; }
+.research-project-details .research-member-grid .chat-detail-member-item { width: 100%; min-width: 0; }
+.research-project-details .research-member-grid .chat-detail-member-avatar { width: min(54px,100%); height: auto; aspect-ratio: 1; }
+.lab-member-update {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: 5px 12px;
+  width: 100%;
+  padding: 12px 0;
+  color: var(--text-primary);
+  border: 0;
+  background: transparent;
+  border-bottom: 1px solid var(--line-soft);
+  text-align: left;
+  font: inherit;
+  font-size: .88rem;
+}
+.lab-member-update time { font-size: .76rem; }
+.lab-member-update span { grid-column: 1 / -1; }
+.lab-member-update b, .lab-member-update span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.lab-member-update:hover b { text-decoration: underline; }
+
+.lab-inbox-project { margin:8px 0; max-width:100%; }
+.lab-inbox-project .setting-select-trigger { width:100%; min-height:42px; font-size:.86rem; border-radius:12px; }
+.lab-inbox-project .setting-select-trigger > span:first-child { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.lab-inbox-content .lab-inbox-tools { flex-wrap:wrap; gap:8px; }

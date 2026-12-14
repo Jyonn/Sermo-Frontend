@@ -1,6 +1,9 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
-import { ActionSheet } from "../components/ActionSheet";
+import { DeliveryDrawer, DeliveryLink } from "../components/ResearchDelivery";
+import { TaskMembers } from "../components/ResearchPeople";
+import { ResearchMemberWork } from "../components/ResearchMemberWork";
+import type { PlanSelection } from "../components/ResearchPlan";
 import { AppChrome } from "../components/AppChrome";
 import { ContentLoader, QuietState } from "../components/BoundaryState";
 import { ConfirmDialog } from "../components/ConfirmDialog";
@@ -17,8 +20,9 @@ import { ResearchCreateFlow, type ResearchDraft } from "../components/ResearchCr
 import { Markdown } from "../components/ResearchMarkdown";
 import { ResearchBell, ResearchInbox } from "../components/ResearchInbox";
 import { TaskChecklist } from "../components/ResearchSteps";
+import { canRetryDelivery, canRetryReport, recoverReport } from "../lib/researchReport";
 import { noticeDestination } from "../lib/researchDesk";
-import { readResearch, useResearchSignal } from "../lib/researchSignal";
+import { readResearch, syncResearchAfterResponse, syncResearchInvitations, useResearchSignal } from "../lib/researchSignal";
 import { ResearchProjectDetails } from "../components/ResearchProjectDetails";
 import { ResearchProjectHeader } from "../components/ResearchProjectHeader";
 import { ResearchResources } from "../components/ResearchResources";
@@ -66,6 +70,7 @@ function ResearchWorkspacePage() {
   const [search, setSearch] = useSearchParams();
   const account = `${spaceId}:${userId}`;
   const signal = useResearchSignal(account);
+  const restorePath = useRef(search.get("panel")?.split("/") ?? []);
   const requestedNotice = Number(search.get("notice")) || null;
   const handledNotice = useRef<number | null>(null);
   const [meeting, setMeeting] = useState<string>();
@@ -79,6 +84,7 @@ function ResearchWorkspacePage() {
   const [returning] = useState(() => sessionStorage.getItem(returnKey));
   const memoryKey = `research:current:${account}`;
   const [id, setId] = useState<number | null>(() => requestedProject || Number(returning || localStorage.getItem(memoryKey) || localStorage.getItem(`research:current:${userId}`)) || null);
+  const [invitations, setInvitations] = useState<import("../lib/research").ResearchInvitation[]>([]);
   const [list, setList] = useState<ResearchSummary[]>([]);
   const [project, setProject] = useState<ResearchProject | null>(null);
   const [listLoading, setListLoading] = useState(true);
@@ -96,10 +102,12 @@ function ResearchWorkspacePage() {
   const [chatOpen, setChatOpen] = useState(false);
   const [resourceTarget, setResourceTarget] = useState<{ taskId?: string; adding?: boolean; focus?: number } | null>(null);
   const [report, setReport] = useState<{ taskId: string; kind: ReportKind } | null>(null);
+  const [delivery, setDelivery] = useState<{taskId: string; focus?: string}>();
   const [claim, setClaim] = useState<{ id: string } | null>(null);
   const [editingTask, setEditingTask] = useState(false);
   const [friends, setFriends] = useState<UserDTO[]>([]);
   const [inviteOpen, setInviteOpen] = useState(false);
+  const [teamOpen,setTeamOpen] = useState(false);
   const [memberAction, setMemberAction] = useState<number | null>(null);
   const [memberPicker, setMemberPicker] = useState<MemberAction | null>(null);
   const [confirm, setConfirm] = useState<Confirmation | null>(null);
@@ -116,12 +124,56 @@ function ResearchWorkspacePage() {
   const owner = current?.members.some(member => member.id === userId && member.owner) ?? false;
   const writable = current?.status === "active";
   const task = current?.tasks.find(item => item.id === taskId);
+  useEffect(()=>{
+    if(!current||!restorePath.current.length)return;
+    const [root]=restorePath.current;
+    restorePath.current=[];
+    if(requestedNotice||!root.startsWith('research-'))return;
+    if(root.startsWith('research-report')){
+      const entry=recoverReport(current,requestedTask,root);
+      if(entry){setReport(entry);return;}
+    }else if(root==='research-members' || (root==='research-title'&&owner)){
+      setPanel(root==='research-title'?'title':'members');return;
+    }else if(root==='research-chat'&&current.chat_id){
+      setChatOpen(true);return;
+    }else if(root==='research-task-create'&&owner&&writable&&!requestedTask){
+      setEditingTask(false);setPanel("task");return;
+    }else if(root==='research-task-edit'&&owner&&writable&&requestedTask&&current.tasks.some(row=>row.id===requestedTask)){
+      setEditingTask(true);setPanel("task");return;
+    }else if(root==='research-resources-project'||(requestedTask&&root==='research-resources-'+requestedTask&&current.tasks.some(row=>row.id===requestedTask))){
+      setResourceTarget({taskId:root==='research-resources-project'?undefined:requestedTask??undefined});return;
+    }else if(root==='research-rewards'||root==='research-reimbursements'){
+      setTab('tools');setRewards(root==='research-rewards');if(root==='research-reimbursements')setClaim({id:'list'});return;
+    }
+    // A transient editor has no safe model after reload. Leave the underlying task accessible.
+    setSearch(params=>{params.delete('panel');return params;},{replace:true});
+  },[current,owner,writable,requestedTask,requestedNotice,setSearch]);
   const reportTask = current?.tasks.find(item => item.id === report?.taskId);
   const today = current?.workflow?.report_periods.daily || researchToday();
-  const needsFriends = inviteOpen || panel === "members";
+  const needsFriends = inviteOpen;
+  const [plan, setPlan] = useState<PlanSelection>({});
+  const [source, setSource] = useState<ResearchTab>("tasks");
+  const returnScroll = useRef(0);
+  const surface = useRef<HTMLDivElement>(null);
+  const person = current?.members.find(row => row.id === memberAction);
+  const showDirectory = () => {
+    setBrowsing(true);
+    setLoadError("");
+    setSearch({}, { replace: true });
+  };
+  useEffect(() => {
+    setMemberAction(null);
+    setTeamOpen(false);
+    setPlan({});
+    setDelivery(undefined);
+    setSource("tasks");
+    returnScroll.current = 0;
+  }, [id]);
 
   function changeTab(next: ResearchTab) {
-    if (next === tab) return;
+    if (next === tab && !(next === "tasks" && taskId)) return;
+    setSource("tasks");
+    returnScroll.current = 0;
     setTab(next);
     setRewards(false);
     setMeeting(undefined);
@@ -138,11 +190,17 @@ function ResearchWorkspacePage() {
   }
 
   function openTask(next: string, progressId?: string) {
+    setTeamOpen(false);
+    if (tab !== "tasks") {
+      setSource(tab);
+      returnScroll.current = surface.current?.querySelector(".research-overview,.research-calendar,.research-administration")?.scrollTop || 0;
+    } else if (next !== taskId) setSource("tasks");
     setTab("tasks");
     setTaskId(next);
     setScope("all");
     setFocusProgressId(progressId);
     setSearch(params => {
+      params.delete("panel");
       params.set("task", next);
       if (progressId) params.set("progress", progressId);
       else params.delete("progress");
@@ -151,6 +209,12 @@ function ResearchWorkspacePage() {
   }
 
   function closeTask() {
+    if (source !== "tasks") {
+      setTab(source);
+      setSource("tasks");
+      const top = returnScroll.current;
+      requestAnimationFrame(() => surface.current?.querySelector(".research-overview,.research-calendar,.research-administration")?.scrollTo(0, top));
+    }
     setTaskId(null);
     setFocusProgressId(undefined);
     setSearch(params => {
@@ -161,7 +225,9 @@ function ResearchWorkspacePage() {
   }
 
   function openProject(next: number) {
-    if (next !== id) setLoading(true);
+    setSource("tasks");
+    setLoading(true);
+    if (next === id) setTick(n => n + 1);
     setId(next);
     setBrowsing(false);
     setTab("overview");
@@ -192,7 +258,8 @@ function ResearchWorkspacePage() {
     }
     if (!todo.task_id) return;
     openTask(todo.task_id, todo.progress_id);
-    if (todo.kind !== "response") setReport({ taskId: todo.task_id, kind: todo.kind });
+    if (todo.kind === "review" || todo.kind === "revise") setDelivery({taskId: todo.task_id, focus: todo.id});
+    else if (todo.kind !== "response") setReport({ taskId: todo.task_id, kind: todo.kind });
   }
 
   useEffect(() => {
@@ -252,6 +319,7 @@ function ResearchWorkspacePage() {
   useEffect(() => {
     if (!requestedNotice || !current || current.id !== requestedProject || requestedNotice === handledNotice.current) return;
     handledNotice.current = requestedNotice;
+    setSource("tasks");
     setBrowsing(false);
     setError("");
     setClaim(null);
@@ -260,21 +328,37 @@ function ResearchWorkspacePage() {
     setPanel(null);
     setRewards(false);
     setMeeting(undefined);
-    if (search.has("report") && requestedTask) {
+    setDelivery(undefined);
+    if (search.has("delivery") && requestedTask) {
+      const focus = search.get("delivery")!;
+      if (current.tasks.find(row => row.id === requestedTask)?.deliveries?.some(row => row.id === focus)) {
+        setTaskId(requestedTask);
+        setTab("tasks");
+        setDelivery({taskId: requestedTask, focus});
+      } else showToast(t("lab.gone"), "info");
+    } else if (search.has("report") && requestedTask) {
       const due = current.workflow?.todos.find(row => row.task_id === requestedTask &&
         row.period_start === search.get("period") && row.kind === search.get("report"));
-      if (due && due.kind !== "response" && due.kind !== "reimbursement") setReport({ taskId: requestedTask, kind: due.kind });
+      if (due && (due.kind === "daily" || due.kind === "weekly" || due.kind === "monthly")) setReport({ taskId: requestedTask, kind: due.kind });
       else showToast(t("lab.alreadyResolved"), "info");
     } else if (search.get("claim") || search.has("rewards")) {
       setTab("tools");
       if (search.get("claim")) setClaim({ id: search.get("claim")! });
       setRewards(search.has("rewards"));
+    } else if (search.get("milestone")) {
+      const flag=current.workflow?.milestones.find(row=>row.id===search.get("milestone"));
+      setTab("calendar");
+      setPlan(flag ? {day:flag.date,flag:flag.id} : {});
+      if(!flag) showToast(t("lab.gone"),"info");
     } else if (search.get("meeting")) {
       setMeeting(search.get("meeting")!);
       setTab("calendar");
     } else if (search.get("resource")) {
       setResourceTarget({ taskId: requestedTask || undefined, focus: Number(search.get("resource")) });
       setTab(requestedTask ? "tasks" : "tools");
+    } else if (search.has("calendar")) {
+      setTab("calendar");
+      setPlan({});
     } else if (!requestedTask) {
       setTaskId(null);
       setTab("overview");
@@ -284,7 +368,7 @@ function ResearchWorkspacePage() {
       showToast(t("lab.gone"), "info");
     }
     setSearch(params => {
-      ["notice", "meeting", "resource", "claim", "rewards", "details", "report", "period"].forEach(key => params.delete(key));
+      ["notice", "delivery", "meeting", "milestone", "resource", "claim", "rewards", "details", "report", "period"].forEach(key => params.delete(key));
       return params;
     }, { replace: true });
     void readResearch(account, { id: requestedNotice }).catch(() => showToast(t("lab.readFailed"), "error"));
@@ -302,15 +386,18 @@ function ResearchWorkspacePage() {
 
   useEffect(() => {
     if (listLoading || loadError || requestedProject || requestedChat || browsing) return;
+    // Keep a first-time visitor in the directory when a different device responds to an invitation.
+    if (!id && (!list.length || invitations.length)) { setBrowsing(true); return; }
     const next = selectResearchProject(list, id);
     if (next === null || next === id) return;
     setId(next);
-  }, [list, listLoading, loadError, requestedProject, requestedChat, id, browsing]);
+  }, [list, listLoading, loadError, requestedProject, requestedChat, id, browsing, invitations]);
 
   useEffect(() => {
-    if (!current || browsing) return;
+    // A URL for another project takes precedence while that project's snapshot is loading.
+    if (!current || browsing || (requestedProject && requestedProject !== current.id)) return;
     localStorage.setItem(memoryKey, String(current.id));
-    if (requestedProject !== current.id) {
+    if (!requestedProject) {
       setSearch(params => { params.set("project", String(current.id)); return params; }, { replace: true });
     }
   }, [current, browsing, memoryKey, requestedProject, setSearch]);
@@ -321,8 +408,10 @@ function ResearchWorkspacePage() {
     const controller = new AbortController();
     if (!list.length) setListLoading(true);
     setLoadError("");
-    api.researchList(controller.signal, wantDesk).then(rows => {
-      if (!controller.signal.aborted) setList(rows);
+    api.researchDirectory(controller.signal, wantDesk).then(rows => {
+      if (controller.signal.aborted) return;
+      setList(rows.projects);
+      setInvitations(rows.invitations);
     }).catch(e => {
       if (!controller.signal.aborted) setLoadError(e.message);
     }).finally(() => {
@@ -332,22 +421,64 @@ function ResearchWorkspacePage() {
   }, [features.ready, features.researchEnabled, tick, wantDesk]);
 
   useEffect(() => {
-    if (!id || !features.researchEnabled) { setLoading(false); return; }
+    if (!id || browsing || !features.researchEnabled) { setLoading(false); return; }
     const controller = new AbortController();
     setLoading(true);
     api.researchGet(id, controller.signal).then(next => {
       if (!controller.signal.aborted) setProject(previous => previous?.id === next.id && previous.revision > next.revision ? previous : next);
     }).catch(e => {
-      if (!controller.signal.aborted) setLoadError(e.message);
+      if (controller.signal.aborted) return;
+      if (e instanceof ApiError && (e.status === 403 || e.status === 404)) {
+        if (Number(localStorage.getItem(memoryKey)) === id) localStorage.removeItem(memoryKey);
+        if (Number(localStorage.getItem(`research:current:${userId}`)) === id) localStorage.removeItem(`research:current:${userId}`);
+        setProject(null);
+        setId(null);
+        setBrowsing(true);
+        setSearch({}, { replace: true });
+        showToast(t("lab.unavailable"), "info");
+      } else setLoadError(e.message);
     }).finally(() => {
       if (!controller.signal.aborted) setLoading(false);
     });
     return () => controller.abort();
-  }, [id, tick, features.researchEnabled]);
+  }, [id, browsing, tick, features.researchEnabled]);
 
-  const lastNotice = useRef(signal.latest);
+  // Directory summaries include per-member work, which may change without a new notice (e.g. midnight).
+  const syncKey = `${signal.change_token || ""}:${signal.latest || ""}`;
+  const lastListNotice = useRef(syncKey);
   useEffect(() => {
-    if (!id || browsing || !features.researchEnabled || panel || report || dates || confirm) return;
+    const changed = lastListNotice.current !== syncKey;
+    if (!wantDesk || !features.ready || !features.researchEnabled || listLoading || busy) return;
+    const controller = new AbortController();
+    let pending = false;
+    const refresh = async () => {
+      if (document.hidden || pending || operation.current) return;
+      pending = true;
+      try {
+        const rows = await api.researchDirectory(controller.signal, true);
+        if (!controller.signal.aborted) {
+          setList(rows.projects);
+          setInvitations(rows.invitations);
+          lastListNotice.current = syncKey;
+        }
+      } catch { /* Preserve the last directory on transient network failure. */ }
+      finally { pending = false; }
+    };
+    if (changed) void refresh();
+    const timer = window.setInterval(refresh, signal.change_token ? 180_000 : 60_000);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [wantDesk, features.ready, features.researchEnabled, syncKey, signal.change_token, listLoading, busy]);
+
+  const lastNotice = useRef(syncKey);
+  useEffect(() => {
+    if (!id || browsing || busy || !features.researchEnabled || panel || report || delivery || dates || confirm) return;
     const controller = new AbortController();
     let inFlight = false;
     const refresh = async () => {
@@ -356,8 +487,9 @@ function ResearchWorkspacePage() {
       inFlight = true;
       try {
         const next = await api.researchRefresh(id, snapshot.revision, snapshot.workflow?.report_periods.daily || "", controller.signal);
-        if (!controller.signal.aborted && !operation.current && !("unchanged" in next)) {
-          setProject(previous => previous?.id === next.id && next.revision >= previous.revision ? next : previous);
+        if (!controller.signal.aborted && !operation.current) {
+          lastNotice.current = syncKey;
+          if (!("unchanged" in next)) setProject(previous => previous?.id === next.id && next.revision >= previous.revision ? next : previous);
         }
       } catch (cause) {
         if (!controller.signal.aborted && cause instanceof ApiError && (cause.status === 403 || cause.status === 404)) {
@@ -371,9 +503,8 @@ function ResearchWorkspacePage() {
       }
       finally { inFlight = false; }
     };
-    if (signal.latest !== lastNotice.current && signal.latest && openSnapshot.current) void refresh();
-    lastNotice.current = signal.latest;
-    const timer = window.setInterval(() => void refresh(), 60_000);
+    if (syncKey !== lastNotice.current && syncKey && openSnapshot.current) void refresh();
+    const timer = window.setInterval(() => void refresh(), signal.change_token ? 180_000 : 60_000);
     window.addEventListener("focus", refresh);
     document.addEventListener("visibilitychange", refresh);
     return () => {
@@ -382,7 +513,7 @@ function ResearchWorkspacePage() {
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [id, browsing, features.researchEnabled, signal.latest, panel, report, dates, confirm]);
+  }, [id, browsing, features.researchEnabled, syncKey, signal.change_token, busy, panel, report, delivery, dates, confirm]);
 
   useEffect(() => {
     if (!needsFriends) return;
@@ -442,8 +573,26 @@ function ResearchWorkspacePage() {
     const before = current;
     beginOperation();
     try {
-      const next = await api.researchUpdate(before.id, before.revision, body);
+      let next:ResearchProject;
+      try {
+        next=await api.researchUpdate(before.id,before.revision,body);
+      } catch(conflict) {
+        if (!(conflict instanceof ApiError)) throw conflict;
+        const reportConflict = body.report_kind && [400,409].includes(conflict.status);
+        const deliveryConflict = conflict.status === 409 && (body.action === "submit_delivery" || body.action === "review_delivery");
+        if (!reportConflict && !deliveryConflict) throw conflict;
+        const fresh=await api.researchGet(before.id);
+        if(!sessionMatches()||openProjectId.current!==fresh.id)return false;
+        if (conflict.status===400 && canRetryReport(before,fresh,body)) throw conflict;
+        if(!(deliveryConflict ? canRetryDelivery(before,fresh,body,userId) : canRetryReport(before,fresh,body))){
+          applyProject(fresh); setError(t("research.changedRetry"));return false;
+        }
+        next=await api.researchUpdate(fresh.id,fresh.revision,body);
+      }
       if (!sessionMatches()) return false;
+      if (["review_delivery", "submit_delivery", "reimbursement_review", "reimbursement_resubmit"].includes(String(body.action))) {
+        void syncResearchAfterResponse(account);
+      }
       if (body.action === "leave" || body.action === "dissolve") {
         setList(items => items.filter(item => item.id !== before.id));
         localStorage.removeItem(memoryKey);
@@ -507,6 +656,28 @@ function ResearchWorkspacePage() {
     } finally { endOperation(); }
   }
 
+  async function respondInvite(invitation: number, join: boolean) {
+    if (operation.current) return;
+    beginOperation();
+    try {
+      const joined = join ? (await api.acceptSubmissionInvite(invitation)).invitation.project : null;
+      if (!join) await api.declineResearchInvite(invitation);
+      if (!sessionMatches()) return;
+      const remaining = invitations.filter(item => item.id !== invitation);
+      setInvitations(remaining);
+      syncResearchInvitations(account, remaining.length);
+      if (joined) {
+        openProject(joined.id);
+        showToast(t("research.joinedHint"), "success");
+      } else setTick(value => value + 1);
+    } catch (e) {
+      if (sessionMatches()) {
+        showToast(e instanceof Error ? e.message : t("research.failed"), "error");
+        setTick(value => value + 1);
+      }
+    } finally { endOperation(); }
+  }
+
   async function inviteMembers(ids: number[]) {
     if (!current || operation.current) return false;
     beginOperation();
@@ -551,24 +722,23 @@ function ResearchWorkspacePage() {
 
   return <AppChrome title={t("research.title")} hideTopbar shellClassName="desktop-tab-shell research-workspace-shell">
     <section className="page-stack research-page research-direct-workspace">
-      {activeProject ? <ResearchProjectHeader title={title} inbox={bell} disabled={!current}
-        onBack={() => setBrowsing(true)} onMenu={() => showPanel("members")} onChat={() => setChatOpen(true)} />
+      {activeProject ? <ResearchProjectHeader invitations={signal.invitations} title={title} inbox={bell} disabled={!current}
+        onBack={showDirectory} onMenu={() => showPanel("members")} onChat={() => setChatOpen(true)} />
         : <TabPageHeader title={t("researchWorkbench.projects")} actions={<>{bell}<HeaderIconButton label={t("research.create")} onClick={() => void startCreate()}>
           <span className="material-symbols-outlined" aria-hidden="true">add</span>
         </HeaderIconButton></>} />}
 
       <FloatingDrawerScope>
-        <div className="research-project-surface">
+        <div ref={surface} className="research-project-surface">
           {loadError && <div className="research-workbench-error" role="alert"><span>{loadError}</span>
             <button className="ghost-button" type="button" onClick={() => setTick(count => count + 1)}>{t("common.retry")}</button>
           </div>}
           {!features.ready || (activeProject && loading && !current) || (!activeProject && listLoading)
             ? <ContentLoader label={t("common.loading")} rows={4} />
-            : !activeProject ? <ResearchHome projects={list} selected={id} open={openProject} create={() => void startCreate()}
+            : !activeProject ? <ResearchHome projects={list} invitations={invitations} respond={respondInvite} busy={busy} selected={id} open={openProject} create={() => void startCreate()}
               openWork={(project, todo) => {
                 setQueued({project, todo});
                 openProject(project);
-                if (id === project) { setLoading(true); setTick(n => n + 1); }
               }} />
             : current ? <>
               <div className="research-project-navigation">
@@ -579,7 +749,8 @@ function ResearchWorkspacePage() {
               {tab === "overview" && <ResearchOverview key={current.id} project={current} owner={owner} userId={userId}
                 openMembers={() => showPanel("members")} openTasks={() => changeTab("tasks")} openTask={openTask} openTodo={openTodo}
                 createTask={createTask} invite={showInvite} openResources={() => setResourceTarget({})} mutate={mutate} />}
-              {tab === "calendar" && <ResearchCalendar key={`${current.id}:${meeting || ""}`} initialInvitation={meeting} project={current} userId={userId}
+              {tab === "calendar" && <ResearchCalendar key={`${current.id}:${meeting || ""}:${plan.flag || ""}`} initialInvitation={meeting} latest={signal.latest} project={current} userId={userId}
+                plan={plan} changePlan={setPlan} openTask={openTask}
                 onboarding={onboarding} onOnboarded={finishCalendarSetup} />}
               {tab === "tools" && <ResearchTools key={`${current.id}:${claim?.id || ""}:${rewards}`} initialRewards={rewards} project={current} owner={owner} userId={userId}
                 busy={busy} mutate={mutate} mutationError={error} initialReimbursementId={claim?.id}
@@ -587,12 +758,12 @@ function ResearchWorkspacePage() {
               {tab === "tasks" && <div className={`research-task-layout${task ? " has-detail" : ""}`}>
                 <ResearchTaskBrowser key={`${current.id}:${owner}`} project={current} taskId={taskId} owner={owner} userId={userId} open={openTask} create={createTask} />
                 <article className="research-task-detail">
-                  {task ? <ResearchComments key={task.id} focusProgressId={focusProgressId} project={current} task={task}
+                  {task ? <ResearchComments key={task.id} account={account} focusProgressId={focusProgressId} project={current} task={task}
                     userId={userId} scope={scope} onScope={setScope} writable={writable && task.status === "active"} busy={busy} mutate={mutate} error={error}
                     send={(body, reply_to, response_to) => mutate({ action: "progress", task_id: task.id, body, reply_to, response_to })}
                     header={<>
                     <header className="research-task-heading">
-                      <button className="ghost-button research-back" type="button" onClick={closeTask} aria-label={t("researchWorkbench.backToTasks")}>
+                      <button className="ghost-button research-back" type="button" onClick={closeTask} aria-label={source === "tasks" ? t("researchWorkbench.backToTasks") : t("lab.previousView", {name: t(`lab.tab.${source}`)})}>
                         <span className="material-symbols-outlined" aria-hidden="true">arrow_back</span>
                       </button>
                       <h2>{task.title}</h2>
@@ -603,7 +774,7 @@ function ResearchWorkspacePage() {
                     </header>
                     <div className="research-task-meta">
                       <span className="research-status" data-phase={taskPhase(task, today)}>{t(`researchWorkbench.phase.${taskPhase(task, today)}`)}</span>
-                      <span><span className="material-symbols-outlined" aria-hidden="true">group</span>{task.assignees.map(memberName).join(" · ") || t("research.unassigned")}</span>
+                      <TaskMembers open={teamOpen} setOpen={setTeamOpen} ids={task.assignees} members={current.members} onMember={setMemberAction} />
                       <span><span className="material-symbols-outlined" aria-hidden="true">date_range</span>
                         {researchDate(task.start, language)} · {task.end ? researchDate(task.end, language) : t("research.openEnd")}
                       </span>
@@ -626,6 +797,8 @@ function ResearchWorkspacePage() {
                       {task.body && <div className="research-task-body"><Markdown body={task.body} /></div>}
                     </section>
                     <TaskChecklist task={task} project={current} busy={busy} mutate={mutate} userId={userId} owner={owner} />
+                    <DeliveryLink project={current} task={task} owner={owner} userId={userId}
+                      open={() => { setError(""); setDelivery({taskId:task.id}); }}/>
                     <ResearchCurrentReport busy={busy} mutate={mutate} project={current} task={task} owner={owner} userId={userId}
                       onWrite={kind => { setError(""); setReport({ taskId: task.id, kind }); }}
                       onOpen={progressId => openTask(task.id, progressId)} />
@@ -633,12 +806,12 @@ function ResearchWorkspacePage() {
                 </article>
               </div>}
             </> : !loading && <QuietState icon="science" title={t("researchWorkbench.projectUnavailable")}
-              action={<button type="button" className="ghost-button" onClick={() => setBrowsing(true)}>{t("researchWorkbench.projects")}</button>} />}
+              action={<button type="button" className="ghost-button" onClick={showDirectory}>{t("researchWorkbench.projects")}</button>} />}
         </div>
       </FloatingDrawerScope>
 
       <FloatingDrawerScope>
-        {search.get("inbox") === "1" && <ResearchInbox scope={account} latest={signal.latest}
+        {search.get("inbox") === "1" && <ResearchInbox scope={account} projects={list} latest={signal.latest} unread={signal.unread}
           close={() => setSearch(params => { params.delete("inbox"); return params; }, { replace: true })}
           open={item => {
             setBrowsing(false);
@@ -649,16 +822,19 @@ function ResearchWorkspacePage() {
             }
             setSearch(noticeDestination(item), { replace: true });
           }} />}
+        {delivery && current && task && delivery.taskId === task.id && <DeliveryDrawer account={account} key={task.id + (delivery.focus || "")}
+          project={current} task={task} owner={owner} userId={userId} focus={delivery.focus}
+          busy={busy} error={error} mutate={mutate} close={() => { setDelivery(undefined); setError(""); }} />}
         {resourceTarget && current && <ResearchResources focus={resourceTarget.focus} key={`${current.id}:${resourceTarget.taskId || ""}`}
           projectId={current.id} taskId={resourceTarget.taskId} members={current.members} initialAdd={resourceTarget.adding}
           title={resourceTarget.taskId ? t("resources.task") : t("resources.title")} onClose={() => setResourceTarget(null)} />}
-        <SideDrawer historyKey="research-chat" className="research-chat-drawer" headerless floatingBack={false} fullscreen
+        <SideDrawer requireOpen historyKey="research-chat" className="research-chat-drawer" headerless floatingBack={false} fullscreen
           open={chatOpen && Boolean(current)} onClose={() => setChatOpen(false)} title={t("research.group")}>
           {chatOpen && current && <Suspense fallback={<ContentLoader label={t("common.loading")} />}>
             <EmbeddedChats embeddedChat={{ id: current.chat_id, onClose: () => setChatOpen(false), onProjectDetails: () => showPanel("members") }} />
           </Suspense>}
         </SideDrawer>
-        <SideDrawer className="research-workflow-drawer" historyKey="research-members" open={panel === "members"} onClose={() => setPanel(null)} title={t("researchWorkbench.projectSettings")}>
+        <SideDrawer requireOpen showTitle className="research-workflow-drawer" historyKey="research-members" open={panel === "members"} onClose={() => setPanel(null)} title={t("researchWorkbench.projectSettings")}>
           {error && <p className="research-error" role="alert">{error}</p>}
           {current && <ResearchProjectDetails project={current} owner={owner} busy={busy}
             onTitle={() => showPanel("title")} onDates={() => { setError(""); setDates({ from: current.start, to: current.end || "" }); }}
@@ -667,7 +843,7 @@ function ResearchWorkspacePage() {
             onChat={() => { setPanel(null); setChatOpen(true); }} onDanger={() => setConfirm({ action: owner ? "dissolve" : "leave" })}
             onStatus={async status => { if (!await mutate({ action: "settings", status })) throw new Error("Status update failed"); }} />}
         </SideDrawer>
-        <SideDrawer showTitle className="research-workflow-drawer research-writing-drawer research-task-editor-drawer" historyKey="research-task-create" open={panel === "task"}
+        <SideDrawer requireOpen showTitle className="research-workflow-drawer research-writing-drawer research-task-editor-drawer" historyKey={editingTask?"research-task-edit":"research-task-create"} open={panel === "task"}
           onClose={() => { if (!busy) setPanel(null); }} title={t(editingTask ? "researchFlow.editTask" : "research.addTask")}>
           {current && <ResearchTaskEditor key={editingTask ? task?.id : "new"} project={current} task={editingTask ? task : undefined}
             busy={busy} error={error} onSave={async body => { const ok = await mutate(body); if (ok) setPanel(null); return ok; }} />}
@@ -678,12 +854,16 @@ function ResearchWorkspacePage() {
         {inviteOpen && current && <MemberPickerSheet allowEmpty={false} title={t("research.invite")} initial={[]}
           actionLabel={t("research.sendInvitation")} error={error} members={inviteCandidates}
           onClose={() => setInviteOpen(false)} onApply={inviteMembers} />}
-        <ActionSheet open={memberAction !== null} title={memberName(memberAction ?? 0)} onClose={() => setMemberAction(null)} actions={memberAction === null ? [] : [
-          { key: "transfer", label: t("research.transfer"), disabled: busy, onSelect: () => { setError(""); setConfirm({ action: "transfer", userId: memberAction }); } },
-          { key: "remove", label: t("research.remove"), danger: true, disabled: busy, onSelect: () => { setError(""); setConfirm({ action: "remove", userId: memberAction }); } },
-        ]} />
-        <ConfirmDialog open={Boolean(confirm)} title={confirm?.action === "transfer" ? t("research.transferConfirm", { name: memberName(confirm.userId) }) : t("research.confirm")}
-          description={t(confirm?.action === "transfer" ? "research.transferHint" : "research.sensitive")}
+        {current && person && <ResearchMemberWork project={current} member={person} busy={busy}
+          close={() => setMemberAction(null)}
+          open={(taskId, progressId) => { setMemberAction(null); setPanel(null); openTask(taskId, progressId); }}
+          manage={owner && !teamOpen ? action => {
+            setMemberAction(null);
+            setError("");
+            setConfirm({action, userId: person.id});
+          } : undefined}/>}
+        <ConfirmDialog open={Boolean(confirm)} title={confirm?.action === "transfer" ? t("research.transferConfirm", { name: memberName(confirm.userId) }) : confirm?.action === "remove" ? t("lab.removeTitle", { name: memberName(confirm.userId) }) : t("research.confirm")}
+          description={t(confirm?.action === "transfer" ? "research.transferHint" : confirm?.action === "remove" ? "lab.removeInfo" : "research.sensitive")}
           danger={confirm?.action !== "transfer"} busy={busy} onClose={() => { setConfirm(null); setError(""); }}
           onConfirm={() => {
             if (!confirm) return;
@@ -696,14 +876,15 @@ function ResearchWorkspacePage() {
           }}>
           {error && <p className="research-error" role="alert">{error}</p>}
         </ConfirmDialog>
-        <SideDrawer showTitle className="research-workflow-drawer research-writing-drawer" open={Boolean(report && reportTask)} historyKey="research-report"
+        <SideDrawer requireOpen showTitle className="research-workflow-drawer research-writing-drawer" open={Boolean(report && reportTask)} historyKey={report?"research-report-"+report.kind:"research-report"}
           title={t(`researchFlow.${report?.kind || "daily"}`)} onClose={() => { if (!busy) setReport(null); }}>
           {current && report && reportTask && <ResearchReportForm
-            key={`${reportTask.id}:${report.kind}:${current.workflow?.report_periods[report.kind]}`}
+            key={`${userId}:${current.id}:${reportTask.id}:${report.kind}`}
+            reset={()=>setError("")} view={id=>{setReport(null);setError("");openTask(reportTask.id,id);}}
             project={current} task={reportTask} userId={userId} kind={report.kind} busy={busy} error={error}
             onSave={async body => { const ok = await mutate(body); if (ok) setReport(null); return ok; }} />}
         </SideDrawer>
-        <SideDrawer className="research-workflow-drawer" open={panel === "title"} historyKey="research-title"
+        <SideDrawer requireOpen className="research-workflow-drawer" open={panel === "title"} historyKey="research-title"
           title={t("research.name")} onClose={() => { if (!busy) setPanel(null); }}>
           {current && <form className="research-form" onSubmit={event => {
             event.preventDefault();
@@ -718,7 +899,7 @@ function ResearchWorkspacePage() {
         {panel === "description" && current && <MarkdownEditorDialog title={t("research.description")} initialValue={current.description}
           busy={busy} error={error} onClose={() => setPanel(null)}
           onSave={description => { void mutate({ action: "settings", description }).then(ok => { if (ok) setPanel(null); }); }} />}
-        {panel === "create" && <ResearchCreateFlow busy={busy} error={error} onClose={() => setPanel(null)} onCreate={createProject} />}
+        {panel === "create" && <ResearchCreateFlow key={account} account={account} busy={busy} error={error} onClose={() => setPanel(null)} onCreate={createProject} />}
         <ConfirmDialog open={Boolean(dates)} title={t("research.editDates")} description="" busy={busy} confirmLabel={t("research.save")}
           onClose={() => setDates(null)} onConfirm={() => {
             if (dates) void mutate({ action: "settings", start: dates.from, end: dates.to || null }).then(ok => { if (ok) setDates(null); });

@@ -3319,15 +3319,29 @@ export default function MenuPage() {
           ) : (
             <div className="notification-type-stack" role="tabpanel" aria-label={t("notification.byType")}>
               <div className="notification-channel-legend" aria-hidden="true"><span>{standalonePwa ? t("channel.system") : t("channel.web")}</span><span>{t("channel.email")}</span><span>{t("channel.instant")}</span></div>
-              {orderedNotificationCategories.map(category=>({title:t(category.title as TranslationKey),hint:t(category.hint as TranslationKey),icon:category.icon,topics:category.topics.map(topic=>[topic,0] as [NotificationTopic,0])})).map((section) => (
+              {orderedNotificationCategories.map(category=>({id:category.id,title:t(category.title as TranslationKey),hint:t(category.hint as TranslationKey),icon:category.icon,topics:category.topics.map(topic=>[topic,0] as [NotificationTopic,0])})).map((section) => (
                 <section className="notification-type-card" key={section.title}>
-                  <header><strong><span className="material-symbols-outlined" aria-hidden="true">{section.icon}</span>{section.title}</strong><small>{section.hint}</small></header>
+                  <header><strong><span className="material-symbols-outlined" aria-hidden="true">{section.icon}</span>{section.title}</strong><small>{section.id==="research" && fromResearch ? t("lab.researchOptions") : section.hint}</small></header>
                   {section.topics.map(([topic, audience]) => {
                     const labels = Object.fromEntries(Object.entries(notificationTopicLabels).map(([key,value])=>[key,t(value as TranslationKey)]));
-                    return <div className="notification-topic-row" key={`${topic}:${audience}`}><div><strong>{labels[topic]}</strong>{topic===6?<small>{t('notification.onlineChannelHint')}</small>:null}</div><div className="notification-topic-channels">
+                    return <div className="notification-topic-row" key={`${topic}:${audience}`}><div><strong>{labels[topic]}</strong>{topic===6?<small>{t('notification.onlineChannelHint')}</small>:null}
+                      {section.id==="research" && fromResearch && <small>{t(topic===8?"lab.topicTasks":topic===9?"lab.topicReports":"lab.topicProject")}</small>}
+                    </div><div className="notification-topic-channels">
                       {([0, 1, 3] as Array<0 | 1 | 3>).map((channel) => <button aria-label={`${labels[topic]} · ${channel === 0 ? (standalonePwa ? t("channel.system") : t("channel.web")) : channel === 1 ? t("channel.email") : t("channel.instant")}`} aria-pressed={topicEnabled(channel, topic, audience)} className={`notification-mini-toggle${topicEnabled(channel, topic, audience) ? " is-active" : ""}`} disabled={notificationTopicsSaving || (channel === 1 && !emailVerified) || (channel === 3 && instantEndpoints.length === 0) || !topicSupported(channel, topic, audience)} key={channel} onClick={() => void toggleNotificationTopic(channel, topic, audience)} type="button"><span className="material-symbols-outlined">{channel === 0 ? (standalonePwa ? "desktop_windows" : "language") : channel === 1 ? "mail" : "notifications_active"}</span></button>)}
                     </div></div>;
                   })}
+                  {section.id==="research" && fromResearch && <div className="research-channel-options">
+                    <button type="button" onClick={() => emailVerified ? openPrefDrawer("email") : openBindingFromNotifications("email")}>
+                      <span>{t("channel.email")}</span>
+                      <small>{!emailVerified ? t("lab.setupEmail") : prefs.email.enabled ? t("lab.mailAfter", {count:prefs.email.threshold}) : t("lab.setupOff")}</small>
+                      <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+                    </button>
+                    <button type="button" onClick={() => instantEndpoints.length ? openPrefDrawer("bark") : openBindingFromNotifications("instant")}>
+                      <span>{t("channel.instant")}</span>
+                      <small>{!instantEndpoints.length ? t("lab.setupPush") : prefs.bark.enabled ? t("lab.pushWhileAway") : t("lab.setupOff")}</small>
+                      <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+                    </button>
+                  </div>}
                 </section>
               ))}
             </div>

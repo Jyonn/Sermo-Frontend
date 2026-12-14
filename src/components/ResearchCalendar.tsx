@@ -7,6 +7,8 @@ import type { CalendarRange } from '../lib/chronelleBridge';
 import { meetingRangeFromFields, meetingTimeFields, newMeetingRange } from '../lib/researchMeetingTime';
 import { showToast } from '../lib/toast';
 import { CalendarFrame } from './ChronelleFrame';
+import { ResearchMeetings } from './ResearchMeetings';
+import { ResearchPlan, type PlanSelection } from './ResearchPlan';
 import { ResearchFilteredAgenda } from './ResearchFilteredAgenda';
 import { ChronellePluginDialog } from './ChronellePluginDialog';
 import { SideDrawer } from './SideDrawer';
@@ -27,8 +29,8 @@ import type { Recurrence } from '../lib/chronelleRecurrence';
 import './ResearchCalendar.css';
 import './ResearchChronelle.css';
 
-export function ResearchCalendar({ project, userId, initialInvitation, onboarding=false, onOnboarded }: { project: ResearchProject; userId: number; initialInvitation?: string; onboarding?:boolean;onOnboarded?:()=>void }) {
-  const { t, language } = useI18n();
+export function ResearchCalendar({ project, userId, latest, initialInvitation, onboarding=false, onOnboarded, plan, changePlan, openTask }: { latest?: number | null; plan: PlanSelection; changePlan: (value: PlanSelection) => void; openTask: (id: string) => void; project: ResearchProject; userId: number; initialInvitation?: string; onboarding?:boolean;onOnboarded?:()=>void }) {
+  const { t } = useI18n();
   const {copy}=useChronelleCopy();
   const tr = (key: string) => t(('research.calendarUI.' + key) as TranslationKey);
   const [setup, setSetup] = useState<CalendarSetup | null>(null);
@@ -47,12 +49,13 @@ export function ResearchCalendar({ project, userId, initialInvitation, onboardin
   const [loadingMeetings, setLoadingMeetings] = useState(true);
   const [meetingError, setMeetingError] = useState('');
   const [resume,setResume]=useState<ResearchMeeting|null>(null);
-  const [view,setView]=useState(initialInvitation ? 'meetings' : 'agenda');
+  const [view,setView]=useState(initialInvitation ? 'meetings' : onboarding ? 'agenda' : 'plan');
   const [invitation,setInvitation]=useState<InvitationSelection | undefined>(initialInvitation ? {id:initialInvitation} : undefined);
   const [calendarTools,setCalendarTools]=useState(false);
   const [personalRevision,setPersonalRevision]=useState(0);
   const [memberPicker,setMemberPicker]=useState(false);
   const generation = useRef(0);
+  const useExternal = view !== 'plan';
   useEffect(()=>{const reload=()=>setTick(n=>n+1);window.addEventListener('chronelle:bound',reload);return()=>window.removeEventListener('chronelle:bound',reload);},[]);
   useEffect(()=>{const reload=()=>{setTick(n=>n+1);if(onboarding)onOnboarded?.();};window.addEventListener('chronelle:permissions-saved',reload);return()=>window.removeEventListener('chronelle:permissions-saved',reload);},[onboarding,onOnboarded]);
   const errorText = (code: string) => {
@@ -62,20 +65,22 @@ export function ResearchCalendar({ project, userId, initialInvitation, onboardin
   };
 
   useEffect(() => {
+    if (!useExternal) return;
     const controller = new AbortController();
     setLoading(true); setError(''); setDisplays(null);
     api.researchCalendar(project.id, controller.signal).then(value => {
       if (controller.signal.aborted) return;
       setSetup(value);
-    }).catch(e => { if (!controller.signal.aborted) setError(e.message); })
+    }).catch(e => { if (!controller.signal.aborted) { setSetup(null); setError(errorText(e.message)); } })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [project.id, tick, userId]);
+  }, [project.id, tick, userId, useExternal]);
 
   const selectionKey = selected.join(',');
   useEffect(()=>{
     const controller=new AbortController();
-    setLoadingMeetings(true);
+    if (view !== 'meetings') return;
+    setLoadingMeetings(!meetings.length);
     setMeetingError('');
     api.researchMeetings(project.id,controller.signal).then(rows => {
       if (!controller.signal.aborted) setMeetings(rows);
@@ -85,7 +90,7 @@ export function ResearchCalendar({ project, userId, initialInvitation, onboardin
       if (!controller.signal.aborted) setLoadingMeetings(false);
     });
     return()=>controller.abort();
-  },[project.id,tick]);
+  },[project.id,tick,view,latest]);
   useEffect(() => {
     setDisplays(null);
     if (setup?.status !== 'active' || view !== 'schedule') return;
@@ -106,7 +111,7 @@ export function ResearchCalendar({ project, userId, initialInvitation, onboardin
     return () => window.clearTimeout(timer);
   }, [displays,range]);
 
-  const active = setup?.status === 'active';
+  const active = useExternal && setup?.status === 'active';
   const writable = project.status === 'active';
   const groupsResult=useChronelleQuery<ChronelleGroup[]>(project.id,active?'groups':null,undefined,personalRevision+tick);
   const preferences=useChronelleQuery<CalendarPreferences>(project.id,active&&view==='agenda'?'calendar':null,undefined,personalRevision+tick);
@@ -114,7 +119,7 @@ export function ResearchCalendar({ project, userId, initialInvitation, onboardin
   const sync=useChronelleQuery<CalendarSync>(project.id,active&&view==='agenda'?'sync':null,undefined,personalRevision+tick);
   const groups=groupsResult.value??[];
   const reloadPersonal=()=>setPersonalRevision(n=>n+1);
-  const newTeamMeeting=()=>openMeeting(newMeetingRange(),[]);
+  const newTeamMeeting=()=>openMeeting(newMeetingRange(),view==='schedule' ? selected : []);
   const openMeeting = (value: CalendarRange, peers: number[]) => {
     if (!writable) return;
     setResume(null);
@@ -122,45 +127,10 @@ export function ResearchCalendar({ project, userId, initialInvitation, onboardin
     setRange(value);
   };
   const resetRange = (value: CalendarRange) => openMeeting(value, selected);
-  function meetingTime(item: ResearchMeeting) {
-    const timeZone = item.timezone;
-    const start = new Date(item.start);
-    const end = new Date(item.end);
-    if (item.all_day) {
-      const dateOnly = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeZone });
-      const first = dateOnly.format(start);
-      const last = dateOnly.format(new Date(end.getTime() - 1));
-      return first === last ? first : first + ' – ' + last;
-    }
-    const dateTime = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short', timeZone });
-    const { from, to } = meetingTimeFields(item);
-    const endFormat = from === to ? new Intl.DateTimeFormat(language, { timeStyle: 'short', timeZone }) : dateTime;
-    return dateTime.format(start) + ' – ' + endFormat.format(end);
-  }
-  const now = Date.now();
-  const visibleMeetings = [...meetings].sort((first, second) => {
-    const a = Date.parse(first.start), b = Date.parse(second.start);
-    return Number(a < now) - Number(b < now) || (a < now ? b - a : a - b);
-  });
-  const ongoingMeetings=visibleMeetings.filter(item=>Date.parse(item.end)>=now||item.status==='failed'||item.status==='unknown'||item.status==='pending');
-  const pastMeetings=visibleMeetings.filter(item=>!ongoingMeetings.includes(item));
-  const renderMeeting=(item:ResearchMeeting)=><article key={item.id}>
-    <div><strong>{item.title}</strong>
-      <p>{meetingTime(item)}{item.all_day ? ` · ${tr('allDay')}` : ''}</p>
-      {item.members.length>1&&<p>{project.members.filter(member=>member.id!==item.creator_id&&item.members.includes(member.id)).map(member=>member.name).join(' · ')}</p>}
-      <small>{tr('meetingStatus.'+item.status)}</small>
-    </div>
-    {item.invitation_id&&item.members.includes(userId)?<button type="button" className="ghost-button"
-      onClick={()=>setInvitation({id:item.invitation_id!})}>{copy('preview')}</button>
-      :writable&&item.creator_id===userId&&!item.invitation_id&&<button className="ghost-button" onClick={()=>{
-        setResume(item);
-        setRange({start:item.start,end:item.end,timezone:item.timezone,all_day:item.all_day});
-      }}>{tr(item.status==='failed'?'editInvitation':'retryMeeting')}</button>}
-  </article>;
   return <section className="research-calendar">
     <header className="research-calendar-controls">
       <PageTabs label={t('research.calendar')} value={view} onChange={setView}
-        items={[{value:'agenda',label:copy('agenda')},{value:'schedule',label:copy('teamCalendar')},{value:'inbox',label:copy('inbox')},{value:'meetings',label:tr('meetings')}]} />
+        items={[{value:'plan',label:t('lab.plan')},{value:'agenda',label:copy('agenda')},{value:'schedule',label:copy('teamCalendar')},{value:'inbox',label:copy('inbox')},{value:'meetings',label:t('lab.meetingTab')}]} />
       <div className="research-calendar-tools">
         {active && view === 'schedule' && <button className="ghost-button" onClick={() => setSettingsOpen(true)} aria-label={tr('visibility')}>
           <span className="material-symbols-outlined" aria-hidden="true">tune</span><span>{tr('visibility')}</span>
@@ -170,10 +140,11 @@ export function ResearchCalendar({ project, userId, initialInvitation, onboardin
         </button>}
         {active && writable && (view==='schedule'||view==='meetings') && <button type="button" className="button research-meeting-create"
           onClick={newTeamMeeting}>
-          <span className="material-symbols-outlined" aria-hidden="true">add</span>{copy('newMeeting')}
+          <span className="material-symbols-outlined" aria-hidden="true">add</span>{t('lab.meetingNew')}
         </button>}
       </div>
     </header>
+    {view === 'plan' && <ResearchPlan project={project} userId={userId} value={plan} change={changePlan} open={openTask}/>}
     {(view==='agenda'||view==='inbox')&&<ChronelleLoad loading={loading||groupsResult.loading} error={error||groupsResult.error} onRetry={()=>setTick(n=>n+1)}>
       {!active?<QuietState icon="calendar_month" title={setup?.status==='binding_required'?t('research.connectCalendar'):errorText(setup?.status||'chronelle_unavailable')}
         description={setup?.status==='binding_required'?t('researchWorkbench.calendarConnection'):undefined}
@@ -209,11 +180,18 @@ export function ResearchCalendar({ project, userId, initialInvitation, onboardin
     {view === 'meetings' && loadingMeetings && <p className="research-muted" role="status">{t('common.loading')}</p>}
     {view === 'meetings' && meetingError && <QuietState icon="event_busy" title={tr('unavailable')} description={meetingError}
       action={<button className="ghost-button" onClick={() => setTick(n => n + 1)}>{t('common.retry')}</button>} />}
-    {view === 'meetings' && !loadingMeetings && !meetingError && <section className="research-meetings">
-      {ongoingMeetings.length ? ongoingMeetings.map(renderMeeting) : <QuietState icon="event_available" title={tr('noMeetings')} description={writable ? tr('meetingHint') : undefined}
-        action={<button className="ghost-button" onClick={() => setView('schedule')}>{tr('schedule')}</button>} />}
-      {pastMeetings.length>0&&<details className="research-meetings-history"><summary>{copy('pastMeetings')} <small>{pastMeetings.length}</small></summary>{pastMeetings.map(renderMeeting)}</details>}
-    </section>}
+    {view === 'meetings' && !loading && !active && <div className="lab-meeting-connection" role="status">
+      <span>{setup?.status === 'binding_required' && !error ? t('lab.meetingConnections') : error || errorText(setup?.status || 'chronelle_unavailable')}</span>
+      {setup?.status === 'binding_required' && !error
+        ? <button type="button" className="ghost-button" onClick={()=>setConsent(true)}>{tr('bind')}</button>
+        : <button type="button" className="ghost-button" onClick={()=>setTick(n=>n+1)}>{t('common.retry')}</button>}
+    </div>}
+    {view === 'meetings' && !loadingMeetings && (!meetingError || meetings.length > 0) && <ResearchMeetings project={project} userId={userId}
+      meetings={meetings} schedule={() => setView('schedule')} view={id => active ? setInvitation({id}) : setView('inbox')}
+      resume={item => {
+        setResume(item);
+        setRange({start:item.start,end:item.end,timezone:item.timezone,all_day:item.all_day});
+      }} />}
 
     {memberPicker&&<MemberPickerSheet title={tr('members')} initial={selected} members={project.members.map(member=>({...member,description:member.id===userId?tr('self'):undefined}))} limit={20} onClose={()=>setMemberPicker(false)} onApply={setSelected}/>}
     <ChronellePermissionsDrawer open={settingsOpen} onClose={()=>setSettingsOpen(false)} onRebind={()=>{setSettingsOpen(false);setConsent(true);}}/>
@@ -224,8 +202,8 @@ export function ResearchCalendar({ project, userId, initialInvitation, onboardin
       onChanged={()=>{setInvitation(undefined);reloadPersonal();}}/>}
     {calendarTools&&<ResearchChronelleManage project={project.id} writable={writable} groups={groups} revision={personalRevision}
       onClose={()=>setCalendarTools(false)} onChanged={reloadPersonal}/>}
-    <SideDrawer showTitle className="research-workflow-drawer research-meeting-drawer" historyKey="research-meeting-create"
-      open={!!range} onClose={() => setRange(null)} title={tr(resume ? 'editInvitation' : 'newEvent')}>
+    <SideDrawer requireOpen showTitle className="research-workflow-drawer research-meeting-drawer" historyKey="research-meeting-create"
+      open={!!range} onClose={() => setRange(null)} title={resume ? tr('editInvitation') : t('lab.meetingNew')}>
       {range && <MeetingForm key={resume?.id || range.start} range={range} project={project} userId={userId}
         initialInvitees={prefilledInvitees} groups={groups} eligible={setup?.invitable_member_ids}
         resume={resume} errorText={errorText} onDone={() => {
@@ -379,6 +357,6 @@ function MeetingForm({
         ...member,
         locked: ready ? !ready.has(member.id) : false,
         lockedLabel: tr('notLinked'),
-      }))} limit={19} onClose={() => setPicking(false)} onApply={setInvitees} />}
+      }))} bulk={{ids:candidates.map(member=>member.id),label:t("lab.inviteReady")}} limit={19} onClose={() => setPicking(false)} onApply={setInvitees} />}
   </form>;
 }

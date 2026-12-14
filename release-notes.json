@@ -1,19 +1,21 @@
 {
-  "id": "2026.12.14.1",
+  "id": "2026.12.14.2",
   "publishedAt": "2026-12-14",
   "locales": {
     "zh-CN": {
-      "title": "科研工作台与收件箱",
+      "title": "科研协作与成果验收",
       "items": [
-        "七日安排展示任务与里程碑，组会简报汇集本期汇报和待答问题。拆分清单、勾选进度，写汇报时可带入本期完成的内容。",
-        "科研收件箱汇总各项目动态，点开直达对应任务、讨论或申请。负责人可以查看汇报进度、提醒待交成员，也可以为任务开启截止日提醒。"
+        "在课题列表直接回应邀请。导师可复用任务、按成员查看进展，学生和导师可逐轮提交成果、回传批注。",
+        "月历集中查看任务、里程碑和组会。按期回看汇报，快速定位待答问题，跨天填写会提醒确认。",
+        "报销可补交凭证、追溯审核记录，按成员和月份筛选的报销与奖励记录可导出表格。科研收件箱支持按课题处理，已处理事项不再重复提醒。"
       ]
     },
     "en": {
-      "title": "Research workspace and inbox",
+      "title": "Research collaboration and reviews",
       "items": [
-        "Review seven days of tasks and milestones, plus a meeting brief of current reports and open questions. Break work into steps and bring completed items into your report.",
-        "Follow updates across projects and jump to the relevant discussion, task or claim. Project owners can track reports, remind members and schedule due date alerts."
+        "Respond to invitations in your project list. Reuse tasks, check individual progress and exchange submissions and annotated files through each review round.",
+        "See assignments, milestones and meetings on a monthly calendar. Find past reports and open questions, with a check before filing across reporting periods.",
+        "Add receipts to a claim, follow its review history and export claims and awards by member or month. Filter notifications by project and avoid repeat alerts for resolved requests."
       ]
     }
   }

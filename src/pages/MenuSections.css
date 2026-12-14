@@ -107,3 +107,25 @@
 .menu-category-details .setting-row-copy strong {
   overflow-wrap: anywhere;
 }
+
+.research-channel-options {
+  display: grid;
+  padding: 4px 12px;
+  border-top: 1px solid var(--line-soft);
+}
+.research-channel-options button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) 18px;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 4px;
+  gap: 6px;
+  color: var(--text-primary);
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.research-channel-options button small { text-align: end; line-height: 1.5; }
+.research-channel-options .material-symbols-outlined { color: var(--text-muted); font-size: 18px; }
