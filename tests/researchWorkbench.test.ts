@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { ResearchProject, ResearchTask } from "../src/lib/research.ts";
-import { latestResearchUpdates, researchExcerpt, researchReportRoster, researchTaskOrder, taskPhase } from "../src/lib/researchWorkbench.ts";
+import { briefExcerpt, researchBrief, latestResearchUpdates, researchExcerpt, researchReportRoster, researchTaskOrder, taskPhase } from "../src/lib/researchWorkbench.ts";
 
 const day = "2026-11-26";
 const base: ResearchTask = {
@@ -55,4 +55,22 @@ test("recent progress excludes replies and focuses students on their assigned wo
   assert.deepEqual(latestResearchUpdates(project).map(row => row.entry.id), ["other-new", "new", "previous"]);
   assert.deepEqual(latestResearchUpdates(project, 2).map(row => row.entry.id), ["new", "previous"]);
   assert.equal(researchExcerpt(ownReport), "Findings The baseline works.");
+});
+
+test("the meeting brief matches current assignments and excludes resolved questions and archived work", () => {
+  const request = { ...ownReport, id: "ask", report_kind: undefined, response_to: 1 };
+  const current = { ...task, reporting: { weekly: { amount: 0 } }, assignees: [1, 2, 3, 99],
+    progress: [...task.progress, request, { ...request, id: "closed", resolved_at: day }, { ...request, id: "left", response_to: 99 }] };
+  const result = researchBrief({ ...project, tasks: [current, { ...current, id: "old", status: "archived" }] }, day);
+  assert.deepEqual([result.done, result.total], [1, 2]);
+  assert.deepEqual(result.batches[0].pending.map(row => row.member.name), ["Student B"]);
+  assert.deepEqual(result.questions.map(row => row.entry.id), ["ask"]);
+  assert.equal(briefExcerpt(ownReport), "Findings The baseline works.");
+  const long = briefExcerpt({ ...ownReport, body: "🍃".repeat(180) });
+  assert.equal(long, "🍃".repeat(160) + "…");
+  const removed = researchBrief({ ...project, tasks: [{ ...current, progress: [], removed_report_submissions: [
+    { user_id: 2, report_kind: "weekly", period_start: "2026-11-23" },
+  ] }] }, day);
+  assert.equal(removed.done, 1);
+  assert.equal(removed.batches[0].submitted[0].report, undefined);
 });

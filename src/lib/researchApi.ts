@@ -1,4 +1,4 @@
-import type { ResearchProject, ResearchResourceSpace, ResearchSummary } from "./research.ts";
+import type { ResearchFeed, ResearchSignal, ResearchProject, ResearchResourceSpace, ResearchSummary } from "./research.ts";
 import type { CalendarSetup, ResearchMeeting } from "./researchCalendar.ts";
 
 type ResearchRequestOptions = {
@@ -25,8 +25,20 @@ export function createResearchApi(request: ResearchRequest) {
     researchResourceAction<T>(id: number, taskId: string, body: Record<string, unknown>) {
       return request<T>(`/research/${id}/resources/`, { auth: true, method: "POST", body: { ...body, task_id: taskId } });
     },
-    researchList(signal?: AbortSignal) {
-      return request<ResearchSummary[]>("/research/", { auth: true, signal });
+    researchSignal(signal?: AbortSignal) {
+      return request<ResearchSignal>("/research/inbox/", { auth: true, query: { brief: "1" }, signal, cache: "no-store" });
+    },
+    researchInbox(unread: boolean, before?: number, signal?: AbortSignal) {
+      const query: Record<string, string> = {};
+      if (unread) query.unread = "1";
+      if (before) query.before = String(before);
+      return request<ResearchFeed>("/research/inbox/", { auth: true, query, signal, cache: "no-store" });
+    },
+    researchRead(body: { id: number } | { through: number }) {
+      return request<ResearchSignal>("/research/inbox/", { auth: true, method: "POST", body });
+    },
+    researchList(signal?: AbortSignal, desk = false) {
+      return request<ResearchSummary[]>("/research/", { auth: true, signal, ...(desk ? { query: {desk: "1"}, cache: "no-store" as const } : {}) });
     },
     researchCalendar(id: number, signal?: AbortSignal) {
       return request<CalendarSetup>(`/research/${id}/calendar/`, { auth: true, signal });
@@ -42,6 +54,11 @@ export function createResearchApi(request: ResearchRequest) {
     },
     researchGet(id: number, signal?: AbortSignal) {
       return request<ResearchProject>(`/research/${id}/`, { auth: true, signal });
+    },
+    researchRefresh(id: number, revision: number, day: string, signal?: AbortSignal) {
+      return request<ResearchProject | { unchanged: true }>(`/research/${id}/`, {
+        auth: true, cache: "no-store", signal, query: { revision: String(revision), day },
+      });
     },
     researchCreate(body: Record<string, unknown>) {
       return request<ResearchProject>("/research/", { auth: true, method: "POST", body });

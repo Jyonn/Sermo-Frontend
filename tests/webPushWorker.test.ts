@@ -31,3 +31,12 @@ test('old and null payloads remain visible without requiring receipt support',as
   const old=await dispatch({payload:{body:'Legacy'}});assert.equal(old.shown.length,1);assert.equal(old.receipts.length,0);
   const empty=await dispatch({payload:null});assert.equal(empty.shown.length,1);assert.ok(empty.shown[0].options.body);
 });
+
+test('research pushes land at an exact thread and older notifications still open their task', async () => {
+  const payload = {space_slug:'lab',project_id:1,task_id:'t'};
+  const legacy = await dispatch({payload});
+  assert.equal(legacy.shown[0].options.data.url, '/lab/app/research?project=1&task=t');
+  const research_query = 'project=1&notice=8&task=t&progress=p';
+  const current = await dispatch({payload:{...payload,research_query}});
+  assert.equal(current.shown[0].options.data.url, '/lab/app/research?' + research_query);
+});

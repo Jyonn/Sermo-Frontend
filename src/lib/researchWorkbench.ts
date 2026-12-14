@@ -63,3 +63,30 @@ export function researchExcerpt(entry: Pick<ResearchProgress, "body">) {
     .replace(/\s+/g, " ")
     .trim();
 }
+
+/** One roster for both the dashboard counts and the meeting notes. */
+export function researchBrief(project: ResearchProject, today: string) {
+  const active = project.status === "active" && project.workflow ? project.tasks : [];
+  const batches = active.flatMap(task => {
+    const kind = reportKinds.find(k => task.reporting?.[k]);
+    if (!kind || taskPhase(task, today) !== "active") return [];
+    const roster = researchReportRoster(project, task, kind);
+    const pending = roster.filter(person => !person.report && !person.removed);
+    const submitted = roster.filter(person => person.report || person.removed);
+    return roster.length ? [{ task, kind, pending, submitted, total: roster.length }] : [];
+  }).sort((a,b) => b.pending.length - a.pending.length);
+  const members = new Map(project.members.map(person => [person.id, person]));
+  const questions = active.flatMap(task => task.status === "archived" ? [] : task.progress.flatMap(entry => {
+    const target = entry.response_to && members.get(entry.response_to);
+    const author = members.get(entry.user_id);
+    return target && author && !entry.resolved_at ? [{ task, entry, target, author }] : [];
+  })).sort((a,b) => a.entry.created_at.localeCompare(b.entry.created_at));
+  const total = batches.reduce((sum, batch) => sum + batch.total, 0);
+  const done = batches.reduce((sum, batch) => sum + batch.submitted.length, 0);
+  return { batches, questions, done, total };
+}
+
+export function briefExcerpt(entry: ResearchProgress) {
+  const text = Array.from(researchExcerpt(entry));
+  return text.length > 160 ? text.slice(0, 160).join("") + "…" : text.join("");
+}

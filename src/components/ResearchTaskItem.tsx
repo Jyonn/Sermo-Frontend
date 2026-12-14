@@ -1,4 +1,5 @@
 import type { ResearchMember, ResearchTask } from "../lib/research";
+import { StepMeter } from "./ResearchSteps";
 import { useI18n } from "../lib/language";
 import { researchDate, taskPhase } from "../lib/researchWorkbench";
 
@@ -15,8 +16,10 @@ export function ResearchTaskItem({ task, members, today, selected = false, onCli
       <strong>{task.title}</strong>
       <span className="research-task-row-meta">
         <span data-phase={phase}>{t(`researchWorkbench.phase.${phase}`)}</span>
+        {task.deadline_alert && task.end && phase !== "archived" && <span className="material-symbols-outlined" role="img" aria-label={t("lab.alert")}>notifications_active</span>}
         {date && <time dateTime={date}>{researchDate(date, language)}</time>}
       </span>
+      <StepMeter task={task} />
       {names.length > 0 && <small className="research-task-assignees" title={names.join(" · ")}>{names.join(" · ")}</small>}
     </span>
     <span className="material-symbols-outlined research-chevron" aria-hidden="true">chevron_right</span>

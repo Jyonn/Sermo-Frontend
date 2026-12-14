@@ -4,6 +4,10 @@ import { reportForMember, reportKinds, researchDate, researchReportRoster, resea
 import { useI18n } from "../lib/language";
 import { PageTabs } from "./PageTabs";
 import { ResearchTaskItem } from "./ResearchTaskItem";
+import { taskMatches, type DeskFilter } from "../lib/researchDesk";
+import { ConfirmDialog } from "./ConfirmDialog";
+import { showToast } from "../lib/toast";
+import type { ResearchMutation } from "./ResearchWorkflow";
 import { PlainAvatar } from "./UserAvatar";
 import { SideDrawer } from "./SideDrawer";
 
@@ -17,12 +21,15 @@ export function ResearchTaskBrowser({ project, taskId, owner, userId, open, crea
   const [query, setQuery] = useState("");
   const [archiveOpen,setArchiveOpen] = useState(false);
   const today = project.workflow?.report_periods.daily || researchToday();
-  const filter = query.trim().toLocaleLowerCase();
+  const filter = query.trim();
+  const [phase, setPhase] = useState<DeskFilter>("all");
+  const filters: DeskFilter[] = ["all", "late", "soon", "response"];
   const visible = researchTaskOrder(project.tasks, today).filter(task => {
     if (ownership === "mine" && !task.assignees.includes(userId)) return false;
-    return !filter || task.title.toLocaleLowerCase().includes(filter);
+    return taskMatches(project, task, filter, "all", today);
   });
-  const working = visible.filter(task => task.status === "active");
+  const pool = visible.filter(task => task.status === "active");
+  const working = pool.filter(task => taskMatches(project, task, "", phase, today));
   const archived = visible.filter(task => task.status === "archived");
   const render = (task: ResearchTask) => <ResearchTaskItem key={task.id} task={task} members={project.members}
     today={today} selected={taskId === task.id} onClick={() => {setArchiveOpen(false);open(task.id);}} />;
@@ -39,12 +46,20 @@ export function ResearchTaskBrowser({ project, taskId, owner, userId, open, crea
       ]} />
       <label className="research-task-search">
         <span className="material-symbols-outlined" aria-hidden="true">search</span>
-        <input type="search" placeholder={t("researchWorkbench.findTask")} aria-label={t("researchWorkbench.findTask")}
+        <input type="search" placeholder={t("lab.find")} aria-label={t("lab.find")}
           value={query} onChange={event => setQuery(event.target.value)} />
       </label>
+      <div className="lab-filters" role="group" aria-label={t("lab.filter")}>
+        {filters.map(item => {
+          const n = pool.filter(task => taskMatches(project, task, "", item, today)).length;
+          return <button type="button" key={item} aria-pressed={phase === item} onClick={() => setPhase(item)}>
+            {t(`lab.${item}`)} <span>{n}</span>
+          </button>;
+        })}
+      </div>
     </div>
     {working.map(render)}
-    {archived.length > 0 && <button type="button" className="ghost-button research-open-task-archive" onClick={()=>setArchiveOpen(true)}>
+    {phase === "all" && archived.length > 0 && <button type="button" className="ghost-button research-open-task-archive" onClick={()=>setArchiveOpen(true)}>
       <span className="material-symbols-outlined" aria-hidden="true">archive</span>{t('researchChronelle.archiveTasks')} · {archived.length}
     </button>}
     <SideDrawer open={archiveOpen} showTitle title={t('researchChronelle.archiveTasks')} historyKey="research-task-archive"
@@ -52,24 +67,28 @@ export function ResearchTaskBrowser({ project, taskId, owner, userId, open, crea
       {archived.map(render)}
     </SideDrawer>
     {!working.length && <div className="research-task-browser-empty">
-      <p>{t(archived.length ? 'researchChronelle.noActiveTasks' : filter ? "researchWorkbench.noMatchingTask" : ownership === "mine" ? "researchWorkbench.nothingAssigned" : "research.noTasks")}</p>
-      {filter && <button className="ghost-button" type="button" onClick={() => setQuery("")}>{t("common.clear")}</button>}
+      <p>{t(phase !== "all" ? "lab.noMatches" : archived.length ? 'researchChronelle.noActiveTasks' : filter ? "researchWorkbench.noMatchingTask" : ownership === "mine" ? "researchWorkbench.nothingAssigned" : "research.noTasks")}</p>
+      {(filter || phase !== "all") && <button className="ghost-button" type="button" onClick={() => { setPhase("all"); setQuery(""); }}>{t("common.clear")}</button>}
       {!filter && ownership === "mine" && <button className="ghost-button" type="button" onClick={() => setOwnership("all")}>{t("researchWorkbench.allTasks")}</button>}
     </div>}
   </aside>;
 }
 
-export function ResearchCurrentReport({ project, task, owner, userId, onWrite, onOpen }: {
+export function ResearchCurrentReport({ project, task, owner, userId, busy, mutate, onWrite, onOpen }: {
+  busy: boolean; mutate: ResearchMutation;
   project: ResearchProject; task: ResearchTask; owner: boolean; userId: number;
   onWrite: (kind: ReportKind) => void; onOpen: (id: string) => void;
 }) {
   const { t, language } = useI18n();
+  const [confirm, setConfirm] = useState(false);
   const workflow = project.workflow;
   const kind = reportKinds.find(rule => task.reporting?.[rule]);
   if (!workflow || !kind || project.status !== "active" || taskPhase(task, workflow.report_periods.daily) !== "active") return null;
   const start = workflow.report_periods[kind];
   const label = t(`researchFlow.${kind}`);
   const roster = owner ? researchReportRoster(project, task, kind) : [];
+  const pending = roster.filter(row => !row.report && !row.removed);
+  const reminded = task.reminded_on === workflow.report_periods.daily;
   const { report: myReport, removed: myReportRemoved } = reportForMember(task, kind, start, userId);
   if (owner ? roster.length === 0 : !workflow.reportable_task_ids.includes(task.id)) return null;
   return <section className="research-current-report">
@@ -90,5 +109,20 @@ export function ResearchCurrentReport({ project, task, owner, userId, onWrite, o
           : <span className="research-muted">{t(removed ? "researchWorkbench.reportBodyRemoved" : "researchWorkbench.notSubmitted")}</span>}
       </li>)}
     </ul>}
+    {pending.length > 0 && <div className="lab-remind">
+      <button type="button" className="research-inline-action" disabled={reminded || busy} onClick={() => setConfirm(true)}>
+        <span className="material-symbols-outlined" aria-hidden="true">{reminded ? "done_all" : "notifications_active"}</span>
+        {reminded ? t("lab.reminded") : t("lab.remind", { count: pending.length })}
+      </button>
+      <ConfirmDialog className="lab-confirm" open={confirm} title={t("lab.reminderTitle", { kind: label })} description={t("lab.reminderHint")}
+        confirmLabel={t("lab.sendReminder")} busy={busy} onClose={() => setConfirm(false)}
+        onConfirm={async () => {
+          const ok = await mutate({ action: "report_reminder", task_id: task.id });
+          setConfirm(false);
+          showToast(t(ok ? "lab.sent" : "research.changedRetry"), ok ? "success" : "error");
+        }}>
+        <p className="lab-remind-names">{pending.map(row => row.member.name).join(" · ")}</p>
+      </ConfirmDialog>
+    </div>}
   </section>;
 }

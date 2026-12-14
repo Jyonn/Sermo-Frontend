@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { matchesResearchDiscussion, researchDiscussionDay } from "../lib/researchDiscussion";
+import { filterDiscussion, type DiscussionFilter, matchesResearchDiscussion, researchDiscussionDay } from "../lib/researchDiscussion";
 import { useResearchDraft } from "../lib/researchDraft";
 import { researchDate, researchExcerpt } from "../lib/researchWorkbench";
 import { useI18n, type TranslationKey } from "../lib/language";
@@ -26,12 +26,25 @@ export function ResearchComments({ project, task, userId, scope, onScope, writab
   onScope: (value: string) => void;
 }) {
   const { t, language } = useI18n();
+  const [mode, setMode] = useState<DiscussionFilter>("all");
+  const [keyword, setKeyword] = useState("");
+  const [searching, setSearching] = useState(false);
+  function resetFilters() {
+    setDay("all");
+    onScope("all");
+    setMode("all");
+    setKeyword("");
+    setSearching(false);
+    setFolded([]);
+  }
   const [day, setDay] = useState("all");
   const [editor, setEditor] = useState<{ replyTo?: string; editId?: string } | null>(null);
   const [deleting, setDeleting] = useState<ResearchProgress | null>(null);
   const [deleteFailed, setDeleteFailed] = useState(false);
   const [profile, setProfile] = useState<TinyUserDTO | null>(null);
   const [award, setAward] = useState<{ userId: number; sourceId: string; awardId?: string } | null>(null);
+  const [folded, setFolded] = useState<number[]>([]);
+  const revealMatches = Boolean(keyword.trim()) || mode === "awaiting";
   const [expanded, setExpanded] = useState<number | null>(null);
   const commentIds = useRef(new Map<string, number>());
   const owner = project.members.some(member => member.id === userId && member.owner);
@@ -40,7 +53,9 @@ export function ResearchComments({ project, task, userId, scope, onScope, writab
   const members = new Map(project.members.map(member => [member.id, member]));
   const dayChoices = [...new Set(items.map(entry => researchDiscussionDay(entry.created_at)))].sort().reverse();
   const selectedDay = dayChoices.includes(day) ? day : "all";
-  const belongs = (entry: ResearchProgress) => matchesResearchDiscussion(entry, selectedDay, scope === "all" ? null : Number(scope));
+  const belongs = (entry: ResearchProgress) =>
+    filterDiscussion(entry, mode, userId, keyword) &&
+    matchesResearchDiscussion(entry, selectedDay, scope === "all" ? null : Number(scope));
 
   const roots = new Map<string, string>();
   function rootOf(entry: ResearchProgress) {
@@ -87,7 +102,7 @@ export function ResearchComments({ project, task, userId, scope, onScope, writab
   const focusedRoot = focusProgressId ? commentIds.current.get(roots.get(focusProgressId) || "") : undefined;
   useEffect(() => {
     if (!focusProgressId || !focusedRoot) return;
-    setDay("all");
+    resetFilters();
     setExpanded(focusedRoot);
     let second = 0;
     const first = requestAnimationFrame(() => {
@@ -125,13 +140,36 @@ export function ResearchComments({ project, task, userId, scope, onScope, writab
           ]} />}
         </div>}
       </div>
+      {items.length > 0 && <div className="lab-discussions">
+        <div className="lab-filters" role="group" aria-label={t("lab.threadFilter")}>
+          {(["all","reports","awaiting"] as const).map(value => {
+            const n = items.filter(item => filterDiscussion(item, value, userId, "")).length;
+            if (!n && value !== mode) return null;
+            return <button type="button" key={value} aria-pressed={mode === value} onClick={() => { setFolded([]); setMode(value); }}>
+              {t(`lab.${value}`)} <span>{n}</span>
+            </button>;
+          })}
+          <button type="button" aria-expanded={searching} className="lab-find-comments" aria-label={t("lab.findComments")}
+            onClick={() => { setSearching(!searching); setKeyword(""); }}>
+            <span className="material-symbols-outlined" aria-hidden="true">{searching ? "close" : "search"}</span>
+          </button>
+        </div>
+        {searching && <label className="research-task-search">
+          <span className="material-symbols-outlined" aria-hidden="true">search</span>
+          <input autoFocus type="search" placeholder={t("lab.findComments")} aria-label={t("lab.findComments")}
+            value={keyword} onChange={event => { setFolded([]); setKeyword(event.target.value); }} />
+        </label>}
+      </div>}
       <div className="square-comment-list">
         {rootEntries.map(entry => {
           const root = dto(entry);
           const thread = [...(replies.get(entry.id) ?? [])].reverse().map(dto);
           return <CommentThread key={entry.id} comment={{ ...root, replies: thread, reply_count: thread.length }}
-            canInteract={writable} authorAccessory={commentShare} expanded={expanded === root.comment_id}
-            onToggleReplies={id => setExpanded(previous => previous === id ? null : id)}
+            canInteract={writable} authorAccessory={commentShare} expanded={revealMatches ? !folded.includes(root.comment_id) : expanded === root.comment_id}
+            onToggleReplies={id => {
+              if (revealMatches) setFolded(ids => ids.includes(id) ? ids.filter(n => n !== id) : [...ids, id]);
+              else setExpanded(previous => previous === id ? null : id);
+            }}
             onEdit={comment => {
               const item = byCommentId.get(comment.comment_id);
               if (!busy && item?.can_edit) setEditor({ editId: item.id });
@@ -182,7 +220,8 @@ export function ResearchComments({ project, task, userId, scope, onScope, writab
       </div>
       {!rootEntries.length && <QuietState icon="forum"
         title={t(task.progress.length ? "researchWorkbench.noMatchingUpdate" : "research.noProgress")}
-        description={task.progress.length ? undefined : t("researchWorkbench.firstUpdateHint")} />}
+        description={task.progress.length ? undefined : t("researchWorkbench.firstUpdateHint")}
+        action={items.length ? <button className="ghost-button" type="button" onClick={resetFilters}>{t("lab.clearFilters")}</button> : undefined} />}
     </div>
 
     {writable && <div className="research-compose-dock">
@@ -200,6 +239,7 @@ export function ResearchComments({ project, task, userId, scope, onScope, writab
             ? await mutate({ action: "progress_edit", task_id: task.id, progress_id: edited.id, body })
             : await send(body, editor.replyTo, recipient);
           if (ok) {
+            resetFilters();
             if (target) setExpanded(commentIds.current.get(roots.get(target.id) ?? target.id) ?? null);
             setEditor(null);
           }

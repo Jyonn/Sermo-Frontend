@@ -5,6 +5,7 @@ import { useAuth } from "../lib/auth";
 import { buildChatCacheScope, chatCache, CHAT_LIST_UPDATED_EVENT } from "../lib/chatCache";
 import { FRIEND_REQUESTS_UPDATED_EVENT } from "../lib/friendRequestBadge";
 import { announceSquareStatus, SQUARE_NOTIFICATIONS_UPDATED_EVENT, type SquareBadgeStatus } from "../lib/squareNotifications";
+import { useResearchBadge } from "../lib/researchSignal";
 import { UnreadIndicator } from "./UnreadIndicator";
 import { SlidingGlassSelection } from "./SlidingGlassSelection";
 import {UpdateAvailableDot} from './UpdateAvailableDot';
@@ -56,6 +57,7 @@ export function AppBottomNav() {
   const loadedIdentityRef = useRef<string | null>(null);
   const sessionUserId = session?.user.user_id ?? null;
   const sessionSpaceId = session?.user.space_id ?? null;
+  const research = useResearchBadge(features.researchEnabled && sessionUserId ? `${sessionSpaceId}:${sessionUserId}` : "", pageActive);
   const sessionAccessToken = session?.accessToken ?? null;
   const effectivePathname = location.pathname === "/friend-invite" && session ? "/app/chats" : location.pathname;
   const cacheScope = useMemo(
@@ -266,7 +268,7 @@ export function AppBottomNav() {
           <Link
             key={route.key}
             aria-current={current === route.key ? "page" : undefined}
-            aria-label={route.key === "square" && (squareUnread > 0 || squareHasFreshContent) ? `${t(route.labelKey as TranslationKey)} · ${squareUnread > 0 ? t("square.unreadCount", { count: squareUnread }) : t("square.freshContent")}` : t(route.labelKey as TranslationKey)}
+            aria-label={route.key === "research" && research.unread ? t("lab.unread", { count: research.unread }) : route.key === "square" && (squareUnread > 0 || squareHasFreshContent) ? `${t(route.labelKey as TranslationKey)} · ${squareUnread > 0 ? t("square.unreadCount", { count: squareUnread }) : t("square.freshContent")}` : t(route.labelKey as TranslationKey)}
             className={`nav-button ${current === route.key ? "active" : ""}`}
             onPointerDown={() => preloadRouteForPath(route.href)}
             title={desktopCollapsed ? t(route.labelKey as TranslationKey) : undefined}
@@ -277,6 +279,7 @@ export function AppBottomNav() {
               {route.key === "chats" && totalUnread > 0 ? (
                 <UnreadIndicator count={totalUnread} />
               ) : null}
+              {route.key === "research" && research.unread > 0 && <UnreadIndicator count={research.unread} />}
               {route.key === "square" ? <UnreadIndicator count={squareUnread} fresh={squareHasFreshContent} /> : null}
               {route.key === 'menu' ? <UpdateAvailableDot navigation fresh={callShortcutNew || themeNew || offlineDisplayNew}
                 label={t(offlineDisplayNew ? 'presence.offlineDisplayNew' : themeNew ? 'menu.themeNew' : 'voice.title')} /> : null}

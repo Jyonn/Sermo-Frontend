@@ -27,7 +27,7 @@ import type { Recurrence } from '../lib/chronelleRecurrence';
 import './ResearchCalendar.css';
 import './ResearchChronelle.css';
 
-export function ResearchCalendar({ project, userId, onboarding=false, onOnboarded }: { project: ResearchProject; userId: number; onboarding?:boolean;onOnboarded?:()=>void }) {
+export function ResearchCalendar({ project, userId, initialInvitation, onboarding=false, onOnboarded }: { project: ResearchProject; userId: number; initialInvitation?: string; onboarding?:boolean;onOnboarded?:()=>void }) {
   const { t, language } = useI18n();
   const {copy}=useChronelleCopy();
   const tr = (key: string) => t(('research.calendarUI.' + key) as TranslationKey);
@@ -47,8 +47,8 @@ export function ResearchCalendar({ project, userId, onboarding=false, onOnboarde
   const [loadingMeetings, setLoadingMeetings] = useState(true);
   const [meetingError, setMeetingError] = useState('');
   const [resume,setResume]=useState<ResearchMeeting|null>(null);
-  const [view,setView]=useState('agenda');
-  const [invitation,setInvitation]=useState<InvitationSelection>();
+  const [view,setView]=useState(initialInvitation ? 'meetings' : 'agenda');
+  const [invitation,setInvitation]=useState<InvitationSelection | undefined>(initialInvitation ? {id:initialInvitation} : undefined);
   const [calendarTools,setCalendarTools]=useState(false);
   const [personalRevision,setPersonalRevision]=useState(0);
   const [memberPicker,setMemberPicker]=useState(false);

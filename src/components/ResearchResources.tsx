@@ -16,7 +16,7 @@ import { ResearchFilePreview, type ResearchFile } from './ResearchFilePreview';
 import './ResearchResources.css';
 
 const symbol=(kind:string)=>kind==='folder'?'folder':kind==='link'?'link':'description';
-export function ResearchResources({projectId,taskId='',title,members=[],initialAdd=false,onClose}:{projectId:number;taskId?:string;title:string;members?:ResearchMember[];initialAdd?:boolean;onClose:()=>void}) {
+export function ResearchResources({projectId,focus,taskId='',title,members=[],initialAdd=false,onClose}:{projectId:number;focus?:number;taskId?:string;title:string;members?:ResearchMember[];initialAdd?:boolean;onClose:()=>void}) {
   const {t}=useI18n();
   const [space,setSpace]=useState<ResearchResourceSpace|null>(null),[parent,setParent]=useState<number|null>(null);
   const [query,setQuery]=useState(''),[kind,setKind]=useState('all'),[sort,setSort]=useState('recent');
@@ -34,7 +34,16 @@ export function ResearchResources({projectId,taskId='',title,members=[],initialA
     uploadQueue.current=true;setBusy(true);
     try{for(const file of files){if(!await upload(file))break;}}finally{uploadQueue.current=false;setBusy(false);}
   }
-  useEffect(()=>{const controller=new AbortController();api.researchResources(projectId,taskId,controller.signal).then(setSpace).catch(e=>{if(!controller.signal.aborted)setError(e.message);});return()=>controller.abort();},[projectId,taskId]);
+  useEffect(()=>{const controller=new AbortController();api.researchResources(projectId,taskId,controller.signal).then(result => {
+    if (controller.signal.aborted) return;
+    setSpace(result);
+    const target = result.items.find(item => item.id === focus);
+    if (focus && !target) setError(t("lab.resourceGone"));
+    if (target) {
+      setParent(target.parent_id);
+      requestAnimationFrame(() => document.getElementById("research-resource-" + target.id)?.scrollIntoView({ block: "center" }));
+    }
+  }).catch(e=>{if(!controller.signal.aborted)setError(e.message);});return()=>controller.abort();},[projectId,taskId]);
   const path=resourcePath(space?.items||[],parent);
   const items=visibleResources(space?.items||[],parent,query,kind,sort);
   const folders=items.filter(item=>item.kind==='folder'),files=items.filter(item=>item.kind!=='folder');
@@ -69,7 +78,7 @@ export function ResearchResources({projectId,taskId='',title,members=[],initialA
         {!!folders.length&&<section className="resource-folder-section"><h3>{t('resources.folders')}<span>{folders.length}</span></h3><div className="resource-folder-grid">{folders.map(item=><div className="resource-folder-card" key={item.id}><button disabled={busy} onClick={()=>navigate(item.id)}><span className="material-symbols-outlined" aria-hidden="true">folder</span><strong>{item.name}</strong><small>{t('resources.itemCount',{count:space.items.filter(child=>child.parent_id===item.id).length})}</small></button>{more(item)}</div>)}</div></section>}
         {!!files.length&&<section className="resource-file-section"><h3>{t(query?'resources.results':'resources.materials')}<span>{files.length}</span></h3><div className="resource-list">{files.map(item=>{
           const creator=members.find(member=>member.id===item.creator_id);
-          return <div className="resource-item" key={item.id}><button className="resource-open" disabled={busy} onClick={()=>void open(item)}><span className={`resource-symbol is-${item.kind}`}><span className="material-symbols-outlined" aria-hidden="true">{symbol(item.kind)}</span><small>{item.kind==='link'?'URL':resourceFileLabel(item.name)}</small></span><span className="resource-item-copy"><strong>{item.name}</strong><span>{item.kind==='link'?resourceHost(item.url):formatResourceSize(item.size)}</span><small>{[query?space.items.find(folder=>folder.id===item.parent_id)?.name:null,creator?.name,new Date(item.created_at).toLocaleDateString(getActiveLocale())].filter(Boolean).join(' · ')}</small></span></button>{more(item)}</div>;
+          return <div id={"research-resource-" + item.id} className="resource-item" data-focus={focus === item.id} key={item.id}><button className="resource-open" disabled={busy} onClick={()=>void open(item)}><span className={`resource-symbol is-${item.kind}`}><span className="material-symbols-outlined" aria-hidden="true">{symbol(item.kind)}</span><small>{item.kind==='link'?'URL':resourceFileLabel(item.name)}</small></span><span className="resource-item-copy"><strong>{item.name}</strong><span>{item.kind==='link'?resourceHost(item.url):formatResourceSize(item.size)}</span><small>{[query?space.items.find(folder=>folder.id===item.parent_id)?.name:null,creator?.name,new Date(item.created_at).toLocaleDateString(getActiveLocale())].filter(Boolean).join(' · ')}</small></span></button>{more(item)}</div>;
         })}</div></section>}
         {!items.length&&<QuietState icon={query?'search_off':'folder_open'} title={t(query?'resources.noResults':'resources.empty')} description={t(query?'resources.searchHint':taskId?'resources.taskHint':'resources.projectHint')} action={!query&&space.writable?<button className="button" onClick={()=>setAddMenu(true)}>{t('resources.add')}</button>:undefined}/>}
       </>}

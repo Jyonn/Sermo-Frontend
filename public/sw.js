@@ -391,7 +391,7 @@ self.addEventListener("push", (event) => {
   }
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) payload = {};
   const spacePrefix = payload.space_slug ? `/${encodeURIComponent(payload.space_slug)}` : "";
-  const url = payload.project_id ? `${spacePrefix}/app/research?project=${encodeURIComponent(payload.project_id)}${payload.task_id ? `&task=${encodeURIComponent(payload.task_id)}` : ''}` : payload.chat_id ? `${spacePrefix}/app/chats/${payload.chat_id}` : payload.statement_id ? `${spacePrefix}/app/square/statements/${payload.statement_id}` : `${spacePrefix}/app/chats`;
+  const url = payload.project_id && payload.research_query ? `${spacePrefix}/app/research?${payload.research_query}` : payload.project_id ? `${spacePrefix}/app/research?project=${encodeURIComponent(payload.project_id)}${payload.task_id ? `&task=${encodeURIComponent(payload.task_id)}` : ''}` : payload.chat_id ? `${spacePrefix}/app/chats/${payload.chat_id}` : payload.statement_id ? `${spacePrefix}/app/square/statements/${payload.statement_id}` : `${spacePrefix}/app/chats`;
   const title = typeof payload.title === 'string' && payload.title ? payload.title : 'FRIENDEN 友间';
   const options = {
         body: typeof payload.body === 'string' && payload.body ? payload.body : "你收到了一条新消息",

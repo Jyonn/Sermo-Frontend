@@ -1,6 +1,8 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { ReportKind, ResearchMilestone, ResearchAward, ResearchReward, ResearchProject, ResearchReimbursement, ResearchTask } from "../lib/research";
 import { useI18n, type TranslationKey } from "../lib/language";
+import { StepEditor, type DraftStep } from "./ResearchSteps";
+import { reportOutline } from "../lib/researchDesk";
 import { useResearchDraft } from "../lib/researchDraft";
 import { reportKinds as kinds, researchDate, researchToday } from "../lib/researchWorkbench";
 import { DurationPickerField } from "./DurationPickerField";
@@ -100,35 +102,76 @@ export function ResearchTimeline({ project, editable, mutate }: { project: Resea
   </section>;
 }
 
+type TaskDraft = {
+  title: string; body: string; steps: DraftStep[]; alert: boolean; rules: NonNullable<ResearchTask["reporting"]>;
+  range: { from: string; to: string }; assignees: number[];
+};
+
+function taskDraft(key: string) {
+  try {
+    const data = JSON.parse(sessionStorage.getItem(key) || "null") as TaskDraft | null;
+    if (data && typeof data.title === "string" && typeof data.body === "string" && data.range?.from &&
+      Array.isArray(data.steps) && Array.isArray(data.assignees) && data.rules) return data;
+  } catch { /* Storage may be disabled. */ }
+  return null;
+}
+
 export function ResearchTaskEditor({ project, task, busy, error, onSave }: {
   project: ResearchProject; task?: ResearchTask; busy: boolean; error?: string; onSave: ResearchMutation;
 }) {
   const { t } = useI18n();
   const activeIds = new Set(project.members.map(member => member.id));
-  const [body, setBody] = useState(task?.body ?? "");
+  const key = "research:task:v1:" + project.id + ":" + project.members.find(row => row.owner)?.id;
+  const [draft] = useState(() => task ? null : taskDraft(key));
+  const [title, setTitle] = useState(task?.title ?? draft?.title ?? "");
+  const [body, setBody] = useState(task?.body ?? draft?.body ?? "");
+  const [steps, setSteps] = useState<DraftStep[]>(() => draft?.steps ?? task?.steps?.map(({ id, title }, key) => ({ id, title, key })) ?? []);
+  const [alert, setAlert] = useState(task?.deadline_alert ?? draft?.alert ?? false);
+  const [restored, setRestored] = useState(Boolean(draft));
   const [validation, setValidation] = useState("");
-  const [rules, setRules] = useState(task?.reporting ?? {});
-  const [range, setRange] = useState(() => ({
+  const [rules, setRules] = useState(task?.reporting ?? draft?.rules ?? {});
+  const [range, setRange] = useState(() => draft?.range ?? ({
     from: task?.start || project.workflow?.report_periods.daily || researchToday(), to: task?.end ?? "",
   }));
-  const [assignees, setAssignees] = useState(() => (task?.assignees ?? []).filter(id => activeIds.has(id)));
+  const reminderPassed = Boolean(range.to && Date.now() >= Date.parse(range.to + "T09:00:00+08:00"));
+  const [assignees, setAssignees] = useState(() => (task?.assignees ?? draft?.assignees ?? []).filter(id => activeIds.has(id)));
   const rewards = project.workflow?.reward_types || defaultResearchRewards;
   const kind = kinds.find(value => rules[value]) || "none";
   const rule = kind === "none" ? undefined : rules[kind];
 
+  useEffect(() => {
+    if (task) return;
+    try {
+      if (title || body || steps.length || assignees.length) {
+        sessionStorage.setItem(key, JSON.stringify({ title, body, steps, assignees, rules, range, alert }));
+      } else sessionStorage.removeItem(key);
+    } catch { /* Private mode or storage quota. */ }
+  }, [task, key, title, body, steps, assignees, rules, range, alert]);
+
   return <form className="research-form research-task-editor" onSubmit={event => {
     event.preventDefault();
-    const title = String(new FormData(event.currentTarget).get("title") ?? "").trim();
+    if (steps.some(step => step.id && !step.title.trim())) { setValidation(t("lab.blankStep")); return; }
     const members = assignees.filter(id => activeIds.has(id));
     if (!members.length) { setValidation(t("researchWorkbench.pickAssignees")); return; }
-    if (!title || !body.trim() || busy) return;
+    if (!title.trim() || !body.trim() || busy) return;
     setValidation("");
     void onSave({ action: task ? "task_edit" : "task", task_id: task?.id, title, body, start: range.from,
-      end: range.to || null, assignees: members, reporting: kind === "none" || !rule ? {} : { [kind]: rule } });
+      steps: steps.filter(step => step.title.trim()).map(({id, title}) => ({ id, title: title.trim() })),
+      deadline_alert: Boolean(range.to && alert && (!reminderPassed || task?.deadline_alert && range.to === task.end)), end: range.to || null, assignees: members,
+      reporting: kind === "none" || !rule ? {} : { [kind]: rule } }).then(ok => {
+        if (ok && !task) { try { sessionStorage.removeItem(key); } catch { /* No storage. */ } }
+      });
   }}>
     <div className="research-task-editor-fields">
       <label className="research-task-title-field">{t("researchFlow.taskName")}
-        <input name="title" defaultValue={task?.title} maxLength={160} required disabled={busy} />
+        <input name="title" value={title} onChange={event => setTitle(event.target.value)} maxLength={160} required disabled={busy} placeholder={t("lab.taskName")} />
+        {restored && <span className="lab-restored" role="status">{t("lab.restored")}
+          <button type="button" onClick={() => {
+            setTitle(""); setBody(""); setSteps([]); setRules({}); setAlert(false); setAssignees([]);
+            setRange({ from: project.workflow?.report_periods.daily || researchToday(), to: "" });
+            setRestored(false);
+          }}>{t("lab.discard")}</button>
+        </span>}
       </label>
       <section className="research-task-description-field">
         <h3>{t("researchFlow.taskInstructions")}</h3>
@@ -138,6 +181,14 @@ export function ResearchTaskEditor({ project, task, busy, error, onSave }: {
         <ResearchAssigneesField members={project.members} selected={assignees}
           onChange={ids => { setAssignees(ids); setValidation(""); }} disabled={busy} />
         <DateRangeField value={range} onChange={setRange} compact />
+        {range.to && <div className="lab-alert-setting">
+          <SettingRow title={t("lab.alert")} trailing={<SettingSwitch label={t("lab.alert")} checked={alert && !reminderPassed} disabled={busy || reminderPassed} onChange={setAlert} />} />
+          {(alert || reminderPassed) && <small>{t(reminderPassed ? "lab.pastAlert" : "lab.alertHint")}</small>}
+        </div>}
+        <details className="lab-edit-steps" open={steps.length > 0 || undefined}>
+          <summary>{t("lab.steps")}{steps.length > 0 && <small>{steps.length} / 24</small>}</summary>
+          <StepEditor steps={steps} change={setSteps} busy={busy} />
+        </details>
         <section className="research-task-reporting-field">
           <SelectControl value={kind} label={t("researchFlow.reportSchedule")} disabled={busy}
             options={["none", ...kinds].map(value => ({ value, label: t(`researchFlow.frequency.${value}` as TranslationKey) }))}
@@ -157,7 +208,7 @@ export function ResearchTaskEditor({ project, task, busy, error, onSave }: {
     </div>
     <footer className="research-task-editor-footer">
       {(validation || error) && <p className="research-form-error" role="alert">{validation || error}</p>}
-      <button className="button" type="submit" disabled={busy || !body.trim()}>{t(busy ? "common.processing" : task ? "research.save" : "research.addTask")}</button>
+      <button className="button" type="submit" disabled={busy || !body.trim() || !title.trim()}>{t(busy ? "common.processing" : task ? "research.save" : "research.addTask")}</button>
     </footer>
   </form>;
 }
@@ -183,6 +234,12 @@ export function ResearchReportForm({ project, task, kind, userId, busy, error, o
     if (saved) setBody("");
   }}>
     <div className="research-report-context"><strong>{task.title}</strong>{period && <time dateTime={period}>{researchDate(period, language)}</time>}</div>
+    <div className="lab-outline">
+      <span>{t("lab.draftHint")}</span>
+      {!body.trim() && <button type="button" className="research-inline-action" onClick={() => setBody(reportOutline(
+        [t("lab.outcome"), t("lab.obstacle"), t("lab.next")], task, userId, period || researchToday()
+      ))}><span className="material-symbols-outlined" aria-hidden="true">format_list_bulleted</span>{t("lab.outline")}</button>}
+    </div>
     <MarkdownInput value={body} onChange={setBody} required rows={8} mobileImmersive={false} workspace />
     {owner && <SettingRow title={t("researchFlow.askMentor")} trailing={<SettingSwitch label={t("researchFlow.askMentor")}
       checked={response} onChange={setResponse} disabled={busy} />} />}
@@ -207,13 +264,13 @@ export function ResearchReportForm({ project, task, kind, userId, busy, error, o
   </form>;
 }
 
-export function ResearchTools({ project, owner, userId, busy, mutate, onResources, initialReimbursementId, mutationError, onOpenComment }: {
+export function ResearchTools({ project, owner, userId, busy, mutate, onResources, initialRewards, initialReimbursementId, mutationError, onOpenComment }: {
   project: ResearchProject; owner: boolean; userId: number; busy: boolean;
-  mutate: ResearchMutation; onResources: (adding?: boolean) => void; initialReimbursementId?: string; mutationError?: string;
+  mutate: ResearchMutation; onResources: (adding?: boolean) => void; initialRewards?: boolean; initialReimbursementId?: string; mutationError?: string;
   onOpenComment: (taskId: string, commentId: string) => void;
 }) {
   const { t } = useI18n();
-  const [panel, setPanel] = useState<"rewards" | "reimbursements" | "newClaim" | "award" | null>(initialReimbursementId ? "reimbursements" : null);
+  const [panel, setPanel] = useState<"rewards" | "reimbursements" | "newClaim" | "award" | null>(initialReimbursementId ? "reimbursements" : initialRewards ? "rewards" : null);
   const [entryClaim, setEntryClaim] = useState(initialReimbursementId);
   const writable = project.status === "active";
   const { rows: claims, pending } = claimOrder(project);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {matchesResearchDiscussion,researchDiscussionDay,submittedReportRewards} from '../src/lib/researchDiscussion.ts';
+import {filterDiscussion,matchesResearchDiscussion,researchDiscussionDay,submittedReportRewards} from '../src/lib/researchDiscussion.ts';
 import type {ResearchProject} from '../src/lib/research.ts';
 
 test('member and day filters intersect, including the Shanghai date boundary',()=>{
@@ -18,4 +18,14 @@ test('report toast excludes concurrent manual grants and earlier report awards',
  assert.deepEqual(submittedReportRewards(previous,next,7,'task').awards.map(item=>item.id),['automatic']);
  next.workflow!.ledger=[];
  assert.deepEqual(submittedReportRewards(previous,next,7,'task').awards,[]);
+});
+
+test("discussion search finds relevant nested replies, current requests and report bodies",()=>{
+  const entry={id:"answer",body:"Design: Cohort 2",created_at:"2026-12-03",user_id:3,reply_to:"root",response_to:7};
+  assert.ok(filterDiscussion(entry,"awaiting",7," cohort DESIGN "));
+  assert.ok(!filterDiscussion(entry,"awaiting",3,""));
+  assert.ok(!filterDiscussion({...entry,resolved_at:entry.created_at},"awaiting",7,""));
+  assert.ok(!filterDiscussion(entry,"reports",7,""));
+  assert.ok(filterDiscussion({...entry,report_kind:"daily"},"reports",7,"coho"));
+  assert.ok(!filterDiscussion(entry,"all",7,"cohort 4"));
 });

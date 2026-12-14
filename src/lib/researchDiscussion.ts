@@ -9,3 +9,11 @@ export function submittedReportRewards(previous:ResearchProject,next:ResearchPro
   const report=next.tasks.find(task=>task.id===taskId)?.progress.find(entry=>entry.user_id===userId&&entry.report_kind&&!prior.has(entry.id));
   return {report,awards:report?(next.workflow?.ledger||[]).filter(award=>award.user_id===userId&&award.origin==='report'&&award.source_id===report.id):[]};
 }
+
+export type DiscussionFilter = "all" | "awaiting" | "reports";
+export function filterDiscussion(entry: ResearchProgress, mode: DiscussionFilter, viewer: number, text: string) {
+  if (mode === "awaiting" && (entry.response_to !== viewer || entry.resolved_at)) return false;
+  if (mode === "reports" && !entry.report_kind) return false;
+  const body = entry.body.toLocaleLowerCase();
+  return text.trim().toLocaleLowerCase().split(/\s+/).every(token => body.includes(token));
+}

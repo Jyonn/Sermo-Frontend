@@ -1,17 +1,18 @@
 import { useI18n } from "../lib/language";
 import { HeaderIconButton } from "./HeaderIconButton";
 
-export function ResearchProjectHeader({ title, onBack, onMenu, onChat, disabled = false }: {
-  title: string; onBack: () => void; onMenu: () => void; onChat: () => void; disabled?: boolean;
+export function ResearchProjectHeader({ title, inbox, onBack, onMenu, onChat, disabled = false }: {
+  title: string; inbox: React.ReactNode; onBack: () => void; onMenu: () => void; onChat: () => void; disabled?: boolean;
 }) {
   const { t } = useI18n();
   return <header className="research-project-header">
-    <button className="research-project-switch" type="button" onClick={onBack}>
+    <button className="research-project-switch" type="button" aria-label={t("researchWorkbench.projects")} onClick={onBack}>
       <span className="material-symbols-outlined" aria-hidden="true">arrow_back</span>
-      {t("researchWorkbench.projects")}
+      <span className="lab-projects-label">{t("researchWorkbench.projects")}</span>
     </button>
     <h1 title={title}>{title}</h1>
     <div className="research-project-header-actions">
+      {inbox}
       <HeaderIconButton label={t("research.group")} onClick={onChat} disabled={disabled}>
         <span className="material-symbols-outlined" aria-hidden="true">forum</span>
       </HeaderIconButton>

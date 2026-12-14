@@ -457,6 +457,10 @@ export default function MenuPage() {
   const [annualRecapScope, setAnnualRecapScope] = useState<string | null>(null);
   const recapCloseRequest = useRef<(() => void) | null>(null);
   const visibleNotificationCategories = notificationCategoriesForSpace(spaceFeatures);
+  const fromResearch = new URLSearchParams(location.search).get("section") === "research";
+  const orderedNotificationCategories = fromResearch
+    ? [...visibleNotificationCategories].sort((a, b) => Number(b.id === "research") - Number(a.id === "research"))
+    : visibleNotificationCategories;
   const { setSession: setAdminSession } = useAdminAuth();
   const { discover: discoverFeature, feature: discoveryFeature } = useFeatureDiscovery();
   const currentUserId = session?.user.user_id;
@@ -2109,13 +2113,25 @@ export default function MenuPage() {
     setActiveGrowthGuideLevel(currentLevel);
   }, [growthLevelsOpen, me?.growth?.level]);
 
+  const [topicLoad, setTopicLoad] = useState<"busy" | "ready" | "failed">("busy");
+  const [topicRetry, setTopicRetry] = useState(0);
+  useEffect(() => {
+    if (!channelsDrawerOpen || !hasPassword) return;
+    let cancelled = false;
+    setTopicLoad("busy");
+    api.getNotificationTopics().then(rows => {
+      if (cancelled) return;
+      setNotificationTopics(rows);
+      setTopicLoad("ready");
+    }).catch(() => { if (!cancelled) setTopicLoad("failed"); });
+    return () => { cancelled = true; };
+  }, [channelsDrawerOpen, hasPassword, currentUserId, topicRetry]);
   const openChannelsEntry = () => {
     if (!hasPassword) {
       showPasswordReminder();
       return;
     }
     setChannelsDrawerOpen(true);
-    void api.getNotificationTopics().then(setNotificationTopics).catch(() => undefined);
   };
 
   const openBindingFromNotifications = (kind: "email" | "instant") => {
@@ -3285,7 +3301,8 @@ export default function MenuPage() {
       <SideDrawer historyKey="notifications" onRouteOpen={() => setChannelsDrawerOpen(true)} open={channelsDrawerOpen} onClose={() => setChannelsDrawerOpen(false)} title={t("menu.notifications")} showTitle>
         <div className="notification-routing-drawer menu-settings-section">
           <DrawerTabs label={t("menu.notifications")} value={notificationSettingsMode} onChange={setNotificationSettingsMode} items={[{ value: "type", label: t("notification.byType") }, { value: "channel", label: t("notification.byChannel") }]} />
-          {!spaceFeatures.ready ? <ContentLoader label={t('common.loading')} rows={2}/> : notificationSettingsMode === "channel" ? (
+          {!hasPassword ? <p>{t("menu.passwordReminder")}</p> : topicLoad === "failed" ? <button type="button" className="ghost-button" onClick={() => setTopicRetry(count => count + 1)}>{t("common.retry")}</button>
+            : !spaceFeatures.ready || topicLoad === "busy" ? <ContentLoader label={t('common.loading')} rows={2}/> : notificationSettingsMode === "channel" ? (
             <div className="notification-routing-grid" role="tabpanel" aria-label={t("notification.byChannel")}>
               <button className="notification-channel-card is-web" onClick={openWebReminderDrawer} type="button"><span className="material-symbols-outlined">{standalonePwa ? "desktop_windows" : "language"}</span><div><strong>{standalonePwa ? t("channel.system") : t("channel.web")}</strong><small>{webReminderSummary}</small></div><span className="material-symbols-outlined">chevron_right</span></button>
               <button className="notification-channel-card is-email" onClick={() => emailVerified ? openPrefDrawer("email") : openBindingFromNotifications("email")} type="button">
@@ -3302,7 +3319,7 @@ export default function MenuPage() {
           ) : (
             <div className="notification-type-stack" role="tabpanel" aria-label={t("notification.byType")}>
               <div className="notification-channel-legend" aria-hidden="true"><span>{standalonePwa ? t("channel.system") : t("channel.web")}</span><span>{t("channel.email")}</span><span>{t("channel.instant")}</span></div>
-              {visibleNotificationCategories.map(category=>({title:t(category.title as TranslationKey),hint:t(category.hint as TranslationKey),icon:category.icon,topics:category.topics.map(topic=>[topic,0] as [NotificationTopic,0])})).map((section) => (
+              {orderedNotificationCategories.map(category=>({title:t(category.title as TranslationKey),hint:t(category.hint as TranslationKey),icon:category.icon,topics:category.topics.map(topic=>[topic,0] as [NotificationTopic,0])})).map((section) => (
                 <section className="notification-type-card" key={section.title}>
                   <header><strong><span className="material-symbols-outlined" aria-hidden="true">{section.icon}</span>{section.title}</strong><small>{section.hint}</small></header>
                   {section.topics.map(([topic, audience]) => {
