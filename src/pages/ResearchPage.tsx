@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import { DeliveryDrawer, DeliveryLink } from "../components/ResearchDelivery";
 import { TaskMembers } from "../components/ResearchPeople";
@@ -28,7 +28,7 @@ import { ResearchProjectHeader } from "../components/ResearchProjectHeader";
 import { ResearchResources } from "../components/ResearchResources";
 import { ResearchCurrentReport, ResearchTaskBrowser } from "../components/ResearchTaskBrowser";
 import { ResearchReportForm, ResearchTaskEditor, ResearchTools } from "../components/ResearchWorkflow";
-import { ResearchHome, ResearchOverview } from "../components/ResearchWorkspace";
+import { ResearchHome, ResearchOverview, type OverviewSelection } from "../components/ResearchWorkspace";
 import { SideDrawer } from "../components/SideDrawer";
 import { TabPageHeader } from "../components/TabPageHeader";
 import { api, ApiError } from "../lib/api";
@@ -37,7 +37,7 @@ import { useI18n, type TranslationKey } from "../lib/language";
 import type { ReportKind, ResearchProject, ResearchSummary, ResearchTodo } from "../lib/research";
 import { researchCreateRestriction } from "../lib/researchCreatePermission";
 import { submittedReportRewards } from "../lib/researchDiscussion";
-import { selectResearchProject } from "../lib/researchNavigation";
+import { rememberResearchPosition, restoreResearchPosition, selectResearchProject, type ResearchPosition } from "../lib/researchNavigation";
 import { researchDate, researchToday, taskPhase } from "../lib/researchWorkbench";
 import { useSpaceFeatures } from "../lib/spaceFeatures";
 import { authStorage } from "../lib/storage";
@@ -151,9 +151,11 @@ function ResearchWorkspacePage() {
   const reportTask = current?.tasks.find(item => item.id === report?.taskId);
   const today = current?.workflow?.report_periods.daily || researchToday();
   const needsFriends = inviteOpen;
+  const [overview, setOverview] = useState<OverviewSelection>({});
   const [plan, setPlan] = useState<PlanSelection>({});
   const [source, setSource] = useState<ResearchTab>("tasks");
-  const returnScroll = useRef(0);
+  const returnPosition = useRef<ResearchPosition>({top: 0});
+  const restoring = useRef<{project: typeof id; tab: ResearchTab; position: ResearchPosition} | null>(null);
   const surface = useRef<HTMLDivElement>(null);
   const person = current?.members.find(row => row.id === memberAction);
   const showDirectory = () => {
@@ -165,15 +167,28 @@ function ResearchWorkspacePage() {
     setMemberAction(null);
     setTeamOpen(false);
     setPlan({});
+    setOverview({});
     setDelivery(undefined);
     setSource("tasks");
-    returnScroll.current = 0;
+    returnPosition.current = {top: 0};
   }, [id]);
 
+  useLayoutEffect(() => {
+    const pending = restoring.current;
+    restoring.current = null;
+    if (pending && pending.project === id && pending.tab === tab) {
+      restoreResearchPosition(surface.current, pending.position);
+    }
+  }, [tab, id]);
+
   function changeTab(next: ResearchTab) {
+    if (tab === "tasks" && taskId && next !== "tasks" && next === source) {
+      closeTask();
+      return;
+    }
     if (next === tab && !(next === "tasks" && taskId)) return;
     setSource("tasks");
-    returnScroll.current = 0;
+    returnPosition.current = {top: 0};
     setTab(next);
     setRewards(false);
     setMeeting(undefined);
@@ -193,7 +208,7 @@ function ResearchWorkspacePage() {
     setTeamOpen(false);
     if (tab !== "tasks") {
       setSource(tab);
-      returnScroll.current = surface.current?.querySelector(".research-overview,.research-calendar,.research-administration")?.scrollTop || 0;
+      returnPosition.current = rememberResearchPosition(surface.current);
     } else if (next !== taskId) setSource("tasks");
     setTab("tasks");
     setTaskId(next);
@@ -212,8 +227,7 @@ function ResearchWorkspacePage() {
     if (source !== "tasks") {
       setTab(source);
       setSource("tasks");
-      const top = returnScroll.current;
-      requestAnimationFrame(() => surface.current?.querySelector(".research-overview,.research-calendar,.research-administration")?.scrollTo(0, top));
+      restoring.current = { project: id, tab: source, position: returnPosition.current };
     }
     setTaskId(null);
     setFocusProgressId(undefined);
@@ -713,6 +727,7 @@ function ResearchWorkspacePage() {
     avatar_frame_style: friend.avatar_frame_style, locked: current.pending_invitee_ids?.includes(friend.user_id), lockedLabel: t("research.invited"),
   })) : [];
   const activeProject = Boolean(id && !browsing);
+  const backLabel = source === "tasks" ? t("researchWorkbench.backToTasks") : t("lab.previousView", {name: t(`lab.tab.${source}`)});
   const title = current?.title || list.find(item => item.id === id)?.title || t("research.project");
   const bell = <ResearchBell count={signal.unread} open={() => setSearch(params => {
     params.set("inbox", "1");
@@ -746,7 +761,7 @@ function ResearchWorkspacePage() {
                   value, label: t(`lab.tab.${value}`),
                 }))} />
               </div>
-              {tab === "overview" && <ResearchOverview key={current.id} project={current} owner={owner} userId={userId}
+              {tab === "overview" && <ResearchOverview key={current.id} selection={overview} select={setOverview} project={current} owner={owner} userId={userId}
                 openMembers={() => showPanel("members")} openTasks={() => changeTab("tasks")} openTask={openTask} openTodo={openTodo}
                 createTask={createTask} invite={showInvite} openResources={() => setResourceTarget({})} mutate={mutate} />}
               {tab === "calendar" && <ResearchCalendar key={`${current.id}:${meeting || ""}:${plan.flag || ""}`} initialInvitation={meeting} latest={signal.latest} project={current} userId={userId}
@@ -763,7 +778,8 @@ function ResearchWorkspacePage() {
                     send={(body, reply_to, response_to) => mutate({ action: "progress", task_id: task.id, body, reply_to, response_to })}
                     header={<>
                     <header className="research-task-heading">
-                      <button className="ghost-button research-back" type="button" onClick={closeTask} aria-label={source === "tasks" ? t("researchWorkbench.backToTasks") : t("lab.previousView", {name: t(`lab.tab.${source}`)})}>
+                      <button className="ghost-button research-back" type="button" data-return={source !== "tasks" || undefined}
+                        onClick={closeTask} aria-label={backLabel} title={backLabel}>
                         <span className="material-symbols-outlined" aria-hidden="true">arrow_back</span>
                       </button>
                       <h2>{task.title}</h2>

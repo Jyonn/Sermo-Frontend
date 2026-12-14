@@ -119,16 +119,20 @@ export function ResearchHome({ projects, selected, open, openWork, create, ...in
   </div>;
 }
 
+export type OverviewSelection = { day?: string; todos?: boolean; batches?: boolean };
+
 export function ResearchOverview({
+  selection, select,
   project, owner, userId, openMembers, openTasks, openTask, openTodo, createTask, invite, openResources, mutate,
 }: {
+  selection: OverviewSelection; select: (value: OverviewSelection) => void;
   project: ResearchProject; owner: boolean; userId: number; openMembers: () => void; openTasks: () => void;
   openTask: (id: string, progressId?: string) => void; openTodo: (todo: ResearchTodo) => void;
   createTask: () => void; invite: () => void; openResources: () => void; mutate: ResearchMutation;
 }) {
   const { t, language } = useI18n();
   const today = project.workflow?.report_periods.daily || researchToday();
-  const [allTodos, setAllTodos] = useState(false);
+  const allTodos = selection.todos;
   const todos = project.workflow?.todos ?? [];
   const upcoming = researchTaskOrder(project.tasks, today)
     .filter(task => task.status === "active" && (owner || task.assignees.includes(userId))).slice(0, 4);
@@ -166,7 +170,7 @@ export function ResearchOverview({
                 : kind === "reimbursement" ? t(owner ? "researchWorkbench.reviewClaim" : "researchWorkbench.updateClaim")
                 : t("researchFlow.writeReport", { kind: t(`researchFlow.${kind}`) });
               const icon = kind === "review" || kind === "revise" ? "fact_check" : kind === "response" ? "reply" : kind === "reimbursement" ? "receipt_long" : "edit_note";
-              return <button className="research-workbench-row research-todo-row" data-kind={kind} type="button" key={todo.id} onClick={() => openTodo(todo)}>
+              return <button className="research-workbench-row research-todo-row" data-kind={kind} data-task-anchor={`todo:${kind}:${todo.id}`} type="button" key={todo.id} onClick={() => openTodo(todo)}>
                 <span className="research-workbench-glyph material-symbols-outlined" aria-hidden="true">{icon}</span>
                 <span className="research-workbench-copy"><strong>{todo.title}</strong>
                   {todo.body ? <small>{todo.kind === "review" && todo.user_id && <b>{names.get(todo.user_id)?.name} · </b>}{researchExcerpt({ body: todo.body })}</small>
@@ -176,10 +180,11 @@ export function ResearchOverview({
               </button>;
             })}
           </div>
-          {todos.length > 4 && <button type="button" className="research-inline-action" onClick={() => setAllTodos(!allTodos)}>
+          {todos.length > 4 && <button type="button" className="research-inline-action" onClick={() => select({ ...selection, todos: !allTodos })}>
             {t(allTodos ? "lab.less" : "lab.more")}</button>}
         </section>}
-        {owner && <ReportReview project={project} today={today} open={openTask} />}
+        {owner && <ReportReview project={project} today={today} open={openTask}
+          all={!!selection.batches} setAll={batches => select({ ...selection, batches })} />}
         {fresh ? <section className="research-workbench-section lab-starter">
           <h3>{t("research.description")}</h3>
           {project.description && <Markdown body={project.description} />}
@@ -201,7 +206,7 @@ export function ResearchOverview({
           {updates.length ? <div className="research-workbench-list">
             {updates.map(({ task, entry }) => {
               const author = names.get(entry.user_id);
-              return <button type="button" className="research-workbench-row" key={entry.id} onClick={() => openTask(task.id, entry.id)}>
+              return <button type="button" className="research-workbench-row" key={entry.id} data-task-anchor={`update:${entry.id}`} onClick={() => openTask(task.id, entry.id)}>
                 <PlainAvatar className="research-workbench-avatar" name={author?.name || String(entry.user_id)} uri={author?.avatar_uri} cacheKey={author?.avatar_cache_key} />
                 <span className="research-workbench-copy">
                   <strong>{task.title}</strong><span>{researchExcerpt(entry)}</span>
@@ -217,13 +222,14 @@ export function ResearchOverview({
       </div>
 
       <aside className="research-workbench-side">
-        <ResearchAgenda project={project} today={today} userId={owner ? undefined : userId} open={openTask} />
+        <ResearchAgenda project={project} today={today} userId={owner ? undefined : userId} open={openTask}
+          choice={selection.day} select={day => select({ ...selection, day })} />
         {!fresh && <section className="research-workbench-section">
           <header className="lab-next-heading"><h3>{t("researchWorkbench.nextTasks")}</h3>
             <button type="button" className="research-inline-action" onClick={openTasks}>{t("lab.all")}
             <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span></button></header>
           {upcoming.length ? <div className="research-workbench-list">
-            {upcoming.map(task => <button className="research-workbench-row research-workbench-deadline" type="button" key={task.id} onClick={() => openTask(task.id)}>
+            {upcoming.map(task => <button className="research-workbench-row research-workbench-deadline" type="button" key={task.id} data-task-anchor={`upcoming:${task.id}`} onClick={() => openTask(task.id)}>
               <span className="research-workbench-copy"><strong>{task.title}</strong>
                 <StepMeter task={task} />
                 <small data-phase={taskPhase(task, today)}>{t(`researchWorkbench.phase.${taskPhase(task, today)}`)}

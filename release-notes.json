@@ -1,21 +1,19 @@
 {
-  "id": "2026.12.14.2",
+  "id": "2026.12.14.3",
   "publishedAt": "2026-12-14",
   "locales": {
     "zh-CN": {
-      "title": "科研协作与成果验收",
+      "title": "科研任务与日程导航",
       "items": [
-        "在课题列表直接回应邀请。导师可复用任务、按成员查看进展，学生和导师可逐轮提交成果、回传批注。",
-        "月历集中查看任务、里程碑和组会。按期回看汇报，快速定位待答问题，跨天填写会提醒确认。",
-        "报销可补交凭证、追溯审核记录，按成员和月份筛选的报销与奖励记录可导出表格。科研收件箱支持按课题处理，已处理事项不再重复提醒。"
+        "从工作台或日程查看任务后，可直接返回原来的日期和阅读位置，展开的待办与汇报列表也会保留。",
+        "优化窄屏待办排版，补齐科研界面的繁体中文，并改善键盘操作。"
       ]
     },
     "en": {
-      "title": "Research collaboration and reviews",
+      "title": "Research tasks and calendar navigation",
       "items": [
-        "Respond to invitations in your project list. Reuse tasks, check individual progress and exchange submissions and annotated files through each review round.",
-        "See assignments, milestones and meetings on a monthly calendar. Find past reports and open questions, with a check before filing across reporting periods.",
-        "Add receipts to a claim, follow its review history and export claims and awards by member or month. Filter notifications by project and avoid repeat alerts for resolved requests."
+        "Return from a task to the same day and reading position in your workspace or calendar. Expanded to-do and report lists stay open.",
+        "Improved narrow-screen layouts, Traditional Chinese text and keyboard navigation for research projects."
       ]
     }
   }

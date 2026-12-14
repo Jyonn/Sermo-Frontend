@@ -461,6 +461,9 @@
 .research-calendar-controls .page-tabs { width: auto; flex: 0 1 auto; }
 .research-calendar-members .research-workbench-count { align-self: center; }
 
+/* A task opened outside the split list still needs a route back to its source. */
+.research-task-detail .research-task-heading > .research-back[data-return] { display: inline-flex; }
+
 @container (max-width: 760px) {
   .research-direct-workspace .research-task-layout, .research-workbench-columns { grid-template-columns: minmax(0, 1fr); }
   .research-task-browser { border-right: 0; }

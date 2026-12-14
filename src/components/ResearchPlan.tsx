@@ -79,7 +79,7 @@ export function ResearchPlan({ project, userId, value, change, open }: {
           ? <details key={entry.flag.id} ref={entry.flag.id===value.flag ? focused : undefined} open={entry.flag.id===value.flag || undefined}><summary><small data-kind="flag">{t("researchFlow.milestone")}</small>
             <b>{entry.flag.title}</b><span className="material-symbols-outlined" aria-hidden="true">expand_more</span></summary>
             <Markdown body={entry.flag.body || formatDay(date)} /></details>
-          : <button type="button" onClick={() => open(entry.task.id)} key={entry.task.id}>
+          : <button type="button" data-task-anchor={`plan:${date}:${entry.task.id}`} onClick={() => open(entry.task.id)} key={entry.task.id}>
             <small data-kind={entry.type}>{t(entry.type === "due" ? "lab.due" : "lab.start")}</small>
             <span><b>{entry.task.title}</b><small>{project.members.filter(m => entry.task.assignees.includes(m.id)).map(m => m.name).join(" · ")}</small></span>
             <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span></button>)}

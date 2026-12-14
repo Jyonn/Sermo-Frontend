@@ -8,10 +8,11 @@ import { MemberAvatarStack } from "./MemberAvatarStack";
 
 type AgendaProps = { project: ResearchProject; today: string; open: (id: string, progressId?: string) => void; userId?: number };
 
-export function ResearchAgenda({ project, userId, today, open }: AgendaProps) {
+export function ResearchAgenda({ project, userId, today, open, choice, select }: AgendaProps & {
+  choice?: string; select: (day: string) => void;
+}) {
   const { t, language } = useI18n();
   const days = researchWeek(project, today, userId);
-  const [choice, select] = useState<string>();
   const selected = days.find(day => day.day === choice) ?? days.find(day => day.count);
   if (!selected || project.status === "archived") return null;
   const weekday = new Intl.DateTimeFormat(language, { weekday: "short", timeZone: "UTC" });
@@ -40,7 +41,7 @@ export function ResearchAgenda({ project, userId, today, open }: AgendaProps) {
           <span className="material-symbols-outlined" aria-hidden="true">flag</span></summary>
         <p>{flag.body || researchDate(flag.date, language)}</p>
       </details>)}
-      {[...selected.due, ...selected.starts].map(task => <button type="button" key={task.id} onClick={() => open(task.id)}>
+      {[...selected.due, ...selected.starts].map(task => <button type="button" key={task.id} data-task-anchor={`day:${selected.day}:${task.id}`} onClick={() => open(task.id)}>
         <small data-due={task.end === selected.day}>{t(task.end === selected.day ? "lab.due" : "lab.start")}</small>
         <b>{task.title}</b><span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
       </button>)}
@@ -48,9 +49,10 @@ export function ResearchAgenda({ project, userId, today, open }: AgendaProps) {
   </section>;
 }
 
-export function ReportReview({ project, today, open }: AgendaProps) {
+export function ReportReview({ project, today, open, all, setAll }: AgendaProps & {
+  all: boolean; setAll: (show: boolean) => void;
+}) {
   const { t } = useI18n();
-  const [all, setAll] = useState(false);
   const [briefOpen, setBriefOpen] = useState(false);
   const brief = researchBrief(project, today);
   const { batches, done, total } = brief;
@@ -66,7 +68,7 @@ export function ReportReview({ project, today, open }: AgendaProps) {
     {briefOpen && <ResearchBrief project={project} brief={brief} today={today} close={() => setBriefOpen(false)} open={open} />}
     <div className="research-workbench-list">
       {batches.slice(0, all ? undefined : 3).map(({task, kind, pending, total}) => <div key={task.id} className="lab-review-row">
-        <button type="button" className="lab-review-open" onClick={() => open(task.id)}>
+        <button type="button" className="lab-review-open" data-task-anchor={`review:${task.id}`} onClick={() => open(task.id)}>
           <span><b>{task.title}</b><span>{total - pending.length}/{total}</span></span>
           <progress value={total - pending.length} max={total} aria-label={task.title} />
           <small>{t(`researchFlow.${kind}`)} · {pending.length ? t("lab.outstanding", { count: pending.length }) : t("lab.allDone")}</small>

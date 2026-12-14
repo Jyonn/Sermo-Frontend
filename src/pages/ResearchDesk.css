@@ -54,8 +54,16 @@ html[data-site-theme="liquid-glass"] .confirm-dialog.lab-confirm { background-co
 .research-workbench-copy > .lab-meter { display: flex; width: min(100%,145px); font-size: .75rem; }
 .research-direct-workspace .research-workbench-deadline small[data-phase=overdue] { color: var(--danger); }
 .research-workbench-row .research-workbench-copy { grid-template-columns: minmax(0,1fr); }
-.lab-todos .research-workbench-row-action { max-width: 96px; font-weight: 600; }
-:lang(zh) .lab-todos .research-workbench-row-action { white-space: nowrap; }
+.lab-todos .research-workbench-row-action {
+  max-width: 96px;
+  min-width: 0;
+  font-weight: 600;
+  text-align: end;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-wrap: pretty;
+}
+.lab-todos .research-workbench-row-action > .material-symbols-outlined { flex: none; }
 .research-direct-workspace .research-inline-action { color: var(--lab-ink); }
 .lab-inbox .drawer-topbar-action { font-size: .79rem; }
 .lab-inbox-content .lab-unread { background: var(--lab-leaf); }
@@ -134,6 +142,19 @@ html[data-site-theme="liquid-glass"] .confirm-dialog.lab-confirm { background-co
   padding: 0;
   background: transparent;
   cursor: pointer;
+}
+.research-direct-workspace button[data-task-anchor]:focus-visible {
+  outline: 2px solid var(--lab-ink);
+  outline-offset: 1px;
+  background-color: var(--lab-wash);
+  border-radius: 10px;
+}
+@media (hover: hover) {
+  .research-direct-workspace :is(.lab-day-entries, .lab-plan-list, .lab-review-row) button[data-task-anchor]:hover {
+    color: var(--lab-ink);
+    background-color: var(--lab-wash);
+    border-radius: 10px;
+  }
 }
 .lab-days button {
   min-width: 0;
