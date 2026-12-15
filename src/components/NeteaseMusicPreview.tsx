@@ -7,6 +7,7 @@ import {MusicPlayerDrawer} from './MusicPlayerDrawer';
 import {isPockloSong,songPresentation} from '../lib/pockloSong';
 import {useSongMetadata} from '../lib/pockloSongResource';
 import type {MusicSource} from '../lib/recordShopPlayback';
+import {FeedExpandButton, FeedPlaybackPosition, useFeedExpansion} from './SquareFeedAttachment';
 
 interface NeteaseMusicPreviewProps {
   music: MusicProviderDataDTO;
@@ -28,6 +29,7 @@ export function isMusicData(value: unknown): value is MusicProviderDataDTO {
 export function MusicPreview({ music: supplied, source }: NeteaseMusicPreviewProps) {
   const { t } = useI18n();
   const player = useMusicPlayer();
+  const feed = useFeedExpansion();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const metadata=useSongMetadata(isPockloSong(supplied)?supplied:null,drawerOpen);
   const baseMusic=sameMusic(player.music,supplied)&&player.music?.provider==='pocklo_music'?player.music:supplied;
@@ -42,31 +44,45 @@ export function MusicPreview({ music: supplied, source }: NeteaseMusicPreviewPro
   const artists = music.artists.join(" / ") || (music.provider==='pocklo_music'?t('pocklo.unknownArtist'):'');
 
   const togglePlayback = () => player.play(music,source);
+  const showSong = () => {
+    if (feed && !feed.expanded) feed.setExpanded(true);
+    else setDrawerOpen(true);
+  };
   const seek = (value: number) => { if (!active) player.play(music,source); player.seek(value); };
 
   const cover = music.cover_url&&failedCover!==music.cover_url ? <img alt="" src={music.cover_url} onError={()=>setFailedCover(music.cover_url)} /> : <span className="material-symbols-outlined">music_note</span>;
 
   return (
     <>
-      <article className="netease-music-card" onClick={(event) => event.stopPropagation()} style={{ "--netease-red": brand.color } as CSSProperties}>
+      <article className="netease-music-card" onClick={event => {
+        event.stopPropagation();
+        if (event.target === event.currentTarget && feed && !feed.expanded) feed.setExpanded(true);
+      }} style={{ "--netease-red": brand.color } as CSSProperties}>
         <button
           aria-label={playing ? t("music.pause") : t("music.play")}
           className="netease-music-play"
           disabled={audioUnavailable}
-          onClick={() => void togglePlayback()}
+          onClick={() => {
+            if (!playing) feed?.setExpanded(true);
+            togglePlayback();
+          }}
           type="button"
         >
           <span className={`netease-music-cover music-disc${active ? " is-active" : ""}${playing ? " is-playing" : ""}`}>{cover}</span>
           <span className="netease-music-play-icon material-symbols-outlined">{playing ? "pause" : "play_arrow"}</span>
         </button>
-        <button className="netease-music-summary" onClick={() => setDrawerOpen(true)} type="button">
+        <button className="netease-music-summary" onClick={showSong} type="button">
           <strong title={music.title}>{music.title}</strong>
           {artists?<><i aria-hidden="true">·</i><span title={artists}>{artists}</span></>:null}
         </button>
+        {feed && <FeedExpandButton kind="player"/>}
         <button className="netease-music-source" onClick={() => setDrawerOpen(true)} type="button">
           <img alt="" src={brand.logo}/>
           <span>{music.provider==='pocklo_music'?t('pocklo.musicCardSource'):brand.name}</span>
+          {feed && <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>}
         </button>
+        {feed && <FeedPlaybackPosition duration={duration} time={currentTime} onSeek={seek}
+          disabled={!active || player.loading} error={audioUnavailable || (active && player.unavailable)}/>}
         <span className="netease-music-card-progress" style={{ "--music-progress": `${duration ? (currentTime / duration) * 100 : 0}%` } as CSSProperties} />
       </article>
       <MusicPlayerDrawer

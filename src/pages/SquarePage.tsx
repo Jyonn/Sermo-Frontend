@@ -53,6 +53,7 @@ import { UserProfilePanel } from "../components/UserProfilePanel";
 import { VirtualDynamicList } from "../components/VirtualDynamicList";
 import { SquareFeedMedia } from "../components/SquareFeedMedia";
 import "../components/SquareFeedPost.css";
+import {SquareFeedAttachment} from "../components/SquareFeedAttachment";
 import {SquareNoteDetail,SquareNoteDetailHeader} from '../components/SquareNoteDetail';
 import {squareDetailView,squareStatementSearch} from '../lib/squareNoteMedia';
 import {SquareChannelPager} from '../components/SquareChannelPager';
@@ -425,10 +426,10 @@ function StatementCard({ statement, canInteract, cardRef, chatBackgroundTheme, c
         </div>
       ) : <p className="square-statement-text"><InlineRichText emoticons={statement.inline_emoticons} text={caption} /></p> : null}
       {statement.external_media ? (
-        <div className="square-external-media" onClick={(event) => event.stopPropagation()}>
+        <SquareFeedAttachment className="square-external-media" enabled={feedLayout} key={statement.external_media.url}>
           <LinkPreviewCard preview={statement.external_media} statementId={statement.statement_id} fitMedia={feedLayout}
             bookSharer={statement.is_anonymous ? undefined : statement.user} />
-        </div>
+        </SquareFeedAttachment>
       ) : null}
       {statement.chat_record?.items?.length ? (
         <div className="square-chat-record" onClick={(event) => event.stopPropagation()}>
@@ -450,7 +451,7 @@ function StatementCard({ statement, canInteract, cardRef, chatBackgroundTheme, c
         </div>
       ) : null}
       {visuals.length ? <SquareFeedMedia items={visuals} onOpen={onOpenMedia} onScrollPosition={feedLayout ? syncAvatarToMedia : undefined} eager={detail} /> : null}
-      {audio ? <SquareStatementAudio audio={audio} /> : null}
+      {audio ? <SquareStatementAudio key={audio.media_id} audio={audio} feedLayout={feedLayout} /> : null}
       {statement.location ? <button aria-label={statement.location.address || t("square.location")} className="square-statement-location" onClick={(event) => { event.stopPropagation(); onOpenLocation(); }} type="button"><span className="material-symbols-outlined">location_on</span><span>{statement.location.address || `${statement.location.latitude.toFixed(4)}, ${statement.location.longitude.toFixed(4)}`}</span><span className="material-symbols-outlined">chevron_right</span></button> : null}
       <footer className="square-statement-footer">
         <button className={statement.liked ? "is-liked" : ""} disabled={!canInteract} onClick={(event) => { event.stopPropagation(); onLike(); }} type="button"><span className="material-symbols-outlined">favorite</span><span>{statement.like_count || t("square.like")}</span></button>

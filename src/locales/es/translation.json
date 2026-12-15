@@ -1,4 +1,6 @@
 {
+  "square.widenMedia": "Ampliar contenido",
+  "square.narrowMedia": "Restaurar ancho",
   "link.parse.refresh": "Actualizar",
   "link.parse.retry": "Reintentar",
   "researchChronelle.schedule": "Calendario",

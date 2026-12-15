@@ -1,4 +1,6 @@
 {
+  "square.widenMedia": "寬幅檢視",
+  "square.narrowMedia": "恢復原寬",
   "link.parse.refresh": "重新解析",
   "link.parse.retry": "重試",
   "researchChronelle.linkPreview": "網頁連結",

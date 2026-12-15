@@ -1,4 +1,6 @@
 {
+  "square.widenMedia": "宽幅查看",
+  "square.narrowMedia": "恢复原宽",
   "link.parse.refresh": "重新解析",
   "link.parse.retry": "重试",
   "lab.exportRecords": "导出",

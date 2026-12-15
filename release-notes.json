@@ -1,19 +1,19 @@
 {
-  "id": "2026.12.15.4",
+  "id": "2026.12.15.5",
   "publishedAt": "2026-12-15",
   "locales": {
     "zh-CN": {
-      "title": "抖音和小红书分享更好用了",
+      "title": "广场卡片可以原地展开了",
       "items": [
-        "分享视频和图文时，卡片会显示解析进度。已有封面和标题会在刷新时保留。",
-        "媒体地址失效后，可在卡片上重新解析或直接打开原链接。"
+        "播放音乐和语音时，可直接拖动进度条。单张图片、视频和分享的媒体支持宽幅查看。",
+        "长书摘、书籍简介和日记预览可以展开阅读。短发言的头像会随卡片大小变化。"
       ]
     },
     "en": {
-      "title": "Smoother Douyin and RedNote previews",
+      "title": "Expand cards in the Square feed",
       "items": [
-        "Shared videos and galleries show progress and keep their cover and title visible during refreshes.",
-        "When media expires, refresh it on the card or open the original link."
+        "Seek through songs and voice clips right in the feed. Widen photos, videos and shared media without opening a viewer.",
+        "Expand longer excerpts, book descriptions and diary previews. Avatars adjust as cards expand on short posts."
       ]
     }
   }

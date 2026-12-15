@@ -7,6 +7,7 @@ import { usePagoraSharePreview } from "../lib/pagoraShareResource";
 import type { TinyUserDTO } from "../types";
 import { PlainAvatar } from "./UserAvatar";
 import "./PagoraShareCard.css";
+import {FeedReadMore} from "./SquareFeedAttachment";
 
 export type PagoraBookSharer = Pick<TinyUserDTO, "name" | "avatar_uri" | "avatar_cache_key">;
 
@@ -31,6 +32,8 @@ export function PagoraShareCard({ url, previewUrl, kind, bookSharer }: {
   const { t } = useI18n();
   const active = usePageActive();
   const root = useRef<HTMLDivElement>(null);
+  const excerptRef = useRef<HTMLQuoteElement>(null);
+  const descriptionRef = useRef<HTMLSpanElement>(null);
   const [visible, setVisible] = useState(false);
   const preview = usePagoraSharePreview(previewUrl, visible && active);
   useEffect(() => {
@@ -63,7 +66,7 @@ export function PagoraShareCard({ url, previewUrl, kind, bookSharer }: {
             <span className="pagora-share-book-copy">
               <strong>{book.title}</strong>
               <span className="pagora-share-author">{author}</span>
-              {book.description && <span className="pagora-share-description">{book.description}</span>}
+              {book.description && <span ref={descriptionRef} className="pagora-share-description">{book.description}</span>}
             </span>
           </span>
         )}
@@ -71,13 +74,14 @@ export function PagoraShareCard({ url, previewUrl, kind, bookSharer }: {
           <div className="pagora-share-excerpt">
             <span className="pagora-share-quotation" aria-hidden="true">“</span>
             <div className="pagora-share-quotation-copy">
-              <blockquote className="pagora-share-quote">{excerpt.quote}</blockquote>
+              <blockquote ref={excerptRef} className="pagora-share-quote">{excerpt.quote}</blockquote>
               <span className="pagora-share-source"><cite>{excerpt.title}</cite><span>{author}</span></span>
             </div>
           </div>
         )}
         {!ready && <span className="pagora-share-status">{t(preview?.status === "gone" ? "pagora.shareGone" : preview ? "pagora.openShare" : "link.generatingPreview")}</span>}
       </a>
+      <FeedReadMore textRef={excerpt ? excerptRef : descriptionRef} text={excerpt?.quote || book?.description}/>
       {(sharerName || originalUrl) && (
         <div className="pagora-share-footer">
           {sharerName && (

@@ -1,4 +1,6 @@
 {
+  "square.widenMedia": "幅を広げる",
+  "square.narrowMedia": "元の幅に戻す",
   "link.parse.refresh": "再解析",
   "link.parse.retry": "再試行",
   "researchChronelle.schedule": "カレンダー",

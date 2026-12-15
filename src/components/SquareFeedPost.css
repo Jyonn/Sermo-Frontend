@@ -84,7 +84,7 @@
   margin-block-start: var(--square-feed-media-gap);
 }
 
-.square-statement-card.is-feed-post > .square-external-media:has(.platform-media-card) {
+.square-statement-card.is-feed-post > .square-external-media:where(:has(.platform-media-card)) {
   inline-size: calc(100% - var(--square-feed-indent));
   margin-block-end: 0;
 }

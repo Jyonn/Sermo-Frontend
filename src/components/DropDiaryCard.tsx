@@ -5,10 +5,12 @@ import {useDropDiary} from '../lib/dropDiaryResource';
 import {useI18n} from '../lib/language';
 import {DropDiaryDrawer} from './DropDiaryDrawer';
 import './DropDiaryCard.css';
+import {FeedReadMore} from './SquareFeedAttachment';
 
 export function DropDiaryCard({url}:{url:string}){
   const {t,locale}=useI18n(),root=useRef<HTMLDivElement>(null);
   const [visible,setVisible]=useState(false),[open,setOpen]=useState(false);
+  const excerptRef=useRef<HTMLSpanElement>(null);
   const canonical=dropShareUrl(url),resource=useDropDiary(canonical??'',visible&&!!canonical);
   const {data,ready,expired,remaining}=resource;
   useEffect(()=>{
@@ -30,7 +32,7 @@ export function DropDiaryCard({url}:{url:string}){
       </span>
       {!data
         ? <span className="drop-diary-skeleton" role="status" aria-label={t('common.loading')}><span/><span/></span>
-        : <span className={`drop-diary-excerpt${text?'':' is-muted'}`}>{ready?text||t('drop.openDiary'):t(expired?'drop.shareGone':'drop.diaryFailed')}</span>}
+        : <span ref={excerptRef} className={`drop-diary-excerpt${text?'':' is-muted'}`}>{ready?text||t('drop.openDiary'):t(expired?'drop.shareGone':'drop.diaryFailed')}</span>}
       {ready && <span className="drop-diary-footer">
         <span className="drop-diary-expiry">
           <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
@@ -43,6 +45,7 @@ export function DropDiaryCard({url}:{url:string}){
         </svg>
       </span>}
     </button>
+    <FeedReadMore textRef={excerptRef} text={text}/>
     {data?.status==='error'?<button type="button" className="drop-diary-retry" onClick={resource.refresh}>{t('common.retry')}</button>:null}
     {canonical&&open?<DropDiaryDrawer url={canonical} open onClose={()=>{setOpen(false);resource.refresh();}}/>:null}
   </div>;

@@ -4,6 +4,7 @@ import { naturalMediaRatio } from "../lib/squareNoteMedia";
 import type { SquareStatementMediaDTO } from "../types";
 import { StatementVideoThumbnail } from "./StatementVideoThumbnail";
 import "./SquareFeedMedia.css";
+import {FeedExpandButton, SquareFeedAttachment} from "./SquareFeedAttachment";
 
 export function SquareFeedMedia({ items, onOpen, onScrollPosition, eager = false }: {
   items: SquareStatementMediaDTO[];
@@ -59,7 +60,8 @@ export function SquareFeedMedia({ items, onOpen, onScrollPosition, eager = false
   }
 
   return (
-    <div className={`square-feed-media${multiple ? " has-multiple" : ""}`} onClick={event => event.stopPropagation()}>
+    <SquareFeedAttachment className={`square-feed-media${multiple ? " has-multiple" : ""}`}
+      enabled={!!onScrollPosition && !multiple} key={items[0]?.media_id}>
       <div className="square-feed-media-rail" data-swipe-ignore={multiple ? "" : undefined} onScroll={multiple ? event => updatePosition(event.currentTarget) : undefined} ref={railRef}>
         {items.map((item, index) => {
           const isVideo = item.kind === "video";
@@ -118,7 +120,7 @@ export function SquareFeedMedia({ items, onOpen, onScrollPosition, eager = false
             <span aria-hidden="true" className="material-symbols-outlined">chevron_right</span>
           </button>
         </>
-      ) : null}
-    </div>
+      ) : <FeedExpandButton kind="media"/>}
+    </SquareFeedAttachment>
   );
 }

@@ -1,0 +1,174 @@
+.is-feed-post {
+  --feed-resize: 280ms cubic-bezier(.22, .75, .25, 1);
+}
+
+/* Keep the right edge fixed as the card takes over the avatar column. */
+.square-statement-card.is-feed-post > [data-feed-expanded] {
+  transition: margin-inline-start var(--feed-resize), margin-block-start var(--feed-resize), inline-size var(--feed-resize);
+}
+
+.square-statement-card.is-feed-post > .square-external-media:has(.netease-music-card) {
+  inline-size: min(330px, calc(100% - var(--square-feed-indent)));
+  margin-block-end: 0;
+}
+
+.is-feed-post > .square-external-media > :is(.pagora-share-card, .drop-diary-card) {
+  inline-size: 100%;
+}
+
+.square-statement-card.is-feed-post > .square-statement-audio[data-feed-expanded] {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-rows: auto auto;
+  gap: 0 8px;
+  inline-size: min(300px, calc(100% - var(--square-feed-indent)));
+  box-sizing: border-box;
+  padding: 8px 10px;
+}
+
+.square-statement-card.is-feed-post > :is(.square-external-media, .square-statement-audio)[data-feed-expanded="true"] {
+  margin-inline-start: 0;
+  inline-size: 100%;
+}
+
+/* With no caption, only the expanded state needs room below the avatar. */
+.square-statement-card.is-feed-post > .square-statement-author + [data-feed-expanded="true"] {
+  margin-block-start: calc(var(--square-feed-media-gap) + var(--square-feed-body-line));
+}
+
+.is-feed-post:has(> [data-feed-expanded]) .square-statement-avatar-button {
+  transition: transform var(--feed-resize);
+}
+
+.is-feed-post.has-short-caption:has(> [data-feed-expanded="true"]) .square-statement-avatar-button {
+  transform: scale(.875);
+}
+
+.square-feed-media[data-feed-expanded] .square-feed-media-item {
+  transition: inline-size var(--feed-resize), margin-inline-start var(--feed-resize);
+}
+.square-feed-media[data-feed-expanded="true"] .square-feed-media-item:first-child {
+  margin-inline-start: 0;
+  inline-size: 100%;
+}
+
+.feed-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 34px;
+  min-block-size: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.feed-toggle .material-symbols-outlined { font-size: 19px; }
+.feed-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+.feed-toggle-media {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 9px;
+  inset-inline-end: 9px;
+  border: 1px solid rgb(255 255 255 / 26%);
+  color: white;
+  background: rgb(15 18 22 / 55%);
+  backdrop-filter: blur(8px);
+}
+.social-link-card:has(.feed-toggle-media) .platform-media-card-top { right: 52px; }
+.feed-toggle-text {
+  display: flex;
+  gap: 2px;
+  margin: 0 auto 5px;
+  padding-inline: 14px;
+  border-radius: 18px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pagora-accent, var(--diary-meta));
+}
+[data-feed-expanded="true"] :is(.pagora-share-quote, .pagora-share-description, .drop-diary-excerpt) {
+  display: block;
+  -webkit-line-clamp: unset;
+}
+
+.square-external-media[data-feed-expanded] .netease-music-card {
+  --disc: 44px;
+  grid-template-columns: var(--disc) minmax(0, 1fr) 34px;
+  grid-template-rows: auto auto auto;
+  column-gap: 10px;
+  row-gap: 0;
+  padding: 10px;
+  transition: padding var(--feed-resize), grid-template-columns var(--feed-resize);
+}
+.square-external-media[data-feed-expanded="false"] .netease-music-card { cursor: pointer; }
+.square-external-media[data-feed-expanded="true"] .netease-music-card {
+  --disc: 68px;
+  padding: 14px;
+  background: radial-gradient(ellipse at left top, color-mix(in srgb, var(--netease-red) 10%, transparent), transparent 74%), var(--bg-elevated);
+}
+[data-feed-expanded] .netease-music-play {
+  inline-size: var(--disc);
+  block-size: var(--disc);
+  transition: inline-size var(--feed-resize), block-size var(--feed-resize);
+}
+[data-feed-expanded="false"] .netease-music-play-icon { width: 26px; height: 26px; font-size: 19px; }
+[data-feed-expanded] .netease-music-source { margin-block-start: 4px; gap: 4px; }
+[data-feed-expanded] .netease-music-source .material-symbols-outlined { flex: none; font-size: 15px; }
+[data-feed-expanded="false"] .netease-music-summary strong { font-size: 14px; }
+[data-feed-expanded="true"] .netease-music-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+[data-feed-expanded="true"] .netease-music-summary i { display: none; }
+[data-feed-expanded="true"] .netease-music-summary > span { max-width: 100%; }
+[data-feed-expanded="true"] .netease-music-card-progress { display: none; }
+.netease-music-card .feed-toggle-player {
+  grid-column: 3;
+  grid-row: 1 / 3;
+  align-self: center;
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+.feed-position {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  opacity: 0;
+  transition: grid-template-rows var(--feed-resize), opacity var(--feed-resize), visibility var(--feed-resize);
+}
+[data-feed-expanded="true"] .feed-position {
+  visibility: visible;
+  opacity: 1;
+  grid-template-rows: 1fr;
+}
+.feed-position > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 0;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.feed-position .music-player-seek input {
+  min-inline-size: 0;
+  flex: 1;
+  margin: 0;
+  block-size: 34px;
+  cursor: pointer;
+  --text-primary: var(--netease-red, var(--brand-primary-press));
+}
+.feed-position .music-player-seek input:disabled { cursor: default; opacity: .55; }
+.feed-position [role="status"] { padding-block-start: 9px; }
+@media (prefers-reduced-motion: reduce) {
+  .is-feed-post { --feed-resize: 0s; }
+  .is-feed-post.has-short-caption:has(> [data-feed-expanded="true"]) .square-statement-avatar-button { transform: none; }
+  .square-statement-card.is-feed-post > .square-statement-author + [data-feed-expanded="true"] {
+    margin-block-start: calc(var(--square-feed-media-gap) + var(--square-feed-body-line) + 6px);
+  }
+}

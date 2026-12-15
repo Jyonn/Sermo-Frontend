@@ -1,4 +1,6 @@
 {
+  "square.widenMedia": "Widen media",
+  "square.narrowMedia": "Restore media width",
   "link.parse.refresh": "Refresh",
   "link.parse.retry": "Retry",
   "lab.exportRecords": "Export",

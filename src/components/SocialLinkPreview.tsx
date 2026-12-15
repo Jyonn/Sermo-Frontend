@@ -10,6 +10,7 @@ import {hasSocialShareMetadata, isRepeatedShareText, socialSharePlatform, social
 import {useSocialPreview} from '../lib/useSocialPreview';
 import {naturalMediaRatio} from '../lib/squareNoteMedia';
 import './SocialLinkPreview.css';
+import {FeedExpandButton} from './SquareFeedAttachment';
 
 export function SocialLinkPreview({preview, url, rootRef, sending, visible, scope, fitMedia, embeddedCover, chatPreview, onReply}: {
   preview: LinkPreviewDTO | null; url: string; scope: string; sending: boolean; visible: boolean;
@@ -88,6 +89,7 @@ export function SocialLinkPreview({preview, url, rootRef, sending, visible, scop
           : <button type="button" className="social-link-empty" disabled={progress} onClick={ask}>
             <img src={logo} alt="" /><strong>{source}</strong>{actionContent}
           </button>}
+        {ready && <FeedExpandButton kind="media"/>}
         {!ready && <a className="social-link-original" href={url} target="_blank" rel="noreferrer"
           aria-label={t('link.openDirectly')} title={t('link.openDirectly')}>
           <span className="material-symbols-outlined" aria-hidden="true">north_east</span>
