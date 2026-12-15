@@ -3,6 +3,17 @@
   width: 100%;
   container: social-preview / inline-size;
 }
+/* Chat bubbles shrink to content. Inline containment otherwise contributes
+   zero width when the caption is absent or rendered in its own bubble. */
+.message-bubble.is-link-preview:has(> .message-text-stack.has-link-preview > .social-link-row) {
+  inline-size: min(70vw, 312px);
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}
+.message-bubble.is-link-preview > .message-text-stack.has-link-preview:has(> .social-link-row) {
+  inline-size: 100%;
+  grid-template-columns: minmax(0, 1fr);
+}
 .social-link-card {
   position: relative;
   min-width: 0;

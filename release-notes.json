@@ -1,21 +1,17 @@
 {
-  "id": "2026.12.15.7",
+  "id": "2026.12.15.8",
   "publishedAt": "2026-12-15",
   "locales": {
     "zh-CN": {
-      "title": "广场看视频、聊评论更顺手",
+      "title": "聊天里的分享链接不再留白",
       "items": [
-        "全屏时评论、点赞和转发集中在底栏。手机上评论从下方展开，等级只显示数字。",
-        "广场上传的视频可以查看画质和文件大小，有原画时可切换播放。",
-        "只有正在播放的音乐卡片会展开，暂停或切歌后自动收起。"
+        "修复抖音、小红书链接在毛毡气泡或单独发送时偶尔只占位置、不显示卡片的问题。"
       ]
     },
     "en": {
-      "title": "Smoother playback and comments in Square",
+      "title": "No more blank spaces for shared links in chat",
       "items": [
-        "Comment, like and forward from one full-screen bar. Comments slide up on phones and show compact level badges.",
-        "Check video sizes and switch to original quality when available on Square uploads.",
-        "Only the playing music card expands. It folds back when you pause or switch tracks."
+        "Douyin and Xiaohongshu previews now appear correctly in felt bubbles and when sent without a caption."
       ]
     }
   }
