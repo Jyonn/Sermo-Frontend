@@ -1,19 +1,19 @@
 {
-  "id": "2026.12.15.2",
+  "id": "2026.12.15.3",
   "publishedAt": "2026-12-15",
   "locales": {
     "zh-CN": {
-      "title": "聊天视频原画",
+      "title": "新上传的视频默认 720p",
       "items": [
-        "在聊天视频播放器里查看各档文件大小，切换原画时保留播放进度。",
-        "原文件保留期间，普通用户每周可看 7 次原画，VIP 不限次数。"
+        "聊天和广场新上传的高清视频按短边 720 像素等比压缩，修复部分竖拍视频变成 404p 的问题。",
+        "低于 720p 的视频保留原分辨率。"
       ]
     },
     "en": {
-      "title": "Original quality for chat videos",
+      "title": "720p by default for new videos",
       "items": [
-        "Compare file sizes and switch to the original video without losing your place.",
-        "While the original is available, watch in original quality seven times a week, or without limits as a VIP."
+        "New HD videos in chats and Square keep their proportions at 720 pixels on the short side. This fixes some portrait videos playing at 404p.",
+        "Videos below 720p keep their original resolution."
       ]
     }
   }
