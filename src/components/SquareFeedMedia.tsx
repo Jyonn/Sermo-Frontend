@@ -4,9 +4,10 @@ import { naturalMediaRatio } from "../lib/squareNoteMedia";
 import type { SquareStatementMediaDTO } from "../types";
 import { StatementVideoThumbnail } from "./StatementVideoThumbnail";
 import "./SquareFeedMedia.css";
-import {FeedExpandButton, SquareFeedAttachment} from "./SquareFeedAttachment";
 
-export function SquareFeedMedia({ items, onOpen, onScrollPosition, eager = false }: {
+export function SquareFeedMedia({ items, onOpen, onScrollPosition, eager = false, returnIndex, onVisibleIndex }: {
+  returnIndex?: number;
+  onVisibleIndex?: (index: number) => void;
   items: SquareStatementMediaDTO[];
   onOpen: (index: number) => void;
   onScrollPosition?: (offset: number, range: number) => void;
@@ -17,6 +18,9 @@ export function SquareFeedMedia({ items, onOpen, onScrollPosition, eager = false
   const [edges, setEdges] = useState({ previous: false, next: false });
   const [measuredRatios, setMeasuredRatios] = useState<Record<string, number>>({});
   const multiple = items.length > 1;
+  const visibleIndex = useRef(onVisibleIndex);
+  visibleIndex.current = onVisibleIndex;
+  const reported = useRef<number>();
 
   function updatePosition(rail: HTMLDivElement) {
     const range = rail.scrollWidth - rail.clientWidth;
@@ -24,8 +28,19 @@ export function SquareFeedMedia({ items, onOpen, onScrollPosition, eager = false
     const previous = offset > 1;
     const next = range - offset > 1;
     setEdges(current => current.previous === previous && current.next === next ? current : { previous, next });
+    const stops = Array.from(rail.children, child => (child as HTMLElement).offsetLeft);
+    reported.current = range > 0 && !next ? stops.length - 1 : stops.reduce((best, x, i) =>
+      Math.abs(x - offset) < Math.abs(stops[best] - offset) ? i : best, 0);
+    visibleIndex.current?.(reported.current);
     onScrollPosition?.(offset, range);
   }
+
+  useEffect(() => {
+    const rail = railRef.current;
+    if (!rail || !multiple || returnIndex == null || reported.current === returnIndex) return;
+    const element = rail.children[returnIndex] as HTMLElement | undefined;
+    if (element) rail.scrollLeft = returnIndex ? element.offsetLeft : 0;
+  }, [returnIndex, multiple]);
 
   useEffect(() => {
     const rail = railRef.current;
@@ -60,8 +75,7 @@ export function SquareFeedMedia({ items, onOpen, onScrollPosition, eager = false
   }
 
   return (
-    <SquareFeedAttachment className={`square-feed-media${multiple ? " has-multiple" : ""}`}
-      enabled={!!onScrollPosition && !multiple} key={items[0]?.media_id}>
+    <div className={`square-feed-media${multiple ? " has-multiple" : ""}`} onClick={event => event.stopPropagation()}>
       <div className="square-feed-media-rail" data-swipe-ignore={multiple ? "" : undefined} onScroll={multiple ? event => updatePosition(event.currentTarget) : undefined} ref={railRef}>
         {items.map((item, index) => {
           const isVideo = item.kind === "video";
@@ -83,6 +97,8 @@ export function SquareFeedMedia({ items, onOpen, onScrollPosition, eager = false
           };
 
           return <div className="square-feed-media-item" key={key} style={{ "--square-media-ratio": ratio } as CSSProperties}>
+            {multiple && index === 0 && <span className="square-gallery-count"><span className="material-symbols-outlined">photo_library</span>{items.length}</span>}
+            {!isVideo && aspect < 0.5 && <span className="square-gallery-count is-tall">{t('square.tallImage')}</span>}
             {isVideo ? <StatementVideoThumbnail
               ariaLabel={accessibleLabel}
               durationSeconds={item.duration_seconds}
@@ -120,7 +136,7 @@ export function SquareFeedMedia({ items, onOpen, onScrollPosition, eager = false
             <span aria-hidden="true" className="material-symbols-outlined">chevron_right</span>
           </button>
         </>
-      ) : <FeedExpandButton kind="media"/>}
-    </SquareFeedAttachment>
+      ) : null}
+    </div>
   );
 }

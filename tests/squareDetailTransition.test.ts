@@ -3,20 +3,21 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const square = readFileSync(new URL("../src/pages/SquarePage.tsx", import.meta.url), "utf8");
-test("mobile detail captures its origin without scrolling or timer-driven phases", () => {
-  const mobileOpen = square.slice(square.indexOf("const sourceRect = statementCardRefs"), square.indexOf("const openStatementDrawer"));
-  assert.match(mobileOpen, /setInlineStatementExpanded\(true\)/);
-  assert.match(mobileOpen, /setInlineTransitionPhase\("preparing"\)/);
-  assert.match(mobileOpen, /getBoundingClientRect/);
-  assert.doesNotMatch(mobileOpen, /setTimeout|requestAnimationFrame|alignStatementBelowHeader/);
-  assert.match(square, /animateSquareDetail\(nodes, origin, true/);
-  assert.match(square, /prepareDetailImages\(nodes.surface, controller.signal\)/);
+const reader = readFileSync(new URL("../src/components/SquarePostReader.tsx", import.meta.url), "utf8");
+test("opening a post preserves the feed anchor and selected media in one navigation", () => {
+  const open = square.slice(square.indexOf("const openStatement ="), square.indexOf("const openStatementDrawer"));
+  assert.match(open, /getBoundingClientRect/);
+  assert.match(open, /mediaIndex: index \?\? mediaIndices.current.get/);
+  assert.doesNotMatch(open, /setTimeout|requestAnimationFrame|scrollTo\(/);
 });
-test("feed remains mounted and detail does not overwrite feed card refs", () => {
-  assert.doesNotMatch(square, /inlineStatementExpanded && !desktopWorkspace \? null : \(\s*<VirtualDynamicList/);
+test("feed stays mounted, and the companion does not repeat media or replace the player", () => {
   assert.match(square, /cardRef=\{inDetail \? undefined/);
-  assert.match(square, /renderFeedStatement\(activeCommentStatement, true\)/);
-  assert.match(square, /preserveFeedLayout=\{inDetail && !desktopWorkspace\}/);
+  assert.match(square, /renderFeedStatement\(activeCommentStatement, true, false, hasStage, onComment\)/);
+  assert.match(square, /!hasStage && visuals.length/);
+  assert.match(square, /!hasStage && statement.external_media/);
+  assert.match(reader, /<MediaLightbox items=\{items\}/);
+  assert.match(reader, /focused, toggle: \(\) => setFocused\(!focused\)/);
+  assert.equal(reader.match(/<MediaLightbox /g)?.length, 1);
 });
 test("detail media loads eagerly and cached video covers are checked before paint", () => {
   assert.match(square, /<SquareFeedMedia[^>]*eager=\{detail\}/);

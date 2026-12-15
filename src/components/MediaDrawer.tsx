@@ -70,6 +70,13 @@ interface MediaDrawerEditor {
 }
 
 export interface MediaLightboxProps {
+  companion?: {
+    content: ReactNode;
+    actions: ReactNode;
+    focused: boolean;
+    toggle: () => void;
+    positions: Map<string, number>;
+  };
   initialInfo?: boolean;
   fixedFitImage?: {overlay?: ReactNode; onReady: () => void; onError: () => void};
   index: number;
@@ -116,6 +123,10 @@ function MediaDrawerSeek({video, immersive, bind}: {
 }) {
   const {t} = useI18n();
   const [clock, setClock] = useState({current: 0, duration: 0});
+  const [ranges, setRanges] = useState<Array<[number, number]>>([]);
+  const dragging = useRef<number | null>(null);
+  const [scrub, setScrub] = useState<number | null>(null);
+  const [hover, setHover] = useState<number | null>(null);
   useLayoutEffect(() => {
     const node = video.current;
     if (!node) return;
@@ -124,22 +135,82 @@ function MediaDrawerSeek({video, immersive, bind}: {
       const duration = Number.isFinite(node.duration) ? node.duration : 0;
       setClock(previous => previous.current === current && previous.duration === duration ? previous : {current, duration});
     };
-    const events = ['timeupdate', 'loadedmetadata', 'durationchange', 'seeking'];
+    const buffer = () => {
+      const spans = node.buffered;
+      setRanges(Array.from({length: spans.length}, (_, i) => [spans.start(i), spans.end(i)]));
+    };
+    const events = ['timeupdate', 'loadedmetadata', 'durationchange', 'seeking', 'ended'];
+    const buffering = ['progress', 'canplay', 'emptied', 'seeked'];
     sync();
+    buffer();
     for (const event of events) node.addEventListener(event, sync);
-    return () => {for (const event of events) node.removeEventListener(event, sync);};
+    for (const event of buffering) node.addEventListener(event, buffer);
+    return () => {
+      for (const event of events) node.removeEventListener(event, sync);
+      for (const event of buffering) node.removeEventListener(event, buffer);
+    };
   }, [video]);
 
+  const seek = (value: number) => {
+    if (!video.current || !clock.duration) return;
+    video.current.currentTime = value;
+    setClock(previous => ({...previous, current: value}));
+  };
+  const finish = (value?: number) => {
+    if (dragging.current !== null && value != null) seek(value);
+    dragging.current = null;
+    setScrub(null);
+    setHover(null);
+  };
+  // WebKit's native range drag can stop at the first tap after pointer capture.
+  // Map to the painted rail for both preview and commit, including its end caps.
+  const targetTime = (event: {currentTarget: HTMLInputElement; clientX: number}) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    return clock.duration * Math.max(0, Math.min(1, (event.clientX - rect.left - 5) / Math.max(1, rect.width - 10)));
+  };
+  const percent = (value: number) => Math.min(100, value / (clock.duration || 1) * 100) + '%';
+  const current = Math.min(scrub ?? clock.current, clock.duration);
+  const preview = scrub ?? hover;
   return <div className="media-drawer-transport-seek media-drawer-mode-control" ref={bind} aria-hidden={immersive || undefined}>
-    <input type="range" min={0} max={clock.duration || 1} step={.01} value={Math.min(clock.current, clock.duration)}
-      disabled={!clock.duration} aria-label={t('mediaDrawer.seek')}
-      onChange={event => {
-        const node = video.current;
-        if (!node) return;
-        node.currentTime = event.currentTarget.valueAsNumber;
-        setClock(value => ({...value, current: node.currentTime}));
-      }} />
-    <span>{timeCode(clock.current)} / {timeCode(clock.duration)}</span>
+    <span>{timeCode(current)}</span>
+    <div className="media-timeline" data-scrubbing={scrub !== null}>
+      <div className="media-timeline-track" aria-hidden="true">
+        {ranges.map(([start, end], i) => <i key={i} style={{left: percent(start), width: percent(end - start)}}/>)}
+        <b style={{width: percent(current)}}/>
+        <span style={{left: percent(current)}}/>
+      </div>
+      <input type="range" min={0} max={clock.duration || 1} step="any" value={current}
+        aria-valuetext={timeCode(current) + ' / ' + timeCode(clock.duration)}
+        disabled={!clock.duration || immersive} aria-label={t('mediaDrawer.seek')}
+        onPointerDown={event => {
+          if (!event.isPrimary || event.button !== 0) return;
+          event.preventDefault();
+          dragging.current = event.pointerId;
+          event.currentTarget.focus({preventScroll: true});
+          event.currentTarget.setPointerCapture(event.pointerId);
+          setScrub(targetTime(event));
+        }}
+        onPointerMove={event => {
+          if (dragging.current === event.pointerId) setScrub(targetTime(event));
+          else if (event.pointerType === 'mouse') setHover(targetTime(event));
+        }}
+        onPointerLeave={() => setHover(null)}
+        onPointerUp={event => {if (event.pointerId === dragging.current) finish(targetTime(event));}}
+        onPointerCancel={event => {if (event.pointerId === dragging.current) finish();}}
+        onLostPointerCapture={event => {if (event.pointerId === dragging.current) finish();}}
+        onKeyDown={event => {
+          if (!['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp'].includes(event.key)) return;
+          event.preventDefault();
+          const forward = event.key === 'ArrowRight' || event.key === 'ArrowUp';
+          seek(Math.max(0, Math.min(clock.duration, current + (forward ? 1 : -1) * (event.shiftKey ? 10 : 1))));
+        }}
+        onChange={event => {
+          const value = event.currentTarget.valueAsNumber;
+          if (dragging.current === null) seek(value);
+        }}/>
+      {preview !== null && clock.duration > 0 && <output aria-hidden="true" style={{left: percent(preview)}}>{timeCode(preview)}</output>}
+    </div>
+    <span>{timeCode(clock.duration)}</span>
   </div>;
 }
 
@@ -150,7 +221,7 @@ export function MediaDrawer(props: MediaLightboxProps) {
 }
 
 function MediaDrawerContent({
-  item, index, items, altPrefix, editor, fixedFitImage, initialInfo, source: platform, sharedDetail,
+  item, index, items, altPrefix, companion, editor, fixedFitImage, initialInfo, source: platform, sharedDetail,
   onClose, onIndexChange, onApproachingEnd, onApproachingStart, onJumpToMessage, onForward, onReply, chatPreview, dateMagic, forwardLink, onBoundary,
   hasNext, hasPrevious, loading, totalCount, navigationLabel, fileNamePrefix = 'frienden', historyKey,
 }: MediaLightboxProps & {item: MediaLightboxItem}) {
@@ -165,7 +236,7 @@ function MediaDrawerContent({
   const [failed, setFailed] = useState(false);
   const [waiting, setWaiting] = useState(false);
   const [sizes, setSizes] = useState<Record<string, MediaSize>>({});
-  const [playback, setPlayback] = useState(closedVideo);
+  const [playback, setPlayback] = useState({...closedVideo, muted: Boolean(companion)});
   const [speedingUp, setSpeedingUp] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
   const videoSessions = useRef(new Map<string, PlaybackSession>());
@@ -296,7 +367,7 @@ function MediaDrawerContent({
 
   useLayoutEffect(() => {
     if (videoIdentity.current !== identity) {
-      filePosition.current = {time: 0, playing: Boolean(item.autoPlay)};
+      filePosition.current = {time: companion?.positions.get(identity) ?? 0, playing: Boolean(item.autoPlay)};
       setPlayback(current => ({...closedVideo, muted: current.muted}));
       videoIdentity.current = identity;
     }
@@ -371,6 +442,9 @@ function MediaDrawerContent({
   const rememberVideoPosition = (node: HTMLVideoElement) => {
     if (node !== video.current) return;
     filePosition.current = {time: node.currentTime, playing: !node.paused};
+    if (companion && node.readyState >= HTMLMediaElement.HAVE_METADATA) {
+      companion.positions.set(identity, node.ended || node.duration - node.currentTime < 0.3 ? 0 : node.currentTime);
+    }
   };
   const switchQuality = (url?: string) => {
     const node = video.current;
@@ -440,8 +514,26 @@ function MediaDrawerContent({
     setInfo(true);
   };
   const toggleImmersive = () => {
+    if (companion) return companion.toggle();
     if (immersive) gestures.fit();
     else changeMode('immersive');
+  };
+  const showFullscreen = () => {
+    const node = video.current as (HTMLVideoElement & {webkitEnterFullscreen?: () => void}) | null;
+    if (!node) return;
+    if (node.readyState < HTMLMediaElement.HAVE_METADATA) return;
+    if (node.webkitEnterFullscreen) {
+      try {node.webkitEnterFullscreen();} catch {if (companion && !companion.focused) companion.toggle();}
+      return;
+    }
+    const restore = () => {
+      if (document.fullscreenElement === node) return;
+      node.controls = false;
+      document.removeEventListener('fullscreenchange', restore);
+    };
+    node.controls = true;
+    document.addEventListener('fullscreenchange', restore);
+    void node.requestFullscreen().catch(restore);
   };
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     const target = event.target as HTMLElement;
@@ -477,12 +569,17 @@ function MediaDrawerContent({
   const Identity = onJumpToMessage ? 'button' : 'div';
   const identityLabel = item.owner?.name || platform?.author || platform?.name || title;
 
+  const shareMenu = canShare && <MediaShareMenu key={identity} share={src || platform?.url ? () => void shareNative() : undefined}
+    download={src ? download : undefined} forward={forward}
+    reply={onReply ? () => {replyAfterClose.current = onReply; closeRequestRef.current?.();} : undefined}
+    downloadLabel={item.downloadLabel} disabled={sharing || interactionDisabled} suppressed={immersive} />;
+  const nativeFullscreen = document.fullscreenEnabled || 'webkitEnterFullscreen' in HTMLVideoElement.prototype;
   return <FloatingDrawerScope standalone>
-    <SideDrawer open fullscreen headerless floatingBack={false} trapFocus historyMode={historyKey ? 'stack' : 'route'} historyKey={historyKey}
+    <SideDrawer open fullscreen fullViewport={!!companion} headerless floatingBack={false} trapFocus historyMode={historyKey ? 'stack' : 'route'} historyKey={historyKey}
       backdropClassName={`media-drawer-backdrop${dismissClass}`}
       backdropStyle={{'--media-dismiss-opacity': leaving ? 0 : dismissOpacity} as CSSProperties}
       closeRequestRef={closeRequestRef}
-      className={`media-drawer${dimmed ? ' is-dark-media' : ''}${dismissClass}`}
+      className={`media-drawer${companion ? ' has-companion' + (companion.focused ? ' is-focused' : '') : ''}${dimmed || companion ? ' is-dark-media' : ''}${dismissClass}`}
       style={{'--media-dismiss-opacity': dismissOpacity, '--media-dismiss-offset': leaving ? '100dvh' : `${dismissOffset}px`} as CSSProperties}
       title={title} onClose={dismiss}>
       <section className={`media-drawer-layout${infoOpen ? ' has-media-info' : ''}${adjusting ? ' is-adjusting' : ''}${immersive ? ' is-immersive-media' : ''}${fixedFitImage ? ' is-flash-media' : ''}`}
@@ -576,7 +673,7 @@ function MediaDrawerContent({
         <header className="media-drawer-top" aria-label={adjusting ? t('photo.edit') : undefined}>
           <DrawerDismissButton className="media-drawer-dismiss" disabled={editor?.busy || leaving} onClick={() => closeRequestRef.current?.()} />
           {adjusting && <div className="media-drawer-editor-actions">{editor.headerActions}</div>}
-          {!adjusting && <Identity className="media-drawer-identity media-drawer-mode-control" onClick={onJumpToMessage}
+          {!adjusting && (!companion || companion.focused) && <Identity className="media-drawer-identity media-drawer-mode-control" onClick={onJumpToMessage}
             ref={defaultControl} aria-hidden={immersive || undefined}
             type={onJumpToMessage ? 'button' : undefined}
             title={onJumpToMessage ? t('messageSearch.jumpToMessage') : undefined}
@@ -592,12 +689,15 @@ function MediaDrawerContent({
             </span>
             {onJumpToMessage && icon('arrow_outward')}
           </Identity>}
+          {companion && items.length > 1 && <span className="media-page-number">{index + 1} / {items.length}</span>}
           <div className="media-drawer-top-actions">
+            {companion && <OverlayIconButton icon={companion.focused ? 'forum' : 'open_in_full'}
+              aria-label={t(companion.focused ? 'square.comments' : 'mediaDrawer.immersive')} onClick={companion.toggle}/>}
             {fixedFitImage?.overlay}
             {(canShowInfo || infoOpen) && <OverlayIconButton icon="info" className="media-drawer-desktop"
               aria-label={t('mediaDrawer.info')} title={t('mediaDrawer.info')} aria-keyshortcuts="I"
               aria-pressed={infoOpen} disabled={interactionDisabled} onClick={toggleInfo} />}
-            {!adjusting && !fixedFitImage && (src || item.posterUri) && <OverlayIconButton
+            {!companion && !adjusting && !fixedFitImage && (src || item.posterUri) && <OverlayIconButton
               icon={immersive ? 'fullscreen_exit' : 'fullscreen'} className="media-drawer-desktop"
               aria-label={t(immersive ? 'mediaDrawer.exitImmersive' : 'mediaDrawer.immersive')}
               title={t(immersive ? 'mediaDrawer.exitImmersive' : 'mediaDrawer.immersive')}
@@ -618,6 +718,8 @@ function MediaDrawerContent({
               <MediaDrawerSeek key={`${identity}:${src}`} video={video} immersive={immersive} bind={defaultControl}/>
               <OverlayIconButton icon={playback.muted ? 'volume_off' : 'volume_up'} aria-label={t(playback.muted ? 'mediaDrawer.unmute' : 'mediaDrawer.mute')}
                 onClick={() => {if (video.current) {video.current.muted = !video.current.muted; updatePlayback(video.current);}}} />
+              {nativeFullscreen && !immersive && <OverlayIconButton icon="fullscreen" aria-label={t('common.fullscreen')}
+                onClick={showFullscreen} disabled={waiting || failed}/>}
             </div>}
             {canBrowse && <div className="media-drawer-mode-fold media-drawer-film-fold" ref={defaultControl} aria-hidden={immersive || undefined}>
               <div className="media-drawer-fold-inner media-drawer-mode-control">
@@ -625,12 +727,10 @@ function MediaDrawerContent({
                   canLoadPrevious={hasPrevious} canLoadNext={hasNext} loading={loading} disabled={interactionDisabled} go={go} />
               </div>
             </div>}
-            {(canShare || canZoom || editor || hasInfo || qualityKey) && <div className="media-drawer-mode-fold media-drawer-actions-fold" data-zoomable={canZoom}>
+            {(canShare && !companion?.focused || canZoom || editor || hasInfo || qualityKey) && <div className="media-drawer-mode-fold media-drawer-actions-fold" data-zoomable={canZoom}>
               <div className="media-drawer-fold-inner"><div className="media-drawer-footer-actions">
-              {canShare && <div className="media-drawer-share-action media-drawer-mode-control" ref={defaultControl} aria-hidden={immersive || undefined}>
-                <MediaShareMenu key={identity} share={src || platform?.url ? () => void shareNative() : undefined} download={src ? download : undefined}
-                  forward={forward} reply={onReply ? () => {replyAfterClose.current = onReply; closeRequestRef.current?.();} : undefined}
-                  downloadLabel={item.downloadLabel} disabled={sharing || interactionDisabled} suppressed={immersive} />
+              {canShare && !companion?.focused && <div className="media-drawer-share-action media-drawer-mode-control" ref={defaultControl} aria-hidden={immersive || undefined}>
+                {shareMenu}
               </div>}
               {qualityKey && scope && messageId ? <div className="media-drawer-center-actions media-drawer-mode-control"
                 ref={defaultControl} aria-hidden={immersive || undefined}>
@@ -663,6 +763,10 @@ function MediaDrawerContent({
         </footer>}
         {editor?.notice}
       </section>
+      {companion && <>
+        {companion.focused && <div className="media-companion-actions">{companion.actions}{shareMenu}</div>}
+        <div className="media-companion" hidden={companion.focused}>{companion.content}</div>
+      </>}
       {linkToForward && <ChatSharePicker open title={t('message.forwardTitle')} onClose={() => setLinkToForward('')}
         sendToChat={(chatId, clientId) => api.sendMessage(chatId, 0, linkToForward, undefined, clientId)} />}
     </SideDrawer>

@@ -4,6 +4,7 @@ import {musicTime} from '../lib/musicLyrics';
 import './SquareFeedAttachment.css';
 
 type Expansion = {expanded: boolean; setExpanded: (next: boolean) => void};
+export const SquareMediaAction = createContext<{open?: () => void; failed?: string} | null>(null);
 const FeedExpansion = createContext<Expansion | null>(null);
 export const useFeedExpansion = () => useContext(FeedExpansion);
 
@@ -19,7 +20,7 @@ export function SquareFeedAttachment({enabled, className, children}: {
   </div>;
 }
 
-export function FeedExpandButton({kind}: {kind: 'media' | 'player' | 'text'}) {
+export function FeedExpandButton({kind}: {kind: 'player' | 'text'}) {
   const feed = useFeedExpansion();
   const {t} = useI18n();
   // A preview can expire or be replaced while open. Restore the column
@@ -29,13 +30,12 @@ export function FeedExpandButton({kind}: {kind: 'media' | 'player' | 'text'}) {
   if (!feed) return null;
   const {expanded} = feed;
   const label = kind === 'player' ? t(expanded ? 'music.collapsePlayer' : 'music.expandPlayer')
-    : kind === 'media' ? t(expanded ? 'square.narrowMedia' : 'square.widenMedia')
     : t(expanded ? 'square.collapseText' : 'square.expandText');
   return <button className={`feed-toggle feed-toggle-${kind}`} type="button" title={label}
     aria-label={label} aria-expanded={expanded} onClick={() => feed.setExpanded(!expanded)}>
     {kind === 'text' && label}
     <span aria-hidden="true" className="material-symbols-outlined">
-      {kind === 'media' ? (expanded ? 'close_fullscreen' : 'open_in_full') : (expanded ? 'expand_less' : 'expand_more')}
+      {expanded ? 'expand_less' : 'expand_more'}
     </span>
   </button>;
 }

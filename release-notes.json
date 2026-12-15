@@ -1,19 +1,21 @@
 {
-  "id": "2026.12.15.5",
+  "id": "2026.12.15.6",
   "publishedAt": "2026-12-15",
   "locales": {
     "zh-CN": {
-      "title": "广场卡片可以原地展开了",
+      "title": "看广场发言，图片、视频和讨论在一起",
       "items": [
-        "播放音乐和语音时，可直接拖动进度条。单张图片、视频和分享的媒体支持宽幅查看。",
-        "长书摘、书籍简介和日记预览可以展开阅读。短发言的头像会随卡片大小变化。"
+        "广场预览更紧凑，宽屏下竖图和竖视频可与短文并排显示。",
+        "点开媒体就能看完整发言，切换讨论时视频继续播放。喜欢的发言可收藏到本机。",
+        "视频进度条显示缓冲范围，拖动时可以预览要跳转的时间。"
       ]
     },
     "en": {
-      "title": "Expand cards in the Square feed",
+      "title": "Media and conversations together in Square",
       "items": [
-        "Seek through songs and voice clips right in the feed. Widen photos, videos and shared media without opening a viewer.",
-        "Expand longer excerpts, book descriptions and diary previews. Avatars adjust as cards expand on short posts."
+        "Browse more compact previews, with portraits alongside short captions on wide screens.",
+        "Open media and switch to comments without interrupting playback. Save posts on this device for later.",
+        "See buffered video segments and preview the time as you drag the playback slider."
       ]
     }
   }

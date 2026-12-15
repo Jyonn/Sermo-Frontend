@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 
-const square = readFileSync(new URL("../src/pages/SquarePage.tsx", import.meta.url), "utf8");
+const square = readFileSync(new URL("../src/components/SquarePostReader.tsx", import.meta.url), "utf8");
 const css = readFileSync(new URL("../src/styles/app/40-square-platform.css", import.meta.url), "utf8");
 function rule(selector: string) {
   const start = css.indexOf(`${selector} {`);
@@ -10,7 +10,7 @@ function rule(selector: string) {
   return css.slice(start, css.indexOf("}", start));
 }
 test("the route-backed statement drawer has a scoped viewport layout", () => {
-  assert.match(square, /<SideDrawer className="square-statement-detail-drawer" historyMode="route"/);
+  assert.match(square, /<SideDrawer className="square-statement-detail-drawer square-reading" historyMode="route"/);
   assert.match(rule(".square-statement-detail-drawer.side-drawer"), /height: 100dvh/);
   const body = rule(".square-statement-detail-drawer.side-drawer > .drawer-body");
   assert.match(body, /padding: 0/);

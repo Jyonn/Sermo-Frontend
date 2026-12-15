@@ -24,7 +24,7 @@ const themeRoles = {
     .message-search-date-trigger, .message-search-result-jump, .message-search-audio-tile > button,
     .chat-quick-actions.is-open > .chat-quick-button, .chat-quick-actions.is-open .chat-quick-calendar > .chat-quick-button,
     .app-mobile-nav .nav-button, .desktop-nav-brand, .desktop-nav-toggle, .desktop-nav-user,
-    .menu-share-qr-button, .square-statement-footer > button,
+    .menu-share-qr-button,
     .square-comment-actions > button, .media-drawer-identity, .media-drawer-done,
     .setting-select-trigger.is-compact, .overlay-icon-button, .square-compose-fab,
     .drawer-floating-actions > :is(button, a), .drawer-floating-accessory > :is(.icon-button, .header-icon-button),

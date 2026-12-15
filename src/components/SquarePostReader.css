@@ -1,0 +1,186 @@
+/* One opaque reading surface. The media node stays mounted across mode changes. */
+.drawer-backdrop.is-fullscreen-backdrop > .side-drawer:is(.media-drawer.has-companion, .square-reading) {
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  background: var(--bg-elevated);
+}
+
+.side-drawer.media-drawer.has-companion > .drawer-body {
+  --drawer-surface: #141416;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(350px, 30vw, 454px);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+  background: var(--drawer-surface);
+}
+
+.has-companion > .drawer-body > .media-drawer-layout,
+.media-companion {
+  min-height: 0;
+  min-width: 0;
+}
+
+.media-companion:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  padding-top: env(safe-area-inset-top);
+  padding-inline-end: env(safe-area-inset-right);
+  overflow: hidden;
+}
+
+.media-companion .square-comments-drawer {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.square-reading .square-comments-drawer {
+  max-width: 712px;
+  margin-inline: auto;
+}
+
+.media-companion .square-comments-scroll {
+  min-height: 0;
+  flex: 1;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+
+.media-companion .square-comments-drawer > .square-comment-composer {
+  flex: none;
+  width: calc(100% - 24px);
+  margin: 8px 12px max(12px, env(safe-area-inset-bottom));
+}
+
+.square-statement-detail-stage .square-inline-statement > .square-statement-card.is-detail {
+  width: 100%;
+  margin: 0;
+  padding: 20px 18px 14px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.square-statement-detail-stage .is-detail .square-statement-text {
+  margin-top: 12px;
+  font-size: 15px;
+  line-height: 1.62;
+}
+
+.square-statement-detail-stage .is-detail > .square-statement-footer {
+  display: flex;
+  margin: 10px 0 0;
+  padding-top: 0;
+}
+
+.side-drawer.media-drawer.has-companion.is-focused > .drawer-body {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.media-companion-actions {
+  display: flex;
+  justify-content: center;
+  gap: 32px;
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+}
+
+.media-page-number {
+  border-radius: 20px;
+  padding: 5px 10px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  background: #151518a8;
+  color: white;
+}
+
+.has-companion .media-drawer-dismiss { order: -1; }
+.has-companion .media-drawer-stage:focus-visible { outline-color: var(--media-line); }
+.media-companion-actions .media-drawer-share-menu { inset-inline: auto 0; }
+.media-companion-actions > button,
+.media-companion-actions .media-drawer-share > button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  color: white;
+}
+
+.media-companion-actions [aria-pressed=true] { color: #ff8696; }
+.media-companion-actions [aria-pressed=true] span { font-variation-settings: "FILL" 1; }
+
+.square-reader-source,
+.square-reader-retry {
+  display: block;
+  margin: 0 18px 14px;
+  font-size: 14px;
+  color: var(--brand-primary-press);
+  overflow-wrap: anywhere;
+}
+
+.square-reader-retry { padding: 14px; background: none; border: 0; margin: 12px auto; }
+
+.square-saved-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  gap: 8px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.square-saved-row button {
+  padding: 14px 4px;
+  border: none;
+  background: none;
+  text-align: start;
+  font: inherit;
+  color: var(--text-secondary);
+}
+
+.square-saved-row strong { color: var(--text-primary); }
+.square-saved-row button:first-child span {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  margin-top: 5px;
+}
+
+@media (max-width: 849px) and (orientation: landscape) {
+  .side-drawer.media-drawer.has-companion > .drawer-body {
+    grid-template-columns: minmax(0, 1fr) max(300px, 43vw);
+  }
+}
+
+@media (max-width: 849px) and (orientation: portrait), (max-width: 609px) {
+  .side-drawer.media-drawer.has-companion > .drawer-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: min(39%, 420px) minmax(0, 1fr);
+  }
+  .media-companion:not([hidden]) { padding-top: 0; }
+  .has-companion:not(.is-focused) .media-drawer-bottom {
+    inset-block-end: 6px;
+    padding-bottom: 0;
+  }
+  .has-companion:not(.is-focused) .media-drawer-film-fold { display: none; }
+  .has-companion .media-drawer-identity { min-width: 0; }
+}

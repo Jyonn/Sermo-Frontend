@@ -1,4 +1,4 @@
-import {useEffect, useLayoutEffect, useRef, useState} from 'react';
+import {useContext, useEffect, useLayoutEffect, useRef, useState} from 'react';
 import type {LinkPreviewDTO} from '../types';
 import {useI18n} from '../lib/language';
 import {PlatformMediaCard} from './PlatformMediaCard';
@@ -10,7 +10,7 @@ import {hasSocialShareMetadata, isRepeatedShareText, socialSharePlatform, social
 import {useSocialPreview} from '../lib/useSocialPreview';
 import {naturalMediaRatio} from '../lib/squareNoteMedia';
 import './SocialLinkPreview.css';
-import {FeedExpandButton} from './SquareFeedAttachment';
+import {SquareMediaAction} from './SquareFeedAttachment';
 
 export function SocialLinkPreview({preview, url, rootRef, sending, visible, scope, fitMedia, embeddedCover, chatPreview, onReply}: {
   preview: LinkPreviewDTO | null; url: string; scope: string; sending: boolean; visible: boolean;
@@ -36,7 +36,8 @@ export function SocialLinkPreview({preview, url, rootRef, sending, visible, scop
   const previewTitle = socialShareTitle(current);
   const title = previewTitle || current?.description || source;
   const revision = current?.parse_revision || video || gallery[0] || '';
-  const failed = revision === failedRevision;
+  const square = useContext(SquareMediaAction);
+  const failed = revision === failedRevision || revision === square?.failed;
   const state = socialState(current, Boolean(video || gallery.length) && !failed, busy, now);
   const progress = state === 'parsing' || state === 'refreshing';
   const ready = state === 'ready';
@@ -85,11 +86,14 @@ export function SocialLinkPreview({preview, url, rootRef, sending, visible, scop
           actionLabel={ready ? undefined : `${action} · ${title}`} opening={progress} centerAction={ready ? undefined : actionContent}
           fitMedia={fitMedia} aspectRatio={naturalMediaRatio(media?.width, media?.height)} embeddedCover={embeddedCover}
           hideTitle={embeddedCover && Boolean(previewTitle)}
-          onClick={() => {if (ready) {setIndex(0); setOpen(true);} else ask();}}/>
+          onClick={() => {
+            if (!ready) ask();
+            else if (square?.open) square.open();
+            else if (!square) {setIndex(0); setOpen(true);}
+          }}/>
           : <button type="button" className="social-link-empty" disabled={progress} onClick={ask}>
             <img src={logo} alt="" /><strong>{source}</strong>{actionContent}
           </button>}
-        {ready && <FeedExpandButton kind="media"/>}
         {!ready && <a className="social-link-original" href={url} target="_blank" rel="noreferrer"
           aria-label={t('link.openDirectly')} title={t('link.openDirectly')}>
           <span className="material-symbols-outlined" aria-hidden="true">north_east</span>

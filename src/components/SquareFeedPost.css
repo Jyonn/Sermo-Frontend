@@ -1,9 +1,9 @@
 .square-statement-card.is-feed-post {
   --square-feed-author-line: 20px;
-  --square-feed-body-line: 22px;
-  --square-feed-avatar-size: calc(var(--square-feed-author-line) + var(--square-feed-body-line) + 6px);
-  --square-feed-indent: calc(var(--square-feed-avatar-size) + 10px);
-  --square-feed-media-gap: 8px;
+  --square-feed-body-line: 24px;
+  --square-feed-avatar-size: 44px;
+  --square-feed-indent: calc(var(--square-feed-avatar-size) + 11px);
+  --square-feed-media-gap: 10px;
 }
 
 .is-feed-post > .square-statement-author {
@@ -24,7 +24,7 @@
   transform-origin: top left;
 }
 
-/* 42px for the author and caption rows, growing to 48px at rest. */
+/* Leave the author column in place as the rail slides underneath. */
 .is-feed-post.has-short-caption .square-statement-avatar-button {
   transform: scale(calc(1 - var(--square-feed-avatar-progress, 0) / 8));
 }
@@ -32,6 +32,7 @@
 .is-feed-post .square-statement-avatar-button > :is(.square-statement-avatar, .square-anonymous-avatar) {
   inline-size: var(--square-feed-avatar-size);
   block-size: var(--square-feed-avatar-size);
+  border-radius: 50%;
 }
 
 .is-feed-post .square-statement-author-copy {
@@ -100,7 +101,8 @@
 
 .is-feed-post > .square-external-media .platform-media-card.is-fit-media {
   aspect-ratio: clamp(0.6, var(--platform-media-ratio), calc(5 / 3));
-  border-radius: 12px;
+  border-radius: 15px;
+  max-block-size: min(68vw, 32svh, 300px);
 }
 
 .is-feed-post > .square-external-media .platform-media-card.is-fit-media > .platform-media-cover {
@@ -113,7 +115,7 @@
 
 .square-statement-card.is-feed-post .square-feed-caption .square-statement-text {
   margin: 0;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 400;
   line-height: var(--square-feed-body-line);
   letter-spacing: 0.015em;
@@ -148,6 +150,59 @@
 
 .square-statement-card.is-feed-post > .square-statement-location {
   max-inline-size: calc(100% - var(--square-feed-indent));
+}
+
+.square-inline-statement { container-type: inline-size; }
+
+.square-statement-card > .square-statement-footer {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 3cqi, 24px);
+  margin-block: 8px -5px;
+  padding: 0;
+  border: 0;
+}
+
+.square-statement-card > .square-statement-footer button {
+  min-height: 36px;
+  min-width: 36px;
+  padding-inline: 3px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.square-statement-card .square-statement-footer .material-symbols-outlined { font-size: 20px; }
+.square-statement-footer .square-save { margin-inline-start: auto; justify-content: center; }
+.square-save[aria-pressed=true] .material-symbols-outlined { color: var(--brand-primary-press); font-variation-settings: "FILL" 1; }
+
+@media (min-width: 720px) {
+  .shell.shell-authenticated > .square-desktop-workspace.is-square.is-reading-feed {
+    max-inline-size: 712px;
+    margin-inline: auto;
+  }
+}
+
+@container (min-width: 550px) {
+  .square-statement-card.is-feed-post.has-side-media {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(156px, 25svh, 212px);
+    grid-template-rows: auto auto auto 1fr;
+    gap: 0 22px;
+    padding-block: 21px;
+  }
+
+  .has-side-media > .square-statement-location { grid-row: 3; align-self: start; }
+  .has-side-media > .square-statement-footer { grid-row: 4; align-self: end; }
+  .has-side-media > .square-feed-media {
+    --square-feed-indent: 0px;
+    grid-area: 1 / 2 / 5 / 3;
+    margin: 0;
+    align-self: center;
+  }
+  .has-side-media > .square-feed-media:not(.has-multiple) .square-feed-media-item {
+    aspect-ratio: 4 / 5.1;
+    max-block-size: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

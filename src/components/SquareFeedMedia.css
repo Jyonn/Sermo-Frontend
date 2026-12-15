@@ -8,12 +8,12 @@
 .square-feed-media-rail {
   position: relative;
   display: flex;
-  gap: 8px;
+  gap: 6px;
 }
 
 .square-feed-media.has-multiple .square-feed-media-rail {
-  --square-media-height: min(74cqi, 410px);
-  --square-media-end-inset: 12px;
+  --square-media-height: min(50vw, 28svh);
+  --square-media-end-inset: 2px;
   overflow-x: auto;
   scrollbar-width: none;
   overscroll-behavior-x: contain;
@@ -32,8 +32,34 @@
   aspect-ratio: var(--square-media-ratio);
   overflow: hidden;
   border: 1px solid var(--line-soft);
-  border-radius: 12px;
+  border-radius: 15px;
   background: var(--bg-elevated);
+}
+
+.square-feed-media:not(.has-multiple) .square-feed-media-item {
+  max-block-size: min(68vw, 32svh, 300px);
+}
+
+.square-gallery-count {
+  position: absolute;
+  z-index: 1;
+  inset: 9px 9px auto auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  background: #111a;
+  color: white;
+  border-radius: 18px;
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.square-gallery-count.is-tall { inset: auto 9px 9px auto; }
+.square-gallery-count .material-symbols-outlined { font-size: 15px; }
+
+@media (min-width: 710px) {
+  .square-feed-media.has-multiple .square-feed-media-rail { --square-media-height: min(30svh, 256px); }
 }
 
 .square-feed-media.has-multiple .square-feed-media-item {

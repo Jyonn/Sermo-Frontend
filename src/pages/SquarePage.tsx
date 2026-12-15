@@ -1,6 +1,6 @@
 import {useActivityOverlay} from '../lib/activityOverlay';
 import {isTabletopGame} from '../lib/tabletop';
-import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type UIEvent as ReactUIEvent } from "react";
+import { Fragment, useContext, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type UIEvent as ReactUIEvent } from "react";
 import {useSquareSync} from '../lib/useSquareSync';
 import {filterSquareRemoved,reconcileSquareItems} from '../lib/squareSync';
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -34,7 +34,9 @@ import { HeaderSyncIndicator } from "../components/HeaderSyncIndicator";
 import { InputDialog } from "../components/InputDialog";
 import { ScrollToTopButton } from "../components/ScrollToTopButton";
 import { SideDrawer, drawerPathFromSearch } from "../components/SideDrawer";
-import { DrawerDismissButton } from "../components/OverlayIconButton";
+import {SquarePostReader, formatImageFileSize, type PostEntry} from "../components/SquarePostReader";
+import {SquareMediaAction} from "../components/SquareFeedAttachment";
+import {SquareSavedPosts, useSavedPosts} from "../components/SquareSavedPosts";
 import {SquareFeedHeader} from "../components/SquareFeedHeader";
 import {SlidingGlassSelection} from "../components/SlidingGlassSelection";
 import {SquareActivityTile} from "../components/SquareActivityTile";
@@ -83,7 +85,6 @@ import { buildTabCacheScope, readTabCache, writeTabCache } from "../lib/tabCache
 import { purgeCachedMedia } from "../lib/mediaCache";
 import { announceSquareStatus, announceSquareUnread, SQUARE_NOTIFICATIONS_UPDATED_EVENT, type SquareBadgeStatus } from "../lib/squareNotifications";
 import { isPageActive } from "../lib/pageActivity";
-import { animateSquareDetail, prepareDetailImages, type DetailMotionNodes } from "../lib/squareDetailMotion";
 import { useSpaceFeatures } from "../lib/spaceFeatures";
 import { buildSpaceHrefForCurrentHost, getDetectedSpaceSlug } from "../lib/spaceEntry";
 import { showToast } from "../lib/toast";
@@ -211,8 +212,6 @@ function InlineRichText({ emoticons = [], mentions = [], onOpenProfile, text }: 
   if (cursor < text.length) parts.push(<Fragment key={`text-${cursor}`}>{text.slice(cursor)}</Fragment>);
   return <>{parts}</>;
 }
-type InlineTransitionPhase = "idle" | "preparing" | "opening" | "open" | "closing";
-type InlineStatementOrigin = { left: number; top: number; width: number; height: number };
 const MAX_PHOTOS = 9;
 const MAX_AUDIO_SECONDS = 60;
 const MAX_VIDEO_SECONDS = 60;
@@ -286,12 +285,6 @@ function formatStatementTime(timestamp: number, language: string) {
   }).format(new Date(timestamp * 1000));
 }
 
-function formatImageFileSize(fileSize?: number | null) {
-  if (fileSize == null) return "";
-  if (fileSize >= 1024 * 1024) return `${(fileSize / (1024 * 1024)).toFixed(1)} MB`;
-  return `${Math.max(1, Math.round(fileSize / 1024))} KB`;
-}
-
 function shareChatPeer(chat: ChatDTO, currentUserId?: number) {
   return chat.members.find((member) => member.user_id !== currentUserId) ?? chat.members[0] ?? null;
 }
@@ -300,12 +293,17 @@ function shareChatTitle(chat: ChatDTO, currentUserId?: number) {
   return chat.title || shareChatPeer(chat, currentUserId)?.name || "FRIENDEN";
 }
 
-function StatementCard({ statement, canInteract, cardRef, chatBackgroundTheme, chatBackgroundUri, detail = false, preserveFeedLayout = false, onDelete, onEdit, onHistory, onLike, onMute, onOpen, onOpenChatImage, onOpenChatVideo, onOpenMedia, onOpenLocation, onOpenProfile, onPin, onShare }: {
+function StatementCard({ statement, canInteract, cardRef, chatBackgroundTheme, chatBackgroundUri, detail = false, hasStage = false, onComment, saved, onSave, returnIndex, onVisibleIndex, onDelete, onEdit, onHistory, onLike, onMute, onOpen, onOpenChatImage, onOpenChatVideo, onOpenMedia, onOpenLocation, onOpenProfile, onPin, onShare }: {
   statement: SquareStatementDTO;
   canInteract: boolean;
   cardRef?: (node: HTMLElement | null) => void;
   detail?: boolean;
-  preserveFeedLayout?: boolean;
+  hasStage?: boolean;
+  saved?: boolean;
+  onSave?: () => void;
+  onComment?: () => void;
+  returnIndex?: number;
+  onVisibleIndex?: (index: number) => void;
   chatBackgroundTheme?: ChatBackgroundTheme;
   chatBackgroundUri?: string;
   onDelete: () => void;
@@ -333,7 +331,12 @@ function StatementCard({ statement, canInteract, cardRef, chatBackgroundTheme, c
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const visuals = useMemo(() => statement.media.filter(item => item.kind !== "audio"), [statement.media]);
   const audio = statement.media.find((item) => item.kind === "audio");
-  const feedLayout = !detail || preserveFeedLayout;
+  const mediaAction = useContext(SquareMediaAction);
+  const feedLayout = !detail;
+  const first = visuals[0];
+  const w = first?.metadata?.pixel_width, h = first?.metadata?.pixel_height;
+  const portrait = w && h ? w / h < .89 : first?.kind === 'video';
+  const side = feedLayout && visuals.length === 1 && portrait && !captionExpanded && !statement.chat_record && !audio && !statement.external_media;
   const anonymousName = t("square.anonymousUser");
   const qqUser = isUnclaimedQqUser(statement.user);
   const caption = socialShareCaption(statement.text, statement.external_media);
@@ -382,7 +385,7 @@ function StatementCard({ statement, canInteract, cardRef, chatBackgroundTheme, c
     };
   }, [menuPosition]);
   return (
-    <article className={`square-statement-card${detail ? preserveFeedLayout ? "" : " is-detail" : " is-clickable"}${feedLayout ? " is-feed-post" : ""}${feedLayout && (!caption || captionLines <= 1) ? " has-short-caption" : ""}`} onClick={detail ? undefined : onOpen} onKeyDown={detail ? undefined : (event) => {
+    <article className={`square-statement-card${detail ? " is-detail" : " is-clickable"}${feedLayout ? " is-feed-post" : ""}${side ? " has-side-media" : ""}${feedLayout && (!caption || captionLines <= 1) ? " has-short-caption" : ""}`} onClick={detail ? undefined : onOpen} onKeyDown={detail ? undefined : (event) => {
       if (event.target !== event.currentTarget || (event.key !== "Enter" && event.key !== " ")) return;
       event.preventDefault();
       onOpen();
@@ -425,10 +428,12 @@ function StatementCard({ statement, canInteract, cardRef, chatBackgroundTheme, c
           </button> : null}
         </div>
       ) : <p className="square-statement-text"><InlineRichText emoticons={statement.inline_emoticons} text={caption} /></p> : null}
-      {statement.external_media ? (
+      {!hasStage && statement.external_media ? (
         <SquareFeedAttachment className="square-external-media" enabled={feedLayout} key={statement.external_media.url}>
+          <SquareMediaAction.Provider value={feedLayout ? {open: () => onOpenMedia(0)} : mediaAction}>
           <LinkPreviewCard preview={statement.external_media} statementId={statement.statement_id} fitMedia={feedLayout}
             bookSharer={statement.is_anonymous ? undefined : statement.user} />
+          </SquareMediaAction.Provider>
         </SquareFeedAttachment>
       ) : null}
       {statement.chat_record?.items?.length ? (
@@ -450,16 +455,18 @@ function StatementCard({ statement, canInteract, cardRef, chatBackgroundTheme, c
           />
         </div>
       ) : null}
-      {visuals.length ? <SquareFeedMedia items={visuals} onOpen={onOpenMedia} onScrollPosition={feedLayout ? syncAvatarToMedia : undefined} eager={detail} /> : null}
+      {!hasStage && visuals.length ? <SquareFeedMedia items={visuals} returnIndex={returnIndex} onVisibleIndex={onVisibleIndex} onOpen={onOpenMedia} onScrollPosition={feedLayout ? syncAvatarToMedia : undefined} eager={detail} /> : null}
       {audio ? <SquareStatementAudio key={audio.media_id} audio={audio} feedLayout={feedLayout} /> : null}
       {statement.location ? <button aria-label={statement.location.address || t("square.location")} className="square-statement-location" onClick={(event) => { event.stopPropagation(); onOpenLocation(); }} type="button"><span className="material-symbols-outlined">location_on</span><span>{statement.location.address || `${statement.location.latitude.toFixed(4)}, ${statement.location.longitude.toFixed(4)}`}</span><span className="material-symbols-outlined">chevron_right</span></button> : null}
       <footer className="square-statement-footer">
         <button className={statement.liked ? "is-liked" : ""} disabled={!canInteract} onClick={(event) => { event.stopPropagation(); onLike(); }} type="button"><span className="material-symbols-outlined">favorite</span><span>{statement.like_count || t("square.like")}</span></button>
-        <button onClick={(event) => { event.stopPropagation(); onOpen(); }} type="button">
+        <button onClick={(event) => { event.stopPropagation(); (onComment ?? onOpen)(); }} type="button">
           <span className="material-symbols-outlined">chat_bubble</span>
-          <span>{statement.comment_count ? t("square.commentsCount", { count: statement.comment_count }) : t("square.comment")}</span>
+          <span>{statement.comment_count ? statement.comment_count : t("square.comment")}</span>
         </button>
-        <button onClick={(event) => { event.stopPropagation(); onShare(); }} type="button"><span className="material-symbols-outlined">send</span><span>{t("square.share")}</span></button>
+        <button aria-label={t("square.share")} onClick={(event) => { event.stopPropagation(); onShare(); }} type="button"><span className="material-symbols-outlined">send</span></button>
+        {onSave && <button type="button" className="square-save" aria-pressed={saved} aria-label={t(saved ? 'square.unsave' : 'square.save')}
+          onClick={event => {event.stopPropagation(); onSave();}}><span className="material-symbols-outlined">bookmark</span></button>}
       </footer>
       {menuPosition && typeof document !== "undefined" ? createPortal(
         <div className="square-statement-dropdown" onClick={(event) => event.stopPropagation()} ref={menuRef} style={menuPosition}>
@@ -606,7 +613,10 @@ export default function SquarePage() {
   const [publishVerificationOpen, setPublishVerificationOpen] = useState(false);
   const [visibilitySheetOpen, setVisibilitySheetOpen] = useState(false);
   const [voiceSheetOpen, setVoiceSheetOpen] = useState(false);
-  const [gallery, setGallery] = useState<{ statement: SquareStatementDTO; index: number } | null>(null);
+  const positions = useRef(new Map<string, number>());
+  const mediaIndices = useRef(new Map<number, number>());
+  const saved = useSavedPosts(cacheScope);
+  const [savedOpen, setSavedOpen] = useState(false);
   const [chatRecordGallery, setChatRecordGallery] = useState<{ uris: string[]; index: number; metadata: Array<ImageMetadataDTO | null> } | null>(null);
   const [chatRecordVideo, setChatRecordVideo] = useState<{ uri: string; metadata: VideoMetadataDTO | null } | null>(null);
   const [chatRecordLocation, setChatRecordLocation] = useState<{
@@ -620,8 +630,7 @@ export default function SquarePage() {
   const noteDetailActive=routedStatementId!==null&&squareDetailView(location.search)==='note';
   const [noteMoreOpen,setNoteMoreOpen]=useState(false);
   useEffect(()=>setNoteMoreOpen(false),[routedStatementId,noteDetailActive]);
-  const routeState = location.state as { squareInlineFocus?: boolean; squareStatementDrawer?: boolean; squareChatRecordDraft?: { messageIds?: number[]; previewMessages?: ChatMessageDTO[]; firstPersonUserId?: number | null; text?: string } } | null;
-  const inlineRouteActive = routedStatementId !== null && !noteDetailActive && routeState?.squareInlineFocus === true;
+  const routeState = location.state as { entry?: PostEntry; mediaIndex?: number; squareStatementDrawer?: boolean; squareChatRecordDraft?: { messageIds?: number[]; previewMessages?: ChatMessageDTO[]; firstPersonUserId?: number | null; text?: string } } | null;
   const consumedChatRecordDraftRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -659,16 +668,7 @@ export default function SquarePage() {
   }, [location.pathname, location.search, navigate, routeState?.squareChatRecordDraft]);
   const [desktopWorkspace, setDesktopWorkspace] = useState(() => typeof window !== "undefined" && window.matchMedia("(min-width: 720px)").matches);
   const noteDesktopPanel=noteDetailActive&&desktopWorkspace;
-  const workspaceDetailActive=inlineRouteActive||noteDesktopPanel;
-  const [inlineStatementId, setInlineStatementId] = useState<number | null>(null);
-  const [inlineStatementExpanded, setInlineStatementExpanded] = useState(false);
-  const [inlineTransitionPhase, setInlineTransitionPhase] = useState<InlineTransitionPhase>("idle");
-  const [inlineStatementOrigin, setInlineStatementOrigin] = useState<InlineStatementOrigin | null>(null);
-  const inlineDetailPortalRef = useRef<HTMLElement | null>(null);
-  const inlineDetailDockRef = useRef<HTMLDivElement | null>(null);
-  const inlineDetailMaskRef = useRef<HTMLButtonElement | null>(null);
-  const inlineMotionRef = useRef<ReturnType<typeof animateSquareDetail> | null>(null);
-  const inlinePrepareRef = useRef<AbortController | null>(null);
+  const workspaceDetailActive = noteDesktopPanel;
   const statementCardRefs = useRef(new Map<number, HTMLElement>());
   const squareFeedScrollRef = useRef<HTMLElement | null>(null);
   const activeFeedCacheKeyRef = useRef(activeFeedCacheKey);
@@ -677,8 +677,7 @@ export default function SquarePage() {
   const feedScrollRestoreFramesRef = useRef(new Set<number>());
   const [feedScrollTopVisible, setFeedScrollTopVisible] = useState(false);
   const [feedScrollTopRight, setFeedScrollTopRight] = useState(18);
-  const inlineExpandTimerRef = useRef<number | null>(null);
-  const commentStatementId = routedStatementId ?? inlineStatementId;
+  const commentStatementId = routedStatementId;
   const [loadedDetailStatement,setLoadedDetailStatement]=useState<SquareStatementDTO|null>(null);
   const [comments, setComments] = useState<SquareStatementCommentDTO[]>([]);
   const [commentLoadError,setCommentLoadError]=useState('');
@@ -688,6 +687,12 @@ export default function SquarePage() {
   const [expandedCommentId, setExpandedCommentId] = useState<number | null>(null);
   const [commentSort, setCommentSort] = useState<"hot" | "latest">("hot");
   const [commentDraft, setCommentDraft] = useState("");
+  const drafts = useRef(new Map<number, string>());
+  useLayoutEffect(() => {
+    drafts.current.clear();
+    positions.current.clear();
+    mediaIndices.current.clear();
+  }, [cacheScope]);
   const [commentEdit, setCommentEdit] = useState<{ source: SquareStatementCommentDTO; text: string; sticker: StickerAssetDTO | null } | null>(null);
   const editingComment = commentEdit?.source.statement_id === commentStatementId ? commentEdit : null;
   const commentText = editingComment?.text ?? commentDraft;
@@ -772,11 +777,6 @@ export default function SquarePage() {
   const canSendVideo = quota?.media.video ?? (Boolean(currentUser?.official) || growthLevel >= 10);
   const activeCommentStatement = statements.find((item) => item.statement_id === commentStatementId) ?? (loadedDetailStatement?.statement_id===commentStatementId?loadedDetailStatement:null);
   const isAnonymousPostAuthor = Boolean(activeCommentStatement?.is_anonymous && activeCommentStatement.is_mine);
-  const galleryId = gallery?.statement.statement_id;
-  const galleryStatement = statements.find(item => item.statement_id === galleryId)
-    ?? (loadedDetailStatement?.statement_id === galleryId ? loadedDetailStatement : gallery?.statement);
-  const galleryMedia = galleryStatement?.media.filter(item => item.kind !== "audio") ?? [];
-  const galleryOwner = galleryStatement?.is_anonymous ? null : galleryStatement?.user;
   const profileSeed = statements.find((statement) => statement.user.user_id === profileDrawerUserId)?.user ?? null;
 
   const openUserProfile = (user: TinyUserDTO) => {
@@ -910,19 +910,6 @@ export default function SquarePage() {
     setFeedSearchOpen(false);
   };
 
-  const refreshStatementMedia = (statementId: number) => {
-    void api.getSquareStatement(statementId).then((fresh) => {
-      setStatements((current) => current.map((statement) => statement.statement_id === statementId ? fresh : statement));
-      setLoadedDetailStatement(current=>current?.statement_id===statementId?fresh:current);
-      setPinnedStatement((current) => current?.statement_id === statementId ? fresh : current);
-    }).catch(() => undefined);
-  };
-
-  const openStatementMedia = (statement: SquareStatementDTO, index: number) => {
-    setGallery({ statement, index });
-    refreshStatementMedia(statement.statement_id);
-  };
-
   const openStatementShare = (statement: SquareStatementDTO) => {
     setShareStatement(statement);
     setShareChatsLoading(true);
@@ -1031,7 +1018,7 @@ export default function SquarePage() {
     setLoading(!cached);
     setLoadingMore(false);
     setError("");
-    if (!inlineRouteActive && !inlineStatementExpanded && !noteDesktopPanel) queueFeedScrollRestore(cacheKey, savedTop);
+    if (routedStatementId === null) queueFeedScrollRestore(cacheKey, savedTop);
 
     return () => {
       cancelFeedScrollRestore();
@@ -1043,14 +1030,14 @@ export default function SquarePage() {
     };
   }, [activeFeedCacheKey, cacheScope]);
 
-  const feedDetailWasActiveRef = useRef(inlineRouteActive || inlineStatementExpanded || noteDesktopPanel);
+  const feedDetailWasActiveRef = useRef(routedStatementId !== null);
   useLayoutEffect(() => {
-    const detailActive = inlineRouteActive || inlineStatementExpanded || noteDesktopPanel;
-    if (feedDetailWasActiveRef.current && !detailActive && !desktopWorkspace) {
+    const detailActive = routedStatementId !== null;
+    if (feedDetailWasActiveRef.current && !detailActive) {
       queueFeedScrollRestore(activeFeedCacheKey, feedScrollPositionsRef.current.get(activeFeedCacheKey) ?? readTabCache<number>(cacheScope, `${activeFeedCacheKey}:scroll`)?.data ?? 0);
     }
     feedDetailWasActiveRef.current = detailActive;
-  }, [inlineRouteActive, inlineStatementExpanded, noteDesktopPanel, activeFeedCacheKey, desktopWorkspace]);
+  }, [routedStatementId, activeFeedCacheKey]);
 
   useEffect(() => {
     const scroller = squareFeedScrollRef.current;
@@ -1279,13 +1266,24 @@ export default function SquarePage() {
       api.getSquareStatement(commentStatementId, controller.signal),
       api.getSquareStatementComments(commentStatementId, { offset: 0, limit: 30, sort: commentSort }, controller.signal),
     ]).then(([statement, rows]) => {
-      if(controller.signal.aborted||!filterSquareRemoved(cacheScope,[statement]).length)return;
+      if (controller.signal.aborted) return;
+      if (!filterSquareRemoved(cacheScope, [statement]).length) {
+        setCommentLoadError(t("square.statementUnavailable"));
+        return;
+      }
       setLoadedDetailStatement(statement);
       setStatements((current) => current.map((item) => item.statement_id === statement.statement_id ? statement : item));
       setComments(rows);
       setCommentsHasMore(rows.length === 30);
     }).catch((cause) => {
-      if (!controller.signal.aborted) setCommentLoadError(cause instanceof Error ? cause.message : t("square.commentsLoadFailed"));
+      if (controller.signal.aborted) return;
+      if (cause instanceof ApiError && [403, 404, 410].includes(cause.status)) {
+        setLoadedDetailStatement(null);
+        setStatements(items => items.filter(item => item.statement_id !== commentStatementId));
+        drafts.current.delete(commentStatementId);
+        mediaIndices.current.delete(commentStatementId);
+        setCommentLoadError(t("square.statementUnavailable"));
+      } else setCommentLoadError(cause instanceof Error ? cause.message : t("square.commentsLoadFailed"));
     }).finally(() => {if(!controller.signal.aborted)setCommentsLoading(false)});
     return () => controller.abort();
   }, [commentSort, commentStatementId, commentReload, t]);
@@ -1297,90 +1295,7 @@ export default function SquarePage() {
     return () => controller.abort();
   }, [commentStatementId, session?.user.space_id, session?.user.user_id]);
 
-  const alignStatementBelowHeader = (element: HTMLElement, behavior: ScrollBehavior) => {
-    const screen = element.closest<HTMLElement>(".square-channel-page") ?? element.closest<HTMLElement>(".square-feed-screen");
-    const header = screen?.querySelector<HTMLElement>(".tab-sticky-header");
-    const headerHeight = header?.getBoundingClientRect().height ?? 0;
-    const screenStyle = screen ? window.getComputedStyle(screen) : null;
-    const screenScrolls = Boolean(screen && screen.scrollHeight > screen.clientHeight
-      && /(auto|scroll)/.test(screenStyle?.overflowY ?? ""));
-
-    if (screen && screenScrolls) {
-      const screenRect = screen.getBoundingClientRect();
-      const elementRect = element.getBoundingClientRect();
-      screen.scrollTo({
-        top: screen.scrollTop + elementRect.top - screenRect.top - headerHeight,
-        behavior,
-      });
-      return;
-    }
-
-    const elementRect = element.getBoundingClientRect();
-    window.scrollTo({
-      top: window.scrollY + elementRect.top - headerHeight,
-      behavior,
-    });
-  };
-
-  const finishInlineStatementClose = (navigateAfter: boolean) => {
-    const statementId = inlineStatementId;
-    setInlineStatementExpanded(false);
-    setInlineTransitionPhase("idle");
-    setReplyTarget(null);
-    setCommentDraft("");
-    setCommentEdit(null);
-
-    if (navigateAfter && inlineRouteActive) {
-      if (window.history.length > 1) navigate(-1);
-      else navigate({ pathname: "/app/square", search: location.search }, { replace: true });
-    }
-
-    window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
-      const card = statementId === null ? null : statementCardRefs.current.get(statementId);
-      if (desktopWorkspace && card) alignStatementBelowHeader(card, "auto");
-      setInlineStatementId(null);
-      setInlineStatementOrigin(null);
-    }));
-  };
-
-  const detailMotionNodes = (): DetailMotionNodes | null => {
-    const surface = inlineDetailPortalRef.current?.querySelector<HTMLElement>(".square-inline-statement");
-    const card = surface?.querySelector<HTMLElement>(".square-statement-card");
-    if (!surface || !card) return null;
-    return { surface, card, header: surface.querySelector(".square-inline-detail-header"), discussion: surface.querySelector(".square-inline-discussion"), dock: inlineDetailDockRef.current, mask: inlineDetailMaskRef.current };
-  };
-
-  const startInlineStatementClose = (navigateAfter: boolean) => {
-    if (!inlineStatementExpanded || inlineTransitionPhase === "closing") return;
-    if (inlineExpandTimerRef.current !== null) window.clearTimeout(inlineExpandTimerRef.current);
-    if (!desktopWorkspace) {
-      inlinePrepareRef.current?.abort();
-      const nodes = detailMotionNodes();
-      if (!nodes || inlineTransitionPhase === "preparing") {
-        finishInlineStatementClose(navigateAfter);
-        return;
-      }
-      const source = inlineStatementId === null ? null : statementCardRefs.current.get(inlineStatementId);
-      const rect = source?.getBoundingClientRect();
-      const origin = rect && rect.bottom > 0 && rect.top < window.innerHeight ? rect : null;
-      const previous = inlineMotionRef.current;
-      const motion = animateSquareDetail(nodes, origin, true, inlineTransitionPhase === "opening");
-      previous?.cancel();
-      inlineMotionRef.current = motion;
-      setInlineTransitionPhase("closing");
-      void motion.finished.then(() => finishInlineStatementClose(navigateAfter)).catch(() => undefined);
-      return;
-    }
-    setInlineTransitionPhase("closing");
-    inlineExpandTimerRef.current = window.setTimeout(() => {
-      inlineExpandTimerRef.current = null;
-      finishInlineStatementClose(navigateAfter);
-    }, 380);
-  };
-
-  const closeInlineStatement = () => startInlineStatementClose(true);
-
-  const openStatement = (statementId: number) => {
+  const openStatement = (statementId: number, entry: PostEntry = 'body', index?: number) => {
     const scroller = squareFeedScrollRef.current;
     if (scroller) {
       feedScrollPositionsRef.current.set(activeFeedCacheKey, scroller.scrollTop);
@@ -1388,35 +1303,14 @@ export default function SquarePage() {
       const card = statementCardRefs.current.get(statementId);
       if (card) writeTabCache(cacheScope, `${activeFeedCacheKey}:anchor`, { id: statementId, offset: card.getBoundingClientRect().top - scroller.getBoundingClientRect().top });
     }
-    if (inlineExpandTimerRef.current !== null) window.clearTimeout(inlineExpandTimerRef.current);
-    setInlineStatementId(statementId);
-    if (desktopWorkspace) {
-      setInlineStatementExpanded(true);
-      setInlineTransitionPhase("open");
-      setInlineStatementOrigin(null);
-      navigate({ pathname: `/app/square/statements/${statementId}`, search: location.search }, { state: { squareInlineFocus: true } });
-      window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
-        const card = statementCardRefs.current.get(statementId);
-        if (card) alignStatementBelowHeader(card, "smooth");
-      }));
-      return;
-    }
-    const sourceRect = statementCardRefs.current.get(statementId)?.getBoundingClientRect();
-    setInlineStatementOrigin(sourceRect ? { left: sourceRect.left, top: sourceRect.top, width: sourceRect.width, height: sourceRect.height } : null);
-    setInlineStatementExpanded(true);
-    setInlineTransitionPhase("preparing");
-    navigate({ pathname: `/app/square/statements/${statementId}`, search: location.search }, { state: { squareInlineFocus: true } });
+    navigate({pathname: `/app/square/statements/${statementId}`, search: squareStatementSearch(location.search, 'classic')},
+      {state: {squareStatementDrawer: true, entry, mediaIndex: index ?? mediaIndices.current.get(statementId) ?? 0}});
   };
 
   const openStatementDrawer = (statementId: number,view:'note'|'classic'='classic') => {
     navigate({ pathname: `/app/square/statements/${statementId}`, search: squareStatementSearch(location.search,view) }, { state: { squareStatementDrawer: true } });
   };
 
-  useEffect(() => () => {
-    if (inlineExpandTimerRef.current !== null) window.clearTimeout(inlineExpandTimerRef.current);
-    inlinePrepareRef.current?.abort();
-    inlineMotionRef.current?.cancel();
-  }, []);
 
   useEffect(() => {
     const query = window.matchMedia("(min-width: 720px)");
@@ -1427,61 +1321,12 @@ export default function SquarePage() {
   }, []);
 
   useLayoutEffect(() => {
-    if (inlineRouteActive && routedStatementId !== inlineStatementId) {
-      setInlineStatementId(routedStatementId);
-      setInlineStatementExpanded(true);
-      setInlineTransitionPhase("open");
-      return;
-    }
-    if (!inlineRouteActive && inlineStatementId !== null) {
-      if (inlineStatementExpanded) {
-        startInlineStatementClose(false);
-        return;
-      }
-      if (inlineExpandTimerRef.current !== null) window.clearTimeout(inlineExpandTimerRef.current);
-      inlineExpandTimerRef.current = null;
-      setInlineStatementId(null);
-      setInlineStatementOrigin(null);
-      setInlineTransitionPhase("idle");
-      setReplyTarget(null);
-      setCommentDraft("");
-      setCommentEdit(null);
-    }
-  }, [inlineRouteActive, inlineStatementExpanded, inlineStatementId, inlineTransitionPhase, routedStatementId]);
-
-  useLayoutEffect(() => {
-    if (!inlineStatementExpanded || desktopWorkspace) return;
-    document.documentElement.classList.add("square-inline-focus-open");
-    return () => document.documentElement.classList.remove("square-inline-focus-open");
-  }, [desktopWorkspace, inlineStatementExpanded]);
-
-  useLayoutEffect(() => {
-    if (!inlineStatementExpanded || desktopWorkspace || !activeCommentStatement) return;
-    const controller = new AbortController();
-    inlinePrepareRef.current = controller;
-    const nodes = detailMotionNodes();
-    if (!nodes) return;
-    void prepareDetailImages(nodes.surface, controller.signal).then(() => {
-      if (controller.signal.aborted) return;
-      const source = inlineStatementId === null ? null : statementCardRefs.current.get(inlineStatementId);
-      const motion = animateSquareDetail(nodes, source?.getBoundingClientRect() ?? inlineStatementOrigin);
-      inlineMotionRef.current?.cancel();
-      inlineMotionRef.current = motion;
-      setInlineTransitionPhase("opening");
-      void motion.finished.then(() => {
-        if (controller.signal.aborted) return;
-        setInlineTransitionPhase("open");
-        motion.cancel();
-        if (inlineMotionRef.current === motion) inlineMotionRef.current = null;
-      }).catch(() => undefined);
-    });
-    return () => {
-      controller.abort();
-      inlineMotionRef.current?.cancel();
-      inlineMotionRef.current = null;
-    };
-  }, [desktopWorkspace, inlineStatementExpanded, activeCommentStatement?.statement_id]);
-
+    setComments([]);
+    setCommentsHasMore(false);
+    setReplyTarget(null);
+    setCommentDraft(commentStatementId ? drafts.current.get(commentStatementId) ?? '' : '');
+    setCommentLoadError('');
+  }, [commentStatementId, cacheScope]);
   const sendComment = async (sticker: StickerAssetDTO | null = null) => {
     const content = commentText.trim();
     if (!activeCommentStatement || commentStatementId === null || (!content && !sticker) || commentSending) return;
@@ -1515,6 +1360,7 @@ export default function SquarePage() {
         : statement;
       setStatements((current) => current.map(increment));
       setLoadedDetailStatement((current) => current && increment(current));
+      drafts.current.delete(commentStatementId);
       setCommentDraft("");
       setReplyTarget(null);
       setCommentEmojiOpen(false);
@@ -1955,12 +1801,17 @@ export default function SquarePage() {
   const toggleStatementLike = async (statement: SquareStatementDTO) => {
     if (!canPublish) return;
     const liked = !statement.liked;
-    setStatements((current) => current.map((item) => item.statement_id === statement.statement_id ? { ...item, liked, like_count: Math.max(0, item.like_count + (liked ? 1 : -1)) } : item));
+    const apply = (change: Pick<SquareStatementDTO, 'liked' | 'like_count'>) => {
+      const update = (item: SquareStatementDTO) => item.statement_id === statement.statement_id ? {...item, ...change} : item;
+      setStatements(items => items.map(update));
+      setLoadedDetailStatement(item => item && update(item));
+    };
+    apply({liked, like_count: Math.max(0, statement.like_count + (liked ? 1 : -1))});
     try {
       const result = await api.setSquareStatementLike(statement.statement_id, liked);
-      setStatements((current) => current.map((item) => item.statement_id === statement.statement_id ? { ...item, ...result } : item));
+      apply(result);
     } catch {
-      setStatements((current) => current.map((item) => item.statement_id === statement.statement_id ? statement : item));
+      apply({liked: statement.liked, like_count: statement.like_count});
     }
   };
 
@@ -2104,7 +1955,11 @@ export default function SquarePage() {
             onChange={(value) => {
               const text = value.slice(0, MAX_TEXT_LENGTH);
               if (editingComment) setCommentEdit((current) => current && { ...current, text });
-              else setCommentDraft(text);
+              else {
+                setCommentDraft(text);
+                if (commentStatementId && text) drafts.current.set(commentStatementId, text);
+                else if (commentStatementId) drafts.current.delete(commentStatementId);
+              }
             }}
             onMentionQueryChange={setCommentMentionSearch}
             onSelectFirstMention={() => {
@@ -2154,19 +2009,17 @@ export default function SquarePage() {
     if (media.length === 1) return 390;
     return statement.text.length > 80 ? 250 : 190;
   };
-  const renderFeedStatement = (statement: SquareStatementDTO, inDetail = false, panelActive = true) => {
-    const focused = panelActive && inlineStatementId === statement.statement_id && (desktopWorkspace || inDetail);
-    return <Fragment>
-      <div className={`square-inline-statement${focused ? " is-focused" : ""}${focused && inlineStatementExpanded && !desktopWorkspace ? ` is-expanded is-${inlineTransitionPhase}` : ""}`}>
-        {focused && inlineStatementExpanded && !desktopWorkspace ? <header className="square-inline-detail-header" onClick={(event) => event.stopPropagation()}>
-          <DrawerDismissButton onClick={closeInlineStatement} />
-          <strong>{t("square.statementDetail")}</strong>
-          <span aria-hidden="true" />
-        </header> : null}
-        <StatementCard detail={inDetail} preserveFeedLayout={inDetail && !desktopWorkspace} canInteract={canPublish} cardRef={inDetail ? undefined : panelActive ? (node) => { if (node) statementCardRefs.current.set(statement.statement_id, node); else statementCardRefs.current.delete(statement.statement_id); } : undefined} chatBackgroundTheme={currentUser?.chat_background_theme} chatBackgroundUri={currentUser?.chat_background_uri} onDelete={() => setDeleteStatementId(statement.statement_id)} onEdit={() => openStatementEditor(statement)} onHistory={() => setStatementHistoryId(statement.statement_id)} onLike={() => void toggleStatementLike(statement)} onMute={() => setMuteStatement(statement)} onOpen={() => { if (!focused) openStatement(statement.statement_id); }} onOpenChatImage={(uris, index, metadata = []) => setChatRecordGallery({ uris, index, metadata })} onOpenChatVideo={(uri, metadata) => setChatRecordVideo({ uri, metadata })} onOpenMedia={(index) => openStatementMedia(statement, index)} onOpenLocation={() => statement.location && setChatRecordLocation({ location: statement.location, owner: statement.user })} onOpenProfile={() => openUserProfile(statement.user)} onPin={() => void toggleStatementPinned(statement)} onShare={() => openStatementShare(statement)} statement={statement} />
-        {focused && inlineStatementExpanded && !desktopWorkspace ? <div className="square-inline-discussion">{discussionContent}</div> : null}
-      </div>
-    </Fragment>;
+  const renderFeedStatement = (statement: SquareStatementDTO, inDetail = false, panelActive = true,
+    hasStage = false, showComments?: () => void) => {
+    const id = statement.statement_id;
+    return <div className="square-inline-statement">
+
+        <StatementCard detail={inDetail} hasStage={hasStage} saved={saved.ids.includes(id)}
+          onSave={() => saved.toggle(id)} onComment={inDetail ? showComments : () => openStatement(id, 'comment')}
+          returnIndex={mediaIndices.current.get(id)} onVisibleIndex={index => mediaIndices.current.set(id, index)}
+          canInteract={canPublish} cardRef={inDetail ? undefined : panelActive ? (node) => { if (node) statementCardRefs.current.set(statement.statement_id, node); else statementCardRefs.current.delete(statement.statement_id); } : undefined} chatBackgroundTheme={currentUser?.chat_background_theme} chatBackgroundUri={currentUser?.chat_background_uri} onDelete={() => setDeleteStatementId(statement.statement_id)} onEdit={() => openStatementEditor(statement)} onHistory={() => setStatementHistoryId(statement.statement_id)} onLike={() => void toggleStatementLike(statement)} onMute={() => setMuteStatement(statement)} onOpen={() => openStatement(id)} onOpenChatImage={(uris, index, metadata = []) => setChatRecordGallery({ uris, index, metadata })} onOpenChatVideo={(uri, metadata) => setChatRecordVideo({ uri, metadata })} onOpenMedia={(index) => openStatement(id, 'media', index)} onOpenLocation={() => statement.location && setChatRecordLocation({ location: statement.location, owner: statement.user })} onOpenProfile={() => openUserProfile(statement.user)} onPin={() => void toggleStatementPinned(statement)} onShare={() => openStatementShare(statement)} statement={statement} />
+
+      </div>;
   };
 
   const closeStatementDrawer = () => {
@@ -2204,7 +2057,7 @@ export default function SquarePage() {
   const exploreTabLabel = t("square.feedAll");
   const friendsTabLabel = t("square.feedFriends");
   const handleChannelScroll=(event:ReactUIEvent<HTMLElement>)=>{
-    if (inlineStatementId !== null || workspaceDetailActive || inlineStatementExpanded) return;
+    if (routedStatementId !== null) return;
     const top=event.currentTarget.scrollTop;
     setFeedScrollTopVisible(top>320);
     if(!isFeedTab||pendingFeedScrollRestoreRef.current?.key===activeFeedCacheKey)return;
@@ -2220,7 +2073,7 @@ export default function SquarePage() {
           selectFeedTab(channel === 'explore' ? 'all' : 'friends');
           setChooseEntry(false);
         }} />
-      <div className={`square-desktop-workspace is-square${workspaceDetailActive ? " has-selection" : ""}`}>
+      <div className={`square-desktop-workspace is-square${workspaceDetailActive ? " has-selection" : isFeedTab ? " is-reading-feed" : ""}`}>
       <main
         className="list-screen square-feed-screen is-square-workspace is-channel-pager"
       >
@@ -2233,18 +2086,19 @@ export default function SquarePage() {
               <button aria-label={freshLabel(activityTabLabel, activitiesFresh)} aria-selected={activityTab} className={activityTab?"is-active":""} onClick={() => selectFeedTab("activities")} role="tab" type="button">{activityTabLabel}{activitiesFresh ? <span className="square-fresh-dot" aria-hidden="true" /> : null}</button>
               {features.squareExploreEnabled ? <button aria-label={freshLabel(exploreTabLabel, feedFresh.all)} aria-selected={isFeedTab && feedMode === "all"} className={isFeedTab && feedMode === "all" ? "is-active" : ""} onClick={() => selectFeedTab("all")} role="tab" type="button">{exploreTabLabel}{feedFresh.all ? <span className="square-fresh-dot" aria-hidden="true" /> : null}</button> : null}
               <button aria-label={freshLabel(friendsTabLabel, feedFresh.friends)} aria-selected={isFeedTab && feedMode === "friends"} className={isFeedTab && feedMode === "friends" ? "is-active" : ""} onClick={() => selectFeedTab("friends")} role="tab" type="button">{friendsTabLabel}{feedFresh.friends ? <span className="square-fresh-dot" aria-hidden="true" /> : null}</button>
+              <button type="button" aria-haspopup="dialog" onClick={() => setSavedOpen(true)}>{t('square.saved')}</button>
               <button aria-selected={isFeedTab && feedMode === "mine"} className={isFeedTab && feedMode === "mine" ? "is-active" : ""} onClick={() => { setSpecialChannel(null); setFeedMode("mine"); }} role="tab" type="button">{t("square.feedMine")}</button>
               {profileFeedUserId ? <span className={`square-feed-user-tab${isFeedTab && feedMode === "user" ? " is-active" : ""}`}><button aria-selected={isFeedTab && feedMode === "user"} onClick={() => { setSpecialChannel(null); setFeedMode("user"); }} role="tab" title={profileFeedUserName} type="button">{profileFeedUserName}</button><button aria-label={t("square.closeUserFeed", { name: profileFeedUserName })} className="square-feed-user-close" onClick={() => { const next = new URLSearchParams(searchParams); next.delete("user_id"); next.delete("user_name"); setSearchParams(next, { replace: true }); setFeedMode(current=>current==='user'?'friends':current); }} type="button"><span className="material-symbols-outlined">close</span></button></span> : null}
             </div>
           </div>
         </SquareFeedHeader>
-        <SquareChannelPager channels={squareChannels} current={currentChannel} onSelect={selectFeedTab} enabled={routedStatementId===null&&!inlineStatementExpanded}>
+        <SquareChannelPager channels={squareChannels} current={currentChannel} onSelect={selectFeedTab} enabled={routedStatementId===null}>
         {squareChannels.map((channel,index)=>{
           const isStatementChannel = channel !== "medals" && channel !== "activities";
           const pageCacheKey=isStatementChannel ? squareFeedCacheKey(channel,profileFeedUserId,selectedFeedDate,selectedFeedKeyword,selectedFeedFrom,selectedFeedTo) : `square:${channel}-feed`;
           const active=channel===currentChannel;
           return <SquareChannelPage key={`${cacheScope}:${channel}:${channel==='user'?profileFeedUserId:''}`} mode={channel} label={channel==='user'?profileFeedUserName:channel === 'medals' ? medalsTabLabel : channel === 'activities' ? activityTabLabel : channel === 'all' ? exploreTabLabel : channel === 'friends' ? friendsTabLabel : t('square.feedMine')} cacheKey={pageCacheKey} scope={cacheScope} active={active} preload={Math.abs(index-squareChannels.indexOf(currentChannel))<=1} activeRoot={squareFeedScrollRef}
-            activeState={active&&isStatementChannel&&statementsFeedKey===pageCacheKey?{items:statements,loading,loadingMore,hasMore,error}:null} settled={!syncing&&!loading} rememberScroll={inlineStatementId===null&&!workspaceDetailActive&&!inlineStatementExpanded}
+            activeState={active&&isStatementChannel&&statementsFeedKey===pageCacheKey?{items:statements,loading,loadingMore,hasMore,error}:null} settled={!syncing&&!loading} rememberScroll={routedStatementId===null}
             params={{date:selectedFeedDate??undefined,date_from:selectedFeedFrom??undefined,date_to:selectedFeedTo??undefined,keyword:selectedFeedKeyword||undefined,scope:channel==='friends'||channel==='mine'?channel:'all',user_id:channel==='user'?profileFeedUserId??undefined:undefined}} onScroll={handleChannelScroll}>
             {view=>{
               const {items:statements,loading,loadingMore,hasMore,error,mode:feedMode,scrollRef}=view;
@@ -2337,7 +2191,7 @@ export default function SquarePage() {
               scrollRef={scrollRef}
               renderItem={(statement) => renderFeedStatement(statement,false,view.active)}
           />
-          {hasMore && statements.length && !inlineStatementExpanded ? <div aria-label={loadingMore ? t("common.loading") : undefined} className={`square-feed-sentinel${loadingMore ? " is-loading" : ""}`} ref={view.active?squareLoadMoreRef:undefined}>{loadingMore ? <span className="composer-sticker-loading" /> : null}</div> : null}
+          {hasMore && statements.length && routedStatementId === null ? <div aria-label={loadingMore ? t("common.loading") : undefined} className={`square-feed-sentinel${loadingMore ? " is-loading" : ""}`} ref={view.active?squareLoadMoreRef:undefined}>{loadingMore ? <span className="composer-sticker-loading" /> : null}</div> : null}
         </div>:null}
         </div>;
             }}
@@ -2357,34 +2211,13 @@ export default function SquarePage() {
           }}
           portal
           style={{ "--square-feed-scroll-top-right": `${feedScrollTopRight}px` } as CSSProperties}
-          visible={feedScrollTopVisible && (!inlineStatementExpanded || desktopWorkspace)}
+          visible={feedScrollTopVisible && routedStatementId === null}
         />
       </main>
       <aside className="square-desktop-detail-pane" aria-label={t("square.statementDetail")}>
-        {noteDesktopPanel?noteDetailContent:inlineRouteActive && activeCommentStatement ? <section className="square-desktop-detail-card">
-          <header className="square-desktop-detail-header">
-            <strong className="native-panel-title">{t("square.statementDetail")}</strong>
-            <DrawerDismissButton onClick={closeInlineStatement} />
-          </header>
-          <div className="square-desktop-detail-scroll">
-            <div className="native-current-statement">{desktopWorkspace ? renderFeedStatement(activeCommentStatement, true) : null}</div>
-            {discussionContent}
-          </div>
-          {commentComposer}
-        </section> : <section className="square-desktop-detail-empty">
-          <span className="material-symbols-outlined">forum</span>
-          <strong>{t("square.desktopSelectStatement")}</strong>
-          <p>{t("square.desktopSelectStatementHint")}</p>
-        </section>}
+        {noteDesktopPanel ? noteDetailContent : null}
       </aside>
       </div>
-      {inlineStatementExpanded && !desktopWorkspace && typeof document !== "undefined" ? createPortal(<>
-        <button aria-label={t("common.close")} className={`square-inline-focus-mask is-${inlineTransitionPhase}`} onClick={closeInlineStatement} ref={inlineDetailMaskRef} type="button" />
-        <section className="square-statement-feed square-inline-detail-portal" ref={inlineDetailPortalRef}>
-          {activeCommentStatement ? <Fragment key={activeCommentStatement.statement_id}>{renderFeedStatement(activeCommentStatement, true)}</Fragment> : <ContentLoader label={t("common.loading")} rows={2} />}
-        </section>
-        <div className={`square-inline-comment-dock is-${inlineTransitionPhase}`} ref={inlineDetailDockRef}>{commentComposer}</div>
-      </>, document.body) : null}
       <SideDrawer historyKey="square-notifications" onRouteOpen={() => setNotificationDrawerOpen(true)} onClose={() => setNotificationDrawerOpen(false)} open={notificationDrawerOpen} title={t("square.notifications")}>
         <div className="square-notification-list">
           {!notificationEvents.length ? <QuietState icon="notifications_none" title={t("square.noNotifications")} /> : notificationEvents.map((event) => {
@@ -2526,17 +2359,15 @@ export default function SquarePage() {
         ...(activeCommentStatement.can_mute?[{key:'mute',label:t('square.muteAuthor'),icon:<span className="material-symbols-outlined">voice_over_off</span>,onSelect:()=>setMuteStatement(activeCommentStatement)}]:[]),
         ...(activeCommentStatement.can_delete?[{key:'delete',label:t('common.delete'),danger:true,icon:<span className="material-symbols-outlined">delete</span>,onSelect:()=>setDeleteStatementId(activeCommentStatement.statement_id)}]:[])
       ]:[]}/>
-      <SideDrawer className="square-statement-detail-drawer" historyMode="route" onClose={closeStatementDrawer} open={routedStatementId !== null && !inlineRouteActive && !noteDetailActive} title={t("square.statementDetail")}>
-        <div className="square-comments-drawer">
-          <div className="square-comments-scroll">
-            <div className="square-statement-detail-stage">
-              {activeCommentStatement ? <StatementCard canInteract={canPublish} chatBackgroundTheme={currentUser?.chat_background_theme} chatBackgroundUri={currentUser?.chat_background_uri} detail onDelete={() => setDeleteStatementId(activeCommentStatement.statement_id)} onEdit={() => openStatementEditor(activeCommentStatement)} onHistory={() => setStatementHistoryId(activeCommentStatement.statement_id)} onLike={() => void toggleStatementLike(activeCommentStatement)} onMute={() => setMuteStatement(activeCommentStatement)} onOpen={() => undefined} onOpenChatImage={(uris, index, metadata = []) => setChatRecordGallery({ uris, index, metadata })} onOpenChatVideo={(uri, metadata) => setChatRecordVideo({ uri, metadata })} onOpenMedia={(index) => openStatementMedia(activeCommentStatement, index)} onOpenLocation={() => activeCommentStatement.location && setChatRecordLocation({ location: activeCommentStatement.location, owner: activeCommentStatement.user })} onOpenProfile={() => openUserProfile(activeCommentStatement.user)} onPin={() => void toggleStatementPinned(activeCommentStatement)} onShare={() => openStatementShare(activeCommentStatement)} statement={activeCommentStatement} /> : null}
-            </div>
-            {discussionContent}
-          </div>
-          {commentComposer}
-        </div>
-      </SideDrawer>
+      {routedStatementId !== null && !noteDetailActive && <SquarePostReader key={routedStatementId}
+        statement={activeCommentStatement} entry={routeState?.entry ?? 'body'} start={routeState?.mediaIndex ?? 0}
+        positions={positions.current} onIndex={index => mediaIndices.current.set(routedStatementId, index)}
+        onClose={closeStatementDrawer} onShare={() => activeCommentStatement && openStatementShare(activeCommentStatement)}
+        canInteract={canPublish} onLike={() => activeCommentStatement && void toggleStatementLike(activeCommentStatement)}
+        renderPost={(hasStage, onComment) => activeCommentStatement && renderFeedStatement(activeCommentStatement, true, false, hasStage, onComment)}
+        discussion={discussionContent} composer={commentComposer} error={commentLoadError} retry={() => setCommentReload(n => n + 1)}/>}
+      <SquareSavedPosts open={savedOpen} onClose={() => setSavedOpen(false)} ids={saved.ids} onRemove={saved.toggle}
+        onOpen={id => {setSavedOpen(false); openStatement(id);}}/>
       {qqProfileUser ? <QqUserDialog onClose={() => setQqProfileUser(null)} user={qqProfileUser} /> : null}
 
       <ConfirmDialog
@@ -2570,15 +2401,6 @@ export default function SquarePage() {
           />
         ) : null}
       </SideDrawer>
-      {gallery && galleryMedia.length ? <MediaLightbox index={gallery.index} items={galleryMedia.map(item => ({
-        id: item.media_id, uri: item.uri, kind: item.kind === "video" ? "video" : "image", posterUri: item.thumbnail_uri,
-        width: item.metadata?.pixel_width, height: item.metadata?.pixel_height, owner: galleryOwner, createdAt: galleryStatement?.created_at,
-        imageMetadata: item.kind === "image" ? item.metadata : undefined,
-        detail: item.kind === "video" && item.metadata?.status === 1
-          ? <MediaMetadataPanel kind="video" metadata={item.metadata} owner={galleryOwner} /> : undefined,
-        downloadLabel: formatImageFileSize(item.metadata?.file_size),
-      }))} onClose={() => setGallery(null)} onIndexChange={index => setGallery(current => current ? {...current, index} : null)}
-        onForward={() => {setGallery(null); if (galleryStatement) openStatementShare(galleryStatement);}} /> : null}
       {chatRecordGallery ? <MediaLightbox altPrefix={t("square.photo")} index={chatRecordGallery.index} items={chatRecordGallery.uris.map((uri, index) => ({ uri, kind: "image" as const, width: chatRecordGallery.metadata[index]?.pixel_width, height: chatRecordGallery.metadata[index]?.pixel_height, imageMetadata: chatRecordGallery.metadata[index], downloadLabel: formatImageFileSize(chatRecordGallery.metadata[index]?.file_size) }))} onClose={() => setChatRecordGallery(null)} onIndexChange={(index) => setChatRecordGallery((current) => current ? { ...current, index } : null)} /> : null}
       {chatRecordVideo ? <MediaLightbox index={0} items={[{ uri: chatRecordVideo.uri, kind: "video", width: chatRecordVideo.metadata?.pixel_width, height: chatRecordVideo.metadata?.pixel_height, detail: <MediaMetadataPanel kind="video" metadata={chatRecordVideo.metadata} />, downloadLabel: formatImageFileSize(chatRecordVideo.metadata?.file_size) }]} onClose={() => setChatRecordVideo(null)} onIndexChange={() => undefined} /> : null}
       <ConfirmDialog busy={mutingAuthor} confirmDisabled={!muteReason.trim()} confirmLabel={t("square.confirmMute")} description={t("square.muteAuthorHint")} onClose={() => { if (!mutingAuthor) setMuteStatement(null); }} onConfirm={() => void confirmMuteStatementAuthor()} open={muteStatement !== null} title={t("square.muteAuthorTitle")} warning>
