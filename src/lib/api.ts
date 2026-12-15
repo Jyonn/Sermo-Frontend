@@ -1774,11 +1774,12 @@ export const api = {
     });
   },
 
-  refreshExternalMedia(preview_id: number, force = false, confirmed=false, expectedScope?: string) {
+  refreshExternalMedia(preview_id: number, force = false, confirmed=false, expectedScope?: string,
+                       options?: {background: true; parse_revision?: string}) {
     return request<LinkPreviewDTO & { supported?: boolean; refreshed?: boolean }>("/messages/external-media-preview/refresh", {
       method: "POST",
       auth: true,
-      body: { preview_id, force, confirmed },
+      body: { preview_id, force, confirmed, ...options },
       expectedScope,
     });
   },

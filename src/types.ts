@@ -1256,6 +1256,9 @@ export type ActivityCatalogItem = Omit<ActivityCardSummary, "active"> & Pick<Act
 };
 
 export interface LinkPreviewDTO {
+  parse_state?: 'unparsed' | 'parsing' | 'expired' | 'refreshing' | 'ready';
+  parse_revision?: string;
+  media_expires_at?: number | null;
   parsing?: boolean;
   parse_error?: 'vip_required' | 'weekly_limit' | 'provider_unavailable' | 'unavailable' | 'confirmation_required';
   requires_parse?:boolean;
@@ -1272,6 +1275,8 @@ export interface LinkPreviewDTO {
 }
 
 export interface SocialMediaDataDTO {
+  width?: number;
+  height?: number;
   provider: "douyin_gallery" | "xiaohongshu_gallery" | "xiaohongshu_video";
   title: string;
   author?: string;
@@ -1298,6 +1303,7 @@ export interface StillfolioCollectionDTO {
 
 export interface DouyinVideoDataDTO {
   provider: "douyin_video";
+  cover_url?: string;
   video_id: string;
   title: string;
   author?: string;

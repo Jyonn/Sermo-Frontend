@@ -1,19 +1,19 @@
 {
-  "id": "2026.12.15.3",
+  "id": "2026.12.15.4",
   "publishedAt": "2026-12-15",
   "locales": {
     "zh-CN": {
-      "title": "新上传的视频默认 720p",
+      "title": "抖音和小红书分享更好用了",
       "items": [
-        "聊天和广场新上传的高清视频按短边 720 像素等比压缩，修复部分竖拍视频变成 404p 的问题。",
-        "低于 720p 的视频保留原分辨率。"
+        "分享视频和图文时，卡片会显示解析进度。已有封面和标题会在刷新时保留。",
+        "媒体地址失效后，可在卡片上重新解析或直接打开原链接。"
       ]
     },
     "en": {
-      "title": "720p by default for new videos",
+      "title": "Smoother Douyin and RedNote previews",
       "items": [
-        "New HD videos in chats and Square keep their proportions at 720 pixels on the short side. This fixes some portrait videos playing at 404p.",
-        "Videos below 720p keep their original resolution."
+        "Shared videos and galleries show progress and keep their cover and title visible during refreshes.",
+        "When media expires, refresh it on the card or open the original link."
       ]
     }
   }

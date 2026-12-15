@@ -1,4 +1,6 @@
 {
+  "link.parse.refresh": "Refresh",
+  "link.parse.retry": "Retry",
   "lab.exportRecords": "Export",
   "lab.exportTitle": "Export filtered records ({{count}})",
   "lab.exportHint": "Includes all matching rows, even those not yet expanded. Receipts, attachments and review notes are excluded.",

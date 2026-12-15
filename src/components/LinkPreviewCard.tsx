@@ -59,10 +59,10 @@ export const LinkPreviewCard=memo(function LinkPreviewCard({preview,url='',messa
     setUpdated({key,value:next,source:preview});
   },[key,preview]);
   useEffect(()=>{
-    if(key&&preview?.status==='ready'&&!cardPreviews.get(key)){
+    if(!social&&key&&preview?.status==='ready'&&!cardPreviews.get(key)){
       cardPreviews.remember(key,{value:preview,validUntil:performance.now()+READY_PREVIEW_TTL});
     }
-  },[key,preview]);
+  },[key,preview,social]);
   useEffect(()=>{
     if(!root)return;
     const observer=new IntersectionObserver(([entry])=>setVisible(entry.isIntersecting),{rootMargin:'160px'});
@@ -70,7 +70,7 @@ export const LinkPreviewCard=memo(function LinkPreviewCard({preview,url='',messa
     return()=>observer.disconnect();
   },[root]);
   useEffect(()=>{
-    if(!active||(!visible&&!hasCachedPreview)||!key||drop||monifa||pagora||!waiting)return;
+    if(social||!active||(!visible&&!hasCachedPreview)||!key||drop||monifa||pagora||!waiting)return;
     let cancelled=false,attempts=0,timer:ReturnType<typeof setTimeout>|undefined;
     const poll=async()=>{
       try{
@@ -78,7 +78,6 @@ export const LinkPreviewCard=memo(function LinkPreviewCard({preview,url='',messa
         if(cancelled)return;
         acceptPreview(next);
         if(next.status!=='pending'&&!next.parsing)return;
-        if(social)attempts=0;
       }catch{if(cancelled)return}
       if(++attempts<40)timer=setTimeout(()=>void poll(),2000);
     };
@@ -91,8 +90,8 @@ export const LinkPreviewCard=memo(function LinkPreviewCard({preview,url='',messa
     if(drop)return <DropDiaryCard url={drop}/>;
     if(monifa)return <MonifaOtpCard key={key} url={monifa}/>;
     if(pagora)return <PagoraShareCard key={pagora.url} {...pagora} bookSharer={bookSharer}/>;
-    if(social)return <SocialLinkPreview key={key} preview={resolved} url={currentUrl} rootRef={setRoot} onPreviewChange={acceptPreview}
-      parsing={pending||sending} fitMedia={fitMedia} embeddedCover={presentation==='cover'} {...chatMedia}/>;
+    if(social)return <SocialLinkPreview key={key} preview={incoming} url={isSocialUrl(referenceUrl)?referenceUrl:currentUrl} rootRef={setRoot}
+      visible={active&&visible} sending={sending} scope={scope} fitMedia={fitMedia} embeddedCover={presentation==='cover'} {...chatMedia}/>;
     const data=resolved?.provider_data;
     if(resolved?.status==='ready'){
       if(presentation==='cover'&&isMusicData(data))return <SquareMusicCover music={data} uri={data.cover_url||resolved.image_url||null} source={musicSource}/>;

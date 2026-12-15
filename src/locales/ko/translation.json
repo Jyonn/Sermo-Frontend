@@ -1,4 +1,6 @@
 {
+  "link.parse.refresh": "다시 분석",
+  "link.parse.retry": "재시도",
   "researchChronelle.schedule": "일정표",
   "researchChronelle.addMembers": "멤버 추가",
   "researchChronelle.overlayCount": "{{count}}명",

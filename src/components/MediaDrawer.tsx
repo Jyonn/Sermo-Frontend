@@ -547,7 +547,7 @@ function MediaDrawerContent({
                   rememberSize(entry, position, event.currentTarget.naturalWidth, event.currentTarget.naturalHeight);
                   if (active && !fixedFitImage && !editor) media.ready();
                 }}
-                onError={active ? fixedFitImage?.onError ?? (editor ? () => setFailed(true) : media.fail) : undefined} /> : null}
+                onError={active ? fixedFitImage?.onError ?? (editor ? () => setFailed(true) : entry.onPlaybackError ?? media.fail) : undefined} /> : null}
               {!entryImage && (!active || !src) && entry.posterUri ? <img className="media-drawer-canvas" alt="" src={entry.posterUri}
                 draggable={false} referrerPolicy={entry.referrerPolicy}
                 onLoad={entry.width && entry.height ? undefined : event => rememberSize(entry, position, event.currentTarget.naturalWidth, event.currentTarget.naturalHeight)} /> : null}

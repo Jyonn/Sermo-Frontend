@@ -1,4 +1,6 @@
 {
+  "link.parse.refresh": "Actualizar",
+  "link.parse.retry": "Reintentar",
   "researchChronelle.schedule": "Calendario",
   "researchChronelle.addMembers": "Añadir miembros",
   "researchChronelle.overlayCount": "{{count}} pers.",

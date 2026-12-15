@@ -1,4 +1,6 @@
 {
+  "link.parse.refresh": "再解析",
+  "link.parse.retry": "再試行",
   "researchChronelle.schedule": "カレンダー",
   "researchChronelle.addMembers": "メンバーを追加",
   "researchChronelle.overlayCount": "{{count}}人",

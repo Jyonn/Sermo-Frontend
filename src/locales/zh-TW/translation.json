@@ -1,4 +1,6 @@
 {
+  "link.parse.refresh": "重新解析",
+  "link.parse.retry": "重試",
   "researchChronelle.linkPreview": "網頁連結",
   "researchChronelle.fileNoPreview": "可在新視窗開啟此檔案",
   "researchChronelle.openFile": "開啟檔案",

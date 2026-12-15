@@ -1,4 +1,6 @@
 {
+  "link.parse.refresh": "重新解析",
+  "link.parse.retry": "重试",
   "lab.exportRecords": "导出",
   "lab.exportTitle": "导出筛选结果 · {{count}} 条",
   "lab.exportHint": "包含当前筛选下所有记录，包括尚未展开的部分。不含凭证、附件和审核意见。",

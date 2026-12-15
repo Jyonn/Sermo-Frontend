@@ -1,77 +1,110 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import type {LinkPreviewDTO} from '../types';
-import {api} from '../lib/api';
 import {useI18n} from '../lib/language';
 import {PlatformMediaCard} from './PlatformMediaCard';
 import {ConfirmDialog} from './ConfirmDialog';
 import {MediaLightbox, type MediaLightboxItem} from './ImageLightbox';
 import {isDouyinVideoData} from './DouyinVideoPreview';
 import {isSocialMediaData} from './SocialMediaPreview';
-import {hasSocialShareMetadata, isRepeatedShareText, socialShareTitle} from '../lib/socialSharePresentation';
+import {hasSocialShareMetadata, isRepeatedShareText, socialSharePlatform, socialShareTitle, socialState} from '../lib/socialSharePresentation';
+import {useSocialPreview} from '../lib/useSocialPreview';
 import {naturalMediaRatio} from '../lib/squareNoteMedia';
 import './SocialLinkPreview.css';
 
-/** Opening, playing cached media and paid resolution are three separate actions. */
-export function SocialLinkPreview({preview:current,url,rootRef,onPreviewChange,parsing=false,fitMedia=false,embeddedCover=false,chatPreview,onReply}:{
-  preview:LinkPreviewDTO|null;url:string;fitMedia?:boolean;embeddedCover?:boolean;
-  rootRef:(node:HTMLDivElement|null)=>void;onPreviewChange:(preview:LinkPreviewDTO)=>void;parsing?:boolean;
-  chatPreview?:boolean;onReply?:()=>void;
-}){
-  const {t}=useI18n(),[open,setOpen]=useState(false),[confirm,setConfirm]=useState(false),[busy,setBusy]=useState(false),[failed,setFailed]=useState(false),[notice,setNotice]=useState(''),[index,setIndex]=useState(0);
-  const mounted=useRef(true),generation=useRef(0);
-  useEffect(()=>{mounted.current=true;return()=>{mounted.current=false;generation.current++}},[]);
-  const data=current?.provider_data;
-  const media=data&&(isDouyinVideoData(data)||isSocialMediaData(data))?data:null;
-  const dy=(media?.provider||'').startsWith('douyin')||url.includes('douyin.com');
-  const source=t(dy?'social.douyin':'social.xiaohongshu'),logo=dy?'/icons/douyin-logo.svg':'/icons/xiaohongshu-logo.png';
-  const historyKey=useRef(`social-detail-${current?.preview_id || (dy ? 'douyin' : 'xiaohongshu')}`);
-  const gallery=media&&'images' in media&&Array.isArray(media.images)?media.images:[];
-  const video=media&&'video_url' in media&&typeof media.video_url==='string'?media.video_url:'';
-  const aspectRatio = media && 'width' in media ? naturalMediaRatio(media.width, media.height) : null;
-  const previewTitle=socialShareTitle(current),title=previewTitle || t('link.preview');
-  const author=media?.author||'',cover=current?.image_url||(media&&'cover_url' in media?media.cover_url:undefined),canonical=current?.url||url;
-  const hasMetadata=hasSocialShareMetadata(current);
-  const inProgress=busy||parsing;
-  const ask=()=>{if(inProgress)return;setNotice('');setConfirm(true)};
-  const resolve=async()=>{
-    if(inProgress)return;
-    setBusy(true);const attempt=++generation.current;
-    try{
-      const reference=current?.preview_id?current:await api.resolveExternalMedia(url);
-      if(!reference?.preview_id)throw Error('unavailable');
-      const result=await api.refreshExternalMedia(reference.preview_id,true,true);
-      if(!mounted.current||attempt!==generation.current)return;
-      onPreviewChange(result);setConfirm(false);
-      if(result.parse_error){setNotice(t(`link.parse.${result.parse_error}`));setFailed(true)}
-      else{setFailed(false);setNotice('')}
-    }catch{if(mounted.current)setNotice(t('link.parse.unavailable'))}
-    finally{if(mounted.current&&attempt===generation.current)setBusy(false)}
+export function SocialLinkPreview({preview, url, rootRef, sending, visible, scope, fitMedia, embeddedCover, chatPreview, onReply}: {
+  preview: LinkPreviewDTO | null; url: string; scope: string; sending: boolean; visible: boolean;
+  fitMedia?: boolean; embeddedCover?: boolean; rootRef: (node: HTMLDivElement | null) => void;
+  chatPreview?: boolean; onReply?: () => void;
+}) {
+  const {t} = useI18n();
+  const [open, setOpen] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const [index, setIndex] = useState(0);
+  const [failedRevision, setFailedRevision] = useState<string>();
+  const {current, busy, resolve, notice, now} = useSocialPreview(preview, url, scope, visible || open, sending);
+  const data = current?.provider_data;
+  const media = data && (isDouyinVideoData(data) || isSocialMediaData(data)) ? data : null;
+  const dy = socialSharePlatform(new URL(url)) === 'douyin';
+  const source = t(dy ? 'social.douyin' : 'social.xiaohongshu');
+  const logo = dy ? '/icons/douyin-logo.svg' : '/icons/xiaohongshu-logo.png';
+  const historyKey = useRef(`social-detail-${current?.preview_id || source}`);
+  const gallery = media && 'images' in media && Array.isArray(media.images) ? media.images : [];
+  const video = media?.video_url || '';
+  const cover = current?.image_url || media?.cover_url;
+  const author = media?.author || (data && 'author' in data && typeof data.author === 'string' ? data.author : '');
+  const previewTitle = socialShareTitle(current);
+  const title = previewTitle || current?.description || source;
+  const revision = current?.parse_revision || video || gallery[0] || '';
+  const failed = revision === failedRevision;
+  const state = socialState(current, Boolean(video || gallery.length) && !failed, busy, now);
+  const progress = state === 'parsing' || state === 'refreshing';
+  const ready = state === 'ready';
+  const error = notice || current?.parse_error;
+  const hasCache = hasSocialShareMetadata(current);
+  const card = useRef<HTMLDivElement>(null);
+  const previousHeight = useRef<number>();
+  useLayoutEffect(() => {
+    const node = card.current;
+    if (!node) return;
+    const from = previousHeight.current;
+    const to = node.offsetHeight;
+    previousHeight.current = to;
+    if (hasCache && from && from < to && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const animation = node.animate([{height: from + 'px'}, {height: to + 'px'}],
+        {duration: 240, easing: 'cubic-bezier(.22,.7,.3,1)'});
+      return () => animation.cancel();
+    }
+  }, [hasCache]);
+  const isGallery = String(data?.provider || '').endsWith('_gallery');
+  const kind = isGallery ? (gallery.length ? `${gallery.length} ${t('social.photos')}` : t('social.gallery')) : t('social.video');
+  const action = progress ? t('link.parse.parsing') : failed || error === 'unavailable' ? t('link.parse.retry')
+    : hasCache ? t('link.parse.refresh') : t('link.parse.action');
+  const ask = () => {if (!progress) setConfirm(true);};
+  const mediaError = () => {
+    setFailedRevision(revision);
+    setOpen(false);
   };
-  const mediaError=()=>{setFailed(true);ask()};
+  useEffect(() => {
+    if (progress || ready) setConfirm(false);
+  }, [progress, ready]);
   const items: MediaLightboxItem[] = gallery.length
-    ? gallery.map((uri, position) => ({id: position, uri, kind: 'image', referrerPolicy: 'no-referrer'}))
-    : media || cover
-      ? [{id: 'video', uri: failed ? '' : video, kind: 'video', posterUri: cover, referrerPolicy: 'no-referrer', deferPlayback: true, onPlayRequest: ask, onPlaybackError: mediaError}]
-      : [{id: 'article', uri: '', kind: 'image'}];
+    ? gallery.map((uri, position) => ({id: position, uri, kind: 'image', referrerPolicy: 'no-referrer', onPlaybackError: mediaError}))
+    : [{id: 'video', uri: video, kind: 'video', posterUri: cover, referrerPolicy: 'no-referrer',
+        autoPlay: true, onPlaybackError: mediaError}];
+  const actionContent = <span className="social-parse-action" role={progress ? 'status' : undefined}>
+    {progress ? <span className="social-spinner" aria-hidden="true"/> :
+      <span className="material-symbols-outlined" aria-hidden="true">{hasCache || error ? 'refresh' : 'link'}</span>}
+    {action}
+  </span>;
   return <>
-    <div className="social-link-row" ref={rootRef} onClick={event=>event.stopPropagation()}>
-      <div className="social-link-card" aria-busy={inProgress}>{hasMetadata?<PlatformMediaCard title={title} author={author} source={source} logo={logo} cover={cover}
-        kindLabel={gallery.length?`${gallery.length} ${t('social.photos')}`:t('social.video')} playIcon={gallery.length?undefined:'play_arrow'}
-        fitMedia={fitMedia} aspectRatio={aspectRatio} embeddedCover={embeddedCover} hideTitle={embeddedCover && Boolean(previewTitle)}
-        onClick={()=>{setIndex(0);setOpen(true)}}/>:<a className="message-link-preview-card no-image is-unavailable" href={url} target="_blank" rel="noreferrer"><div className="message-link-preview-text"><strong className="message-link-preview-title">{source}</strong><span className="message-link-preview-desc">{url}</span></div><span className="message-link-preview-placeholder" aria-hidden="true">↗</span></a>}</div>
-      {inProgress?<span className="social-link-parse is-parsing" role="status">{t('link.parse.parsing')}</span>
-        :!hasMetadata?<button type="button" className="social-link-parse" onClick={ask}><span className="material-symbols-outlined" aria-hidden="true">link</span>{t('link.parse.action')}</button>:null}
+    <div className="social-link-row" data-state={state} ref={rootRef} onClick={event => event.stopPropagation()}>
+      <div ref={card} className="social-link-card" aria-busy={progress}>
+        {hasCache ? <PlatformMediaCard title={title} author={author} source={source} logo={logo} cover={cover}
+          kindLabel={kind} playIcon={ready && !isGallery ? 'play_arrow' : undefined}
+          actionLabel={ready ? undefined : `${action} · ${title}`} opening={progress} centerAction={ready ? undefined : actionContent}
+          fitMedia={fitMedia} aspectRatio={naturalMediaRatio(media?.width, media?.height)} embeddedCover={embeddedCover}
+          hideTitle={embeddedCover && Boolean(previewTitle)}
+          onClick={() => {if (ready) {setIndex(0); setOpen(true);} else ask();}}/>
+          : <button type="button" className="social-link-empty" disabled={progress} onClick={ask}>
+            <img src={logo} alt="" /><strong>{source}</strong>{actionContent}
+          </button>}
+        {!ready && <a className="social-link-original" href={url} target="_blank" rel="noreferrer"
+          aria-label={t('link.openDirectly')} title={t('link.openDirectly')}>
+          <span className="material-symbols-outlined" aria-hidden="true">north_east</span>
+        </a>}
+      </div>
+      {!ready && !progress && (failed || error) && <span className="social-link-notice" role="status">
+        {t(`link.parse.${error || 'unavailable'}`)}
+      </span>}
     </div>
-    {notice?<span className="social-link-notice" role="status">{notice}</span>:null}
-    {open && <MediaLightbox index={index} items={items} onIndexChange={setIndex} onClose={()=>setOpen(false)} chatPreview={chatPreview} onReply={onReply}
-      altPrefix={title} source={{name: source, logo, url: canonical, author}} historyKey={historyKey.current}
+    {open && <MediaLightbox index={Math.min(index, items.length - 1)} items={items} onIndexChange={setIndex}
+      onClose={() => setOpen(false)} chatPreview={chatPreview} onReply={onReply} altPrefix={title}
+      source={{name: source, logo, url, author}} historyKey={historyKey.current}
       sharedDetail={<article className="media-drawer-article">
         <h2>{title}</h2>
-        {current?.description && !isRepeatedShareText(current.description, previewTitle) ? <p>{current.description}</p> : null}
-        {inProgress?<p role="status">{t('link.parse.parsing')}</p>
-          :failed?<button className="ghost-button" type="button" onClick={ask}>{t('link.parse.action')}</button>:null}
-        {notice?<p role="status">{notice}</p>:null}
-      </article>} />}
-    <ConfirmDialog open={confirm} title={t('link.parse.confirmTitle')} description={t('link.parse.confirmBody')} confirmLabel={t('link.parse.action')} busy={busy} onClose={()=>setConfirm(false)} onConfirm={()=>void resolve()}/>
+        {current?.description && !isRepeatedShareText(current.description, title) ? <p>{current.description}</p> : null}
+      </article>}/>}
+    <ConfirmDialog open={confirm} title={t('link.parse.confirmTitle')} description={t('link.parse.confirmBody')}
+      confirmLabel={action} onClose={() => setConfirm(false)} onConfirm={() => {setConfirm(false); void resolve();}}/>
   </>;
 }

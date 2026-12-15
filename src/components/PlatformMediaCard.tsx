@@ -16,11 +16,13 @@ interface PlatformMediaCardProps {
   embeddedCover?: boolean;
   hideTitle?: boolean;
   playIcon?: "play_arrow" | "open_in_new";
+  centerAction?: ReactNode;
+  actionLabel?: string;
   source: string;
   title: string;
 }
 
-export function PlatformMediaCard({author, cover, kindLabel, logo, onClick, opening = false, playIcon, source, title,
+export function PlatformMediaCard({author, cover, kindLabel, logo, onClick, opening = false, playIcon, centerAction, actionLabel, source, title,
   fitMedia = false, aspectRatio, embeddedCover = false, hideTitle = false}: PlatformMediaCardProps) {
   const { t } = useI18n();
   const [coverResult, setCoverResult] = useState<{ uri?: string; status: "ready" | "error" } | null>(null);
@@ -30,7 +32,7 @@ export function PlatformMediaCard({author, cover, kindLabel, logo, onClick, open
   const coverState = coverResult && coverResult.uri === cover ? coverResult.status : cover ? "loading" : "error";
   const creator = author?.trim() === source ? '' : author?.trim();
   const ratio = naturalMediaRatio(aspectRatio, 1) ?? (coverRatio?.uri === cover ? coverRatio?.ratio : null) ?? 4 / 3;
-  return <button aria-busy={opening} aria-label={hideTitle ? `${source} · ${title}` : undefined}
+  return <button aria-busy={opening} aria-label={actionLabel || (hideTitle ? `${source} · ${title}` : undefined)}
     style={fitMedia ? { "--platform-media-ratio": ratio } as CSSProperties : undefined}
     className={`platform-media-card${fitMedia?' is-fit-media':''}${embeddedCover ? ' is-embedded-cover' : ''}${coverState === "loading" ? " is-cover-loading" : ""}`}
     data-caption={!hideTitle || Boolean(creator)} disabled={opening} onClick={(event) => { event.stopPropagation(); onClick(); }} type="button">
@@ -43,7 +45,8 @@ export function PlatformMediaCard({author, cover, kindLabel, logo, onClick, open
       {!hideTitle && <strong>{title}</strong>}{creator && <small>{creator}</small>}
     </span>}
     {playIcon ? <span aria-hidden="true" className="platform-media-play">{opening ? <span className="media-wait-spinner" /> : <span className="material-symbols-outlined">{playIcon}</span>}</span> : null}
-    {opening ? <span className="platform-media-opening" role="status">{t("media.loadingVideo")}</span> : null}
+    {centerAction}
+    {opening && !centerAction ? <span className="platform-media-opening" role="status">{t("media.loadingVideo")}</span> : null}
   </button>;
 }
 
