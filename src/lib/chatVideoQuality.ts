@@ -1,3 +1,12 @@
+// A post attachment and a chat message can have the same numeric id.
+export type VideoQualityTarget = number | `square:${number}`;
+
+export function videoQualityRequest(target: VideoQualityTarget) {
+  return typeof target === 'number'
+    ? {path: '/messages/video-quality', query: {message_id: target}}
+    : {path: `/square/videos/${target.slice('square:'.length)}/quality`, query: undefined};
+}
+
 export interface OriginalVideoQuota {
   limit: number | null;
   used: number;

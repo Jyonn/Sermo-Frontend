@@ -6,6 +6,13 @@ import './SquareFeedAttachment.css';
 type Expansion = {expanded: boolean; setExpanded: (next: boolean) => void};
 export const SquareMediaAction = createContext<{open?: () => void; failed?: string} | null>(null);
 const FeedExpansion = createContext<Expansion | null>(null);
+export const FeedMusicFocus = createContext<{id?: string; select: (id: string) => void} | null>(null);
+
+export function FeedMusicProvider({children}: {children: ReactNode}) {
+  const [id, select] = useState<string>();
+  const value = useMemo(() => ({id, select}), [id]);
+  return <FeedMusicFocus.Provider value={value}>{children}</FeedMusicFocus.Provider>;
+}
 export const useFeedExpansion = () => useContext(FeedExpansion);
 
 // Scope expansion to a single attachment. A shared song can appear in several

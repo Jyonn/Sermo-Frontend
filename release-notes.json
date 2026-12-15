@@ -1,21 +1,21 @@
 {
-  "id": "2026.12.15.6",
+  "id": "2026.12.15.7",
   "publishedAt": "2026-12-15",
   "locales": {
     "zh-CN": {
-      "title": "看广场发言，图片、视频和讨论在一起",
+      "title": "广场看视频、聊评论更顺手",
       "items": [
-        "广场预览更紧凑，宽屏下竖图和竖视频可与短文并排显示。",
-        "点开媒体就能看完整发言，切换讨论时视频继续播放。喜欢的发言可收藏到本机。",
-        "视频进度条显示缓冲范围，拖动时可以预览要跳转的时间。"
+        "全屏时评论、点赞和转发集中在底栏。手机上评论从下方展开，等级只显示数字。",
+        "广场上传的视频可以查看画质和文件大小，有原画时可切换播放。",
+        "只有正在播放的音乐卡片会展开，暂停或切歌后自动收起。"
       ]
     },
     "en": {
-      "title": "Media and conversations together in Square",
+      "title": "Smoother playback and comments in Square",
       "items": [
-        "Browse more compact previews, with portraits alongside short captions on wide screens.",
-        "Open media and switch to comments without interrupting playback. Save posts on this device for later.",
-        "See buffered video segments and preview the time as you drag the playback slider."
+        "Comment, like and forward from one full-screen bar. Comments slide up on phones and show compact level badges.",
+        "Check video sizes and switch to original quality when available on Square uploads.",
+        "Only the playing music card expands. It folds back when you pause or switch tracks."
       ]
     }
   }

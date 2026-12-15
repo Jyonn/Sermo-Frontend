@@ -1,6 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {originalAccess, playbackSession, type ChatVideoQuality, type PlaybackSession} from '../src/lib/chatVideoQuality.ts';
+import {originalAccess, playbackSession, videoQualityRequest, type ChatVideoQuality, type PlaybackSession} from '../src/lib/chatVideoQuality.ts';
+
+test('Square attachments and chat messages resolve in separate namespaces', () => {
+  assert.deepEqual(videoQualityRequest(17), {path: '/messages/video-quality', query: {message_id: 17}});
+  assert.deepEqual(videoQualityRequest('square:17'), {path: '/square/videos/17/quality', query: undefined});
+});
 
 const info: ChatVideoQuality = {
   standard: 'ready', standard_p: 720, standard_size: 100, original_size: 500,

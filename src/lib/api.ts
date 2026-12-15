@@ -1,3 +1,4 @@
+import {videoQualityRequest, type VideoQualityTarget} from './chatVideoQuality';
 import { createResearchApi } from "./researchApi";
 import { isRecordShopReferenceArtist } from "./recordShopReferenceTheme";
 import type { ChatWeatherCity, ChatWeatherReply, HomeCity, WeatherCondition } from "./cityWeather";
@@ -2160,15 +2161,17 @@ export const api = {
     });
   },
 
-  getVideoQuality(messageId: number, expectedScope: string, signal: AbortSignal) {
-    return request<import('./chatVideoQuality').ChatVideoQuality>('/messages/video-quality', {
-      auth: true, query: {message_id: messageId}, expectedScope, signal,
+  getVideoQuality(target: VideoQualityTarget, expectedScope: string, signal: AbortSignal) {
+    const {path, query} = videoQualityRequest(target);
+    return request<import('./chatVideoQuality').ChatVideoQuality>(path, {
+      auth: true, query, expectedScope, signal,
     });
   },
 
-  openOriginalVideo(messageId: number, sessionId: string, expectedScope: string, signal: AbortSignal) {
-    return request<import('./chatVideoQuality').OriginalVideoResponse>('/messages/video-quality', {
-      auth: true, method: 'POST', query: {message_id: messageId}, body: {session_id: sessionId}, expectedScope, signal,
+  openOriginalVideo(target: VideoQualityTarget, sessionId: string, expectedScope: string, signal: AbortSignal) {
+    const {path, query} = videoQualityRequest(target);
+    return request<import('./chatVideoQuality').OriginalVideoResponse>(path, {
+      auth: true, method: 'POST', query, body: {session_id: sessionId}, expectedScope, signal,
     });
   },
 

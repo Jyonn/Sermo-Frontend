@@ -34,7 +34,7 @@ import { HeaderSyncIndicator } from "../components/HeaderSyncIndicator";
 import { InputDialog } from "../components/InputDialog";
 import { ScrollToTopButton } from "../components/ScrollToTopButton";
 import { SideDrawer, drawerPathFromSearch } from "../components/SideDrawer";
-import {SquarePostReader, formatImageFileSize, type PostEntry} from "../components/SquarePostReader";
+import {ReaderAction, SquarePostReader, formatImageFileSize, type PostEntry} from "../components/SquarePostReader";
 import {SquareMediaAction} from "../components/SquareFeedAttachment";
 import {SquareSavedPosts, useSavedPosts} from "../components/SquareSavedPosts";
 import {SquareFeedHeader} from "../components/SquareFeedHeader";
@@ -55,7 +55,7 @@ import { UserProfilePanel } from "../components/UserProfilePanel";
 import { VirtualDynamicList } from "../components/VirtualDynamicList";
 import { SquareFeedMedia } from "../components/SquareFeedMedia";
 import "../components/SquareFeedPost.css";
-import {SquareFeedAttachment} from "../components/SquareFeedAttachment";
+import {FeedMusicProvider, SquareFeedAttachment} from "../components/SquareFeedAttachment";
 import {SquareNoteDetail,SquareNoteDetailHeader} from '../components/SquareNoteDetail';
 import {squareDetailView,squareStatementSearch} from '../lib/squareNoteMedia';
 import {SquareChannelPager} from '../components/SquareChannelPager';
@@ -459,12 +459,16 @@ function StatementCard({ statement, canInteract, cardRef, chatBackgroundTheme, c
       {audio ? <SquareStatementAudio key={audio.media_id} audio={audio} feedLayout={feedLayout} /> : null}
       {statement.location ? <button aria-label={statement.location.address || t("square.location")} className="square-statement-location" onClick={(event) => { event.stopPropagation(); onOpenLocation(); }} type="button"><span className="material-symbols-outlined">location_on</span><span>{statement.location.address || `${statement.location.latitude.toFixed(4)}, ${statement.location.longitude.toFixed(4)}`}</span><span className="material-symbols-outlined">chevron_right</span></button> : null}
       <footer className="square-statement-footer">
-        <button className={statement.liked ? "is-liked" : ""} disabled={!canInteract} onClick={(event) => { event.stopPropagation(); onLike(); }} type="button"><span className="material-symbols-outlined">favorite</span><span>{statement.like_count || t("square.like")}</span></button>
-        <button onClick={(event) => { event.stopPropagation(); (onComment ?? onOpen)(); }} type="button">
-          <span className="material-symbols-outlined">chat_bubble</span>
-          <span>{statement.comment_count ? statement.comment_count : t("square.comment")}</span>
-        </button>
-        <button aria-label={t("square.share")} onClick={(event) => { event.stopPropagation(); onShare(); }} type="button"><span className="material-symbols-outlined">send</span></button>
+        <div className="square-reader-actions" onClick={event => event.stopPropagation()}>
+          <button type="button" onClick={onComment ?? onOpen}>
+            <ReaderAction kind="comment" label={t("square.comment")} count={statement.comment_count}/>
+          </button>
+          <button type="button" disabled={!canInteract} onClick={onLike} aria-pressed={statement.liked}
+            className={statement.liked ? "is-liked" : ""}>
+            <ReaderAction kind="like" label={t("square.like")} count={statement.like_count}/>
+          </button>
+          <button type="button" onClick={onShare}><ReaderAction kind="forward" label={t("message.forward")}/></button>
+        </div>
         {onSave && <button type="button" className="square-save" aria-pressed={saved} aria-label={t(saved ? 'square.unsave' : 'square.save')}
           onClick={event => {event.stopPropagation(); onSave();}}><span className="material-symbols-outlined">bookmark</span></button>}
       </footer>
@@ -2073,6 +2077,7 @@ export default function SquarePage() {
           selectFeedTab(channel === 'explore' ? 'all' : 'friends');
           setChooseEntry(false);
         }} />
+      <FeedMusicProvider>
       <div className={`square-desktop-workspace is-square${workspaceDetailActive ? " has-selection" : isFeedTab ? " is-reading-feed" : ""}`}>
       <main
         className="list-screen square-feed-screen is-square-workspace is-channel-pager"
@@ -2424,6 +2429,7 @@ export default function SquarePage() {
         <SquareQuotaPanel loading={quotaLoading} quota={quota} onRetry={openQuota} />
       </BottomSheet>
       <SquareSearchDialog open={feedSearchOpen} keyword={selectedFeedKeyword} from={selectedFeedFrom || legacySquareDateRange(selectedFeedDate).from} to={selectedFeedTo || legacySquareDateRange(selectedFeedDate).to} onClose={() => setFeedSearchOpen(false)} onApply={applyFeedSearch} onClear={clearFeedSearch} />
+      </FeedMusicProvider>
     </AppChrome>
   );
 }

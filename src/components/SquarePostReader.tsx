@@ -15,6 +15,22 @@ import './SquarePostReader.css';
 
 export type PostEntry = 'media' | 'comment' | 'body';
 
+const glyphs = {
+  comment: 'M21 11.5c0 4.8-4 8.5-9 8.5a10 10 0 0 1-4-.8L3 21l1.4-4.7A8 8 0 0 1 3 11.5C3 6.7 7 3 12 3s9 3.7 9 8.5Z M8.5 11.5h.1m3.4 0h.1m3.4 0h.1',
+  like: 'M12 21C9.6 19.3 2.4 14.3 2.4 9A5.4 5.4 0 0 1 12 5.5 5.4 5.4 0 0 1 21.6 9c0 5.3-7.2 10.3-9.6 12Z',
+  forward: 'M3 19c.5-6.6 3.3-10.8 10.6-11.4V3.5l8 7.4-8 7.3V14C9 14 5.8 15.5 3 19Z',
+};
+
+export function ReaderAction({kind, label, count}: {kind: keyof typeof glyphs; label: string; count?: number}) {
+  return <>
+    <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"
+      strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round"><path d={glyphs[kind]}/></svg>
+    <span>{label}</span>{!!count && <small>{count >= 1000
+      ? new Intl.NumberFormat(document.documentElement.lang || undefined, {notation: 'compact'}).format(count)
+      : count}</small>}
+  </>;
+}
+
 interface Props {
   statement?: SquareStatementDTO | null;
   entry: PostEntry;
@@ -50,6 +66,7 @@ export function SquarePostReader(p: Props) {
   const autoPlay = p.entry === 'media';
   const items: MediaLightboxItem[] = (s?.media ?? []).filter(m => m.kind !== 'audio').map(m => ({
     id: m.media_id, uri: m.uri, kind: m.kind === 'video' ? 'video' : 'image', autoPlay,
+    squareVideoMediaId: m.kind === 'video' ? m.media_id : undefined,
     posterUri: m.thumbnail_uri, width: m.metadata?.pixel_width, height: m.metadata?.pixel_height,
     owner, createdAt: s?.created_at, imageMetadata: m.kind === 'image' ? m.metadata : undefined,
     detail: m.kind === 'video' && m.metadata?.status === 1
@@ -72,6 +89,7 @@ export function SquarePostReader(p: Props) {
   const hasStage = items.length > 0;
   const revealComments = (focus = true) => {
     setFocused(false);
+    if (focused && !focus) return;
     requestAnimationFrame(() => {
       if (!talk.current) return;
       if (comments.current && comments.current.getBoundingClientRect().top > talk.current.getBoundingClientRect().bottom - 90) {
@@ -104,11 +122,12 @@ export function SquarePostReader(p: Props) {
   return <MediaLightbox items={items} index={index} onIndexChange={next => {setIndex(next); p.onIndex(next);}}
     onClose={p.onClose} onForward={p.onShare} companion={{
       positions: p.positions, focused, toggle: () => setFocused(!focused), content: body,
+      shareTrigger: <ReaderAction kind="forward" label={t('message.forward')}/>,
       actions: <>
-        <button type="button" onClick={() => revealComments(false)} aria-label={t('square.comments')}>
-          <span className="material-symbols-outlined">chat_bubble</span>{s.comment_count || t('square.comment')}</button>
-        <button type="button" onClick={p.onLike} disabled={!p.canInteract} aria-label={t('square.like')} aria-pressed={s.liked}>
-          <span className="material-symbols-outlined">favorite</span>{s.like_count}</button>
+        <button type="button" onClick={() => revealComments(false)}>
+          <ReaderAction kind="comment" label={t('square.comment')} count={s.comment_count}/></button>
+        <button type="button" onClick={p.onLike} disabled={!p.canInteract} aria-pressed={s.liked}>
+          <ReaderAction kind="like" label={t('square.like')} count={s.like_count}/></button>
       </>,
     }}/>;
 }

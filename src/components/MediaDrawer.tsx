@@ -32,6 +32,7 @@ import { ChatDateMagicMark } from './ChatDateMagicMark';
 export interface MediaLightboxItem {
   id?: number | string;
   chatVideoMessageId?: number | null;
+  squareVideoMediaId?: number;
   uri: string;
   kind: 'image' | 'video';
   posterUri?: string | null;
@@ -73,6 +74,7 @@ export interface MediaLightboxProps {
   companion?: {
     content: ReactNode;
     actions: ReactNode;
+    shareTrigger: ReactNode;
     focused: boolean;
     toggle: () => void;
     positions: Map<string, number>;
@@ -253,9 +255,10 @@ function MediaDrawerContent({
   callback.current = {onApproachingStart, onApproachingEnd};
   const identity = mediaKey(item, index);
   const videoItem = item.kind === 'video';
-  const messageId = videoItem && chatPreview ? item.chatVideoMessageId : undefined;
+  const target = videoItem && companion && item.squareVideoMediaId ? `square:${item.squareVideoMediaId}` as const
+    : videoItem && chatPreview ? item.chatVideoMessageId : undefined;
   const scope = session && `${session.user.space_id}:${session.user.user_id}`;
-  const qualityKey = messageId && scope ? `${scope}:${messageId}` : '';
+  const qualityKey = target && scope ? `${scope}:${target}` : '';
   const originalSrc = original?.key === qualityKey ? original.url : undefined;
   useLayoutEffect(() => {setOriginal(undefined);}, [qualityKey]);
   const adjusting = editor?.adjusting === true;
@@ -264,9 +267,23 @@ function MediaDrawerContent({
   const interactionDisabled = adjusting || leaving || Boolean(fixedFitImage || editor?.busy);
   const statusText = videoItem ? t('media.video') : t('media.imagePreview');
   const title = altPrefix || statusText;
-  const hasInfo = Boolean(editor || initialInfo || item.imageMetadata?.status === 1 || item.detail || sharedDetail || platform?.url);
+  const [phone, setPhone] = useState(false);
+  const inDiscussion = companion?.focused === false;
+  useLayoutEffect(() => {
+    if (!inDiscussion) return;
+    const query = matchMedia('(max-width: 719px), (max-height: 500px) and (pointer: coarse)');
+    const update = () => setPhone(query.matches);
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, [inDiscussion]);
+  const compactDiscussion = inDiscussion && phone;
+  useLayoutEffect(() => {
+    if (compactDiscussion) setInfo(false);
+  }, [compactDiscussion]);
+  const hasInfo = !compactDiscussion && Boolean(editor || initialInfo || item.imageMetadata?.status === 1 || item.detail || sharedDetail || platform?.url);
   const canShowInfo = hasInfo && !adjusting && !fixedFitImage;
-  const infoOpen = Boolean(info && !adjusting && !fixedFitImage && !immersive);
+  const infoOpen = Boolean(info && !compactDiscussion && !adjusting && !fixedFitImage && !immersive);
   const canBrowse = items.length > 1 || Boolean(hasPrevious || hasNext);
   const canGoBack = index > 0 || Boolean(hasPrevious && !loading);
   const canGoForward = index < items.length - 1 || Boolean(hasNext && !loading);
@@ -499,7 +516,7 @@ function MediaDrawerContent({
     ? mediaInfoProgress(false, verticalDrag.offset, infoHeight) : 0;
   const closeInfo = () => setInfo(false);
   const canZoom = !videoItem && Boolean(src && gestures.fitted.width) && !interactionDisabled;
-  const canShare = Boolean(editor ? editor.createShareFile : src || platform?.url || forward || onReply);
+  const canShare = !compactDiscussion && Boolean(editor ? editor.createShareFile : src || platform?.url || forward || onReply);
   const defaultControl = useCallback((node: HTMLElement | null) => {
     if (!node) return;
     if (immersive && node.contains(document.activeElement)) gestures.stage.current?.focus({preventScroll:true});
@@ -572,7 +589,11 @@ function MediaDrawerContent({
   const shareMenu = canShare && <MediaShareMenu key={identity} share={src || platform?.url ? () => void shareNative() : undefined}
     download={src ? download : undefined} forward={forward}
     reply={onReply ? () => {replyAfterClose.current = onReply; closeRequestRef.current?.();} : undefined}
-    downloadLabel={item.downloadLabel} disabled={sharing || interactionDisabled} suppressed={immersive} />;
+    trigger={companion?.focused ? companion.shareTrigger : undefined}
+    downloadLabel={item.downloadLabel} disabled={sharing || interactionDisabled} suppressed={immersive && !companion?.focused} />;
+  const qualityMenu = target && scope ? <ChatVideoQualityMenu key={qualityKey} target={target} scope={scope}
+    sessions={videoSessions.current} original={Boolean(originalSrc)}
+    disabled={interactionDisabled || (!companion && immersive)} onSelect={switchQuality}/> : null;
   const nativeFullscreen = document.fullscreenEnabled || 'webkitEnterFullscreen' in HTMLVideoElement.prototype;
   return <FloatingDrawerScope standalone>
     <SideDrawer open fullscreen fullViewport={!!companion} headerless floatingBack={false} trapFocus historyMode={historyKey ? 'stack' : 'route'} historyKey={historyKey}
@@ -691,6 +712,7 @@ function MediaDrawerContent({
           </Identity>}
           {companion && items.length > 1 && <span className="media-page-number">{index + 1} / {items.length}</span>}
           <div className="media-drawer-top-actions">
+            {companion && qualityMenu}
             {companion && <OverlayIconButton icon={companion.focused ? 'forum' : 'open_in_full'}
               aria-label={t(companion.focused ? 'square.comments' : 'mediaDrawer.immersive')} onClick={companion.toggle}/>}
             {fixedFitImage?.overlay}
@@ -727,15 +749,14 @@ function MediaDrawerContent({
                   canLoadPrevious={hasPrevious} canLoadNext={hasNext} loading={loading} disabled={interactionDisabled} go={go} />
               </div>
             </div>}
-            {(canShare && !companion?.focused || canZoom || editor || hasInfo || qualityKey) && <div className="media-drawer-mode-fold media-drawer-actions-fold" data-zoomable={canZoom}>
+            {(canShare && !companion?.focused || canZoom || editor || hasInfo || (!companion && qualityMenu)) && <div className="media-drawer-mode-fold media-drawer-actions-fold" data-zoomable={canZoom}>
               <div className="media-drawer-fold-inner"><div className="media-drawer-footer-actions">
               {canShare && !companion?.focused && <div className="media-drawer-share-action media-drawer-mode-control" ref={defaultControl} aria-hidden={immersive || undefined}>
                 {shareMenu}
               </div>}
-              {qualityKey && scope && messageId ? <div className="media-drawer-center-actions media-drawer-mode-control"
+              {!companion && qualityMenu ? <div className="media-drawer-center-actions media-drawer-mode-control"
                 ref={defaultControl} aria-hidden={immersive || undefined}>
-                <ChatVideoQualityMenu key={qualityKey} messageId={messageId} scope={scope} sessions={videoSessions.current}
-                  original={Boolean(originalSrc)} disabled={immersive || interactionDisabled} onSelect={switchQuality}/>
+                {qualityMenu}
               </div> : null}
               {(canZoom || editor) && <div className="media-drawer-center-actions">
                 {canZoom && <div className="media-drawer-zoom media-drawer-desktop" role="group" aria-label={t('mediaDrawer.zoom')}>
@@ -765,7 +786,8 @@ function MediaDrawerContent({
       </section>
       {companion && <>
         {companion.focused && <div className="media-companion-actions">{companion.actions}{shareMenu}</div>}
-        <div className="media-companion" hidden={companion.focused}>{companion.content}</div>
+        <div className="media-companion" aria-hidden={companion.focused}
+          ref={node => {if (node) node.inert = companion.focused;}}>{companion.content}</div>
       </>}
       {linkToForward && <ChatSharePicker open title={t('message.forwardTitle')} onClose={() => setLinkToForward('')}
         sendToChat={(chatId, clientId) => api.sendMessage(chatId, 0, linkToForward, undefined, clientId)} />}

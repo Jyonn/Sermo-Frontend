@@ -1,13 +1,13 @@
 import {useEffect, useId, useRef, useState} from 'react';
 import {api} from '../lib/api';
-import {originalAccess, playbackSession, type ChatVideoQuality, type PlaybackSession} from '../lib/chatVideoQuality';
+import {originalAccess, playbackSession, type ChatVideoQuality, type PlaybackSession, type VideoQualityTarget} from '../lib/chatVideoQuality';
 import {formatCloudResourceBytes} from '../lib/cloudResources';
 import {useI18n} from '../lib/language';
 import {useModalFocus} from '../lib/modalFocus';
 import './ChatVideoQualityMenu.css';
 
-export function ChatVideoQualityMenu({messageId, scope, sessions, original, disabled, onSelect}: {
-  messageId: number;
+export function ChatVideoQualityMenu({target, scope, sessions, original, disabled, onSelect}: {
+  target: VideoQualityTarget;
   scope: string;
   sessions: Map<string, PlaybackSession>;
   original: boolean;
@@ -15,7 +15,7 @@ export function ChatVideoQualityMenu({messageId, scope, sessions, original, disa
   onSelect: (url?: string) => void;
 }) {
   const {t} = useI18n();
-  const key = `${scope}:${messageId}`;
+  const key = `${scope}:${target}`;
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [info, setInfo] = useState<ChatVideoQuality>();
@@ -37,7 +37,7 @@ export function ChatVideoQualityMenu({messageId, scope, sessions, original, disa
     };
     document.addEventListener('pointerdown', outside, true);
     setFailed(false);
-    void api.getVideoQuality(messageId, scope, controller.signal).then(data => {
+    void api.getVideoQuality(target, scope, controller.signal).then(data => {
       if (!controller.signal.aborted) setInfo(data);
     }).catch(() => { if (!controller.signal.aborted) setFailed(true); })
       .finally(() => {if (!controller.signal.aborted) setLoading(false);});
@@ -45,7 +45,7 @@ export function ChatVideoQualityMenu({messageId, scope, sessions, original, disa
       controller.abort();
       document.removeEventListener('pointerdown', outside, true);
     };
-  }, [open, retry, messageId, scope]);
+  }, [open, retry, target, scope]);
 
   const cached = sessions.get(key);
   const unlocked = Boolean(cached?.until && cached.until * 1000 > Date.now());
@@ -60,7 +60,7 @@ export function ChatVideoQualityMenu({messageId, scope, sessions, original, disa
     request.current = controller;
     setBusy(true);
     try {
-      const data = await api.openOriginalVideo(messageId, session.id, scope, controller.signal);
+      const data = await api.openOriginalVideo(target, session.id, scope, controller.signal);
       if (controller.signal.aborted) return;
       setInfo(data);
       if (data.session_expired) {sessions.delete(key); setFailed(true); return;}
