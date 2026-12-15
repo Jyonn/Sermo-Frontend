@@ -1,0 +1,45 @@
+export interface OriginalVideoQuota {
+  limit: number | null;
+  used: number;
+  remaining: number | null;
+  reset_at: number;
+}
+
+export interface ChatVideoQuality {
+  standard: 'ready' | 'processing' | 'failed';
+  standard_p: number | null;
+  standard_size: number | null;
+  original_size: number | null;
+  original_available: boolean;
+  original_expires_at: number | null;
+  quota: OriginalVideoQuota;
+}
+
+export interface OriginalVideoResponse extends ChatVideoQuality {
+  original_url?: string;
+  valid_until?: number;
+  session_expired?: boolean;
+}
+
+export interface PlaybackSession {
+  id: string;
+  url?: string;
+  until?: number;
+}
+
+// Kept only for the lifetime of one gallery. Network retries and switching
+// back from standard share a grant, even after swiping to a different slide.
+export function playbackSession(sessions: Map<string, PlaybackSession>, key: string, now = Date.now()) {
+  const existing = sessions.get(key);
+  if (existing && (!existing.until || existing.until * 1000 > now)) return existing;
+  const session: PlaybackSession = {id: crypto.randomUUID()};
+  sessions.set(key, session);
+  return session;
+}
+
+export function originalAccess(info: ChatVideoQuality, hasGrant: boolean) {
+  if (!info.original_available) return 'expired';
+  if (info.quota.limit === null) return 'unlimited';
+  if (hasGrant) return 'unlocked';
+  return info.quota.remaining === 0 ? 'exhausted' : 'remaining';
+}

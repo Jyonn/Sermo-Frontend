@@ -9356,6 +9356,7 @@ function LiveChatsPage({
         index={messageSearchPreviewIndex}
         items={messageSearchMediaResults.map((message) => ({
           id: message.message_id,
+          chatVideoMessageId: message.type === MESSAGE_TYPE_VIDEO ? message.message_id : undefined,
           uri: message.payload?.uri || "",
           kind: message.type === MESSAGE_TYPE_VIDEO ? "video" : "image",
           posterUri: message.payload?.thumbnail_uri,
@@ -9789,6 +9790,7 @@ function LiveChatsPage({
           items={[{
             uri: videoPreview.uri,
             kind: "video",
+            chatVideoMessageId: videoPreview.messageId,
             posterUri: videoPreviewMessage?.payload?.thumbnail_uri,
             owner: videoPreviewMessage ? { user_id: videoPreviewMessage.userId ?? 0, name: videoPreviewMessage.name, avatar_uri: videoPreviewMessage.avatarUri, avatar_cache_key: videoPreviewMessage.avatarCacheKey } : undefined,
             createdAt: videoPreviewMessage?.createdAt,

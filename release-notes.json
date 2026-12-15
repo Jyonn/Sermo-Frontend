@@ -1,19 +1,19 @@
 {
-  "id": "2026.12.15.1",
+  "id": "2026.12.15.2",
   "publishedAt": "2026-12-15",
   "locales": {
     "zh-CN": {
-      "title": "科研日程表",
+      "title": "聊天视频原画",
       "items": [
-        "个人和组员日程合在一张表里，默认显示自己，可叠加组员或一键切回。",
-        "精简日历工具栏，全天事项可展开。点选或拖选时段，即可新建个人日程或预约组会。"
+        "在聊天视频播放器里查看各档文件大小，切换原画时保留播放进度。",
+        "原文件保留期间，普通用户每周可看 7 次原画，VIP 不限次数。"
       ]
     },
     "en": {
-      "title": "Research calendar",
+      "title": "Original quality for chat videos",
       "items": [
-        "See your own schedule by default, overlay team calendars and switch back with one tap.",
-        "A smaller toolbar and collapsible all-day events leave more room for the timeline. Select a time to add an event or schedule a meeting."
+        "Compare file sizes and switch to the original video without losing your place.",
+        "While the original is available, watch in original quality seven times a week, or without limits as a VIP."
       ]
     }
   }

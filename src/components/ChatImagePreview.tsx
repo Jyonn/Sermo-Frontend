@@ -94,6 +94,7 @@ export function ChatImagePreview({ images, initialIndex, chatId, dateMagic, orig
   const collectionIndex = active ? collection.indexOf(active.messageId ?? active.uri) : -1;
   return <MediaLightbox index={gallery.index} items={gallery.items.map((image) => ({
     id: image.messageId ?? image.uri, uri: image.uri, kind: image.kind ?? "image", posterUri: image.posterUri,
+    chatVideoMessageId: image.kind === "video" ? image.messageId : undefined,
     imageMetadata: image.kind !== "video" ? image.metadata : undefined, owner: image.owner, createdAt: image.createdAt,
     width: image.metadata?.pixel_width, height: image.metadata?.pixel_height,
     detail: image.kind === "video" && image.metadata?.status === 1

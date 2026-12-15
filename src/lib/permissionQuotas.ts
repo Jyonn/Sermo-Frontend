@@ -22,6 +22,7 @@ export interface PersonalPermissionQuotaSnapshot {
       usage: { used: number; reserved: number; remaining: number } | null;
     };
     storage: CloudResourceQuotaDTO;
+    original_video?: import('./chatVideoQuality').OriginalVideoQuota;
     send: Record<'image' | 'audio' | 'video' | 'file' | 'location', PersonalPermission>;
     group: Record<'create' | 'join' | 'send' | 'invite' | 'rename', PersonalPermission>;
     download_voice: PersonalPermission;

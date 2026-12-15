@@ -2159,6 +2159,18 @@ export const api = {
     });
   },
 
+  getVideoQuality(messageId: number, expectedScope: string, signal: AbortSignal) {
+    return request<import('./chatVideoQuality').ChatVideoQuality>('/messages/video-quality', {
+      auth: true, query: {message_id: messageId}, expectedScope, signal,
+    });
+  },
+
+  openOriginalVideo(messageId: number, sessionId: string, expectedScope: string, signal: AbortSignal) {
+    return request<import('./chatVideoQuality').OriginalVideoResponse>('/messages/video-quality', {
+      auth: true, method: 'POST', query: {message_id: messageId}, body: {session_id: sessionId}, expectedScope, signal,
+    });
+  },
+
   getMediaMetadata<T extends ImageMetadataDTO | VideoMetadataDTO>(messageId: number, signal?: AbortSignal) {
     return request<T>("/messages/media-metadata", {
       auth: true,

@@ -83,7 +83,7 @@ function PermissionDetails({ label, children }: { label: string; children: React
 
 function ChatQuotas({ chat }: { chat: PersonalPermissionQuotaSnapshot['chat'] }) {
   const { t, beijingTime, duration, reasonLabel } = useQuotaLabels();
-  const { voice, storage } = chat;
+  const { voice, storage, original_video: original } = chat;
   return <>
     <LimitCard title={t('permissionsQuotas.calls')}
       value={voice.usage ? t('permissionsQuotas.durationRemaining', { duration: duration(voice.usage.remaining) }) : undefined}
@@ -95,6 +95,13 @@ function ChatQuotas({ chat }: { chat: PersonalPermissionQuotaSnapshot['chat'] })
         <p className="permission-quota-note">{t('permissionsQuotas.resetAt', { time: beijingTime(voice.reset_at) })}</p>
       </> : null}
     </LimitCard>
+    {original && <LimitCard title={t('videoQuality.views')}
+      value={original.limit === null ? t('videoQuality.unlimited') : t('square.quotaRemaining', {count: original.remaining})}>
+      {original.limit !== null && <>
+        <UsageBar label={t('permissionsQuotas.weeklyUsed')} used={original.used} limit={original.limit} />
+        <p className="permission-quota-note">{t('permissionsQuotas.resetAt', {time: beijingTime(original.reset_at)})}</p>
+      </>}
+    </LimitCard>}
     <LimitCard title={t('permissionsQuotas.storage')} note={t('permissionsQuotas.storageHint')}>
       <UsageBar label={t('permissionsQuotas.used')} used={storage.used} limit={storage.limit} format={formatCloudResourceBytes} />
     </LimitCard>

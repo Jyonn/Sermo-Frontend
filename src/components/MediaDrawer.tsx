@@ -20,6 +20,8 @@ import {UserAvatar} from './UserAvatar';
 import {MediaDrawerFilm} from './MediaDrawerFilm';
 import {MediaDrawerSlide} from './MediaDrawerSlide';
 import {MediaShareMenu} from './MediaShareMenu';
+import {ChatVideoQualityMenu} from './ChatVideoQualityMenu';
+import type {PlaybackSession} from '../lib/chatVideoQuality';
 import {ChatSharePicker} from './ChatSharePicker';
 import {useMediaDrawerCarousel} from './useMediaDrawerCarousel';
 import {isDesktopMediaPreview, useMediaDrawerGestures} from './useMediaDrawerGestures';
@@ -29,6 +31,7 @@ import { ChatDateMagicMark } from './ChatDateMagicMark';
 
 export interface MediaLightboxItem {
   id?: number | string;
+  chatVideoMessageId?: number | null;
   uri: string;
   kind: 'image' | 'video';
   posterUri?: string | null;
@@ -165,6 +168,8 @@ function MediaDrawerContent({
   const [playback, setPlayback] = useState(closedVideo);
   const [speedingUp, setSpeedingUp] = useState(false);
   const video = useRef<HTMLVideoElement>(null);
+  const videoSessions = useRef(new Map<string, PlaybackSession>());
+  const [original, setOriginal] = useState<{key: string; url: string}>();
   const image = useRef<HTMLImageElement>(null);
   const closeRequestRef = useRef<(() => void) | null>(null);
   const replyAfterClose = useRef<() => void>();
@@ -177,6 +182,11 @@ function MediaDrawerContent({
   callback.current = {onApproachingStart, onApproachingEnd};
   const identity = mediaKey(item, index);
   const videoItem = item.kind === 'video';
+  const messageId = videoItem && chatPreview ? item.chatVideoMessageId : undefined;
+  const scope = session && `${session.user.space_id}:${session.user.user_id}`;
+  const qualityKey = messageId && scope ? `${scope}:${messageId}` : '';
+  const originalSrc = original?.key === qualityKey ? original.url : undefined;
+  useLayoutEffect(() => {setOriginal(undefined);}, [qualityKey]);
   const adjusting = editor?.adjusting === true;
   const immersive = mode === 'immersive' && !adjusting && !fixedFitImage;
   const leaving = exitOffset !== undefined;
@@ -190,7 +200,10 @@ function MediaDrawerContent({
   const canGoBack = index > 0 || Boolean(hasPrevious && !loading);
   const canGoForward = index < items.length - 1 || Boolean(hasNext && !loading);
   const media = useMediaSource(fixedFitImage || editor ? '' : item.uri, undefined, item.kind);
-  const src = fixedFitImage || editor ? item.uri : media.src;
+  // Original grants belong to the player only. Sharing and downloads keep
+  // using the ordinary message blob and its matching size label.
+  const standardSrc = fixedFitImage || editor ? item.uri : media.src;
+  const src = originalSrc || standardSrc;
   const sourceLink = forwardLink ?? platform?.url;
   const forward = onForward ?? (session && sourceLink && /^https?:\/\//i.test(sourceLink)
     ? () => setLinkToForward(sourceLink) : undefined);
@@ -326,6 +339,13 @@ function MediaDrawerContent({
     }
   };
   const videoError = () => {
+    if (originalSrc) {
+      const grant = videoSessions.current.get(qualityKey);
+      if (grant?.url === originalSrc) grant.url = undefined;
+      setOriginal(undefined);
+      showToast(t('videoQuality.fallback'), 'info');
+      return;
+    }
     if (!item.onPlaybackError) {media.fail(); return;}
     if (!attemptedVideo.current || reportedVideoFailure.current) return;
     reportedVideoFailure.current = true;
@@ -349,9 +369,17 @@ function MediaDrawerContent({
     else node.pause();
   };
   const rememberVideoPosition = (node: HTMLVideoElement) => {
+    if (node !== video.current) return;
     filePosition.current = {time: node.currentTime, playing: !node.paused};
   };
+  const switchQuality = (url?: string) => {
+    const node = video.current;
+    if (node && node.readyState >= HTMLMediaElement.HAVE_METADATA) updatePlayback(node);
+    setOriginal(url ? {key: qualityKey, url} : undefined);
+    if (!url && media.phase === 'error') media.retry();
+  };
   const updatePlayback = (node: HTMLVideoElement) => {
+    if (node !== video.current) return;
     rememberVideoPosition(node);
     const {paused, muted} = node;
     setPlayback(previous => previous.playing === !paused && previous.muted === muted ? previous : {playing: !paused, muted});
@@ -363,7 +391,7 @@ function MediaDrawerContent({
         if (navigator.share) await navigator.share({title, url: platform.url});
         else {await copyText(platform.url); showToast(t('mediaDrawer.linkCopied'));}
       } else {
-        const file = editor?.createShareFile ? await editor.createShareFile() : await mediaFile(src, fileNamePrefix);
+        const file = editor?.createShareFile ? await editor.createShareFile() : await mediaFile(standardSrc, fileNamePrefix);
         if (navigator.canShare?.({files: [file]})) {
           try {await navigator.share({files: [file]});}
           catch (error) {if (error instanceof DOMException && error.name === 'NotAllowedError') saveMediaFile(file); else throw error;}
@@ -374,7 +402,7 @@ function MediaDrawerContent({
     } finally {setSharing(false);}
   };
   const download = () => {
-    const saving = editor?.createShareFile ? editor.createShareFile().then(saveMediaFile) : downloadMedia(src, fileNamePrefix);
+    const saving = editor?.createShareFile ? editor.createShareFile().then(saveMediaFile) : downloadMedia(standardSrc, fileNamePrefix);
     void saving.catch(error => showToast(t(error instanceof Error && error.message === 'media_processing'
       ? 'media.downloadProcessing' : 'media.downloadFailed'), 'info'));
   };
@@ -387,7 +415,7 @@ function MediaDrawerContent({
   const dimmed = immersive || adjusting;
   const loadingPhase = fixedFitImage || editor
     ? (gestures.fitted.width || adjusting ? 'idle' : 'loading')
-    : media.phase;
+    : originalSrc ? 'idle' : media.phase;
   const {bounds, verticalDrag, transform} = gestures;
   const dismissDrag = verticalDrag?.direction === 'down';
   const dismissOffset = exitOffset ?? (dismissDrag ? verticalDrag.offset : 0);
@@ -489,10 +517,18 @@ function MediaDrawerContent({
                   const node = event.currentTarget;
                   rememberSize(entry, position, node.videoWidth, node.videoHeight);
                   if (filePosition.current.time && Number.isFinite(node.duration)) node.currentTime = Math.min(node.duration, filePosition.current.time);
-                  if (filePosition.current.playing) void node.play().catch(() => undefined);
+                  if (filePosition.current.playing) void node.play().catch(() => {
+                    if (node === video.current) {setWaiting(false); updatePlayback(node);}
+                  });
+                  else setWaiting(false);
                   updatePlayback(node);
                 }}
-                onCanPlay={() => {setWaiting(false); media.ready();}}
+                onCanPlay={() => {setWaiting(false); if (!originalSrc) media.ready();}}
+                onLoadStart={() => {if (originalSrc) setWaiting(true);}}
+                onVolumeChange={event => {
+                  const muted = event.currentTarget.muted;
+                  setPlayback(previous => previous.muted === muted ? previous : {...previous, muted});
+                }}
                 onWaiting={event => {if (!event.currentTarget.paused) setWaiting(true);}}
                 onPlaying={() => setWaiting(false)}
                 onTimeUpdate={event => rememberVideoPosition(event.currentTarget)}
@@ -520,6 +556,7 @@ function MediaDrawerContent({
                   {icon('fast_forward')}{t('mediaDrawer.holdSpeed', {rate: heldPlaybackRate})}
                 </div>}
                 {src && (!item.deferPlayback || attemptedVideo.current) && <MediaWaitFeedback phase={failed ? 'error' : waiting ? 'buffering' : loadingPhase}
+                  loadingLabel={videoItem ? t('common.loading') : undefined}
                   onRetry={fixedFitImage || editor || item.onPlaybackError ? undefined : media.retry} />}
                 {fixedFitImage && !src && <MediaWaitFeedback phase="loading" />}
                 {videoItem && !playback.playing && (src && !failed || item.onPlayRequest) && <OverlayIconButton icon="play_arrow"
@@ -588,13 +625,18 @@ function MediaDrawerContent({
                   canLoadPrevious={hasPrevious} canLoadNext={hasNext} loading={loading} disabled={interactionDisabled} go={go} />
               </div>
             </div>}
-            {(canShare || canZoom || editor || hasInfo) && <div className="media-drawer-mode-fold media-drawer-actions-fold" data-zoomable={canZoom}>
+            {(canShare || canZoom || editor || hasInfo || qualityKey) && <div className="media-drawer-mode-fold media-drawer-actions-fold" data-zoomable={canZoom}>
               <div className="media-drawer-fold-inner"><div className="media-drawer-footer-actions">
               {canShare && <div className="media-drawer-share-action media-drawer-mode-control" ref={defaultControl} aria-hidden={immersive || undefined}>
                 <MediaShareMenu key={identity} share={src || platform?.url ? () => void shareNative() : undefined} download={src ? download : undefined}
                   forward={forward} reply={onReply ? () => {replyAfterClose.current = onReply; closeRequestRef.current?.();} : undefined}
                   downloadLabel={item.downloadLabel} disabled={sharing || interactionDisabled} suppressed={immersive} />
               </div>}
+              {qualityKey && scope && messageId ? <div className="media-drawer-center-actions media-drawer-mode-control"
+                ref={defaultControl} aria-hidden={immersive || undefined}>
+                <ChatVideoQualityMenu key={qualityKey} messageId={messageId} scope={scope} sessions={videoSessions.current}
+                  original={Boolean(originalSrc)} disabled={immersive || interactionDisabled} onSelect={switchQuality}/>
+              </div> : null}
               {(canZoom || editor) && <div className="media-drawer-center-actions">
                 {canZoom && <div className="media-drawer-zoom media-drawer-desktop" role="group" aria-label={t('mediaDrawer.zoom')}>
                   <OverlayIconButton icon="remove" aria-label={t('media.zoomOut')} title={t('media.zoomOut')}
