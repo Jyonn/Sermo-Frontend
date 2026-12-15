@@ -1,19 +1,19 @@
 {
-  "id": "2026.12.14.3",
-  "publishedAt": "2026-12-14",
+  "id": "2026.12.15.1",
+  "publishedAt": "2026-12-15",
   "locales": {
     "zh-CN": {
-      "title": "科研任务与日程导航",
+      "title": "科研日程表",
       "items": [
-        "从工作台或日程查看任务后，可直接返回原来的日期和阅读位置，展开的待办与汇报列表也会保留。",
-        "优化窄屏待办排版，补齐科研界面的繁体中文，并改善键盘操作。"
+        "个人和组员日程合在一张表里，默认显示自己，可叠加组员或一键切回。",
+        "精简日历工具栏，全天事项可展开。点选或拖选时段，即可新建个人日程或预约组会。"
       ]
     },
     "en": {
-      "title": "Research tasks and calendar navigation",
+      "title": "Research calendar",
       "items": [
-        "Return from a task to the same day and reading position in your workspace or calendar. Expanded to-do and report lists stay open.",
-        "Improved narrow-screen layouts, Traditional Chinese text and keyboard navigation for research projects."
+        "See your own schedule by default, overlay team calendars and switch back with one tap.",
+        "A smaller toolbar and collapsible all-day events leave more room for the timeline. Select a time to add an event or schedule a meeting."
       ]
     }
   }

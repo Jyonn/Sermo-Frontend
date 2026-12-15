@@ -1,10 +1,5 @@
-.research-native-agenda,
 .research-chronelle-inbox { display: grid; gap: 14px; min-width: 0; }
-.research-agenda-toolbar,.research-inbox-header { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
-.research-agenda-toolbar > div:first-child { display:flex; align-items:center; gap:4px; min-width:0; margin-inline-end:auto; }
-.research-agenda-toolbar .date-pick-trigger { min-height:42px; }
-.research-agenda-shift { display:grid; place-items:center; width:38px; height:40px; flex:none; border:0; border-radius:12px; color:var(--text-secondary); background:transparent; }
-.research-agenda-shift:hover { background:var(--bg-surface); color:var(--text-primary); }
+.research-inbox-header { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
 .research-agenda-week { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; padding:5px; border:1px solid var(--line-soft); border-radius:16px; background:var(--bg-surface); }
 .research-agenda-week > button { display:grid; grid-template-rows:auto auto 6px; justify-items:center; gap:5px; min-width:0; padding:8px 2px 5px; border:1px solid transparent; border-radius:11px; color:var(--text-primary); font:inherit; background:transparent; }
 .research-agenda-week > button:hover { background:var(--bg-elevated); }
@@ -67,7 +62,6 @@
 .research-meetings-history summary { font-weight:650; cursor:pointer; padding-block:12px; }
 .research-meetings-history summary small { color:var(--text-muted); margin-inline-start:5px; }
 @media (max-width:520px) {
-  .research-agenda-toolbar > div:first-child { flex:1 0 100%; }
   .research-agenda-row { gap:6px; }
   .research-agenda-row time { flex-basis:40px; }
   .research-inbox-header > .app-page-tabs { flex-basis:100%; }

@@ -459,7 +459,6 @@
 .research-tools-back { display: inline-flex; align-items: center; gap: 6px; }
 .research-direct-workspace .research-calendar { padding-inline: var(--research-inset); }
 .research-calendar-controls .page-tabs { width: auto; flex: 0 1 auto; }
-.research-calendar-members .research-workbench-count { align-self: center; }
 
 /* A task opened outside the split list still needs a route back to its source. */
 .research-task-detail .research-task-heading > .research-back[data-return] { display: inline-flex; }

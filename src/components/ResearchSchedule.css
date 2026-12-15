@@ -1,0 +1,354 @@
+.schedule-meeting-short { display: none; }
+.research-calendar[data-view="schedule"] {
+  container: schedule / inline-size;
+  gap: 8px;
+  padding-block: 8px max(12px, env(safe-area-inset-bottom));
+  min-width: 0;
+}
+.research-calendar[data-view="schedule"] .research-calendar-controls { gap: 6px 16px; }
+.research-calendar[data-view="schedule"] .research-calendar-tools {
+  gap: 4px;
+  max-width: 100%;
+  min-width: 0;
+}
+.research-calendar[data-view="schedule"] .research-meeting-create {
+  min-height: 36px;
+  padding: 6px 13px;
+  font-size: 13px;
+  border-radius: 11px;
+  margin-inline-start: 5px;
+}
+.research-calendar .research-schedule-members {
+  border: 1px solid var(--line-soft);
+  border-radius: 20px;
+  gap: 6px;
+  min-height: 36px;
+  padding: 4px 9px 4px 6px;
+  font-size: 12px;
+  font-weight: 650;
+  max-width: 214px;
+  white-space: nowrap;
+}
+.research-schedule-members .member-avatar-stack-chevron { font-size: 15px; }
+.research-calendar .research-schedule-mine.ghost-button {
+  flex: none;
+  padding-inline: 7px;
+  background: transparent;
+  border: 0;
+  white-space: nowrap;
+}
+.research-calendar .research-schedule-tool,
+.research-native-agenda button:is(.schedule-today,.schedule-drag,.schedule-new) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 4px;
+  min-height: 34px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--line-soft);
+  color: var(--text-secondary);
+  background: transparent;
+  font-size: 12px;
+  font-weight: 630;
+  white-space: nowrap;
+}
+.research-calendar button.research-schedule-tool { width: 34px; padding: 0; border: 0; }
+.research-schedule-tool .material-symbols-outlined { font-size: 19px; }
+.research-calendar .research-schedule-tool:hover, .research-schedule-members:hover,
+.research-native-agenda :is(.schedule-new,.schedule-today,.schedule-drag):hover,
+.research-native-agenda .schedule-drag[aria-pressed="true"] {
+  background: var(--research-active-surface);
+  color: var(--text-primary);
+}
+.research-native-agenda {
+  --axis: 52px;
+  --hour: 54px;
+  position: relative;
+  --rule: color-mix(in srgb,var(--text-muted) 23%,transparent);
+  --soft-rule: color-mix(in srgb,var(--text-muted) 11%,transparent);
+  --paper: var(--bg-elevated);
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 300px;
+  min-width: 0;
+  border: 1px solid var(--line-soft);
+  border-radius: 16px;
+  background: var(--paper);
+  overflow: hidden;
+}
+.schedule-toolbar, .schedule-navigation, .schedule-mode, .schedule-actions, .schedule-preview {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+.schedule-toolbar {
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--rule);
+}
+.schedule-navigation .date-picker-field-trigger {
+  padding: 0 5px;
+  border: 0;
+  min-height: 34px;
+  width: auto;
+  gap: 7px;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-primary);
+}
+.schedule-navigation .date-picker-field-trigger strong { font-size: 14px; font-variant-numeric: tabular-nums; }
+.schedule-navigation .date-picker-field-trigger small { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+.schedule-navigation .date-picker-field-trigger .material-symbols-outlined { font-size: 17px; }
+.schedule-navigation { gap: 1px; }
+.schedule-navigation .schedule-today { margin-inline-start: 6px; }
+.schedule-mode { background: var(--bg-surface); padding: 3px; border-radius: 11px; gap: 2px; }
+.schedule-mode button, .schedule-preview button {
+  color: var(--text-secondary);
+  padding: 6px 13px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 650;
+  min-height: 30px;
+  white-space: nowrap;
+}
+.schedule-mode button[aria-pressed="true"] { background: var(--paper); color: var(--text-primary); box-shadow: 0 1px 4px #0002; }
+.schedule-actions { justify-content: flex-end; gap: 8px; }
+.schedule-new .material-symbols-outlined { font-size: 16px; }
+.schedule-preview, .schedule-limited {
+  padding: 5px 12px;
+  flex: none;
+  background: var(--research-active-surface);
+  color: var(--text-primary);
+  font-size: 12px;
+  line-height: 1.5;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--rule);
+}
+.schedule-preview {
+  position: absolute;
+  inset: 0 0 auto;
+  min-height: 55px;
+  background: var(--paper);
+  z-index: 4;
+  gap: 6px;
+}
+.research-native-agenda:has(.schedule-preview) .schedule-toolbar { visibility: hidden; }
+.schedule-preview strong { margin-inline-end: auto; font-variant-numeric: tabular-nums; }
+.schedule-preview button:not(:last-child) { background: var(--research-active-surface); color: var(--text-primary); }
+.schedule-preview button:last-child { padding-inline: 6px; }
+.schedule-preview .material-symbols-outlined { font-size: 17px; }
+.schedule-shared-detail { padding: 18px 22px; }
+.research-native-agenda > .research-muted { padding: 12px 16px; }
+.research-native-agenda > :is(.research-agenda-week,.research-agenda-filters) { margin: 10px 12px 0; flex: none; }
+.research-native-agenda > .research-agenda-list { flex: 1; min-height: 106px; overflow-y: auto; margin: 10px 12px 0; }
+.research-native-agenda:has(.research-agenda-list) { flex-basis: 408px; }
+.schedule-scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block-start: 86px;
+  scroll-padding-inline-start: var(--axis);
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule) transparent;
+}
+.schedule-scroll:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -2px; }
+.schedule-track { --cols: 1; }
+.schedule-track[data-week="true"] { --cols: 7; min-width: 718px; }
+.schedule-cap { position: sticky; top: 0; z-index: 3; background: var(--paper); }
+.schedule-row { display: grid; grid-template-columns: var(--axis) repeat(var(--cols), minmax(0,1fr)); }
+.schedule-dates, .schedule-all { border-bottom: 1px solid var(--rule); }
+.schedule-axis, .schedule-hours {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+  background: var(--paper);
+}
+.schedule-axis, .schedule-date, .schedule-axis button { display: flex; align-items: center; justify-content: center; }
+.schedule-date, .schedule-all button {
+  font: inherit;
+  font-size: 12px;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+}
+.schedule-date { gap: 6px; height: 40px; padding: 0; }
+.schedule-date strong {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: var(--text-primary);
+  font-size: 14px;
+}
+.schedule-date[aria-current="date"] strong { box-shadow: inset 0 0 0 1px var(--brand-primary); }
+.schedule-date[aria-pressed="true"] strong { color: var(--glass-action-ink, var(--primary-button-ink, #09140f)); background: var(--brand-primary); }
+.schedule-date:hover, .schedule-all button:hover, .schedule-all .schedule-add[aria-pressed="true"] { background: var(--research-active-surface); }
+.schedule-all .schedule-axis button { padding: 2px; width: 100%; font-size: 11px; min-height: 30px; }
+.schedule-axis .material-symbols-outlined { font-size: 14px; }
+.schedule-all-day {
+  display: flex;
+  align-items: center;
+  border-inline-start: 1px solid var(--rule);
+  min-width: 0;
+  padding: 4px;
+  gap: 2px;
+  min-height: 36px;
+}
+.schedule-all .schedule-all-event {
+  flex: 1;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: var(--research-active-surface);
+  color: var(--text-primary);
+  text-align: start;
+  font-size: 11px;
+  font-weight: 650;
+  border-radius: 6px;
+  height: 26px;
+  padding: 0 7px;
+  min-width: 0;
+}
+.schedule-all[data-expanded="true"] .schedule-all-day { flex-direction: column; max-height: 110px; overflow-y: auto; }
+.schedule-all[data-expanded="true"] .schedule-all-event { flex: none; width: 100%; }
+.schedule-all :is(.schedule-count,.schedule-add) { flex: none; border-radius: 6px; padding: 0 3px; min-width: 24px; height: 26px; }
+.schedule-all .schedule-count { font-weight: 700; }
+.schedule-all .schedule-add { color: var(--text-muted); font-size: 16px; line-height: 1; }
+.schedule-all-day .schedule-add:only-child { width: 100%; }
+.schedule-hours { display: grid; grid-auto-rows: var(--hour); user-select: none; text-align: center; }
+.schedule-hours span:not(:first-child) { transform: translateY(-.62em); }
+.schedule-column {
+  position: relative;
+  background: linear-gradient(var(--rule) 1px,transparent 1px,transparent 50%,var(--soft-rule) 50%,var(--soft-rule) calc(50% + 1px),transparent calc(50% + 1px)) 0 0 / 100% var(--hour);
+  border-inline-start: 1px solid var(--rule);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.schedule-column[data-drag="true"] { touch-action: none; }
+.schedule-column:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -2px; }
+.schedule-entry, .schedule-draft {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+  border-radius: 6px;
+  padding: 3px 6px;
+  text-align: start;
+  border: 1px solid var(--paper);
+  border-inline-start: 3px solid var(--brand-primary-press,var(--brand-primary));
+  background: color-mix(in srgb, var(--brand-primary) 12%, var(--paper));
+  color: var(--text-primary);
+  font-size: 12px;
+  line-height: 1.25;
+}
+.schedule-entry > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: none; width: 100%; }
+.schedule-entry[data-narrow="true"] { padding-inline: 4px; }
+.schedule-entry[data-narrow="true"] strong { white-space: normal; overflow-wrap: anywhere; max-height: 2.5em; }
+.schedule-entry[data-narrow="true"] span > span { display: none; }
+.schedule-entry:hover { filter: brightness(.96); }
+.schedule-entry[data-busy="true"] {
+  border-inline-start-color: var(--text-muted);
+  background: repeating-linear-gradient(-45deg,transparent 0 4px,var(--soft-rule) 4px 6px), var(--paper);
+}
+.schedule-entry span { color: var(--text-secondary); font-size: 11px; }
+.schedule-now { position: absolute; height: 1.5px; background: var(--brand-secondary, #e25135); width: 100%; pointer-events: none; }
+.schedule-now::before { content: ''; position: absolute; left: -3px; top: -2px; width: 6px; height: 6px; border-radius: 50%; background: inherit; }
+.schedule-draft { width: 100%; background: var(--research-active-surface); border: 1px dashed var(--brand-primary); pointer-events: none; }
+@media (max-width: 719px) {
+  .desktop-tab-shell > .research-direct-workspace:has(.research-calendar[data-view="schedule"]) {
+    height: calc(100dvh - var(--glass-dock-clearance, calc(var(--mobile-nav-height, 72px) + env(safe-area-inset-bottom))));
+  }
+  .research-calendar[data-view="schedule"] { padding-bottom: 10px; }
+}
+@container schedule (max-width: 780px) {
+  .research-calendar[data-view="schedule"] .research-calendar-controls > .app-page-tabs { flex: 1 0 100%; }
+  .research-calendar[data-view="schedule"] .research-calendar-tools { flex: 1 1 100%; margin: 0; }
+  .research-schedule-members { margin-inline-end: auto; }
+  .schedule-toolbar { flex-wrap: wrap; gap: 5px; padding: 6px 8px; }
+  .schedule-mode button, .schedule-preview button { padding-inline: 9px; }
+  .schedule-actions { gap: 4px; }
+}
+@container schedule (max-width: 630px) {
+  .schedule-toolbar { display: grid; grid-template-columns: minmax(0,1fr) auto; }
+  .schedule-preview { min-height: 88px; justify-content: flex-end; }
+  .schedule-preview strong { width: 100%; text-align: center; }
+  .schedule-navigation { grid-column: 1 / -1; }
+  .schedule-navigation .schedule-today { margin-left: auto; }
+  .schedule-actions { grid-column: 2; }
+  .schedule-mode { justify-self: start; }
+  .schedule-mode button { padding-inline: 8px; }
+  .schedule-track[data-week="false"] .schedule-dates { display: none; }
+  .research-native-agenda { --axis: 44px; --hour: 50px; }
+  .research-calendar[data-view="schedule"] .research-calendar-tools { gap: 1px; }
+  .research-calendar[data-view="schedule"] .research-meeting-create { padding-inline: 9px; margin-inline-start: 2px; font-size: 12px; }
+  .research-native-agenda button:is(.schedule-drag,.schedule-new) { padding-inline: 7px; }
+  .research-native-agenda .schedule-new .material-symbols-outlined { display: none; }
+}
+@container schedule (max-width: 380px) {
+  .research-calendar .research-schedule-members { gap: 3px; padding-inline: 4px; }
+  .research-calendar .research-schedule-members .member-avatar-stack-face:not(:first-child) { display: none; }
+  .research-calendar .research-schedule-members .member-avatar-stack-chevron { display: none; }
+  .research-calendar .research-schedule-members { min-width: 48px; }
+  .research-calendar .research-calendar-tools:not(:lang(zh)) .research-schedule-members .member-avatar-stack-faces { display: none; }
+  .research-calendar .research-calendar-tools:not(:lang(zh)) .research-schedule-members { justify-content: center; padding-inline: 6px; }
+  .research-calendar .research-calendar-tools:not(:lang(zh)) .research-meeting-create .schedule-meeting-short { display: inline; }
+  .research-calendar .research-calendar-tools:not(:lang(zh)) .research-meeting-create .schedule-meeting-long { display: none; }
+  .research-calendar[data-view="schedule"] .research-meeting-create { padding-inline: 7px; }
+  .research-calendar .research-schedule-mine.ghost-button { padding-inline: 4px; }
+  .research-native-agenda .schedule-mode button { padding-inline: 5px; }
+  .research-native-agenda .schedule-actions { gap: 1px; }
+  .research-native-agenda .schedule-actions:not(:lang(zh)) .schedule-new { font-size: 0; gap: 0; padding-inline: 6px; }
+  .research-native-agenda .schedule-actions:not(:lang(zh)) .schedule-new .material-symbols-outlined { display: block; }
+  .research-native-agenda .schedule-toolbar { padding-inline: 5px; }
+}
+
+/* A short landscape surface must be able to scroll both navigation rows away. */
+@media (max-height: 560px) {
+  .research-page.research-direct-workspace:has(.research-native-agenda) {
+    display: block;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .research-direct-workspace .research-project-surface:has(.research-native-agenda) {
+    overflow: visible;
+    height: auto;
+  }
+  .research-direct-workspace .research-calendar[data-view="schedule"] {
+    flex: none;
+    overflow: visible;
+    padding-block: 2px 6px;
+    gap: 4px;
+  }
+  .research-native-agenda {
+    flex: none;
+    height: max(280px, calc(100dvh - 100px));
+    --hour: 46px;
+  }
+  .research-native-agenda:has(.research-agenda-list) { height: auto; flex: none; }
+  .schedule-scroll { overscroll-behavior-y: auto; }
+  .schedule-date { height: 34px; }
+  @container schedule (min-width: 560px) {
+    .research-calendar[data-view="schedule"] .research-calendar-controls > .app-page-tabs,
+    .research-calendar[data-view="schedule"] .research-calendar-tools { flex: 0 1 auto; }
+    .research-calendar[data-view="schedule"] .research-calendar-controls { gap: 4px; }
+    .research-calendar[data-view="schedule"] .research-calendar-tools { gap: 1px; }
+    .research-calendar .research-schedule-members { max-width: 120px; }
+    .research-calendar .research-schedule-members .member-avatar-stack-face:not(:first-child) { display: none; }
+    .research-calendar .research-meeting-create .schedule-meeting-short { display: inline; }
+    .research-calendar .research-meeting-create .schedule-meeting-long { display: none; }
+    .schedule-track[data-week="true"] { min-width: 608px; }
+  }
+}

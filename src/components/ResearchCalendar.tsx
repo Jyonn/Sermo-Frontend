@@ -1,15 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { api, ApiError } from '../lib/api';
 import { useI18n, type TranslationKey } from '../lib/language';
 import type { ResearchProject } from '../lib/research';
-import type { CalendarDisplays, CalendarSetup, ResearchMeeting } from '../lib/researchCalendar';
+import type { CalendarSetup, ResearchMeeting } from '../lib/researchCalendar';
 import type { CalendarRange } from '../lib/chronelleBridge';
 import { meetingRangeFromFields, meetingTimeFields, newMeetingRange } from '../lib/researchMeetingTime';
 import { showToast } from '../lib/toast';
-import { CalendarFrame } from './ChronelleFrame';
+import { MemberAvatarStack } from './MemberAvatarStack';
 import { ResearchMeetings } from './ResearchMeetings';
 import { ResearchPlan, type PlanSelection } from './ResearchPlan';
-import { ResearchFilteredAgenda } from './ResearchFilteredAgenda';
 import { ChronellePluginDialog } from './ChronellePluginDialog';
 import { SideDrawer } from './SideDrawer';
 import { SettingRow, SettingSwitch } from './SettingRow';
@@ -35,11 +34,8 @@ export function ResearchCalendar({ project, userId, latest, initialInvitation, o
   const tr = (key: string) => t(('research.calendarUI.' + key) as TranslationKey);
   const [setup, setSetup] = useState<CalendarSetup | null>(null);
   const [selected, setSelected] = useState<number[]>([userId]);
-  const [displays, setDisplays] = useState<CalendarDisplays | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
-  const [teamLoading,setTeamLoading]=useState(false);
-  const [teamError,setTeamError]=useState('');
   const [tick, setTick] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [consent, setConsent] = useState(false);
@@ -49,12 +45,11 @@ export function ResearchCalendar({ project, userId, latest, initialInvitation, o
   const [loadingMeetings, setLoadingMeetings] = useState(true);
   const [meetingError, setMeetingError] = useState('');
   const [resume,setResume]=useState<ResearchMeeting|null>(null);
-  const [view,setView]=useState(initialInvitation ? 'meetings' : onboarding ? 'agenda' : 'plan');
+  const [view,setView]=useState(initialInvitation ? 'meetings' : onboarding ? 'schedule' : 'plan');
   const [invitation,setInvitation]=useState<InvitationSelection | undefined>(initialInvitation ? {id:initialInvitation} : undefined);
   const [calendarTools,setCalendarTools]=useState(false);
   const [personalRevision,setPersonalRevision]=useState(0);
   const [memberPicker,setMemberPicker]=useState(false);
-  const generation = useRef(0);
   const useExternal = view !== 'plan';
   useEffect(()=>{const reload=()=>setTick(n=>n+1);window.addEventListener('chronelle:bound',reload);return()=>window.removeEventListener('chronelle:bound',reload);},[]);
   useEffect(()=>{const reload=()=>{setTick(n=>n+1);if(onboarding)onOnboarded?.();};window.addEventListener('chronelle:permissions-saved',reload);return()=>window.removeEventListener('chronelle:permissions-saved',reload);},[onboarding,onOnboarded]);
@@ -67,7 +62,7 @@ export function ResearchCalendar({ project, userId, latest, initialInvitation, o
   useEffect(() => {
     if (!useExternal) return;
     const controller = new AbortController();
-    setLoading(true); setError(''); setDisplays(null);
+    setLoading(true); setError('');
     api.researchCalendar(project.id, controller.signal).then(value => {
       if (controller.signal.aborted) return;
       setSetup(value);
@@ -76,7 +71,6 @@ export function ResearchCalendar({ project, userId, latest, initialInvitation, o
     return () => controller.abort();
   }, [project.id, tick, userId, useExternal]);
 
-  const selectionKey = selected.join(',');
   useEffect(()=>{
     const controller=new AbortController();
     if (view !== 'meetings') return;
@@ -91,32 +85,12 @@ export function ResearchCalendar({ project, userId, latest, initialInvitation, o
     });
     return()=>controller.abort();
   },[project.id,tick,view,latest]);
-  useEffect(() => {
-    setDisplays(null);
-    if (setup?.status !== 'active' || view !== 'schedule') return;
-    if (!selected.length) { setTeamLoading(false); setTeamError(''); return; }
-    const controller = new AbortController();
-    const request = ++generation.current;
-    setTeamLoading(true); setTeamError('');
-    api.researchCalendarAction<CalendarDisplays>(project.id, { action: 'display', members: selected }, controller.signal)
-      .then(value => { if (!controller.signal.aborted && request === generation.current) setDisplays(value); })
-      .catch(e => { if (!controller.signal.aborted) setTeamError(errorText(e.message)); })
-      .finally(() => { if (!controller.signal.aborted) setTeamLoading(false); });
-    return () => controller.abort();
-  }, [setup, selectionKey, project.id,view]);
-
-  useEffect(() => {
-    if (!displays?.renew_after || range) return;
-    const timer = window.setTimeout(() => setTick(n => n + 1), displays.renew_after * 1000);
-    return () => window.clearTimeout(timer);
-  }, [displays,range]);
-
   const active = useExternal && setup?.status === 'active';
   const writable = project.status === 'active';
   const groupsResult=useChronelleQuery<ChronelleGroup[]>(project.id,active?'groups':null,undefined,personalRevision+tick);
-  const preferences=useChronelleQuery<CalendarPreferences>(project.id,active&&view==='agenda'?'calendar':null,undefined,personalRevision+tick);
-  const defaults=useChronelleQuery<CalendarDefaults>(project.id,active&&view==='agenda'?'reminder-preferences':null,undefined,personalRevision+tick);
-  const sync=useChronelleQuery<CalendarSync>(project.id,active&&view==='agenda'?'sync':null,undefined,personalRevision+tick);
+  const preferences=useChronelleQuery<CalendarPreferences>(project.id,active&&view==='schedule'?'calendar':null,undefined,personalRevision+tick);
+  const defaults=useChronelleQuery<CalendarDefaults>(project.id,active&&view==='schedule'?'reminder-preferences':null,undefined,personalRevision+tick);
+  const sync=useChronelleQuery<CalendarSync>(project.id,active&&view==='schedule'?'sync':null,undefined,personalRevision+tick);
   const groups=groupsResult.value??[];
   const reloadPersonal=()=>setPersonalRevision(n=>n+1);
   const newTeamMeeting=()=>openMeeting(newMeetingRange(),view==='schedule' ? selected : []);
@@ -126,57 +100,49 @@ export function ResearchCalendar({ project, userId, latest, initialInvitation, o
     setPrefilledInvitees(peers.filter(id => id !== userId));
     setRange(value);
   };
-  const resetRange = (value: CalendarRange) => openMeeting(value, selected);
-  return <section className="research-calendar">
+  const people = project.members.filter(member => selected.includes(member.id));
+  const personal = selected.length === 1 && selected[0] === userId;
+  const names = people.map(member => member.id === userId ? tr('self') : member.name).join(' · ');
+  return <section className="research-calendar" data-view={view}>
     <header className="research-calendar-controls">
       <PageTabs label={t('research.calendar')} value={view} onChange={setView}
-        items={[{value:'plan',label:t('lab.plan')},{value:'agenda',label:copy('agenda')},{value:'schedule',label:copy('teamCalendar')},{value:'inbox',label:copy('inbox')},{value:'meetings',label:t('lab.meetingTab')}]} />
+        items={[{value:'plan',label:t('lab.plan')},{value:'schedule',label:copy('schedule')},{value:'inbox',label:copy('inbox')},{value:'meetings',label:t('lab.meetingTab')}]} />
       <div className="research-calendar-tools">
-        {active && view === 'schedule' && <button className="ghost-button" onClick={() => setSettingsOpen(true)} aria-label={tr('visibility')}>
-          <span className="material-symbols-outlined" aria-hidden="true">tune</span><span>{tr('visibility')}</span>
-        </button>}
-        {active&&view==='agenda'&&<button type="button" className="ghost-button" onClick={()=>setCalendarTools(true)}>
-          <span className="material-symbols-outlined" aria-hidden="true">settings</span>{copy('more')}
-        </button>}
+        {active && view === 'schedule' && <>
+          <MemberAvatarStack className="research-schedule-members" size={26} limit={3}
+            members={people.map(member => ({id:member.id,name:member.name,uri:member.avatar_uri,cacheKey:member.avatar_cache_key}))}
+            label={personal ? copy('addMembers') : selected.length === 1 ? names : copy('overlayCount',{count:selected.length})}
+            ariaLabel={tr('members') + ' · ' + names} onClick={() => setMemberPicker(true)}/>
+          {!personal && <button type="button" className="ghost-button research-schedule-mine"
+            onClick={() => setSelected([userId])}>{copy('onlyMe')}</button>}
+          <button type="button" className="research-schedule-tool" onClick={() => setSettingsOpen(true)}
+            title={tr('visibility')} aria-label={tr('visibility')}>
+            <span className="material-symbols-outlined" aria-hidden="true">visibility</span>
+          </button>
+          <button type="button" className="research-schedule-tool" onClick={() => setCalendarTools(true)}
+            title={copy('more')} aria-label={copy('more')}>
+            <span className="material-symbols-outlined" aria-hidden="true">settings</span>
+          </button>
+        </>}
         {active && writable && (view==='schedule'||view==='meetings') && <button type="button" className="button research-meeting-create"
-          onClick={newTeamMeeting}>
-          <span className="material-symbols-outlined" aria-hidden="true">add</span>{t('lab.meetingNew')}
+          onClick={newTeamMeeting} aria-label={t('lab.meetingNew')}>
+          <span className="material-symbols-outlined" aria-hidden="true">add</span>
+          <span className="schedule-meeting-long">{t('lab.meetingNew')}</span>
+          <span className="schedule-meeting-short">{t('lab.meetingTab')}</span>
         </button>}
       </div>
     </header>
     {view === 'plan' && <ResearchPlan project={project} userId={userId} value={plan} change={changePlan} open={openTask}/>}
-    {(view==='agenda'||view==='inbox')&&<ChronelleLoad loading={loading||groupsResult.loading} error={error||groupsResult.error} onRetry={()=>setTick(n=>n+1)}>
+    {(view==='schedule'||view==='inbox')&&<ChronelleLoad loading={loading || (active && (groupsResult.loading || (view==='schedule' && (preferences.loading || defaults.loading))))} error={error || groupsResult.error} onRetry={()=>setTick(n=>n+1)}>
       {!active?<QuietState icon="calendar_month" title={setup?.status==='binding_required'?t('research.connectCalendar'):errorText(setup?.status||'chronelle_unavailable')}
         description={setup?.status==='binding_required'?t('researchWorkbench.calendarConnection'):undefined}
         action={setup?.status!=='integration_not_configured'?<button type="button" className="button" onClick={()=>setConsent(true)}>{tr('bind')}</button>:undefined}/>
-      :view==='agenda'?<ResearchChronelleAgenda project={project.id} groups={groups} writable={writable} revision={personalRevision}
+      :view==='schedule'?<ResearchChronelleAgenda project={project.id} groups={groups} writable={writable} revision={personalRevision}
+        members={personal ? [] : selected} onMeeting={value=>openMeeting(value,selected)}
         zone={calendarTimezone(defaults.value?.timezone)} weekStart={preferences.value?.week_start} sync={sync.value} reload={reloadPersonal} openInvitation={setInvitation}/>
       :<ResearchChronelleInbox project={project.id} groups={groups} writable={writable} revision={personalRevision}
         onChanged={reloadPersonal} onOpen={setInvitation} openTeamInvitation={newTeamMeeting}/>}
     </ChronelleLoad>}
-    {view === 'schedule' && <>{active && <div className="research-calendar-members" role="group" aria-label={tr('members')}>
-      <button type="button" className="ghost-button" onClick={() => setMemberPicker(true)}>
-        <span className="material-symbols-outlined" aria-hidden="true">group_add</span>{tr('members')}
-      </button>
-      {project.members.filter(member => selected.includes(member.id)).slice(0, 4).map(member => <label key={member.id}>
-        <input type="checkbox" checked={selected.includes(member.id)} disabled={loading || teamLoading}
-          onChange={e => setSelected(ids => e.target.checked ? [...ids, member.id] : ids.filter(id => id !== member.id))} />
-        <UserAvatar className="research-calendar-avatar" name={member.name} uri={member.avatar_uri} cacheKey={member.avatar_cache_key} frame={member.avatar_frame_style}/>
-        {member.id === userId ? tr('self') : member.name}
-      </label>)}
-      {selected.length > 4 && <span className="research-workbench-count">+{selected.length - 4}</span>}
-    </div>}
-    {loading || (active&&teamLoading) ? <p className="research-muted" role="status">{t('common.loading')}</p>
-    : error || teamError ? <QuietState icon="calendar_month" title={tr('unavailable')} description={error||teamError}
-      action={<button className="ghost-button" onClick={() => setTick(n => n + 1)}>{t('common.retry')}</button>} />
-    : !active ? <QuietState icon="calendar_month" title={setup?.status === 'binding_required' ? t('research.connectCalendar') : errorText(setup?.status || 'chronelle_unavailable')}
-      description={setup?.status === 'binding_required' ? t('researchWorkbench.calendarConnection') : undefined}
-      action={setup?.status !== 'integration_not_configured' ? <button className="button" onClick={() => setConsent(true)}>{tr('bind')}</button> : undefined} />
-    : !selected.length ? <QuietState icon="event_available" title={tr('choose')} /> : displays?.filtered ? <ResearchFilteredAgenda projectId={project.id} members={selected}
-      onRange={resetRange} /> : displays?.displays.length ? <CalendarFrame
-      url={displays.displays[0].url} tokens={displays.displays.map(d => d.token)} date={new Date().toLocaleDateString('en-CA')}
-      onRange={resetRange} onRenew={() => setTick(n => n + 1)} /> : <QuietState icon="event_available" title={t('researchWorkbench.noCalendarDisplay')} />}
-    </>}
     {view === 'meetings' && loadingMeetings && <p className="research-muted" role="status">{t('common.loading')}</p>}
     {view === 'meetings' && meetingError && <QuietState icon="event_busy" title={tr('unavailable')} description={meetingError}
       action={<button className="ghost-button" onClick={() => setTick(n => n + 1)}>{t('common.retry')}</button>} />}
@@ -193,7 +159,9 @@ export function ResearchCalendar({ project, userId, latest, initialInvitation, o
         setRange({start:item.start,end:item.end,timezone:item.timezone,all_day:item.all_day});
       }} />}
 
-    {memberPicker&&<MemberPickerSheet title={tr('members')} initial={selected} members={project.members.map(member=>({...member,description:member.id===userId?tr('self'):undefined}))} limit={20} onClose={()=>setMemberPicker(false)} onApply={setSelected}/>}
+    {memberPicker&&<MemberPickerSheet title={tr('members')} initial={selected} members={project.members.map(member=>({...member,description:member.id===userId?tr('self'):undefined}))} allowEmpty={false} limit={20}
+      bulk={{ids:project.members.map(member=>member.id),label:copy('selectAllMembers')}}
+      onClose={()=>setMemberPicker(false)} onApply={setSelected}/>}
     <ChronellePermissionsDrawer open={settingsOpen} onClose={()=>setSettingsOpen(false)} onRebind={()=>{setSettingsOpen(false);setConsent(true);}}/>
     <ChronellePluginDialog open={consent} onClose={()=>setConsent(false)} userId={userId}
       context={{entry:"research",project:project.id,onboarding}} onChange={()=>setTick(n=>n+1)}/>
