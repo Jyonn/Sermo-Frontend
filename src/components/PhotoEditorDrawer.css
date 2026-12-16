@@ -83,7 +83,7 @@
   border-radius: 21px;
   background: var(--media-glass);
 }
-.photo-editor-modes { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.photo-editor-modes { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .photo-editor-modes button, .photo-marker-tips button {
   display: grid;
   place-items: center;
@@ -92,7 +92,7 @@
   border-radius: 13px;
   font-size: 11px;
 }
-.photo-editor-modes button { min-height: 46px; }
+.photo-editor-modes button { min-width: 0; min-height: 46px; padding-inline: 1px; overflow-wrap: anywhere; }
 .photo-editor-modes .material-symbols-outlined { font-size: 21px; }
 .photo-editor-tools :is(.photo-editor-modes, .photo-editor-ratios, .photo-marker-tips) button[aria-pressed="true"] {
   border-color: #c5e8cc66;
@@ -219,6 +219,62 @@
   cursor: pointer;
 }
 .photo-marker-custom:focus-within { outline: 2px solid var(--photo-accent); }
+.photo-text-box {
+  position: absolute;
+  border: 0;
+  padding: 0;
+  min-height: 0;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+.photo-text-box::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 5px;
+}
+.photo-text-box[aria-pressed="true"]::before, .photo-text-box:focus-visible::before {
+  border: 1px dashed white;
+  box-shadow: 0 0 0 1px #0006, inset 0 0 0 1px #0005;
+}
+.photo-text-box:active { cursor: grabbing; }
+.photo-text-input {
+  display: flex;
+  align-items: center;
+  grid-column: 1 / -1;
+  gap: 4px;
+}
+.photo-text-input textarea {
+  flex: 1;
+  min-width: 0;
+  height: 42px;
+  padding: 9px 12px;
+  border: 1px solid var(--media-line);
+  border-radius: 15px;
+  background: #0003;
+  color: var(--media-ink);
+  font: inherit;
+  font-size: 16px;
+  line-height: 22px;
+  resize: none;
+  touch-action: pan-y;
+}
+.photo-text-input textarea::placeholder { font-size: 12px; color: var(--media-muted); }
+.photo-text-input button {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--media-line);
+  color: var(--media-ink);
+  background: #ffffff0d;
+}
+.photo-text-input button:disabled { opacity: .38; }
+.photo-text-panel .photo-marker-tips button { min-height: 36px; font-size: 12px; }
+.photo-text-panel .photo-marker-width span { color: var(--media-ink); }
+.photo-text-panel .photo-text-input textarea:focus { outline: 1px solid var(--photo-accent); }
 .photo-editor-scale { display: grid; gap: 2px; width: min(90%, 330px); justify-self: center; text-align: center; }
 .photo-editor-scale output { color: var(--photo-accent); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .photo-editor-scale input {

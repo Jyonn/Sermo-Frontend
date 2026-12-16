@@ -1,17 +1,19 @@
 {
-  "id": "2026.12.16.2",
+  "id": "2026.12.16.3",
   "publishedAt": "2026-12-16",
   "locales": {
     "zh-CN": {
-      "title": "用马克笔标注照片",
+      "title": "给图片加文字，也能编辑收到的图片",
       "items": [
-        "聊天和广场的图片编辑器将风格换成了马克笔。可以选圆头、斜头或荧光笔，自定颜色和粗细，画错了也能逐笔撤销。"
+        "图片上可以添加多段文字，调整字号、粗细和颜色，拖动文字就能移动位置。",
+        "在聊天或广场预览普通图片时，可编辑副本后保存或转发，原图保持不变。"
       ]
     },
     "en": {
-      "title": "Mark up your photos",
+      "title": "Add text and edit copies of shared photos",
       "items": [
-        "Marker replaces Styles in chat and Square. Choose a round tip, chisel tip or highlighter, adjust the color and width, and undo individual strokes."
+        "Add multiple text labels, change their size, weight and color, then drag them into place.",
+        "Edit a copy of a photo in chat or Square and save or forward it without changing the original."
       ]
     }
   }

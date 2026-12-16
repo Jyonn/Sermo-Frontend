@@ -167,7 +167,7 @@
   pointer-events: none;
   transition: opacity 160ms ease-out;
 }
-.media-drawer-top > *, .media-drawer-bottom :is(button, input, nav, .media-drawer-film) { pointer-events: auto; }
+.media-drawer-top > *, .media-drawer-bottom :is(button, input, textarea, nav, .media-drawer-film) { pointer-events: auto; }
 .media-drawer-identity {
   display: flex;
   align-items: center;

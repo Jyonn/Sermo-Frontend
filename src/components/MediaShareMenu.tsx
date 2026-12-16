@@ -3,10 +3,11 @@ import {useI18n} from '../lib/language';
 import {useModalFocus} from '../lib/modalFocus';
 import {OverlayIconButton} from './OverlayIconButton';
 
-export function MediaShareMenu({share, download, forward, reply, trigger, downloadLabel, disabled, suppressed = false}: {
+export function MediaShareMenu({share, download, edit, forward, reply, trigger, downloadLabel, disabled, suppressed = false}: {
   trigger?: React.ReactNode;
   share?: () => void;
   download?: () => void;
+  edit?: () => void;
   forward?: () => void;
   reply?: () => void;
   downloadLabel?: string;
@@ -35,6 +36,7 @@ export function MediaShareMenu({share, download, forward, reply, trigger, downlo
   const actions = [
     {icon: 'ios_share', label, select: share},
     {icon: 'download', label: t('common.download'), detail: downloadLabel, select: download},
+    {icon: 'tune', label: t('photo.editCopy'), select: edit},
     {icon: 'forward', label: t('message.forward'), select: forward},
     {icon: 'reply', label: t('message.reply'), select: reply},
   ];

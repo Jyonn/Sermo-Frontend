@@ -2,6 +2,14 @@ import {addSelectedPhotoMetadata, type PhotoMetadata} from './photoMetadata.ts';
 
 export interface PhotoPoint { x: number; y: number }
 export interface PhotoRect extends PhotoPoint { width: number; height: number }
+export interface PhotoText extends PhotoPoint {
+  id: string;
+  text: string;
+  color: string;
+  weight: 400 | 600 | 800;
+  size: number;
+}
+export type PhotoTextBox = PhotoRect & {id: string};
 export type MarkerTip = 'round' | 'chisel' | 'highlighter';
 type PhotoStroke = { points: PhotoPoint[]; diameter: number } & (
   | {type: 'mosaic'}
@@ -15,6 +23,7 @@ export interface PhotoEdit {
   angle: number;
   crop: PhotoRect;
   strokes: PhotoStroke[];
+  texts: PhotoText[];
   keepLocation: boolean;
   keepDescription: boolean;
   flash: boolean;
@@ -22,7 +31,7 @@ export interface PhotoEdit {
 
 export const fullPhoto: PhotoRect = {x: 0, y: 0, width: 1, height: 1};
 export const initialPhotoEdit = (): PhotoEdit => ({
-  turns: 0, flipX: false, flipY: false, angle: 0, crop: fullPhoto, strokes: [],
+  turns: 0, flipX: false, flipY: false, angle: 0, crop: fullPhoto, strokes: [], texts: [],
   keepLocation: true, keepDescription: true, flash: false,
 });
 
@@ -134,7 +143,34 @@ function drawStroke(ctx: CanvasRenderingContext2D, stroke: PhotoStroke, width: n
   ctx.restore();
 }
 
-export function paintPhoto(canvas: HTMLCanvasElement, layers: ReturnType<typeof photoLayers>, edit: PhotoEdit) {
+const graphemes = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, {granularity: 'grapheme'}) : null;
+
+// Measure in ems so preview and export wrap at the same characters.
+export function layoutPhotoText(text: PhotoText, center: PhotoPoint, crop: PhotoRect, measure: (line: string) => number) {
+  const size = text.size * Math.min(crop.width, crop.height);
+  const limit = crop.width * .96 / size;
+  const lines: string[] = [];
+  for (const row of text.text.split('\n')) {
+    let line = '';
+    const chars = graphemes ? Array.from(graphemes.segment(row), s => s.segment) : Array.from(row);
+    for (const char of chars) {
+      if (line && measure(line + char) > limit) {
+        lines.push(line);
+        line = '';
+      }
+      line += char;
+    }
+    lines.push(line);
+  }
+  const emWidth = Math.max(1, ...lines.map(measure));
+  const fontSize = Math.min(size, crop.height * .96 / (lines.length * 1.25), crop.width * .96 / emWidth);
+  const width = emWidth * fontSize, height = lines.length * 1.25 * fontSize;
+  const x = clampPhoto(center.x - width / 2, crop.x, crop.x + crop.width - width);
+  const y = clampPhoto(center.y - height / 2, crop.y, crop.y + crop.height - height);
+  return {lines, fontSize, x, y, width, height};
+}
+
+export function paintPhoto(canvas: HTMLCanvasElement, layers: ReturnType<typeof photoLayers>, edit: PhotoEdit): PhotoTextBox[] {
   const {source, tiles} = layers;
   const {width, height} = source;
   const swapped = edit.turns % 2 === 1;
@@ -174,7 +210,33 @@ export function paintPhoto(canvas: HTMLCanvasElement, layers: ReturnType<typeof 
     brush.globalCompositeOperation = 'source-over';
     context.drawImage(mask.canvas, 0, 0);
   }
+  // Keep labels upright while their anchors follow the same transform as the marker.
+  const transform = edit.texts.length ? context.getTransform() : null;
   context.restore();
+  if (!transform) return [];
+  const w = canvas.width, h = canvas.height;
+  const crop = {x: edit.crop.x * w, y: edit.crop.y * h, width: edit.crop.width * w, height: edit.crop.height * h};
+  context.save();
+  context.textAlign = 'center';
+  context.textBaseline = 'middle';
+  const boxes: PhotoTextBox[] = [];
+  for (const text of edit.texts) {
+    if (!text.text.trim()) continue;
+    const center = transform.transformPoint({x: text.x * width, y: text.y * height});
+    const font = (px: number) => `${text.weight} ${px}px system-ui, sans-serif`;
+    context.font = font(100);
+    const box = layoutPhotoText(text, center, crop, line => context.measureText(line).width / 100);
+    context.font = font(box.fontSize);
+    context.fillStyle = text.color;
+    context.shadowColor = 'rgba(0,0,0,.54)';
+    context.shadowBlur = box.fontSize * .1;
+    context.shadowOffsetY = box.fontSize * .035;
+    box.lines.forEach((line, i) => context.fillText(line, box.x + box.width / 2,
+      box.y + (i + .5) * box.fontSize * 1.25));
+    boxes.push({id: text.id, x: box.x / w, y: box.y / h, width: box.width / w, height: box.height / h});
+  }
+  context.restore();
+  return boxes;
 }
 
 export function renderPhotoPreview(image: HTMLImageElement, edit: PhotoEdit, layers = photoLayers(image, 1280)) {

@@ -54,6 +54,8 @@ export interface MediaLightboxItem {
 
 interface MediaDrawerEditor {
   adjusting: boolean;
+  copy?: boolean;
+  onSaved?: () => void;
   busy?: boolean;
   sendDisabled?: boolean;
   submitLabel?: string;
@@ -94,6 +96,7 @@ export interface MediaLightboxProps {
   onApproachingEnd?: () => void;
   onJumpToMessage?: () => void;
   onForward?: () => void;
+  onEditPhoto?: (file: File) => void;
   onReply?: () => void;
   chatPreview?: boolean;
   dateMagic?: ChatDateMagicWindow | null;
@@ -223,7 +226,7 @@ export function MediaDrawer(props: MediaLightboxProps) {
 }
 
 function MediaDrawerContent({
-  item, index, items, altPrefix, companion, editor, fixedFitImage, initialInfo, source: platform, sharedDetail,
+  item, index, items, altPrefix, companion, editor, fixedFitImage, initialInfo, source: platform, sharedDetail, onEditPhoto,
   onClose, onIndexChange, onApproachingEnd, onApproachingStart, onJumpToMessage, onForward, onReply, chatPreview, dateMagic, forwardLink, onBoundary,
   hasNext, hasPrevious, loading, totalCount, navigationLabel, fileNamePrefix = 'frienden', historyKey,
 }: MediaLightboxProps & {item: MediaLightboxItem}) {
@@ -281,7 +284,7 @@ function MediaDrawerContent({
   useLayoutEffect(() => {
     if (compactDiscussion) setInfo(false);
   }, [compactDiscussion]);
-  const hasInfo = !compactDiscussion && Boolean(editor || initialInfo || item.imageMetadata?.status === 1 || item.detail || sharedDetail || platform?.url);
+  const hasInfo = !compactDiscussion && !editor?.copy && Boolean(editor || initialInfo || item.imageMetadata?.status === 1 || item.detail || sharedDetail || platform?.url);
   const canShowInfo = hasInfo && !adjusting && !fixedFitImage;
   const infoOpen = Boolean(info && !compactDiscussion && !adjusting && !fixedFitImage && !immersive);
   const canBrowse = items.length > 1 || Boolean(hasPrevious || hasNext);
@@ -475,6 +478,23 @@ function MediaDrawerContent({
     const {paused, muted} = node;
     setPlayback(previous => previous.playing === !paused && previous.muted === muted ? previous : {playing: !paused, muted});
   };
+  const editRequest = useRef(0);
+  useLayoutEffect(() => {
+    setSharing(false);
+    return () => {editRequest.current++;};
+  }, [identity, standardSrc, scope]);
+  const editPhoto = onEditPhoto && !videoItem && !fixedFitImage && !editor && standardSrc ? async () => {
+    const request = ++editRequest.current;
+    setSharing(true);
+    try {
+      const file = await mediaFile(standardSrc, fileNamePrefix);
+      if (request === editRequest.current) onEditPhoto(file);
+    } catch {
+      if (request === editRequest.current) showToast(t('media.downloadFailed'), 'error');
+    } finally {
+      if (request === editRequest.current) setSharing(false);
+    }
+  } : undefined;
   const shareNative = async () => {
     setSharing(true);
     try {
@@ -493,7 +513,10 @@ function MediaDrawerContent({
     } finally {setSharing(false);}
   };
   const download = () => {
-    const saving = editor?.createShareFile ? editor.createShareFile().then(saveMediaFile) : downloadMedia(standardSrc, fileNamePrefix);
+    const saving = editor?.createShareFile ? editor.createShareFile().then(file => {
+      saveMediaFile(file);
+      editor.onSaved?.();
+    }) : downloadMedia(standardSrc, fileNamePrefix);
     void saving.catch(error => showToast(t(error instanceof Error && error.message === 'media_processing'
       ? 'media.downloadProcessing' : 'media.downloadFailed'), 'info'));
   };
@@ -587,7 +610,7 @@ function MediaDrawerContent({
   const identityLabel = item.owner?.name || platform?.author || platform?.name || title;
 
   const shareMenu = canShare && <MediaShareMenu key={identity} share={src || platform?.url ? () => void shareNative() : undefined}
-    download={src ? download : undefined} forward={forward}
+    download={src ? download : undefined} edit={editPhoto} forward={forward}
     reply={onReply ? () => {replyAfterClose.current = onReply; closeRequestRef.current?.();} : undefined}
     trigger={companion?.focused ? companion.shareTrigger : undefined}
     downloadLabel={item.downloadLabel} disabled={sharing || interactionDisabled} suppressed={immersive && !companion?.focused} />;
@@ -726,8 +749,10 @@ function MediaDrawerContent({
               aria-keyshortcuts="F" disabled={interactionDisabled} onClick={toggleImmersive} />}
 
             {adjusting ? <button className="media-drawer-done" type="button" onClick={editor.onDone}>{t('common.done')}</button> : null}
+            {editor?.copy && !adjusting && <OverlayIconButton icon="download" aria-label={t('common.save')}
+              title={t('common.save')} disabled={!editor.createShareFile} onClick={download} />}
             {editor && !adjusting && <span className="media-drawer-mode-control" ref={defaultControl} aria-hidden={immersive || undefined}>
-              <OverlayIconButton icon={editor.busy ? 'progress_activity' : editor.submitLabel ? 'check' : 'send'}
+              <OverlayIconButton icon={editor.busy ? 'progress_activity' : editor.copy ? 'forward' : editor.submitLabel ? 'check' : 'send'}
                 aria-label={editor.submitLabel || t('common.send')} disabled={editor.busy || editor.sendDisabled} onClick={editor.onSend} />
             </span>}
           </div>
@@ -758,7 +783,7 @@ function MediaDrawerContent({
                 ref={defaultControl} aria-hidden={immersive || undefined}>
                 {qualityMenu}
               </div> : null}
-              {(canZoom || editor) && <div className="media-drawer-center-actions">
+              {(canZoom || editor || editPhoto) && <div className="media-drawer-center-actions">
                 {canZoom && <div className="media-drawer-zoom media-drawer-desktop" role="group" aria-label={t('mediaDrawer.zoom')}>
                   <OverlayIconButton icon="remove" aria-label={t('media.zoomOut')} title={t('media.zoomOut')}
                     aria-disabled={!zoomed} aria-keyshortcuts="-" onClick={() => {if (zoomed) gestures.stepZoom(-1);}} />
@@ -770,6 +795,10 @@ function MediaDrawerContent({
                     aria-disabled={transform.scale >= gestures.fitted.maximum} aria-keyshortcuts="+"
                     onClick={() => {if (transform.scale < gestures.fitted.maximum) gestures.stepZoom(1);}} />
                 </div>}
+                {editPhoto && !companion && <span className="media-drawer-mode-control" ref={defaultControl} aria-hidden={immersive || undefined}>
+                  <OverlayIconButton icon={sharing ? 'progress_activity' : 'tune'} aria-label={t('photo.editCopy')}
+                    title={t('photo.editCopy')} disabled={sharing} onClick={editPhoto} />
+                </span>}
                 {editor && <span className="media-drawer-mode-control" ref={defaultControl} aria-hidden={immersive || undefined}>
                   <OverlayIconButton icon="tune" className="media-drawer-adjust" aria-label={t('mediaDrawer.adjust')}
                     disabled={editor.busy || editor.adjustDisabled || !src} onClick={editor.onAdjust} />
