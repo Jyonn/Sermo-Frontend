@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.15.8",
-  "publishedAt": "2026-12-15",
+  "id": "2026.12.16.1",
+  "publishedAt": "2026-12-16",
   "locales": {
     "zh-CN": {
-      "title": "聊天里的分享链接不再留白",
+      "title": "从私聊预览好友看到的日程",
       "items": [
-        "修复抖音、小红书链接在毛毡气泡或单独发送时偶尔只占位置、不显示卡片的问题。"
+        "为好友单独设置过日程共享后，在私聊中点自己的头像，就能以这位好友的视角查看日历，也可以切换到陌生人视角。"
       ]
     },
     "en": {
-      "title": "No more blank spaces for shared links in chat",
+      "title": "Preview your calendar as a specific friend",
       "items": [
-        "Douyin and Xiaohongshu previews now appear correctly in felt bubbles and when sent without a caption."
+        "If you’ve customized calendar sharing for a friend, tap your avatar in your direct chat to see what they can see. You can still switch to Stranger view."
       ]
     }
   }

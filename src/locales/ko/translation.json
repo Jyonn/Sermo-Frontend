@@ -2987,6 +2987,7 @@
   ,"profile.myCard": "내 프로필 카드"
   ,"profile.cardAudience": "보기 관점"
   ,"profile.friendView": "친구 보기"
+  ,"profile.namedFriendView": "{{name}}의 시점"
   ,"profile.strangerView": "다른 사용자 보기"
   ,"profile.cardPreviewHint": "미리보기 전용입니다. 메시지와 친구 요청은 전송되지 않습니다."
   ,"apps.local": "Sermo apps"

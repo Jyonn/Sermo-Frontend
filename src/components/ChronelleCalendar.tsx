@@ -6,11 +6,13 @@ import chronelleIcon from "../assets/chronelle-icon.png";
 import "./ChronelleCalendar.css";
 import { chronelleOrigin } from "../lib/chronelleOrigin";
 import { api } from "../lib/api";
-import { profileAgenda } from "../lib/chronelleProfile";
+import { profileAgenda, profileCalendarParams } from "../lib/chronelleProfile";
 
-export function ChronelleCalendar({ ownerId, previewAudience, initialDay, popover }: {
+export function ChronelleCalendar({ ownerId, previewAudience, previewFriendId, onPreviewFriendChange, initialDay, popover }: {
   ownerId: number;
   previewAudience?: 'friend' | 'stranger';
+  previewFriendId?: number;
+  onPreviewFriendChange?: (id?: number) => void;
   initialDay?: Date;
   popover?: { back: ReactNode; close: ReactNode; invite?: (day: Date) => void };
 }) {
@@ -106,7 +108,7 @@ export function ChronelleCalendar({ ownerId, previewAudience, initialDay, popove
   const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const days = agendaCenteredDays(selectedDay, 20);
   const start = agendaWindowStart(selectedDay).getTime();
-  const requestKey = `${ownerId}:${previewAudience||''}:${start}`;
+  const requestKey = `${ownerId}:${previewAudience||''}:${previewFriendId ?? ''}:${start}`;
   const valid = Number.isInteger(ownerId) && ownerId > 0;
   useEffect(() => {
     if (!valid) return;
@@ -117,9 +119,15 @@ export function ChronelleCalendar({ ownerId, previewAudience, initialDay, popove
     setEvents([]);
     const end = new Date(start);
     end.setDate(end.getDate() + 28);
-    const params = new URLSearchParams({ start: new Date(start).toISOString(), end: end.toISOString(), ...(previewAudience ? { audience: previewAudience } : {}) });
+    const params = profileCalendarParams(new Date(start), end, previewAudience, previewFriendId);
     const debounce = window.setTimeout(() => {
       void api.chronelleProfile(ownerId, params, controller.signal)
+      .then(data => {
+        if (active && previewAudience === "friend" && previewFriendId) {
+          onPreviewFriendChange?.(data.preview_friend_id === previewFriendId ? previewFriendId : undefined);
+        }
+        return data;
+      })
       .then(profileAgenda)
       .then((result) => { if (active) {
         setHidden(result.hidden);
@@ -131,7 +139,7 @@ export function ChronelleCalendar({ ownerId, previewAudience, initialDay, popove
       .catch(() => { if (active) setState("error"); })
       .finally(() => window.clearTimeout(timeout)); }, 150);
     return () => { active = false; controller.abort(); window.clearTimeout(timeout); window.clearTimeout(debounce); };
-  }, [ownerId, previewAudience, valid, start, requestKey, reload]);
+  }, [ownerId, previewAudience, previewFriendId, onPreviewFriendChange, valid, start, requestKey, reload]);
   if (!valid || hidden && !popover) return null;
   const shareUrl = `${chronelleOrigin()}/#/`;
   const displayState = loadedKey !== requestKey && state !== "error" ? "loading" : state;

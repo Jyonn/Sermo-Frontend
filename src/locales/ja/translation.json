@@ -2987,6 +2987,7 @@
   ,"profile.myCard": "自分のプロフィール"
   ,"profile.cardAudience": "表示視点"
   ,"profile.friendView": "友達の視点"
+  ,"profile.namedFriendView": "{{name}}の視点"
   ,"profile.strangerView": "未登録ユーザーの視点"
   ,"profile.cardPreviewHint": "プレビュー専用です。メッセージや友達リクエストは送信されません。"
   ,"apps.local": "Sermo apps"

@@ -9406,7 +9406,9 @@ function LiveChatsPage({
           <ChatMuteControls busy={groupMuteBusy} mute={groupMuteTarget.groupChatMute} onMute={(duration) => void setGroupMemberMute(duration)} onUnmute={() => void removeGroupMemberMute()} />
         </div> : null}
       </BottomSheet>
-      {session ? <MyProfileCardDrawer open={myCardOpen} onRouteOpen={() => setMyCardOpen(true)} onClose={() => setMyCardOpen(false)} user={{ ...session.user, ...currentUserMe, user_id: session.user.user_id, name: currentUserName }} /> : null}
+      {session ? <MyProfileCardDrawer open={myCardOpen} onRouteOpen={() => setMyCardOpen(true)} onClose={() => setMyCardOpen(false)}
+        directPeer={displayedChat?.purpose !== "submission" ? displayedDirectPeer : undefined}
+        user={{ ...session.user, ...currentUserMe, user_id: session.user.user_id, name: currentUserName }} /> : null}
       <SideDrawer
         headerless
         historyKey={`user-profile-${profileDrawerUserId ?? "user"}`}

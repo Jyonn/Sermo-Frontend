@@ -2987,6 +2987,7 @@
   ,"profile.myCard": "Mi tarjeta de perfil"
   ,"profile.cardAudience": "Perspectiva"
   ,"profile.friendView": "Vista de amigo"
+  ,"profile.namedFriendView": "Vista de {{name}}"
   ,"profile.strangerView": "Vista de desconocido"
   ,"profile.cardPreviewHint": "Solo vista previa: no se envían mensajes ni solicitudes de amistad."
   ,"apps.local": "Sermo apps"

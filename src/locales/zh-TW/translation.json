@@ -4384,6 +4384,7 @@
   ,"profile.myCard": "我的名片"
   ,"profile.cardAudience": "查看視角"
   ,"profile.friendView": "好友視角"
+  ,"profile.namedFriendView": "{{name}}視角"
   ,"profile.strangerView": "陌生人視角"
   ,"profile.cardPreviewHint": "此處僅預覽名片外觀與操作入口，不會傳送訊息或好友申請。"
   ,"apps.local": "Sermo apps"

@@ -47,6 +47,8 @@ export interface UserProfileSeed {
 
 interface UserProfilePanelProps {
   previewAudience?: "friend" | "stranger";
+  previewFriendId?: number;
+  onPreviewFriendChange?: (id?: number) => void;
   userId: number;
   initialUser?: UserProfileSeed | null;
   initialIsFriend?: boolean;
@@ -73,7 +75,7 @@ function friendshipAge(respondedAt?: number | null) {
   return days < 30 ? i18n.t("profile.knownDays", { count: days }) : i18n.t("profile.knownMonths", { count: Math.floor(days / 30) });
 }
 
-export function UserProfilePanel({ userId, initialUser, initialIsFriend, onSyncingChange, onOpenChat, onOpenStatements, friendRequestSource = "direct", previewAudience }: UserProfilePanelProps) {
+export function UserProfilePanel({ userId, initialUser, initialIsFriend, onSyncingChange, onOpenChat, onOpenStatements, friendRequestSource = "direct", previewAudience, previewFriendId, onPreviewFriendChange }: UserProfilePanelProps) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const { session } = useAuth();
@@ -423,7 +425,8 @@ export function UserProfilePanel({ userId, initialUser, initialIsFriend, onSynci
         </button>}
       </div>}
 
-      <ChronelleCalendar key={`${cacheScope}:${userId}:${previewAudience||''}`} ownerId={userId} previewAudience={previewAudience} />
+      <ChronelleCalendar key={`${cacheScope}:${userId}:${previewAudience||''}:${previewFriendId ?? ''}`} ownerId={userId} previewAudience={previewAudience}
+        previewFriendId={previewFriendId} onPreviewFriendChange={onPreviewFriendChange} />
 
       {squareEnabled && <button className="user-profile-recent-statement" disabled={recentState === "loading" && !recentStatement} onClick={recentState === "error" ? () => setRecentReload((value) => value + 1) : recentStatement ? openRecentStatement : openStatements} type="button">
         <small className="user-profile-recent-label">

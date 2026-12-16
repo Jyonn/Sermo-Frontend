@@ -1,9 +1,19 @@
 import { normalizeAgenda } from "./chronelleAgenda.ts";
 
 export interface ChronelleProfileDTO {
+  preview_friend_id?: number;
   status: "active" | "hidden";
   events: unknown[];
   availability: "known" | "unknown";
+}
+
+export function profileCalendarParams(start: Date, end: Date, audience?: "friend" | "stranger", friendId?: number) {
+  const params = new URLSearchParams({ start: start.toISOString(), end: end.toISOString() });
+  if (audience) params.set("audience", audience);
+  if (audience === "friend" && friendId && Number.isSafeInteger(friendId) && friendId > 0) {
+    params.set("preview_friend_id", String(friendId));
+  }
+  return params;
 }
 
 export interface ChronelleFriendInviteOptions {

@@ -1110,6 +1110,23 @@ html[data-theme="dark"] .chat-item.is-submission-item {
   white-space: nowrap;
 }
 
+.profile-audience-switch > button:first-child {
+  display: flex;
+  align-items: center;
+  white-space: pre;
+}
+
+.profile-audience-switch bdi {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profile-audience-switch > button:last-child {
+  flex-shrink: 0;
+}
+
 .profile-audience-switch > button[aria-pressed="true"] {
   color: var(--text-primary);
   background: color-mix(in srgb, var(--brand-primary) 18%, transparent);
