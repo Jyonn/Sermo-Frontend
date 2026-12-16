@@ -3113,7 +3113,21 @@
   "photo.keepLocation": "撮影場所を残す",
   "photo.keepDescription": "写真の説明を残す",
   "photo.privacyHelp": "位置情報とキャプションがある場合は、既定で保持します。"
-,"photo.filter": "スタイル"
+,"photo.marker": "マーカー"
+,"photo.markerTip": "ペン先"
+,"photo.marker.round": "丸芯"
+,"photo.marker.chisel": "角芯"
+,"photo.marker.highlighter": "蛍光ペン"
+,"photo.markerColor": "インクの色"
+,"photo.customColor": "色を選択"
+,"photo.ink.red": "赤"
+,"photo.ink.orange": "オレンジ"
+,"photo.ink.yellow": "黄"
+,"photo.ink.green": "緑"
+,"photo.ink.blue": "青"
+,"photo.ink.violet": "紫"
+,"photo.ink.white": "白"
+,"photo.ink.black": "黒"
 ,"photo.sent": "送信済み"
 ,"mediaDrawer.thumbnails": "サムネイル"
 ,"mediaDrawer.previous": "前の項目"
@@ -3145,13 +3159,7 @@
 ,"mediaDrawer.freeRatio": "自由"
 ,"mediaDrawer.squareRatio": "正方形"
 ,"mediaDrawer.angle": "回転角度"
-,"mediaDrawer.brushSize": "ブラシのサイズ"
-,"mediaDrawer.filter.original": "オリジナル"
-,"mediaDrawer.filter.vivid": "鮮やか"
-,"mediaDrawer.filter.warm": "暖色"
-,"mediaDrawer.filter.cool": "寒色"
-,"mediaDrawer.filter.mono": "モノクロ"
-,"mediaDrawer.filter.soft": "ソフト",
+,"mediaDrawer.brushSize": "ブラシのサイズ",
   "photo.flashPrivacy": "消える写真から埋め込み情報を削除します。",
   "photo.enableFlash": "消える写真として送信",
   "photo.flashHelp": "受信者は一度だけ、3 秒間閲覧できます。送信者は繰り返し閲覧でき、転送もできます。",

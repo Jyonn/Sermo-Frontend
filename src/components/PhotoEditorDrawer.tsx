@@ -1,21 +1,25 @@
 import {useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode} from 'react';
 import {useI18n, type TranslationKey} from '../lib/language';
 import {useModalFocus} from '../lib/modalFocus';
-import {centeredPhotoCrop, clampPhoto, decodePhoto, exportPhoto, flipPhoto, fullPhoto, initialPhotoEdit, paintPhoto, photoFilters, photoLayers, photoSourcePoint, renderPhotoPreview, rotatePhoto, straightenPhoto, type PhotoEdit, type PhotoFilter, type PhotoPoint, type PhotoRect} from '../lib/photoEdit';
+import {centeredPhotoCrop, clampPhoto, decodePhoto, exportPhoto, flipPhoto, fullPhoto, initialPhotoEdit, paintPhoto, photoLayers, photoSourcePoint, renderPhotoPreview, rotatePhoto, straightenPhoto, type PhotoEdit, type MarkerTip, type PhotoPoint, type PhotoRect} from '../lib/photoEdit';
 import {readPhotoMetadata, type PhotoMetadata} from '../lib/photoMetadata';
 import {MediaDrawer} from './MediaDrawer';
 import {OverlayIconButton} from './OverlayIconButton';
 import {isDesktopMediaPreview} from './useMediaDrawerGestures';
 import './PhotoEditorDrawer.css';
 
-type Tool = 'crop' | 'rotate' | 'mosaic' | 'filter';
+type Tool = 'crop' | 'rotate' | 'mosaic' | 'marker';
 const tools = [
   ['crop', 'crop'], ['mosaic', 'grid_on'], ['rotate', 'rotate_right'],
-  ['filter', 'palette'],
+  ['marker', 'marker'],
 ] as const;
 const ratios = [[9, 16], [4, 5], [5, 7], [3, 4], [3, 5], [2, 3]] as const;
 type Preset = 'original' | 'free' | 'square' | number;
-const filters = Object.keys(photoFilters) as PhotoFilter[];
+const markerColors = {
+  red: '#ff514d', orange: '#ff9838', yellow: '#ffe141', green: '#40d68b',
+  blue: '#459bff', violet: '#b58aff', white: '#ffffff', black: '#151619',
+};
+const markerTips = ['round', 'chisel', 'highlighter'] as const;
 type Draft = {file: File; id: string; edit: PhotoEdit; history: PhotoEdit[]; sent: boolean; skipped?: boolean};
 type Gesture =
   | {type: 'crop'; start: PhotoPoint; crop: PhotoRect; edge: string}
@@ -28,6 +32,10 @@ function scaleCrop(crop: PhotoRect, ratio: number, anchor?: PhotoPoint, shift?: 
 }
 
 function Icon({name}: {name: string}) {
+  if (name === 'marker') return <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="m9 11 9-9 4 4-9 9-4-4Zm.5.5L6 13l-2 5 6-1 2.5-2.5M3 21h18"/>
+  </svg>;
   return <span className="material-symbols-outlined" aria-hidden="true">{name}</span>;
 }
 
@@ -57,6 +65,10 @@ export function PhotoEditorDrawer({files, onClose, onComplete, onSend, allowFlas
   const [turnedRatio, setTurnedRatio] = useState(false);
   const [rendered, setRendered] = useState<{edit: PhotoEdit; uri: string}>();
   const [brush, setBrush] = useState(.09);
+  const [tip, setTip] = useState<MarkerTip>('round');
+  const [ink, setInk] = useState(markerColors.red);
+  // Widths are thousandths of the short edge, independent of preview and export size.
+  const [widths, setWidths] = useState({round: 18, chisel: 36, highlighter: 60});
   const [surface, setSurface] = useState({width: 1, height: 1});
   const [loaded, setLoaded] = useState<{index: number; image: HTMLImageElement; layers: ReturnType<typeof photoLayers>}>();
   const [metadata, setMetadata] = useState(() => new Map<File, PhotoMetadata>());
@@ -138,7 +150,7 @@ export function PhotoEditorDrawer({files, onClose, onComplete, onSend, allowFlas
     return () => {current = false;};
   }, [files, index]);
 
-  const changedPixels = Boolean(edit.turns || edit.angle || edit.flipX || edit.flipY || edit.filter !== 'original'
+  const changedPixels = Boolean(edit.turns || edit.angle || edit.flipX || edit.flipY
     || edit.strokes.length || edit.crop.width !== 1 || edit.crop.height !== 1);
   useLayoutEffect(() => {
     if (adjusting && ready && canvas.current) paintPhoto(canvas.current, ready.layers, edit);
@@ -208,6 +220,7 @@ export function PhotoEditorDrawer({files, onClose, onComplete, onSend, allowFlas
 
   const begin = (event: PointerEvent<HTMLDivElement>) => {
     if (!ready || sending.current || draft.sent || event.button !== 0) return;
+    if (tool !== 'crop' && pointers.current.size) return;
     const p = point(event);
     pointers.current.set(event.pointerId, p);
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -222,10 +235,12 @@ export function PhotoEditorDrawer({files, onClose, onComplete, onSend, allowFlas
       return;
     }
     if (pointers.current.size > 1) return;
-    if (tool === 'mosaic') {
+    if (tool === 'mosaic' || tool === 'marker') {
       gesture.current = {type: 'brush', pointer: event.pointerId};
-      update(value => ({...value, strokes: [...value.strokes, {points: [photoSourcePoint(p, value, ratio)],
-        diameter: brush / straightenPhoto(value.angle, ratio).scale}]}));
+      const style = tool === 'mosaic' ? {type: 'mosaic' as const} : {type: tip, color: ink};
+      const diameter = tool === 'mosaic' ? brush : widths[tip] / 1000;
+      update(value => ({...value, strokes: [...value.strokes, {...style, points: [photoSourcePoint(p, value, ratio)],
+        diameter: diameter / straightenPhoto(value.angle, ratio).scale}]}));
     } else {
       const target = event.target as HTMLElement;
       const edge = target.closest<HTMLElement>('[data-photo-edge]')?.dataset.photoEdge;
@@ -272,18 +287,27 @@ export function PhotoEditorDrawer({files, onClose, onComplete, onSend, allowFlas
       }
       update(value => ({...value, crop: next}), false);
     } else if (action.type === 'brush' && action.pointer === event.pointerId) {
+      const samples = event.nativeEvent.getCoalescedEvents?.();
+      const path = samples?.length ? samples.map(point) : [p];
       update(value => {
         const strokes = value.strokes.slice();
         const last = strokes[strokes.length - 1];
         if (!last) return value;
-        const next = photoSourcePoint({x: clampPhoto(p.x, 0, 1), y: clampPhoto(p.y, 0, 1)}, value, ratio);
-        strokes[strokes.length - 1] = {...last, points: [...last.points, next]};
+        const points = last.points.slice();
+        for (const sample of path) {
+          const next = photoSourcePoint({x: clampPhoto(sample.x, 0, 1), y: clampPhoto(sample.y, 0, 1)}, value, ratio);
+          const previous = points[points.length - 1];
+          if (previous.x !== next.x || previous.y !== next.y) points.push(next);
+        }
+        if (points.length === last.points.length) return value;
+        strokes[strokes.length - 1] = {...last, points};
         return {...value, strokes};
       }, false);
     }
   };
 
   const end = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.type === 'pointerup' && gesture.current?.type === 'brush') move(event);
     if (!pointers.current.delete(event.pointerId)) return;
     if (pointers.current.size) return;
     gesture.current = undefined;
@@ -412,11 +436,32 @@ export function PhotoEditorDrawer({files, onClose, onComplete, onSend, allowFlas
         onChange={event => setBrush(event.currentTarget.valueAsNumber / 100)} />
       <div className="photo-editor-ticks" aria-hidden="true"><span>{t('photo.small')}</span><span>{t('photo.large')}</span></div>
     </label>}
-    {tool === 'filter' && <div className="photo-editor-filters" aria-label={t('photo.filter')}>
-      {filters.map(filter => <button key={filter} type="button" aria-pressed={edit.filter === filter} onClick={() => update(value => ({...value, filter}))}>
-        <img src={uris[index]} alt="" style={{filter: photoFilters[filter]}} />
-        <span>{t(`mediaDrawer.filter.${filter}` as TranslationKey)}</span>
-      </button>)}
+    {tool === 'marker' && <div className="photo-marker-panel">
+      <div className="photo-marker-tips" role="group" aria-label={t('photo.markerTip')}>
+        {markerTips.map(type => <button key={type} type="button" aria-pressed={tip === type} onClick={() => setTip(type)}>
+          <svg viewBox="0 0 36 14" width="36" height="14" aria-hidden="true" fill="currentColor">
+            {type === 'chisel' ? <path d="M2 12 7 5Q15 9 22 5T34 2L29 9Q21 8 16 11T2 12"/> :
+              <path d="M5 10C15 10 18 3 31 4" fill="none" stroke="currentColor" strokeWidth={type === 'round' ? 3 : 8}
+                strokeLinecap={type === 'round' ? 'round' : 'square'} opacity={type === 'round' ? 1 : .55}/>}
+          </svg>
+          {t(`photo.marker.${type}` as TranslationKey)}
+        </button>)}
+      </div>
+      <label className="photo-marker-width">
+        <input type="range" min={4} max={120} step={2} value={widths[tip]} aria-label={t('mediaDrawer.brushSize')}
+          onChange={event => setWidths({...widths, [tip]: event.currentTarget.valueAsNumber})} />
+        <span aria-hidden="true"><i data-tip={tip} style={{width: 2 + widths[tip] / 5, backgroundColor: ink}} /></span>
+      </label>
+      <div className="photo-marker-colors" role="group" aria-label={t('photo.markerColor')}>
+        {Object.entries(markerColors).map(([key, color]) => <button type="button" key={key}
+          aria-label={t(`photo.ink.${key}` as TranslationKey)} aria-pressed={color === ink} onClick={() => setInk(color)}>
+          <span style={{backgroundColor: color}} />
+        </button>)}
+        <label className="photo-marker-custom" data-selected={!Object.values(markerColors).includes(ink)}>
+          <span style={{color: ink}} />
+          <input type="color" aria-label={t('photo.customColor')} value={ink} onChange={event => setInk(event.currentTarget.value)} />
+        </label>
+      </div>
     </div>}
     <nav className="photo-editor-modes" aria-label={t('photo.edit')}>
       {tools.map(([key, icon]) => <button type="button" key={key} aria-pressed={tool === key} onClick={() => setTool(key)}>

@@ -3113,7 +3113,21 @@
   "photo.keepLocation": "Conservar ubicación",
   "photo.keepDescription": "Conservar descripción",
   "photo.privacyHelp": "La ubicación y la descripción se conservan si están disponibles."
-,"photo.filter": "Estilos"
+,"photo.marker": "Rotulador"
+,"photo.markerTip": "Punta"
+,"photo.marker.round": "Redonda"
+,"photo.marker.chisel": "Bisel"
+,"photo.marker.highlighter": "Resaltar"
+,"photo.markerColor": "Color de tinta"
+,"photo.customColor": "Color personalizado"
+,"photo.ink.red": "Rojo"
+,"photo.ink.orange": "Naranja"
+,"photo.ink.yellow": "Amarillo"
+,"photo.ink.green": "Verde"
+,"photo.ink.blue": "Azul"
+,"photo.ink.violet": "Violeta"
+,"photo.ink.white": "Blanco"
+,"photo.ink.black": "Negro"
 ,"photo.sent": "Enviada"
 ,"mediaDrawer.thumbnails": "Miniaturas"
 ,"mediaDrawer.previous": "Elemento anterior"
@@ -3145,13 +3159,7 @@
 ,"mediaDrawer.freeRatio": "Libre"
 ,"mediaDrawer.squareRatio": "Cuadrado"
 ,"mediaDrawer.angle": "Ángulo de rotación"
-,"mediaDrawer.brushSize": "Tamaño del pincel"
-,"mediaDrawer.filter.original": "Original"
-,"mediaDrawer.filter.vivid": "Vívido"
-,"mediaDrawer.filter.warm": "Cálido"
-,"mediaDrawer.filter.cool": "Frío"
-,"mediaDrawer.filter.mono": "Monocromo"
-,"mediaDrawer.filter.soft": "Suave",
+,"mediaDrawer.brushSize": "Tamaño del pincel",
   "photo.flashPrivacy": "Las fotos efímeras se envían sin metadatos integrados.",
   "photo.enableFlash": "Enviar como foto efímera",
   "photo.flashHelp": "Cada destinatario puede verla una vez durante 3 segundos. El remitente puede volver a verla y reenviarla.",

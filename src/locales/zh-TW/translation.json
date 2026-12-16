@@ -4510,7 +4510,21 @@
   "photo.keepLocation": "保留拍攝位置",
   "photo.keepDescription": "保留照片說明",
   "photo.privacyHelp": "預設保留原照片中的位置和說明。"
-,"photo.filter": "風格"
+,"photo.marker": "麥克筆"
+,"photo.markerTip": "筆頭"
+,"photo.marker.round": "圓頭"
+,"photo.marker.chisel": "斜頭"
+,"photo.marker.highlighter": "螢光筆"
+,"photo.markerColor": "筆觸顏色"
+,"photo.customColor": "自選顏色"
+,"photo.ink.red": "紅色"
+,"photo.ink.orange": "橘色"
+,"photo.ink.yellow": "黃色"
+,"photo.ink.green": "綠色"
+,"photo.ink.blue": "藍色"
+,"photo.ink.violet": "紫色"
+,"photo.ink.white": "白色"
+,"photo.ink.black": "黑色"
 ,"photo.sent": "已傳送"
 ,"mediaDrawer.thumbnails": "縮圖"
 ,"mediaDrawer.previous": "上一項"
@@ -4543,13 +4557,7 @@
 ,"mediaDrawer.freeRatio": "自由格式"
 ,"mediaDrawer.squareRatio": "正方形"
 ,"mediaDrawer.angle": "旋轉角度"
-,"mediaDrawer.brushSize": "筆刷大小"
-,"mediaDrawer.filter.original": "原片"
-,"mediaDrawer.filter.vivid": "鮮明"
-,"mediaDrawer.filter.warm": "暖調"
-,"mediaDrawer.filter.cool": "冷調"
-,"mediaDrawer.filter.mono": "黑白"
-,"mediaDrawer.filter.soft": "柔和",
+,"mediaDrawer.brushSize": "筆刷大小",
   "photo.flashPrivacy": "閃圖會移除照片內嵌資訊。",
   "photo.enableFlash": "以閃圖傳送",
   "photo.flashHelp": "每位收件者可查看一次，顯示 3 秒。傳送者可重複查看及轉傳。",

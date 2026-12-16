@@ -3113,7 +3113,21 @@
   "photo.keepLocation": "촬영 위치 유지",
   "photo.keepDescription": "사진 설명 유지",
   "photo.privacyHelp": "사진의 위치와 설명은 있는 경우 기본으로 유지됩니다."
-,"photo.filter": "스타일"
+,"photo.marker": "마커"
+,"photo.markerTip": "펜촉"
+,"photo.marker.round": "둥근 펜"
+,"photo.marker.chisel": "사선 펜"
+,"photo.marker.highlighter": "형광펜"
+,"photo.markerColor": "잉크 색상"
+,"photo.customColor": "사용자 지정 색상"
+,"photo.ink.red": "빨간색"
+,"photo.ink.orange": "주황색"
+,"photo.ink.yellow": "노란색"
+,"photo.ink.green": "초록색"
+,"photo.ink.blue": "파란색"
+,"photo.ink.violet": "보라색"
+,"photo.ink.white": "흰색"
+,"photo.ink.black": "검은색"
 ,"photo.sent": "전송됨"
 ,"mediaDrawer.thumbnails": "썸네일"
 ,"mediaDrawer.previous": "이전 항목"
@@ -3145,13 +3159,7 @@
 ,"mediaDrawer.freeRatio": "자유 형식"
 ,"mediaDrawer.squareRatio": "정사각형"
 ,"mediaDrawer.angle": "회전 각도"
-,"mediaDrawer.brushSize": "브러시 크기"
-,"mediaDrawer.filter.original": "원본"
-,"mediaDrawer.filter.vivid": "선명하게"
-,"mediaDrawer.filter.warm": "따뜻하게"
-,"mediaDrawer.filter.cool": "차갑게"
-,"mediaDrawer.filter.mono": "흑백"
-,"mediaDrawer.filter.soft": "부드럽게",
+,"mediaDrawer.brushSize": "브러시 크기",
   "photo.flashPrivacy": "사라지는 사진은 내장 정보를 삭제합니다.",
   "photo.enableFlash": "사라지는 사진으로 보내기",
   "photo.flashHelp": "받는 사람마다 한 번, 3초 동안 볼 수 있습니다. 보낸 사람은 다시 보거나 전달할 수 있습니다.",

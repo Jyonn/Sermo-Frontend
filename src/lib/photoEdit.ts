@@ -1,26 +1,20 @@
-import {addSelectedPhotoMetadata, type PhotoMetadata} from './photoMetadata';
+import {addSelectedPhotoMetadata, type PhotoMetadata} from './photoMetadata.ts';
 
 export interface PhotoPoint { x: number; y: number }
 export interface PhotoRect extends PhotoPoint { width: number; height: number }
-export interface MosaicStroke { points: PhotoPoint[]; diameter: number }
-export const photoFilters = {
-  original: 'none',
-  vivid: 'saturate(1.28) contrast(1.08)',
-  warm: 'sepia(0.24) saturate(1.12) brightness(1.04)',
-  cool: 'sepia(0.16) hue-rotate(158deg) saturate(0.87)',
-  mono: 'grayscale(1) contrast(1.09)',
-  soft: 'saturate(0.72) contrast(0.88) brightness(1.08)',
-} as const;
-export type PhotoFilter = keyof typeof photoFilters;
+export type MarkerTip = 'round' | 'chisel' | 'highlighter';
+type PhotoStroke = { points: PhotoPoint[]; diameter: number } & (
+  | {type: 'mosaic'}
+  | {type: MarkerTip; color: string}
+);
 
 export interface PhotoEdit {
   turns: number;
   flipX: boolean;
   flipY: boolean;
   angle: number;
-  filter: PhotoFilter;
   crop: PhotoRect;
-  strokes: MosaicStroke[];
+  strokes: PhotoStroke[];
   keepLocation: boolean;
   keepDescription: boolean;
   flash: boolean;
@@ -28,7 +22,7 @@ export interface PhotoEdit {
 
 export const fullPhoto: PhotoRect = {x: 0, y: 0, width: 1, height: 1};
 export const initialPhotoEdit = (): PhotoEdit => ({
-  turns: 0, flipX: false, flipY: false, angle: 0, filter: 'original', crop: fullPhoto, strokes: [],
+  turns: 0, flipX: false, flipY: false, angle: 0, crop: fullPhoto, strokes: [],
   keepLocation: true, keepDescription: true, flash: false,
 });
 
@@ -93,47 +87,55 @@ export function photoLayers(image: HTMLImageElement, maximum: number) {
   const block = Math.max(6, Math.round(Math.max(source.width, source.height) / 55));
   const {canvas: tiles, context: tileContext} = canvas2d(source.width / block, source.height / block);
   tileContext.drawImage(source, 0, 0, tiles.width, tiles.height);
-  return {source, tiles, mask: canvas2d(source.width, source.height),
-    filtered: new Map<PhotoFilter, {source: HTMLCanvasElement; tiles: HTMLCanvasElement}>()};
+  let mask: ReturnType<typeof canvas2d> | undefined;
+  return {source, tiles, get mask() { return mask ??= canvas2d(source.width, source.height); }};
 }
 
-// CSS filter functions are evaluated on the canvas even in browsers without CanvasRenderingContext2D.filter.
-function colorize(source: HTMLCanvasElement, filter: PhotoFilter) {
-  const {canvas, context} = canvas2d(source.width, source.height);
-  if (typeof context.filter === 'string') {
-    context.filter = photoFilters[filter];
-    context.drawImage(source, 0, 0);
-    return canvas;
+// Coordinates stay in the original image. Transform the nib, not the path on the photo.
+function drawStroke(ctx: CanvasRenderingContext2D, stroke: PhotoStroke, width: number, height: number) {
+  const {points, type} = stroke;
+  const size = stroke.diameter * Math.min(width, height);
+  const flat = type === 'highlighter';
+  ctx.save();
+  ctx.lineCap = flat ? 'square' : 'round';
+  ctx.lineJoin = 'round';
+  ctx.lineWidth = size;
+  ctx.globalAlpha = flat ? .42 : 1;
+  ctx.strokeStyle = ctx.fillStyle = type === 'mosaic' ? '#000' : stroke.color;
+  const nib = .32;
+  if (type === 'chisel') {
+    ctx.rotate(-Math.PI / 4);
+    ctx.scale(1, nib);
   }
-  context.drawImage(source, 0, 0);
-  const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
-  const {data} = pixels;
-  const saturation = {original: 1, vivid: 1.28, warm: 1.12, cool: .87, mono: 0, soft: .72}[filter];
-  const contrast = {original: 1, vivid: 1.08, warm: 1, cool: 1, mono: 1.09, soft: .88}[filter];
-  const brightness = filter === 'soft' ? 1.08 : filter === 'warm' ? 1.04 : 1;
-  const warm = filter === 'warm';
-  const cool = filter === 'cool';
-  for (let index = 0; index < data.length; index += 4) {
-    const r = data[index], g = data[index + 1], b = data[index + 2];
-    const gray = .2126 * r + .7152 * g + .0722 * b;
-    const offset = (gray * (1 - saturation) - 127.5) * contrast + 127.5;
-    const weight = saturation * contrast;
-    data[index] = (r * weight + offset) * brightness * (cool ? .93 : warm ? 1.045 : 1);
-    data[index + 1] = (g * weight + offset) * brightness;
-    data[index + 2] = (b * weight + offset) * brightness * (warm ? .9 : cool ? 1.08 : 1);
+  const position = (p: PhotoPoint) => {
+    const x = p.x * width, y = p.y * height;
+    return type === 'chisel'
+      ? {x: (x - y) * Math.SQRT1_2, y: (x + y) * Math.SQRT1_2 / nib}
+      : {x, y};
+  };
+  let prev = position(points[0]);
+  ctx.beginPath();
+  if (points.length === 1) {
+    if (flat) ctx.rect(prev.x - size / 2, prev.y - size / 2, size, size);
+    else ctx.arc(prev.x, prev.y, size / 2, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.moveTo(prev.x, prev.y);
+    for (let i = 1; i < points.length; i++) {
+      const next = position(points[i]);
+      if (type === 'mosaic') ctx.lineTo(next.x, next.y);
+      else if (i > 1) ctx.quadraticCurveTo(prev.x, prev.y, (prev.x + next.x) / 2, (prev.y + next.y) / 2);
+      prev = next;
+    }
+    if (type !== 'mosaic') ctx.lineTo(prev.x, prev.y);
+    // One path keeps a highlighter pass translucent even where it crosses itself.
+    ctx.stroke();
   }
-  context.putImageData(pixels, 0, 0);
-  return canvas;
+  ctx.restore();
 }
 
 export function paintPhoto(canvas: HTMLCanvasElement, layers: ReturnType<typeof photoLayers>, edit: PhotoEdit) {
-  const {mask} = layers;
-  let palette = edit.filter === 'original' ? layers : layers.filtered.get(edit.filter);
-  if (!palette) {
-    palette = {source: colorize(layers.source, edit.filter), tiles: colorize(layers.tiles, edit.filter)};
-    layers.filtered.set(edit.filter, palette);
-  }
-  const {source, tiles} = palette;
+  const {source, tiles} = layers;
   const {width, height} = source;
   const swapped = edit.turns % 2 === 1;
   const canvasWidth = swapped ? height : width, canvasHeight = swapped ? width : height;
@@ -147,34 +149,30 @@ export function paintPhoto(canvas: HTMLCanvasElement, layers: ReturnType<typeof 
   context.rotate(straighten.radians);
   context.scale((edit.flipX ? -1 : 1) * straighten.scale, (edit.flipY ? -1 : 1) * straighten.scale);
   context.rotate(edit.turns * Math.PI / 2);
-  context.drawImage(source, -width / 2, -height / 2);
-  if (edit.strokes.length) {
+  context.translate(-width / 2, -height / 2);
+  context.drawImage(source, 0, 0);
+  for (let i = 0; i < edit.strokes.length; i++) {
+    const stroke = edit.strokes[i];
+    if (stroke.type !== 'mosaic') {
+      drawStroke(context, stroke, width, height);
+      continue;
+    }
+    // Batch adjacent mosaic strokes but preserve the order of ink and redactions.
+    const mask = layers.mask;
     const brush = mask.context;
     brush.clearRect(0, 0, width, height);
-    brush.lineCap = 'round';
-    brush.lineJoin = 'round';
-    for (const stroke of edit.strokes) {
-      const [first, ...rest] = stroke.points;
-      const diameter = stroke.diameter * Math.min(width, height);
-      brush.lineWidth = diameter;
-      brush.beginPath();
-      if (!rest.length) {
-        brush.arc(first.x * width, first.y * height, diameter / 2, 0, Math.PI * 2);
-        brush.fill();
-      } else {
-        brush.moveTo(first.x * width, first.y * height);
-        for (const point of rest) brush.lineTo(point.x * width, point.y * height);
-        brush.stroke();
-      }
+    drawStroke(brush, stroke, width, height);
+    while (edit.strokes[i + 1]?.type === 'mosaic') {
+      drawStroke(brush, edit.strokes[++i], width, height);
     }
     context.globalCompositeOperation = 'destination-out';
-    context.drawImage(mask.canvas, -width / 2, -height / 2);
+    context.drawImage(mask.canvas, 0, 0);
     context.globalCompositeOperation = 'source-over';
     brush.globalCompositeOperation = 'source-in';
     brush.imageSmoothingEnabled = false;
     brush.drawImage(tiles, 0, 0, width, height);
     brush.globalCompositeOperation = 'source-over';
-    context.drawImage(mask.canvas, -width / 2, -height / 2);
+    context.drawImage(mask.canvas, 0, 0);
   }
   context.restore();
 }

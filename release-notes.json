@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.16.1",
+  "id": "2026.12.16.2",
   "publishedAt": "2026-12-16",
   "locales": {
     "zh-CN": {
-      "title": "从私聊预览好友看到的日程",
+      "title": "用马克笔标注照片",
       "items": [
-        "为好友单独设置过日程共享后，在私聊中点自己的头像，就能以这位好友的视角查看日历，也可以切换到陌生人视角。"
+        "聊天和广场的图片编辑器将风格换成了马克笔。可以选圆头、斜头或荧光笔，自定颜色和粗细，画错了也能逐笔撤销。"
       ]
     },
     "en": {
-      "title": "Preview your calendar as a specific friend",
+      "title": "Mark up your photos",
       "items": [
-        "If you’ve customized calendar sharing for a friend, tap your avatar in your direct chat to see what they can see. You can still switch to Stranger view."
+        "Marker replaces Styles in chat and Square. Choose a round tip, chisel tip or highlighter, adjust the color and width, and undo individual strokes."
       ]
     }
   }
