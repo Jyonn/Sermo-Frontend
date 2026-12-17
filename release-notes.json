@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.17.1",
+  "id": "2026.12.17.2",
   "publishedAt": "2026-12-17",
   "locales": {
     "zh-CN": {
-      "title": "定位不准也能选地点",
+      "title": "科研支持数学公式",
       "items": [
-        "聊天和广场可根据大致位置推荐地点，无法定位时也能直接搜索城市和地名。"
+        "在科研的 Markdown 编辑器里，用工具栏或直接输入 LaTeX 即可添加行内和独立公式，预览和阅读时都能看到排版效果。"
       ]
     },
     "en": {
-      "title": "Choose places without precise location",
+      "title": "Math formulas in Research",
       "items": [
-        "Chat and Square can suggest places from an approximate location. Search by city and place name even when location is unavailable."
+        "Insert inline or display formulas from the Markdown toolbar or type LaTeX directly. See the same formatting in previews and published work."
       ]
     }
   }

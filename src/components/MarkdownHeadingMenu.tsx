@@ -1,9 +1,17 @@
-import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useModalFocus } from '../lib/modalFocus';
 
-export function MarkdownHeadingMenu({anchor,label,onClose,onSelect}:{
-  anchor:RefObject<HTMLButtonElement|null>;label:string;onClose:()=>void;onSelect:(level:number)=>void;
+type MenuProps = { anchor:RefObject<HTMLButtonElement|null>; label:string; onClose:()=>void };
+
+export function MarkdownHeadingMenu({onSelect,...props}:MenuProps & {onSelect:(level:number)=>void}) {
+  return <MarkdownToolMenu {...props} items={[1,2,3,4,5,6].map(level=>({
+    label:<strong>{`H${level}`}</strong>, select:()=>onSelect(level),
+  }))}/>;
+}
+
+export function MarkdownToolMenu({anchor,label,onClose,items,className=''}: MenuProps & {
+  items: {label:ReactNode;select:()=>void}[]; className?:string;
 }) {
   const panel=useRef<HTMLDivElement>(null);
   const close=useRef(onClose);
@@ -29,14 +37,14 @@ export function MarkdownHeadingMenu({anchor,label,onClose,onSelect}:{
     window.visualViewport?.addEventListener('resize',place);
     return()=>{document.removeEventListener('pointerdown',outside);window.removeEventListener('resize',place);window.removeEventListener('scroll',place,true);window.visualViewport?.removeEventListener('resize',place);};
   },[anchor,keepInputFocus]);
-  return createPortal(<div ref={panel} className="v3-heading-menu" role="menu" aria-label={label} style={position} onKeyDown={event=>{
+  return createPortal(<div ref={panel} className={`v3-heading-menu ${className}`} role="menu" aria-label={label} style={position} onKeyDown={event=>{
     const buttons=Array.from(panel.current?.querySelectorAll('button')||[]);
     const index=buttons.indexOf(document.activeElement as HTMLButtonElement);
     if(event.key==='Escape'){event.preventDefault();event.stopPropagation();onClose();anchor.current?.focus();}
     if(['ArrowDown','ArrowUp','Home','End'].includes(event.key)){
       event.preventDefault();
-      const next=event.key==='Home'?0:event.key==='End'?5:(index+(event.key==='ArrowDown'?1:5))%6;
+      const next=event.key==='Home'?0:event.key==='End'?buttons.length-1:(index+(event.key==='ArrowDown'?1:buttons.length-1))%buttons.length;
       buttons[next]?.focus();
     }
-  }}>{[1,2,3,4,5,6].map(level=><button type="button" role="menuitem" key={level} onMouseDown={event=>{if(keepInputFocus)event.preventDefault();}} onClick={()=>onSelect(level)}><strong>{`H${level}`}</strong></button>)}</div>,anchor.current?.closest('[aria-modal="true"]')||document.body);
+  }}>{items.map(({label,select},i)=><button type="button" role="menuitem" key={i} onMouseDown={event=>{if(keepInputFocus)event.preventDefault();}} onClick={select}>{label}</button>)}</div>,anchor.current?.closest('[aria-modal="true"]')||document.body);
 }

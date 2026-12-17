@@ -9,6 +9,10 @@
 .v3-heading-menu>button{display:flex;align-items:center;gap:14px;min-height:38px;padding:7px 12px;border:0;border-radius:9px;background:transparent;color:inherit;font:inherit;font-size:13px;text-align:left}
 .v3-heading-menu>button:hover,.v3-heading-menu>button:focus-visible{background:color-mix(in srgb,var(--brand-primary) 10%,transparent);outline:0}
 .v3-heading-menu .material-symbols-outlined{font-size:21px}
+.v3-formula-menu{width:max-content;max-width:calc(100vw - 24px)}
+.v3-formula-menu>button{justify-content:space-between;min-height:42px;gap:20px}
+.v3-formula-menu code{font-size:12px;color:var(--text-secondary)}
+.v3-md-toolbar>button[aria-expanded="true"]{background:var(--bg-soft);color:var(--brand-primary-press)}
 .v3-md-input textarea{display:block;width:100%;box-sizing:border-box;min-height:130px;max-height:400px;resize:vertical;border:0;border-radius:0 0 14px 14px;background:transparent;color:var(--text-primary);padding:16px;font:inherit;font-size:14px;line-height:1.85}
 .v3-md-input textarea[hidden]{display:none}.v3-editor-preview{padding:16px;min-height:130px;max-height:400px;overflow:auto}
 .v3-table-picker{position:fixed;z-index:31000;width:264px;box-sizing:border-box;max-height:calc(100dvh - 24px);overflow:auto;padding:14px;border:1px solid var(--line-soft);border-radius:16px;background:var(--bg-elevated);color:var(--text-primary);box-shadow:0 12px 40px #0003}

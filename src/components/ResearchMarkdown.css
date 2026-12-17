@@ -10,3 +10,9 @@
 .v3-md-table table{border-collapse:collapse;min-width:100%}
 .v3-md-table th,.v3-md-table td{padding:10px 14px;min-width:100px;border-bottom:1px solid var(--line-soft);text-align:left}
 .v3-markdown .v3-list-line{display:flex;gap:8px}
+.v3-markdown .v3-list-line > span{min-width:0}
+.v3-math{display:inline-block;vertical-align:middle;max-width:100%;overflow-x:auto;overflow-y:hidden;overscroll-behavior-inline:contain;scrollbar-width:thin;white-space:pre;line-height:1.4}
+.v3-math.is-display{display:block;text-align:center;padding-block:.5em;white-space:pre-wrap}
+.v3-math .katex-display{margin:0;min-width:max-content}
+.v3-math .katex{font-size:1.12em;overflow-wrap:normal;word-break:normal}
+.v3-math.is-display .katex{font-size:1.24em}

@@ -1,3 +1,16 @@
+export function insertFormula(body: string, start: number, end: number, display: boolean) {
+  const selection = body.slice(start, end);
+  if (!display && !selection.includes('\n')) {
+    start += selection.length - selection.trimStart().length;
+    end = start + selection.trim().length;
+    if (/\d/.test(body[end] || '')) return insertMarkdown(body, start, end, '\\(', '\\)', 'x^2');
+    return insertMarkdown(body, start, end, '$', '$', 'x^2');
+  }
+  const before = start && body[start - 1] !== '\n' ? '\n' : '';
+  const after = end < body.length && body[end] !== '\n' ? '\n' : '';
+  return insertMarkdown(body, start, end, before + '$$\n', '\n$$' + after, '\\sum_{i=1}^{n} x_i');
+}
+
 export function insertMarkdown(body: string, start: number, end: number, before: string, after: string, fallback: string) {
   const selected = body.slice(start, end) || fallback;
   return { body: body.slice(0, start) + before + selected + after + body.slice(end), start: start + before.length, end: start + before.length + selected.length };
