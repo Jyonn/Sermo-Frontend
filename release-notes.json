@@ -1,19 +1,17 @@
 {
-  "id": "2026.12.16.3",
-  "publishedAt": "2026-12-16",
+  "id": "2026.12.17.1",
+  "publishedAt": "2026-12-17",
   "locales": {
     "zh-CN": {
-      "title": "给图片加文字，也能编辑收到的图片",
+      "title": "定位不准也能选地点",
       "items": [
-        "图片上可以添加多段文字，调整字号、粗细和颜色，拖动文字就能移动位置。",
-        "在聊天或广场预览普通图片时，可编辑副本后保存或转发，原图保持不变。"
+        "聊天和广场可根据大致位置推荐地点，无法定位时也能直接搜索城市和地名。"
       ]
     },
     "en": {
-      "title": "Add text and edit copies of shared photos",
+      "title": "Choose places without precise location",
       "items": [
-        "Add multiple text labels, change their size, weight and color, then drag them into place.",
-        "Edit a copy of a photo in chat or Square and save or forward it without changing the original."
+        "Chat and Square can suggest places from an approximate location. Search by city and place name even when location is unavailable."
       ]
     }
   }

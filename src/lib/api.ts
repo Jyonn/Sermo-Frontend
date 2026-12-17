@@ -1481,19 +1481,19 @@ export const api = {
     });
   },
 
-  resolveSquareLocation(latitude: number, longitude: number) {
+  resolveSquareLocation(latitude: number, longitude: number, signal?: AbortSignal) {
     return request<{ latitude: number; longitude: number; address: string; geocoding_provider?: string }>("/square/location", {
       method: "POST",
       auth: true,
-      body: { location: { latitude, longitude } },
+      body: { location: { latitude, longitude } }, signal,
     });
   },
 
-  searchNearbySquareLocations(latitude: number, longitude: number, keyword = "", radius = 5000) {
-    return request<{ places: import("../types").NearbyPlaceDTO[]; sort: "distance"; radius: number }>("/square/location/nearby", {
+  searchNearbySquareLocations(center: { latitude: number; longitude: number; radius: number } | null, keyword: string, signal: AbortSignal) {
+    return request<{ places: import("../types").NearbyPlaceDTO[]; sort: "distance" | "relevance"; radius: number | null }>("/square/location/nearby", {
       method: "POST",
-      auth: true,
-      body: { location: { latitude, longitude }, keyword, radius },
+      auth: true, signal,
+      body: center ? { location: { latitude: center.latitude, longitude: center.longitude }, keyword, radius: center.radius } : { keyword },
     });
   },
 

@@ -15,7 +15,7 @@ test('system footprint arrow dispatches the shared permission-aware entry event'
     require:(id:string)=>id.endsWith('.css')?{}:id==='../lib/language'?{useI18n:()=>({t:(key:string)=>key})}:id==='../lib/systemMessage'?{systemMessageParts:()=>['Shared footprints']}:require(id),
   });
   const element=module.exports.SystemMessageText({message:{id:12,from:'other',payload:{event:'travel_map_shared'}},context:{viewerId:2}});
-  const button=element.props.children[1];
+  const button=element.props.children.find((child:any)=>child?.props?.className==='message-system-view');
   assert.equal(button.type,'button');assert.equal(button.props['aria-label'],'message.system.openFootprints');
   button.props.onClick({stopPropagation(){stopped=true}});
   assert.ok(stopped);assert.equal(dispatched.type,'sermo:travel-map-message');

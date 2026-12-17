@@ -1570,7 +1570,7 @@ export interface NearbyPlaceDTO {
   address: string;
   latitude: number;
   longitude: number;
-  distance: number;
+  distance: number | null;
   type: string;
   business_area?: string;
 }

@@ -6362,7 +6362,7 @@ function LiveChatsPage({
     setLocationPickerOpen(true);
   };
 
-  const sendLocationMessage = async (location: SelectedLocation) => {
+  const sendLocationMessage = async (location: SelectedLocation, fromCurrentPosition: boolean) => {
     if (!selectedChat || groupPersona.pending) return;
     if (!await moveToLatestMessageWindow()) return;
     const { latitude, longitude, address, geocoding_provider: geocodingProvider } = location;
@@ -6418,7 +6418,7 @@ function LiveChatsPage({
       setChats((current) => sortChats(current.map((chat) => (
         chat.id === selectedChat.id ? updateChatSummary(chat, deliveredMessage) : chat
       ))));
-      if (anonymousLease) return;
+      if (anonymousLease || !fromCurrentPosition) return;
       try {
         const candidates = await resolveTravelMapCandidates({ latitude, longitude, accuracy }, getActiveLocale());
         const candidate = candidates[0];
@@ -9813,7 +9813,7 @@ function LiveChatsPage({
       <NearbyLocationPicker
         open={locationPickerOpen}
         onClose={() => setLocationPickerOpen(false)}
-        onSelect={(location) => void sendLocationMessage(location)}
+        onSelect={(location, current) => void sendLocationMessage(location, current)}
         presentation={narrowComposerLayout ? "fullscreen-drawer" : "chat-modal"}
       />
       <TravelMapDrawer
