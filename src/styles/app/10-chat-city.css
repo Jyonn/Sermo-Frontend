@@ -5727,6 +5727,31 @@ html[data-theme="dark"] .submission-member-picker-body .member-picker-status-loc
   min-width: 0;
 }
 
+.page-toolbar-title-status .panel-title:has(.chat-lock-title) {
+  position: relative;
+}
+
+.page-toolbar-title-status .chat-lock-title {
+  all: unset;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.chat-lock-title::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.chat-lock-title:focus-visible::after {
+  border-radius: inherit;
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+
 .page-toolbar-title-status .header-sync-indicator {
   width: 20px;
   height: 20px;

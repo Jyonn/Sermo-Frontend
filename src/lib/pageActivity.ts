@@ -26,7 +26,7 @@ function stopListening() {
   document.removeEventListener("visibilitychange", notifyPageActivity);
 }
 
-function subscribe(listener: Listener) {
+export function subscribePageActivity(listener: Listener) {
   listeners.add(listener);
   startListening();
   return () => {
@@ -36,7 +36,7 @@ function subscribe(listener: Listener) {
 }
 
 export function usePageActive() {
-  return useSyncExternalStore(subscribe, readPageActive, () => true);
+  return useSyncExternalStore(subscribePageActivity, readPageActive, () => true);
 }
 
 export function isPageActive() {

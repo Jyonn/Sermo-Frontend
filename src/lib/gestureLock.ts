@@ -1,10 +1,11 @@
 import type { AuthSession } from "../types";
 import type { GestureLockPreferenceDTO } from "../types";
+import { isPageActive, subscribePageActivity } from "./pageActivity";
 
 const UNLOCK_PREFIX = "sermo:gesture-unlocked:v1";
 const LOCKED_PREFIX = "sermo:gesture-locked:v1";
 const DECOY_PREFIX = "sermo:gesture-decoy:v1";
-const ACTIVITY_PREFIX = "sermo:gesture-activity:v1";
+const HIDDEN_PREFIX = "sermo:gesture-hidden-since:v1";
 const PREFERENCE_PREFIX = "sermo:gesture-preference:v1";
 const DEVICE_TIMEOUT_PREFIX = "sermo:gesture-device-timeout:v1";
 const PREFERENCE_UPDATED_EVENT = "sermo:gesture-lock-preference-updated";
@@ -24,8 +25,8 @@ function decoyKey(scope: string) {
   return `${DECOY_PREFIX}:${scope}`;
 }
 
-function activityKey(scope: string) {
-  return `${ACTIVITY_PREFIX}:${scope}`;
+function hiddenKey(scope: string) {
+  return `${HIDDEN_PREFIX}:${scope}`;
 }
 
 function preferenceKey(scope: string) {
@@ -103,6 +104,7 @@ export function markGestureLocked(scope: string | null) {
   if (!scope || typeof window === "undefined") return;
   window.sessionStorage.removeItem(unlockKey(scope));
   window.sessionStorage.setItem(lockedKey(scope), "1");
+  window.sessionStorage.removeItem(hiddenKey(scope));
 }
 
 export function markGestureUnlocked(scope: string | null) {
@@ -110,7 +112,7 @@ export function markGestureUnlocked(scope: string | null) {
   window.sessionStorage.removeItem(lockedKey(scope));
   window.sessionStorage.removeItem(decoyKey(scope));
   window.sessionStorage.setItem(unlockKey(scope), "1");
-  markGestureActivity(scope);
+  window.sessionStorage.removeItem(hiddenKey(scope));
 }
 
 export function clearGestureUnlock(scope: string | null) {
@@ -118,7 +120,7 @@ export function clearGestureUnlock(scope: string | null) {
   window.sessionStorage.removeItem(unlockKey(scope));
   window.sessionStorage.removeItem(lockedKey(scope));
   window.sessionStorage.removeItem(decoyKey(scope));
-  window.sessionStorage.removeItem(activityKey(scope));
+  window.sessionStorage.removeItem(hiddenKey(scope));
 }
 
 export function createGestureSalt() {
@@ -141,14 +143,36 @@ export async function hashGesturePattern(pattern: string, salt: string) {
   return fallbackHash(value);
 }
 
-export function markGestureActivity(scope: string | null) {
-  if (!scope || typeof window === "undefined") return;
-  window.sessionStorage.setItem(activityKey(scope), String(Date.now()));
-}
-
-export function getGestureLastActivity(scope: string | null) {
-  if (!scope || typeof window === "undefined") return 0;
-  return Number(window.sessionStorage.getItem(activityKey(scope)) || 0);
+// Preserve one continuous absence across reloads and local timeout changes.
+// A frozen tab can miss its timer, so check the deadline before clearing it on return.
+export function watchGestureAutoLock(scope: string, minutes: number, lock: () => void) {
+  const key = hiddenKey(scope);
+  let timer: number | undefined;
+  const check = () => {
+    window.clearTimeout(timer);
+    const active = isPageActive();
+    const now = Date.now();
+    const stored = window.sessionStorage.getItem(key);
+    if (stored === null && active) return;
+    const since = stored === null ? now : Number(stored);
+    const remaining = minutes * 60_000 - (now - since);
+    if (!Number.isFinite(since) || since > now || remaining <= 0) {
+      lock();
+    } else if (active) {
+      window.sessionStorage.removeItem(key);
+    } else {
+      if (stored === null) window.sessionStorage.setItem(key, String(since));
+      timer = window.setTimeout(check, remaining);
+    }
+  };
+  const unsubscribe = subscribePageActivity(check);
+  window.addEventListener("pageshow", check);
+  check();
+  return () => {
+    window.clearTimeout(timer);
+    window.removeEventListener("pageshow", check);
+    unsubscribe();
+  };
 }
 
 function readDeviceGestureLockAfterMinutes(scope: string | null) {

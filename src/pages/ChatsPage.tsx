@@ -126,6 +126,7 @@ import { NearbyLocationPicker, type SelectedLocation } from "../components/Nearb
 import {LinkPreviewCard} from '../components/LinkPreviewCard';
 import { UnsupportedContentNotice } from "../components/UnsupportedContentNotice";
 import { TabPageHeader } from "../components/TabPageHeader";
+import { ChatLockTitle } from "../components/ChatLockTitle";
 import { PageTabs } from "../components/PageTabs";
 import "../styles/submission-workspace.css";
 import { ChatInvitationSheet, CollaborationInvitationCard, ResearchChatProjectLink, researchInvitationPreview } from "../components/ResearchChat";
@@ -7989,7 +7990,7 @@ function LiveChatsPage({
   const renderChatList = (hideHeader = false) => (
     <>
       {!hideHeader ? <TabPageHeader
-        title={t(submissionMode ? "submission.title" : "chat.title")}
+        title={submissionMode ? t("submission.title") : <ChatLockTitle />}
         syncing={viewState === "loading"}
         secondary={submissionMode ? <PageTabs label={t("submission.switchView")} value={submissionView} onChange={chooseSubmissionView} items={[{ value: "author", label: t("submission.viewMine") }, ...(canReviewSubmissionInvites ? [{ value: "reviewer" as const, label: t("submission.viewReview") }] : [])]} trailing={<SelectControl compact label={t("submission.filterLabel")} value={submissionStatusFilter} onChange={setSubmissionStatusFilter} options={[{ value: "all", label: t("submission.filterAll") }, ...visibleSubmissionFilterStatuses.map((status) => ({ value: status, label: `${submissionStatusLabel(status)} · ${submissionStatusCounts[status] ?? 0}` }))]} />} /> : undefined}
         actions={submissionMode && submissionView === "author" ? <div className="submission-create-menu" ref={submissionCreateMenuRef}>

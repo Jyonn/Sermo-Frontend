@@ -8,6 +8,10 @@ const code = ts.transpileModule(readFileSync(new URL("../src/lib/gestureLock.ts"
   compilerOptions: { module: ts.ModuleKind.CommonJS },
 }).outputText;
 
+const activity = ts.transpileModule(readFileSync(new URL("../src/lib/pageActivity.ts", import.meta.url), "utf8"), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS },
+}).outputText;
+
 function browserProfile() {
   const makeStorage = () => {
     const entries = new Map<string, string>();
@@ -17,10 +21,34 @@ function browserProfile() {
       removeItem: (key: string) => entries.delete(key),
     };
   };
-  const window = Object.assign(new EventTarget(), { localStorage: makeStorage(), sessionStorage: makeStorage() });
+  let now = 1_000;
+  let timerId = 0;
+  const timers = new Map<number, { deadline: number; run: () => void }>();
+  const document = Object.assign(new EventTarget(), { visibilityState: "visible" });
+  const window = Object.assign(new EventTarget(), {
+    localStorage: makeStorage(), sessionStorage: makeStorage(),
+    setTimeout(run: () => void, delay: number) {
+      timers.set(++timerId, { deadline: now + delay, run });
+      return timerId;
+    },
+    clearTimeout(id: number) { timers.delete(id); },
+  });
+  const page = {};
+  runInNewContext(activity, { exports: page, document, require: () => ({}) });
   const exports = {};
-  runInNewContext(code, { exports, window, CustomEvent, crypto, TextEncoder, Uint8Array, Date, Array });
-  return { window, ...(exports as typeof import("../src/lib/gestureLock.ts")) };
+  runInNewContext(code, {
+    exports, window, CustomEvent, crypto, TextEncoder, Uint8Array, Date: { now: () => now }, Array,
+    require: (name: string) => { assert.equal(name, "./pageActivity"); return page; },
+  });
+  function visible(show: boolean) {
+    document.visibilityState = show ? "visible" : "hidden";
+    document.dispatchEvent(new Event("visibilitychange"));
+  }
+  function advance(ms: number, frozen = false) {
+    now += ms;
+    if (!frozen) for (const timer of [...timers.values()]) if (timer.deadline <= now) timer.run();
+  }
+  return { window, visible, advance, timers, ...(exports as typeof import("../src/lib/gestureLock.ts")) };
 }
 
 const account = "3:7";
@@ -69,4 +97,60 @@ test("unlock stays in the current session and a locked session cannot reuse a st
   assert.equal(phone.isGestureUnlocked(account), false);
   phone.markGestureUnlocked(account);
   assert.equal(phone.isGestureUnlocked(account), true);
+});
+
+test("visible reading never locks and short absences do not add up", () => {
+  const app = browserProfile();
+  app.markGestureUnlocked(account);
+  const stop = app.watchGestureAutoLock(account, 1, () => app.markGestureLocked(account));
+  app.advance(3_600_000);
+  assert.equal(app.timers.size, 0);
+  for (let i = 0; i < 3; i++) {
+    app.visible(false);
+    app.advance(59_999);
+    app.visible(true);
+    app.advance(60_000);
+    assert.equal(app.isGestureUnlocked(account), true);
+  }
+  app.visible(false);
+  app.advance(40_000);
+  app.visible(false);
+  app.advance(20_000);
+  assert.equal(app.isGestureLocked(account), true);
+  stop();
+});
+
+test("returning after timer suspension checks the deadline before clearing it", () => {
+  const app = browserProfile();
+  app.markGestureUnlocked(account);
+  const stop = app.watchGestureAutoLock(account, 2, () => app.markGestureLocked(account));
+  app.visible(false);
+  app.advance(120_000, true);
+  app.visible(true);
+  assert.equal(app.isGestureLocked(account), true);
+  assert.equal(app.timers.size, 0);
+  stop();
+  app.markGestureUnlocked(account);
+  app.visible(false);
+  app.advance(200_000);
+  assert.equal(app.isGestureUnlocked(account), true);
+});
+
+test("a changed timeout and a remount keep the start of the same hidden interval", () => {
+  const app = browserProfile();
+  app.markGestureUnlocked(account);
+  app.visible(false);
+  const lock = () => app.markGestureLocked(account);
+  const stop = app.watchGestureAutoLock(account, 3, lock);
+  app.advance(70_000);
+  stop();
+  assert.equal(app.timers.size, 0);
+  const stopAgain = app.watchGestureAutoLock(account, 1, lock);
+  assert.equal(app.isGestureLocked(account), true);
+  stopAgain();
+  app.markGestureUnlocked(account);
+  const finish = app.watchGestureAutoLock(account, 1, lock);
+  app.visible(true);
+  assert.equal(app.isGestureUnlocked(account), true);
+  finish();
 });

@@ -214,6 +214,7 @@ function GestureRange({
         type="range"
         value={value}
       />
+      <span>{t("gesture.shortcut")}</span>
     </div>
   );
 }

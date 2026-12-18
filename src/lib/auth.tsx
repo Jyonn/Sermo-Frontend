@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { GestureUnlockScreen } from "../components/GestureLock";
 import { RouteResourceState } from "../components/RouteResourceState";
@@ -7,15 +7,14 @@ import { api, configureApiAuth, isRenewalRejected, refreshAuthSession } from "./
 import {
   clearGestureUnlock,
   cacheGestureLockPreference,
-  getGestureLastActivity,
   getGestureLockScope,
   initializeDeviceGestureLockAfterMinutes,
   isGestureUnlocked,
   isGestureLockPreferenceEnabled,
   listenGestureLockPreferenceUpdated,
-  markGestureActivity,
   markGestureLocked,
   readCachedGestureLockPreference,
+  watchGestureAutoLock,
 } from "./gestureLock";
 import { getDetectedSpaceSlug } from "./spaceEntry";
 import { rememberRecentSpace } from "./recentSpaces";
@@ -227,6 +226,8 @@ export function useAuth() {
   return context;
 }
 
+export const GestureLockAction = createContext<(() => void) | null>(null);
+
 export function RequireAuth({ children }: { children: JSX.Element }) {
   const { session, logout } = useAuth();
   const location = useLocation();
@@ -298,65 +299,17 @@ export function RequireAuth({ children }: { children: JSX.Element }) {
     };
   }, [gestureScope, session?.accessToken, gestureRetry]);
 
-  useEffect(() => {
-    if (!gestureScope || !gestureUnlocked || !isGestureLockPreferenceEnabled(gesturePreference)) return;
+  const enabled = isGestureLockPreferenceEnabled(gesturePreference);
+  const lockNow = useCallback(() => {
+    if (!gestureScope || !enabled || !gestureUnlocked) return;
+    markGestureLocked(gestureScope);
+    setGestureUnlocked(false);
+  }, [enabled, gestureScope, gestureUnlocked]);
 
-    const timeoutMs = gestureLockAfterMinutes * 60 * 1000;
-    let timer: number | undefined;
-    const listenerOptions: AddEventListenerOptions = { capture: true, passive: true };
-
-    const lock = () => {
-      if (timer) window.clearTimeout(timer);
-      markGestureLocked(gestureScope);
-      setGestureUnlocked(false);
-    };
-
-    const schedule = () => {
-      if (timer) window.clearTimeout(timer);
-      const lastActivity = getGestureLastActivity(gestureScope) || Date.now();
-      const remaining = timeoutMs - (Date.now() - lastActivity);
-      if (remaining <= 0) {
-        lock();
-        return;
-      }
-      timer = window.setTimeout(() => {
-        const latestActivity = getGestureLastActivity(gestureScope) || lastActivity;
-        if (Date.now() - latestActivity >= timeoutMs) {
-          lock();
-          return;
-        }
-        schedule();
-      }, Math.max(250, remaining));
-    };
-
-    const recordActivity = () => {
-      markGestureActivity(gestureScope);
-      schedule();
-    };
-
-    const handleVisibilityChange = () => {
-      if (document.visibilityState !== "visible") return;
-      const lastActivity = getGestureLastActivity(gestureScope);
-      if (lastActivity && Date.now() - lastActivity >= timeoutMs) {
-        lock();
-        return;
-      }
-      recordActivity();
-    };
-
-    if (!getGestureLastActivity(gestureScope)) markGestureActivity(gestureScope);
-    schedule();
-
-    const events = ["pointerdown", "keydown", "wheel", "scroll", "touchstart"];
-    events.forEach((eventName) => window.addEventListener(eventName, recordActivity, listenerOptions));
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-
-    return () => {
-      if (timer) window.clearTimeout(timer);
-      events.forEach((eventName) => window.removeEventListener(eventName, recordActivity, listenerOptions));
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-    };
-  }, [gestureLockAfterMinutes, gesturePreference, gestureScope, gestureUnlocked, session?.accessToken]);
+  useLayoutEffect(() => {
+    if (!gestureScope || !enabled || !gestureUnlocked) return;
+    return watchGestureAutoLock(gestureScope, gestureLockAfterMinutes, lockNow);
+  }, [enabled, gestureLockAfterMinutes, gestureScope, gestureUnlocked, lockNow]);
 
   useEffect(() => {
     if (!gestureScope || gestureUnlocked || !isGestureLockPreferenceEnabled(gesturePreference)) return;
@@ -396,5 +349,5 @@ export function RequireAuth({ children }: { children: JSX.Element }) {
     );
   }
 
-  return children;
+  return <GestureLockAction.Provider value={enabled && gestureUnlocked ? lockNow : null}>{children}</GestureLockAction.Provider>;
 }

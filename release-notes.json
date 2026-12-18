@@ -1,17 +1,19 @@
 {
-  "id": "2026.12.18.3",
+  "id": "2026.12.18.4",
   "publishedAt": "2026-12-18",
   "locales": {
     "zh-CN": {
-      "title": "聊天选区菜单显示修复",
+      "title": "手势锁屏更顺手",
       "items": [
-        "拖动文字选区手柄时，操作菜单的文字、图标和磨砂背景会一起显示。"
+        "页面可见时不再自动锁屏，连续隐藏达到本设备设定的时长后才会锁屏。",
+        "开启手势解锁后，手机长按、电脑双击「聊天」标题即可立即锁屏。"
       ]
     },
     "en": {
-      "title": "Chat text selection menu fix",
+      "title": "More convenient gesture locking",
       "items": [
-        "The menu now keeps its labels, icons and frosted background visible as you drag a selection handle."
+        "The page stays unlocked while visible and locks after it stays hidden for the duration set on this device.",
+        "With gesture unlock enabled, press and hold the Chats heading on mobile or double-click it on desktop to lock instantly."
       ]
     }
   }

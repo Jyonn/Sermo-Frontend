@@ -14,7 +14,8 @@ function harness(cached=false){
   let listener:((value?:any)=>void)|undefined;
   const auth={ready:true,get session(){return session},logout(){}};
   const React=createRequire(import.meta.url)('react');
-  const hooks={...React,createContext:()=>({}),useContext:()=>auth,
+  const hooks={...React,createContext:()=>({Provider:'context'}),useContext:()=>auth,useCallback:(fn:any)=>fn,
+    useLayoutEffect:(effect:()=>any,deps:any[])=>hooks.useEffect(effect,deps),
     useState(initial:any){const i=index++;if(!(i in slots))slots[i]=typeof initial==='function'?initial():initial;return[slots[i],(next:any)=>{slots[i]=typeof next==='function'?next(slots[i]):next}]},
     useRef(initial:any){const i=index++;return slots[i]??(slots[i]={current:initial})},
     useEffect(effect:()=>any,deps:any[]){const i=index++;const previous=slots[i];if(!previous||deps.some((v,j)=>v!==previous.deps[j])){jobs.push(()=>{previous?.cleanup?.();slots[i]={deps,cleanup:effect()}})}},
@@ -25,7 +26,7 @@ function harness(cached=false){
   runInNewContext(ts.transpileModule(readFileSync(new URL('../src/lib/auth.tsx',import.meta.url),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX}}).outputText,{
     exports,require:(name:string)=>name==='react'?hooks:name==='react/jsx-runtime'?require(name):name==='react-router-dom'?{useLocation:()=>({pathname:'/app/chats',search:''}),Navigate:()=>null}:name==='./api'?{api,configureApiAuth(){}}:name==='./gestureLock'?gesture:name==='./useGestureLockAfterMinutes'?{useGestureLockAfterMinutes:()=>1}:name==='./i18n'?{i18n:{t:(key:string)=>key}}:name==='../components/GestureLock'?{GestureUnlockScreen:()=>null}:{},
   });
-  function render(){index=0;const view=exports.RequireAuth({children:'chat-page'});const work=jobs;jobs=[];work.forEach(fn=>fn());return view}
+  function render(){index=0;const view=exports.RequireAuth({children:'chat-page'});const work=jobs;jobs=[];work.forEach(fn=>fn());return view.type==='context'?view.props.children:view}
   return{render,requests,refresh:()=>{session={...session,accessToken:'renewed'}},switchAccount:()=>{session={accessToken:'other',user:{user_id:2,space_id:1,name:'Other'}}},recheck:()=>listener?.(),update:(p:any)=>listener?.(p)};
 }
 const settle=()=>new Promise(resolve=>setImmediate(resolve));
