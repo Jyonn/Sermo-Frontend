@@ -18,6 +18,7 @@ import { ResearchCalendar } from "../components/ResearchCalendar";
 import { ResearchComments } from "../components/ResearchComments";
 import { ResearchCreateFlow, type ResearchDraft } from "../components/ResearchCreateFlow";
 import { Markdown } from "../components/ResearchMarkdown";
+import { ResearchSelection } from "../components/ResearchSelection";
 import { ResearchBell, ResearchInbox } from "../components/ResearchInbox";
 import { TaskChecklist } from "../components/ResearchSteps";
 import { canRetryDelivery, canRetryReport, recoverReport } from "../lib/researchReport";
@@ -736,6 +737,7 @@ function ResearchWorkspacePage() {
   const showInvite = () => { setError(""); setInviteOpen(true); };
 
   return <AppChrome title={t("research.title")} hideTopbar shellClassName="desktop-tab-shell research-workspace-shell">
+    <ResearchSelection />
     <section className="page-stack research-page research-direct-workspace">
       {activeProject ? <ResearchProjectHeader invitations={signal.invitations} title={title} inbox={bell} disabled={!current}
         onBack={showDirectory} onMenu={() => showPanel("members")} onChat={() => setChatOpen(true)} />
@@ -782,7 +784,7 @@ function ResearchWorkspacePage() {
                         onClick={closeTask} aria-label={backLabel} title={backLabel}>
                         <span className="material-symbols-outlined" aria-hidden="true">arrow_back</span>
                       </button>
-                      <h2>{task.title}</h2>
+                      <h2 data-research-text>{task.title}</h2>
                       <ReferenceShareButton key={`${current.id}:${task.id}`} reference={{ kind: "research_task", project_id: current.id, task_id: task.id }} />
                       {owner && writable && <HeaderIconButton label={t("researchFlow.edit")} onClick={() => { setEditingTask(true); showPanel("task"); }}>
                         <span className="material-symbols-outlined" aria-hidden="true">edit</span>

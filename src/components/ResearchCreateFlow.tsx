@@ -3,7 +3,7 @@ import { useI18n } from "../lib/language";
 import { researchToday } from "../lib/researchWorkbench";
 import { useResearchDraft } from "../lib/researchDraft";
 import { DateRangeField } from "./DateRangeField";
-import { MarkdownInput } from "./ResearchMarkdownInput";
+import { MarkdownInput } from "./ResearchEditorField";
 import { SideDrawer } from "./SideDrawer";
 
 export type ResearchDraft = { title: string; start: string; end: string | null; description: string };

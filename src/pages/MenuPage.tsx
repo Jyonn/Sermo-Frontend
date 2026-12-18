@@ -98,6 +98,7 @@ import { UpdateCheckDialog } from "../components/UpdateCheckDialog";
 import {SquareEntryDialog} from '../components/SquareEntryDialog';
 import {useSquareEntry} from '../lib/useSquareEntry';
 import {useInterfacePreferences, type OfflineDisplay} from '../lib/interfacePreferences';
+import { DEFAULT_GLASS_TRANSPARENCY, useGlassTransparency } from '../lib/glassBubbleTransparency';
 import { buildTabCacheScope, readTabCache, writeTabCache } from "../lib/tabCache";
 import { isStandalonePwa } from "../lib/pwaInstall";
 import { useSpaceFeatures } from "../lib/spaceFeatures";
@@ -441,7 +442,10 @@ export default function MenuPage() {
   const { session: platformAdminSession } = usePlatformAdminAuth();
   const { t, language, preference: languagePreference, setPreference: setLanguagePreference, saving: languageSaving } = useI18n();
   const { preference: themePreference, setPreference: setThemePreference } = useTheme();
-  const { preferences: interfacePreferences, loaded: interfacePreferencesLoaded, save: saveInterfacePreferences } = useInterfacePreferences();
+  const { scope: preferenceScope, preferences: interfacePreferences, loaded: interfacePreferencesLoaded, save: saveInterfacePreferences } = useInterfacePreferences();
+  const transparency = useGlassTransparency(preferenceScope);
+  const [glassDraft, setGlassDraft] = useState<number>();
+  const [glassOptionsOpen, setGlassOptionsOpen] = useState(false);
   const offlineDisplay = interfacePreferences.offline_display ?? "exact";
   const offlineDisplayNew = interfacePreferencesLoaded && !interfacePreferences.offline_display_seen;
   const offlineDisplayDot = offlineDisplayNew
@@ -802,6 +806,10 @@ export default function MenuPage() {
     : recordShopStageArtist ? recordShopPreviews[recordShopStageArtist] : undefined;
   const chatBubbleChanged = recordShopPreviewArtist !== savedRecordShopSinger
     || (!recordShopPreviewArtist && personalizationDraft.chat_bubble_style !== (me?.chat_bubble_style ?? "default"));
+  const glassSelected = !recordShopPreviewArtist && personalizationDraft.chat_bubble_style === "liquid-glass";
+  const glassValue = glassDraft ?? transparency.current;
+  const glassChanged = glassSelected && glassValue !== transparency.current;
+  useEffect(() => { if (!glassSelected) setGlassOptionsOpen(false); }, [glassSelected]);
   const requestedBubbleRarity = new URLSearchParams(location.search).get("rarity");
   const initialBubbleRarity = requestedBubbleRarity === "epic" || requestedBubbleRarity === "legendary"
     ? requestedBubbleRarity : newBubble ? "epic" : savedRecordShopSinger ? "legendary" : null;
@@ -1780,7 +1788,7 @@ export default function MenuPage() {
     if (!me || personalizationSaving || chatBackgroundSaving) return;
     const backgroundChanged = chatBackgroundDraft !== (me.chat_background_theme ?? "default");
     const bubbleChanged = chatBubbleChanged;
-    if (!backgroundChanged && !bubbleChanged) return;
+    if (!backgroundChanged && !bubbleChanged && !glassChanged) return;
     if (backgroundChanged && isWeatherBackgroundStyle(chatBackgroundDraft) && !me.home_city) {
       setHomeCityDialog("weather");
       return;
@@ -1827,6 +1835,7 @@ export default function MenuPage() {
           record_shop_singer: recordShopPreviewArtist ?? "",
         });
       }
+      if (glassChanged) transparency.save(glassValue);
       setMe(nextMe);
       patchSessionUser(nextMe);
       showToast(t("personalization.updated"));
@@ -1842,6 +1851,8 @@ export default function MenuPage() {
   };
 
   const closeChatPagePersonalization = () => {
+    setGlassDraft(undefined);
+    setGlassOptionsOpen(false);
     setChatPageDrawerOpen(false);
     setChatPersonalizationPanel(null);
     setChatPreviewDemoOpen(false);
@@ -2760,6 +2771,7 @@ export default function MenuPage() {
           <>
             <OverlayIconButton icon="tune" aria-label={t("menu.previewScene")} title={t("menu.previewScene")}
               aria-expanded={chatPreviewDemoOpen} onClick={() => {
+                setGlassOptionsOpen(false);
                 setChatWeatherOptionsOpen(false);
                 setChatPreviewDemoOpen(current => !current);
               }} />
@@ -2767,13 +2779,20 @@ export default function MenuPage() {
               aria-label={t("weather.options")} title={t("weather.options")} aria-expanded={chatWeatherOptionsOpen}
               onClick={(event) => {
                 chatWeatherOptionsTrigger.current = event.currentTarget;
+                setGlassOptionsOpen(false);
                 setChatPreviewDemoOpen(false);
                 setChatWeatherOptionsOpen(current => !current);
+              }} />}
+            {glassSelected && <OverlayIconButton icon="opacity" aria-label={t("menu.glassTransparency")} title={t("menu.glassTransparency")}
+              aria-expanded={glassOptionsOpen} onClick={() => {
+                setChatPreviewDemoOpen(false);
+                setChatWeatherOptionsOpen(false);
+                setGlassOptionsOpen(open => !open);
               }} />}
             <OverlayIconButton icon={chatBackgroundSaving || personalizationSaving ? "hourglass_top" : "check"}
               aria-label={t("common.save")} title={t("common.save")}
               disabled={chatBackgroundSaving || personalizationSaving || recordShopSelectionLocked || (
-                chatBackgroundDraft === (me?.chat_background_theme ?? "default") && !chatBubbleChanged
+                chatBackgroundDraft === (me?.chat_background_theme ?? "default") && !chatBubbleChanged && !glassChanged
               )}
               onClick={() => void saveChatPagePersonalization()} />
           </>
@@ -2813,7 +2832,13 @@ export default function MenuPage() {
                 chatWeatherOptionsTrigger.current?.focus();
               }} />
           </div>}
-          <div className="chat-personalization-preview-viewport">
+          {glassSelected && glassOptionsOpen && <div className="chat-personalization-options glass-transparency-options">
+            <label htmlFor="glass-bubble-range">{t("menu.glassTransparency")} <output>{Math.round(glassValue * 100)}%</output></label>
+            <input id="glass-bubble-range" type="range" min="0" max="100" step="1" value={Math.round(glassValue * 100)}
+              aria-valuetext={Math.round(glassValue * 100) + "%"} onChange={e => setGlassDraft(e.currentTarget.valueAsNumber / 100)} />
+            <button type="button" onClick={() => setGlassDraft(DEFAULT_GLASS_TRANSPARENCY)}>{t("menu.glassReset")}</button>
+          </div>}
+          <div className="chat-personalization-preview-viewport" style={{"--glass-transparency": glassValue} as React.CSSProperties}>
             <div className="chat-personalization-preview-scale">
               <ChatsPage key={`chat-preview-${chatPreviewDemoKind}`} preview={{
                 avatarName: space?.official_user?.name ?? t("brand.user"),

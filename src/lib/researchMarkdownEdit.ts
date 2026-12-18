@@ -1,3 +1,18 @@
+export function toggleFormat(body: string, start: number, end: number, mark: string, fallback = '') {
+  const left = body.slice(0, start);
+  const right = body.slice(end);
+  const wrapped = left.endsWith(mark) && right.startsWith(mark);
+  const boldOnly = mark === '*' && left.endsWith('**') && right.startsWith('**')
+    && !(left.endsWith('***') && right.startsWith('***'));
+  if (wrapped && !boldOnly) {
+    return {
+      body: left.slice(0, -mark.length) + body.slice(start, end) + right.slice(mark.length),
+      start: start - mark.length, end: end - mark.length,
+    };
+  }
+  return insertMarkdown(body, start, end, mark, mark, fallback);
+}
+
 export function insertFormula(body: string, start: number, end: number, display: boolean) {
   const selection = body.slice(start, end);
   if (!display && !selection.includes('\n')) {

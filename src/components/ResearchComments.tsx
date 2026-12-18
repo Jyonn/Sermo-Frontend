@@ -9,7 +9,7 @@ import type { SquareStatementCommentDTO, TinyUserDTO } from "../types";
 import { CommentThread } from "./CommentThread";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Markdown } from "./ResearchMarkdown";
-import { MarkdownInput } from "./ResearchMarkdownInput";
+import { MarkdownInput } from "./ResearchEditorField";
 import { QuietState } from "./BoundaryState";
 import { ReferenceShareButton } from "./ReferenceShareButton";
 import { ResearchAwardForm } from "./ResearchAwardForm";

@@ -1,6 +1,9 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { useI18n } from '../lib/language';
+import { parser } from '@lezer/markdown';
 import { extractFormulas, type Formula } from '../lib/researchMath';
 import './ResearchMarkdown.css';
+import './ResearchText.css';
 export function safeUrl(url: string) { return /^https?:\/\//i.test(url) ? url : undefined; }
 function MathExpression({ formula }: { formula: Formula }) {
   const host = useRef<HTMLSpanElement>(null);
@@ -21,25 +24,82 @@ function MathExpression({ formula }: { formula: Formula }) {
   return <span ref={host} className={display ? 'v3-math is-display' : 'v3-math'} />;
 }
 
-function inlineNodes(text: string, formulas: Formula[]): React.ReactNode[] {
+function inlineNodes(text: string, formulas: Formula[], depth = 0): React.ReactNode[] {
   function content(value: string) {
     if (!value.includes('\0')) return value;
     return value.split(/\0(\d+)\0/g).map((part, i) =>
       i % 2 ? <MathExpression key={i} formula={formulas[Number(part)]} /> : part);
   }
-  return text.split(/(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\(https?:\/\/[^\s)]+\))/g).map((part,i)=>{
-    if(i % 2 === 0)return content(part);
-    if(part.startsWith('`'))return <code key={i}>{part.slice(1,-1)}</code>;
-    if(part.startsWith('**'))return <strong key={i}>{content(part.slice(2,-2))}</strong>;
-    if(part.startsWith('*'))return <em key={i}>{content(part.slice(1,-1))}</em>;
-    const link=part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
-    return link?<a key={i} href={safeUrl(link[2])} target="_blank" rel="noreferrer">{content(link[1])}</a>:content(part);
-  });
+  const nodes:React.ReactNode[] = [];
+  let offset = 0;
+  const nested = (part:string) => depth < 12 ? inlineNodes(part, formulas, depth+1) : content(part);
+  for (const {from,to,type} of parser.parseInline(text,0)) {
+    const part = text.slice(from,to);
+    nodes.push(content(text.slice(offset,from)));
+    const kind = parser.nodeSet.types[type].name;
+    if (kind === 'StrongEmphasis') nodes.push(<strong key={from}>{nested(part.slice(2,-2))}</strong>);
+    else if (kind === 'Emphasis') nodes.push(<em key={from}>{nested(part.slice(1,-1))}</em>);
+    else if (kind === 'InlineCode') {
+      const marks = part.match(/^`+/)?.[0].length || 1;
+      nodes.push(<code key={from}>{part.slice(marks,-marks)}</code>);
+    } else {
+      const link = kind === 'Link' && part.match(/^\[([^\]]+)\]\(([^\s]+)\)$/);
+      nodes.push(link && safeUrl(link[2])
+        ? <a key={from} href={link[2]} target="_blank" rel="noreferrer">{nested(link[1])}</a>
+        : content(part));
+    }
+    offset = to;
+  }
+  nodes.push(content(text.slice(offset)));
+  return nodes;
 }
-// Deliberately render a safe Markdown subset as React nodes, never raw HTML.
-export function Markdown({body}:{body:string}) {
-  const chunks=body.split(/(```[\s\S]*?```)/g);
-  return <div className="v3-markdown">{chunks.map((chunk,index)=>chunk.startsWith('```')?<pre key={index}><code>{chunk.replace(/^```[^\n]*\n?/,'').replace(/```$/,'')}</code></pre>:<React.Fragment key={index}>{blocks(chunk)}</React.Fragment>)}</div>;
+function CodeBlock({chunk}:{chunk:string}) {
+  const info = chunk.match(/^```([^\n`]*)\n/)?.[1]?.trim() || '';
+  const code = chunk.replace(/^```[^\n`]*\n|^```/,'').replace(/```$/,'');
+  const [highlight, setHighlight] = useState<{code:string; info:string; nodes:React.ReactNode[]}>();
+  useEffect(() => {
+    if (!info) return;
+    let active = true;
+    void import('../lib/researchCode').then(({highlightResearchCode})=>highlightResearchCode(code,info)).then(ranges=>{
+      if (!active || !ranges.length) return;
+      const nodes:React.ReactNode[] = [];
+      let offset=0;
+      for (const {from,to,className} of ranges) {
+        nodes.push(code.slice(offset,from), <span key={from} className={className}>{code.slice(from,to)}</span>);
+        offset=to;
+      }
+      nodes.push(code.slice(offset));
+      setHighlight({code,info,nodes});
+    }).catch(()=>{ /* A missing grammar leaves the original code available. */ });
+    return () => { active = false; };
+  }, [code,info]);
+  return <pre data-language={info.split(/\s+/)[0] || undefined}><code>
+    {highlight?.code===code && highlight.info===info ? highlight.nodes : code}
+  </code></pre>;
+}
+
+// Render untrusted content as React nodes, including the unmodified source view.
+export function Markdown({body,preview=false}:{body:string;preview?:boolean}) {
+  const {t} = useI18n();
+  const [source,setSource] = useState(false);
+  const label = t(source ? 'research.md.previewMd' : 'research.md.source');
+  const chunks = body.split(/(```[\s\S]*?(?:```|$))/g);
+  return <div className="research-markdown-reader" onClick={event=>{
+    const selection = window.getSelection();
+    if (source || (selection && !selection.isCollapsed && event.currentTarget.contains(selection.anchorNode))) {
+      event.stopPropagation();
+    }
+  }}>
+    {!preview && <button className="research-source-toggle" type="button" aria-label={label} title={label} aria-pressed={source}
+      onClick={event=>{event.stopPropagation();setSource(value=>!value);}}>
+      <span className="material-symbols-outlined" aria-hidden="true">{source?'visibility':'code'}</span>
+    </button>}
+    <div className="v3-markdown" data-research-text>
+      {source ? <pre className="research-source">{body}</pre> : chunks.map((chunk,index)=>chunk.startsWith('```')
+        ? <CodeBlock key={index} chunk={chunk}/>
+        : <React.Fragment key={index}>{blocks(chunk)}</React.Fragment>)}
+    </div>
+  </div>;
 }
 function blocks(chunk: string) {
   const { source, formulas } = extractFormulas(chunk);

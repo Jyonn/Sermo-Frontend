@@ -15,7 +15,7 @@ import { SettingRow, SettingSwitch } from './SettingRow';
 import { DatePickerField } from './DatePickerField';
 import { ChronellePermissionsDrawer } from './ChronellePermissionsDrawer';
 import { QuietState } from './BoundaryState';
-import { MarkdownInput } from './ResearchMarkdownInput';
+import { MarkdownInput } from './ResearchEditorField';
 import { PageTabs } from './PageTabs';
 import { UserAvatar } from './UserAvatar';
 import { MemberPickerSheet } from './MemberPickerSheet';

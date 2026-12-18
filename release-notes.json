@@ -1,17 +1,19 @@
 {
-  "id": "2026.12.17.2",
-  "publishedAt": "2026-12-17",
+  "id": "2026.12.18.1",
+  "publishedAt": "2026-12-18",
   "locales": {
     "zh-CN": {
-      "title": "科研支持数学公式",
+      "title": "玻璃气泡与科研编辑体验升级",
       "items": [
-        "在科研的 Markdown 编辑器里，用工具栏或直接输入 LaTeX 即可添加行内和独立公式，预览和阅读时都能看到排版效果。"
+        "在聊天页个性化设置中调整玻璃气泡透明度，实时预览效果。",
+        "科研任务可选取标题、说明和评论，支持查看 Markdown 源码。编辑时可用快捷键加粗、斜体，并按语言高亮代码。"
       ]
     },
     "en": {
-      "title": "Math formulas in Research",
+      "title": "Glass bubbles and Research editing",
       "items": [
-        "Insert inline or display formulas from the Markdown toolbar or type LaTeX directly. See the same formatting in previews and published work."
+        "Adjust glass bubble transparency with a live preview in chat personalization.",
+        "Select task titles, descriptions and comments or view Markdown source. Use bold and italic shortcuts and see language-specific highlighting as you write."
       ]
     }
   }

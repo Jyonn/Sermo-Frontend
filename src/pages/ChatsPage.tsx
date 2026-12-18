@@ -98,6 +98,7 @@ import { FeedbackState } from "../components/FeedbackState";
 import { FriendenLivingWallpaper } from "../components/FriendenLivingWallpaper";
 import { isWeatherBackgroundStyle, type ChatWeatherCity, type ChatWeatherReply, type WeatherCondition } from "../lib/cityWeather";
 import { useInterfacePreferences } from "../lib/interfacePreferences";
+import { useGlassTransparency } from "../lib/glassBubbleTransparency";
 import { useChatWeatherCity } from "../lib/useHomeWeather";
 import { ChatWeatherCityDialog, ChatWeatherResponseDialog } from "../components/ChatWeatherCityDialog";
 import { HeaderSyncIndicator } from "../components/HeaderSyncIndicator";
@@ -2602,7 +2603,8 @@ function LiveChatsPage({
   const {theme: personalTheme, christmasBackgroundOverride}=usePersonalTheme();
   const christmasOverridesBackground=personalTheme==='christmas-2026'&&christmasBackgroundOverride;
   const { t, language } = useI18n();
-  const { preferences } = useInterfacePreferences();
+  const { preferences, scope: preferenceScope } = useInterfacePreferences();
+  const glassTransparency = useGlassTransparency(preferenceScope);
   const pageActive = usePageActive();
   const { discover: discoverFeature } = useFeatureDiscovery();
   const navigate = useNavigate();
@@ -7996,6 +7998,7 @@ function LiveChatsPage({
   ) : null;
   const chatLayoutStyle = selectedChat
     ? ({
+        "--glass-transparency": glassTransparency.current,
         "--chat-composer-height": `${composerHeight}px`,
         "--chat-background-image": usesPersonalCustomBackground && paintedChatBackgroundUri
           ? `url("${paintedChatBackgroundUri.replace(/"/g, "%22")}")`

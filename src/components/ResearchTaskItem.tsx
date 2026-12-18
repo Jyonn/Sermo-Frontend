@@ -11,9 +11,13 @@ export function ResearchTaskItem({ task, members, today, selected = false, onCli
   const names = members.filter(member => task.assignees.includes(member.id)).map(member => member.name);
   const date = phase === "upcoming" ? task.start : task.end;
   return <button className={`research-task-row${selected ? " selected" : ""}`} type="button"
-    aria-current={selected ? "true" : undefined} onClick={onClick}>
+    aria-current={selected ? "true" : undefined} onClick={event=>{
+      const selection=window.getSelection();
+      if (event.detail && selection && !selection.isCollapsed && event.currentTarget.contains(selection.anchorNode)) return;
+      onClick();
+    }}>
     <span className="research-task-row-copy">
-      <strong>{task.title}</strong>
+      <strong data-research-text>{task.title}</strong>
       <span className="research-task-row-meta">
         <span data-phase={phase}>{t(`researchWorkbench.phase.${phase}`)}</span>
         {task.deadline_alert && task.end && phase !== "archived" && <span className="material-symbols-outlined" role="img" aria-label={t("lab.alert")}>notifications_active</span>}

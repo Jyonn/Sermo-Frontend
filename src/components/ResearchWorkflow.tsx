@@ -16,7 +16,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { SideDrawer } from "./SideDrawer";
 import { SettingRow, SettingSwitch, SelectControl } from "./SettingRow";
 import { QuietState } from "./BoundaryState";
-import { MarkdownInput } from "./ResearchMarkdownInput";
+import { MarkdownInput } from "./ResearchEditorField";
 import { Markdown } from "./ResearchMarkdown";
 import { DatePickerField } from "./DatePickerField";
 import { DateRangeField } from "./DateRangeField";

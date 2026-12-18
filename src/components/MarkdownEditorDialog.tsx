@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useBodyScrollLock } from '../lib/bodyLock';
 import { useModalFocus } from '../lib/modalFocus';
 import { useI18n } from '../lib/language';
-import { MarkdownInput } from './ResearchMarkdownInput';
+import { MarkdownInput } from './ResearchEditorField';
 import { OverlayIconButton } from './OverlayIconButton';
 import { useMobileMarkdownMode } from '../lib/useMobileMarkdownEditor';
 import './MarkdownEditorDialog.css';

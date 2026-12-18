@@ -1581,8 +1581,9 @@ html[data-site-theme="liquid-glass"] .chat-personalization-dock {
   --glass-bubble-shade: #1e392e0c;
   --glass-bubble-bevel: #56756225;
   --glass-bubble-shadow: inset 0 1px 1px var(--glass-bubble-rim), inset 0 -3px 6px var(--glass-bubble-bevel), 0 2px 5px var(--glass-bubble-shade);
-  --bubble-skin-other-bg: transparent;
-  --bubble-skin-self-bg: transparent;
+  --glass-fill: calc(1 - var(--glass-transparency, .8));
+  --bubble-skin-other-bg: rgb(249 252 245 / var(--glass-fill));
+  --bubble-skin-self-bg: rgb(220 234 220 / var(--glass-fill));
   --bubble-skin-other-color: var(--glass-bubble-ink);
   --bubble-skin-self-color: var(--glass-bubble-ink);
   --bubble-skin-other-border: var(--glass-bubble-edge);
@@ -1594,6 +1595,8 @@ html[data-site-theme="liquid-glass"] .chat-personalization-dock {
 }
 
 :is(html[data-theme="dark"], .is-dark-wallpaper) .bubble-style-liquid-glass {
+  --bubble-skin-other-bg: rgb(41 54 47 / var(--glass-fill));
+  --bubble-skin-self-bg: rgb(52 76 64 / var(--glass-fill));
   --glass-bubble-rim: #d8ebde49;
   --glass-bubble-edge: #adc9b629;
   --glass-bubble-self-edge: #9acbaa65;
