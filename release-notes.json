@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.18.2",
+  "id": "2026.12.18.3",
   "publishedAt": "2026-12-18",
   "locales": {
     "zh-CN": {
-      "title": "自由选取聊天文字",
+      "title": "聊天选区菜单显示修复",
       "items": [
-        "长按或右键点击文字消息，拖动两端手柄即可复制、转发或引用选中的片段。引用时会淡显前后几个字，方便理解上下文。"
+        "拖动文字选区手柄时，操作菜单的文字、图标和磨砂背景会一起显示。"
       ]
     },
     "en": {
-      "title": "Select text in chat",
+      "title": "Chat text selection menu fix",
       "items": [
-        "Long-press or right-click a message and drag the handles to copy, forward or quote a passage. Quotes show a hint of the surrounding text."
+        "The menu now keeps its labels, icons and frosted background visible as you drag a selection handle."
       ]
     }
   }
