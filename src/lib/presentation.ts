@@ -9,7 +9,10 @@ export function formatRelativeTime(timestampSeconds: number) {
 }
 
 export async function copyText(value: string) {
-  const text = value.trim();
+  return copyExactText(value.trim());
+}
+
+export async function copyExactText(text: string) {
   if (!text) return false;
 
   if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {

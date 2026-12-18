@@ -2302,6 +2302,8 @@
   "message.reply": "Respuesta",
   "message.copyText": "Copiar texto",
   "common.copy": "copia",
+  "message.selectAllText": "Todo",
+  "message.selectionCopied": "Texto seleccionado copiado",
   "common.download": "descarga",
   "common.delete": "borrar",
   "admin.sessionExpired": "La sesión de administración ha expirado, vuelva a iniciar sesión.",

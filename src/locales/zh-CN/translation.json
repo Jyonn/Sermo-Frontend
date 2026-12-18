@@ -4783,6 +4783,8 @@
   "message.reply": "引用",
   "message.copyText": "复制文本",
   "common.copy": "复制",
+  "message.selectAllText": "全选",
+  "message.selectionCopied": "已复制所选文字",
   "common.download": "下载",
   "common.delete": "删除",
   "admin.sessionExpired": "管理登录已失效，请重新登录。",

@@ -1675,7 +1675,10 @@ export interface ChatHistoryRecoveryStatusDTO {
   restored_count?: number;
 }
 
+export interface MessageExcerpt { offset: number; text: string }
+
 export interface QuotedMessageDTO {
+  excerpt?: { offset: number; before: string; after: string };
   message_id: number;
   user: TinyUserDTO;
   type: number;

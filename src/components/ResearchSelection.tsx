@@ -2,9 +2,8 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { useI18n } from '../lib/language';
 import { showToast } from '../lib/toast';
+import { SelectionHandle, type SelectionSide as Side, type HandlePoint as Handle } from './SelectionHandle';
 
-type Side = 'start' | 'end';
-type Handle = { x:number; y:number; height:number };
 type Drag = { side:Side; root:Element; anchor:Range; dx:number; dy:number };
 
 function selectionRoot(node:Node) {
@@ -162,8 +161,7 @@ export function ResearchSelection() {
       onPointerDown={event=>event.preventDefault()} onClick={()=>void copy()}>{t('common.copy')}</button>}
     {(['start','end'] as const).map(side=>{
     const point = handles[side];
-    return point && <span key={side} aria-hidden="true" className={'research-selection-handle is-'+side}
-      style={{left:point.x,top:point.y,height:point.height}}
+    return point && <SelectionHandle key={side} side={side} point={point} className="research-selection-handle"
       onPointerDown={event=>start(event,side,point)} onPointerMove={move}
       onLostPointerCapture={()=>{dragging.current=null;}} />;
   })}</>,document.body);

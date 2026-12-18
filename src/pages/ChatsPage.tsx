@@ -3,6 +3,10 @@ import { isWeatherCityRequest, restoreLegacyFeltForwards, shouldGroupMessages } 
 import {useActivityOverlay} from '../lib/activityOverlay';
 import {gameRoomReturnState} from '../lib/gameNavigation';
 import {MessageLockAttribution} from '../components/MessageLockAttribution';
+import { MessageTextSelection } from "../components/MessageTextSelection";
+import { textUnits } from "../lib/chatTextSelection";
+import type { MessageExcerpt } from "../types";
+import { copyExactText } from "../lib/presentation";
 import { HistoryPagingIntent } from "../lib/historyPagingIntent";
 import { CompactMessageContent } from "../components/CompactMessageContent";
 import { usePersonalTheme } from '../lib/personalTheme';
@@ -811,6 +815,17 @@ function quoteFromMessage(message: ChatMessage): QuotedMessageDTO | null {
     content: previewFromMessage(message),
     is_deleted: false,
   };
+}
+
+function QuoteText({ reply }: { reply: QuotedMessageDTO }) {
+  if (reply.is_deleted || !reply.excerpt) return <span>{reply.content}</span>;
+  const before = textUnits(reply.excerpt.before).slice(-2).join("");
+  const after = textUnits(reply.excerpt.after).slice(0, 2).join("");
+  return <span className="quote-excerpt">
+    {before && <i className="quote-context is-before" aria-hidden="true">{before}</i>}
+    {reply.content}
+    {after && <i className="quote-context is-after" aria-hidden="true">{after}</i>}
+  </span>;
 }
 
 function quotedAuthor(user: TinyUserDTO) {
@@ -1741,7 +1756,7 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
               type="button"
             >
               <strong>{message.replyTo.is_deleted ? i18n.t("message.original") : quotedAuthor(message.replyTo.user)}</strong>
-              <span>{message.replyTo.content}</span>
+              <QuoteText reply={message.replyTo} />
             </button>
           ) : null}
           {separateCaption ? <LinkedMessageText hiddenUrl={link?.url} mentions={message.mentions} text={message.payload?.text ?? message.text} /> : content}
@@ -2296,6 +2311,7 @@ interface MessageGroupBlockProps {
 
 interface MessageMenuState {
   message: ChatMessage;
+  selection?: MessageExcerpt & { root: HTMLElement; adjusted: boolean; dragging: boolean; revision: number };
   anchorX: number;
   anchorY: number;
   placement: "top" | "bottom";
@@ -2883,6 +2899,7 @@ function LiveChatsPage({
   const [messageSelectionAction, setMessageSelectionAction] = useState<MessageSelectionAction | null>(null);
   const [messageSelectionActionPrompt, setMessageSelectionActionPrompt] = useState<MessageSelectionActionPrompt | null>(null);
   const [forwardPickerOpen, setForwardPickerOpen] = useState(false);
+  const [forwardExcerpt, setForwardExcerpt] = useState<MessageExcerpt>();
   const [forwardRouteOpen, setForwardRouteOpen] = useState(false);
   const [forwardMode, setForwardMode] = useState<"individual" | "bundle">("bundle");
   const [forwardSourceMessageIds, setForwardSourceMessageIds] = useState<number[]>([]);
@@ -2947,6 +2964,7 @@ function LiveChatsPage({
   const localObjectUrlsRef = useRef(new Set<string>());
   const mentionEditorRef = useRef<MentionComposerHandle | null>(null);
   const messageMenuRef = useRef<HTMLDivElement | null>(null);
+  const menuPointerStartedHere = useRef(false);
   useOverlayLayer(messageMenuRef, Boolean(messageMenu && !messageMenu.confirmDelete));
   const replyingToRef = useRef<QuotedMessageDTO | null>(null);
   const composerRef = useRef<HTMLFormElement | null>(null);
@@ -3299,9 +3317,15 @@ function LiveChatsPage({
     }
   };
 
-  const startReply = (message: ChatMessage, origin: 'chat' | 'pinned' | 'search' = messageMenu?.origin ?? 'chat') => {
+  const startReply = (message: ChatMessage, origin: 'chat' | 'pinned' | 'search' = messageMenu?.origin ?? 'chat', selection?: MessageMenuState["selection"]) => {
     const reply = quoteFromMessage(message);
     if (!reply) return;
+    if (selection?.adjusted) {
+      const chars = Array.from(selection.root.textContent ?? "");
+      const offset = selection.offset;
+      reply.content = selection.text;
+      reply.excerpt = { offset, before: chars.slice(0, offset).join(""), after: chars.slice(offset + Array.from(selection.text).length).join("") };
+    }
     setReplyTarget(reply);
     setMessageMenu(null);
     if (origin === 'pinned') setPinnedDrawerOpen(false);
@@ -3357,14 +3381,19 @@ function LiveChatsPage({
 
   const openMessageMenu = (message: ChatMessage, element: HTMLElement, pointerX?: number, origin: MessageMenuState["origin"] = "chat") => {
     if (messageSelectionMode || ["system", "official_notice", "submission_invite"].includes(message.kind)) return;
+    const root = message.kind === "text" ? element.querySelector<HTMLElement>(".message-text") : null;
+    menuPointerStartedHere.current = false;
+    const text = root?.textContent;
+    const selection = root && text?.trim() ? { root, text, offset: 0, adjusted: false, dragging: false, revision: 0 } : undefined;
     const rect = element.getBoundingClientRect();
     const spaceAbove = rect.top - 12;
     const spaceBelow = window.innerHeight - rect.bottom - 12;
     const placement: "top" | "bottom" = spaceAbove >= 190 || spaceAbove > spaceBelow ? "top" : "bottom";
     setMessageMenu({
       message,
+      selection,
       anchorX: pointerX ?? rect.left + rect.width / 2,
-      anchorY: placement === "top" ? rect.top - 10 : rect.bottom + 10,
+      anchorY: placement === "top" ? rect.top - (selection ? 22 : 10) : rect.bottom + (selection ? 22 : 10),
       placement,
       confirmDelete: false,
       expanded: false,
@@ -3616,7 +3645,7 @@ function LiveChatsPage({
     identity, replyTo, mentions, resource, receipt, scope = baseCacheScope ?? undefined,
   }: {
     identity: AnonymousPersonaLease | null;
-    replyTo?: number;
+    replyTo?: QuotedMessageDTO | null;
     mentions?: number[];
     resource?: number;
     receipt?: string;
@@ -3628,7 +3657,8 @@ function LiveChatsPage({
       if (!refreshed || refreshed.persona.id !== lease.persona.id) throw new Error(t("composer.anonymousUnavailable"));
       lease = refreshed;
     }
-    return api.sendMessage(chatId, type, content, replyTo, clientId, mentions, resource, receipt, scope, Boolean(lease), lease?.token);
+    const excerpt = replyTo?.excerpt ? { offset: replyTo.excerpt.offset, text: replyTo.content } : undefined;
+    return api.sendMessage(chatId, type, content, replyTo?.message_id, clientId, mentions, resource, receipt, scope, Boolean(lease), lease?.token, excerpt);
   };
   const canManageGroupMutes = Boolean(selectedChat?.type === "group" && selectedChat.purpose !== "submission" && (selectedChat.isOwner || currentUserIsOperator));
   const submissionStatus = selectedChat?.submission?.status;
@@ -5162,6 +5192,17 @@ function LiveChatsPage({
     }
   };
 
+  function selectAllMessageText() {
+    setMessageMenu(menu => {
+      const selection = menu?.selection;
+      if (!menu || !selection) return menu;
+      const rect = selection.root.getBoundingClientRect();
+      const above = rect.top > 116 || rect.top > window.innerHeight - rect.bottom;
+      return { ...menu, anchorX: rect.left + rect.width / 2, anchorY: above ? rect.top - 30 : rect.bottom + 30,
+        placement: above ? "top" : "bottom", selection: { ...selection, offset: 0, text: selection.root.textContent ?? "", revision: selection.revision + 1 } };
+    });
+  }
+
   useEffect(() => {
     if (!messageMenu) return;
 
@@ -5170,6 +5211,13 @@ function LiveChatsPage({
     };
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") close();
+      if (!messageMenu.selection || messageMenu.confirmDelete || !(event.ctrlKey || event.metaKey) || event.altKey) return;
+      const key = event.key.toLowerCase();
+      if (key !== "c" && key !== "a") return;
+      event.preventDefault();
+      if (messageMenu.selection.dragging || event.repeat) return;
+      if (key === "c") void copyMessageText();
+      else if (messageMenu.selection.adjusted) selectAllMessageText();
     };
 
     window.addEventListener("resize", close);
@@ -6004,7 +6052,7 @@ function LiveChatsPage({
         return;
       }
       const created = await sendComposerMessage(selectedChat.id, MESSAGE_TYPE_TEXT, message, optimisticMessage.clientId, {
-        identity: anonymousLease, replyTo: reply?.message_id, mentions: mentionUserIds,
+        identity: anonymousLease, replyTo: reply, mentions: mentionUserIds,
       });
       updateSendTask(optimisticMessage.clientId, 0.9);
       const deliveredMessage = mapChatMessage(created, currentUserId);
@@ -6075,6 +6123,7 @@ function LiveChatsPage({
         ...current,
         [selectedChat.id]: (current[selectedChat.id] ?? []).filter((item) => item.clientId !== message.clientId),
       }));
+      if (message.replyTo?.excerpt && !replyingToRef.current) setReplyTarget(message.replyTo);
       updateDraft(draft ? `${draft}\n${message.text}` : message.text);
       window.requestAnimationFrame(() => mentionEditorRef.current?.focus());
       return;
@@ -6083,7 +6132,7 @@ function LiveChatsPage({
 
     const retryMessage: ChatMessage = {
       ...message,
-      replyTo: message.anonymous ? message.replyTo : null,
+      replyTo: message.anonymous || message.replyTo?.excerpt ? message.replyTo : null,
       status: "pending",
       createdAt: Math.floor(Date.now() / 1000),
       time: formatTime(Math.floor(Date.now() / 1000)),
@@ -6135,7 +6184,7 @@ function LiveChatsPage({
       } else {
         recordOptimisticEmojiUsage(retryMessage.text);
         created = await sendComposerMessage(selectedChat.id, MESSAGE_TYPE_TEXT, retryMessage.text, retryMessage.clientId, {
-          identity: anonymousLease, replyTo: retryMessage.replyTo?.message_id, mentions: mentionUserIdsForText(retryMessage.text),
+          identity: anonymousLease, replyTo: retryMessage.replyTo, mentions: mentionUserIdsForText(retryMessage.text),
         });
       }
       const deliveredMessage = mapChatMessage(created, currentUserId);
@@ -7071,15 +7120,16 @@ function LiveChatsPage({
     if (!messageMenu || messageMenu.message.kind !== "text") return;
     try {
       const text = messageMenu.message.payload?.text ?? messageMenu.message.text;
-      const value = linkOnly ? extractFirstMessageUrl(text) || messageMenu.message.payload?.link_preview?.url : text;
+      const selected = !linkOnly && messageMenu.selection;
+      const value = linkOnly ? extractFirstMessageUrl(text) || messageMenu.message.payload?.link_preview?.url : selected ? selected.text : text;
       if (!value) return;
-      const copied = await copyText(value);
+      const copied = selected ? await copyExactText(value) : await copyText(value);
       if (!copied) throw new Error(t("common.copyFailed"));
       if (!linkOnly && selectedChat?.type === "group" && messageMenu.message.from !== "self" && typeof messageMenu.message.id === "number") {
         reportGroupCopies(selectedChat.id,currentUserId,[messageMenu.message.id]);
       }
       setMessageMenu(null);
-      showToast(linkOnly ? t("common.linkCopied") : t("message.batchCopied", { count: 1 }));
+      showToast(linkOnly ? t("common.linkCopied") : selected ? t("message.selectionCopied") : t("message.batchCopied", { count: 1 }));
     } catch (apiError) {
       const message = apiError instanceof Error ? apiError.message : t("common.copyFailed");
       setPageError(message);
@@ -7284,6 +7334,7 @@ function LiveChatsPage({
     if (eligibleIds.length !== selectedMessageClientIds.length) {
       showToast(t("message.forwardPartial", { eligible: eligibleIds.length, total: selectedMessageClientIds.length }));
     }
+    setForwardExcerpt(undefined);
     setForwardSourceMessageIds(eligibleIds);
     setForwardSourcePreviewMessages(eligibleMessages.map(forwardPreviewMessage));
     setForwardTargetChatIds([]);
@@ -7291,16 +7342,18 @@ function LiveChatsPage({
     setForwardRouteOpen(true);
   };
 
-  const openSingleMessageForwardPicker = (message: ChatMessage, source?: ChatMessageDTO) => {
+  const openSingleMessageForwardPicker = (message: ChatMessage, source?: ChatMessageDTO, excerpt?: MessageExcerpt) => {
     if (!canForwardMessage(message)) return false;
     const fromPinnedDrawer = messageMenu?.origin === "pinned";
     setMessageMenu(null);
     if (fromPinnedDrawer) setPinnedDrawerOpen(false);
     setForwardSourceMessageIds([message.id as number]);
-    setForwardSourcePreviewMessages([source ?? forwardPreviewMessage(message)]);
+    setForwardExcerpt(excerpt);
+    setForwardSourcePreviewMessages(excerpt ? [] : [source ?? forwardPreviewMessage(message)]);
     setForwardTargetChatIds([]);
     setForwardMode(message.kind === "audio" && message.from !== "self" ? "bundle" : "individual");
-    setForwardRouteOpen(true);
+    if (excerpt) setForwardPickerOpen(true);
+    else setForwardRouteOpen(true);
     return true;
   };
 
@@ -7321,7 +7374,7 @@ function LiveChatsPage({
     if (selectedChat && forwardTargetChatIds.includes(selectedChat.id) && !await moveToLatestMessageWindow()) return;
     try {
       setForwardSending(true);
-      const result = await api.forwardMessages(forwardSourceMessageIds, forwardTargetChatIds, forwardMode);
+      const result = await api.forwardMessages(forwardSourceMessageIds, forwardTargetChatIds, forwardMode, forwardExcerpt);
       if (selectedChat && forwardTargetChatIds.includes(selectedChat.id)) {
         const additions = result.messages
           .filter((entry) => entry.chat_id === selectedChat.id)
@@ -8044,7 +8097,7 @@ function LiveChatsPage({
     <div className="composer-reply-preview">
       <div>
         <strong>{t("message.replyTo", { name: quotedAuthor(replyingTo.user) })}</strong>
-        <span>{replyingTo.content}</span>
+        <QuoteText reply={replyingTo} />
       </div>
       <button aria-label={t("message.cancelReply")} onClick={() => setReplyTarget(null)} type="button">
         <span className="material-symbols-outlined" aria-hidden="true">close</span>
@@ -8863,7 +8916,7 @@ function LiveChatsPage({
         onClose={() => {
           if (!forwardSending) setForwardPickerOpen(false);
         }}
-        beforeList={(
+        beforeList={forwardExcerpt ? <blockquote className="forward-excerpt-preview">{forwardExcerpt.text}</blockquote> : (
           <div className="forward-route-switch" role="group" aria-label={t("message.forwardMode")}>
             <button
               className={forwardMode === "individual" ? "is-active" : ""}
@@ -9889,18 +9942,67 @@ function LiveChatsPage({
         onConfirm={() => void revokeTravelMapAccess()}
       />
       {messageMenu && !messageMenu.confirmDelete && typeof document !== "undefined" ? createPortal((
-        <div className="message-context-layer" onClick={closeMessageMenu} role="presentation">
+        <div className="message-context-layer" onClick={event => { if (event.target === event.currentTarget) closeMessageMenu(); }}
+          onPointerDownCapture={event => {
+            menuPointerStartedHere.current = !(event.target as Element).closest(".message-selection-handle");
+          }}
+          onClickCapture={event => {
+            // Some touch browsers retarget the opening press's click to the
+            // newly mounted backdrop or even a menu button under the finger.
+            if (event.detail && !menuPointerStartedHere.current) {
+              event.preventDefault();
+              event.stopPropagation();
+            }
+          }}
+          onContextMenu={event => event.preventDefault()} role="presentation">
+          {messageMenu.selection && <MessageTextSelection key={messageMenu.selection.revision} root={messageMenu.selection.root}
+            onDismiss={closeMessageMenu} onChange={(text, offset, dragging, first, last) => {
+              const above = first.top > 116 || first.top > window.innerHeight - last.bottom;
+              const line = above ? first : last;
+              setMessageMenu(menu => menu?.selection ? {
+                ...menu, expanded: false, anchorX: (line.left + line.right) / 2,
+                anchorY: above ? first.top - 30 : last.bottom + 30, placement: above ? "top" : "bottom",
+                selection: { ...menu.selection, text, offset, dragging, adjusted: true },
+              } : menu);
+            }} />}
           <div
             ref={messageMenuRef}
-            className={`message-context-menu ${messageMenu.placement === "bottom" ? "below" : "above"}`}
+            className={`message-context-menu ${messageMenu.placement === "bottom" ? "below" : "above"}${messageMenu.selection?.dragging ? " is-adjusting" : ""}`}
             onClick={(event) => event.stopPropagation()}
             style={{
               left: messageMenu.anchorX,
               top: messageMenu.anchorY,
             }}
           >
-            <MessageLockAttribution users={pinnedMessages.find(pin => pin.message.message_id === messageMenu.message.id)?.pinned_by_users ?? []}/>
+            {!messageMenu.selection?.adjusted && <MessageLockAttribution users={pinnedMessages.find(pin => pin.message.message_id === messageMenu.message.id)?.pinned_by_users ?? []}/>}
             {(() => {
+              if (messageMenu.selection?.adjusted) return (
+                <div className="message-context-actions is-text-only">
+                  <button className="message-context-button" type="button" onClick={() => void copyMessageText()}>
+                    <span className="material-symbols-outlined" aria-hidden="true">content_copy</span>
+                    {t("common.copy")}
+                  </button>
+                  <button className="message-context-button" type="button" onClick={selectAllMessageText}
+                    disabled={messageMenu.selection.text === messageMenu.selection.root.textContent}>
+                    <span className="material-symbols-outlined" aria-hidden="true">select_all</span>
+                    {t("message.selectAllText")}
+                  </button>
+                  {canForwardMessage(messageMenu.message) && <button className="message-context-button" type="button"
+                    disabled={!messageMenu.selection.text.trim()}
+                    onClick={() => {
+                      const part = messageMenu.selection;
+                      if (part) openSingleMessageForwardPicker(messageMenu.message, undefined, { text: part.text, offset: part.offset });
+                    }}>
+                    <span className="material-symbols-outlined" aria-hidden="true">forward</span>
+                    {t("message.forward")}
+                  </button>}
+                  <button className="message-context-button" type="button" disabled={!messageMenu.selection.text.trim()}
+                    onClick={() => startReply(messageMenu.message, messageMenu.origin, messageMenu.selection)}>
+                    <span className="material-symbols-outlined" aria-hidden="true">reply</span>
+                    {t("message.reply")}
+                  </button>
+                </div>
+              );
               const primaryActions: ReactNode[] = [];
               const secondaryActions: ReactNode[] = [];
               const hasLinkCard = messageMenu.message.kind === "text" && Boolean(

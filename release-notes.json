@@ -1,19 +1,17 @@
 {
-  "id": "2026.12.18.1",
+  "id": "2026.12.18.2",
   "publishedAt": "2026-12-18",
   "locales": {
     "zh-CN": {
-      "title": "玻璃气泡与科研编辑体验升级",
+      "title": "自由选取聊天文字",
       "items": [
-        "在聊天页个性化设置中调整玻璃气泡透明度，实时预览效果。",
-        "科研任务可选取标题、说明和评论，支持查看 Markdown 源码。编辑时可用快捷键加粗、斜体，并按语言高亮代码。"
+        "长按或右键点击文字消息，拖动两端手柄即可复制、转发或引用选中的片段。引用时会淡显前后几个字，方便理解上下文。"
       ]
     },
     "en": {
-      "title": "Glass bubbles and Research editing",
+      "title": "Select text in chat",
       "items": [
-        "Adjust glass bubble transparency with a live preview in chat personalization.",
-        "Select task titles, descriptions and comments or view Markdown source. Use bold and italic shortcuts and see language-specific highlighting as you write."
+        "Long-press or right-click a message and drag the handles to copy, forward or quote a passage. Quotes show a hint of the surrounding text."
       ]
     }
   }

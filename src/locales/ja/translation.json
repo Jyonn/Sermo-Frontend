@@ -2302,6 +2302,8 @@
   "message.reply": "返信",
   "message.copyText": "テキストをコピー",
   "common.copy": "コピー",
+  "message.selectAllText": "全選択",
+  "message.selectionCopied": "選択したテキストをコピーしました",
   "common.download": "ダウンロード",
   "common.delete": "削除",
   "admin.sessionExpired": "アドミンのセッションが終了しました またログインします",

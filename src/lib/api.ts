@@ -1,3 +1,4 @@
+import type { MessageExcerpt } from "../types";
 import {videoQualityRequest, type VideoQualityTarget} from './chatVideoQuality';
 import { createResearchApi } from "./researchApi";
 import { isRecordShopReferenceArtist } from "./recordShopReferenceTheme";
@@ -1580,13 +1581,13 @@ export const api = {
     });
   },
 
-  sendMessage(chat_id: number, type: number, content: string, reply_to_message_id?: number, client_message_id?: string, mention_user_ids: number[] = [], resource_id?: number, live_transcript_receipt?:string, expectedScope?: string, anonymous?: boolean, anonymousToken?: string) {
+  sendMessage(chat_id: number, type: number, content: string, reply_to_message_id?: number, client_message_id?: string, mention_user_ids: number[] = [], resource_id?: number, live_transcript_receipt?:string, expectedScope?: string, anonymous?: boolean, anonymousToken?: string, excerpt?: MessageExcerpt) {
     return request<ChatMessageDTO>("/messages/", {
       method: "POST",
       auth: true,
       expectedScope,
       query: { chat_id },
-      body: { content, type, reply_to_message_id: reply_to_message_id ?? null, client_message_id: client_message_id ?? null, mention_user_ids, resource_id: resource_id ?? null, live_transcript_receipt, ...(anonymous ? { anonymous: 1, anonymous_token: anonymousToken } : {}) },
+      body: { content, type, excerpt, reply_to_message_id: reply_to_message_id ?? null, client_message_id: client_message_id ?? null, mention_user_ids, resource_id: resource_id ?? null, live_transcript_receipt, ...(anonymous ? { anonymous: 1, anonymous_token: anonymousToken } : {}) },
     }).then(message=>{
       if(!isRecordShopReferenceArtist(message.record_shop?.artist) && message.record_shop?.first && message.record_shop.album && typeof window!=='undefined') {
         window.dispatchEvent(new CustomEvent('frienden:record-shop-discovery',{detail:{messageId:message.message_id,album:message.record_shop.album}}));
@@ -1712,11 +1713,12 @@ export const api = {
     });
   },
 
-  forwardMessages(message_ids: number[], target_chat_ids: number[], mode: "individual" | "bundle") {
+  forwardMessages(message_ids: number[], target_chat_ids: number[], mode: "individual" | "bundle", excerpt?: MessageExcerpt) {
     return request<ForwardMessagesResultDTO>("/messages/forward", {
       method: "POST",
       auth: true,
-      body: { message_ids, target_chat_ids, mode },
+      // Older servers reject this mode instead of forwarding the entire source.
+      body: { message_ids, target_chat_ids, mode: excerpt ? "excerpt" : mode, excerpt },
     });
   },
 

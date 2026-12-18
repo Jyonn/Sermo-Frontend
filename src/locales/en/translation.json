@@ -4788,6 +4788,8 @@
   "message.reply": "Reply",
   "message.copyText": "Copy text",
   "common.copy": "Copy",
+  "message.selectAllText": "Select all",
+  "message.selectionCopied": "Selected text copied",
   "common.download": "Download",
   "common.delete": "Delete",
   "admin.sessionExpired": "Admin session expired. Log in again.",

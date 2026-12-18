@@ -3692,6 +3692,8 @@
   "message.reply": "引用",
   "message.copyText": "複製文字",
   "common.copy": "複製",
+  "message.selectAllText": "全選",
+  "message.selectionCopied": "已複製所選文字",
   "common.download": "下載",
   "common.delete": "刪除",
   "admin.sessionExpired": "管理登入已失效，請重新登入。",
