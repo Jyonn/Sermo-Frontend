@@ -50,15 +50,17 @@ function TableSeat({table, position, game, side, seconds, quickVoice}: {
   const placing = board && 'placements' in board ? board.placements.indexOf(position) : -1;
   const role = game === 'shuangkou' ? (position + 2) % 4 === table.your_seat ? t('tabletop.partner') : null
     : board && 'dealer' in board ? t(WINDS[(position - board.dealer + 4) % 4]) : null;
-  const status = poker ? poker.folded.includes(position) ? t('holdem.fold')
-    : poker.paid[position] === poker.stack ? t('holdem.all')
-    : (seat.trustee ? '⚙ ' : '') + '● ' + (poker.stack - poker.paid[position]) + (poker.bets[position] ? ' · ' + poker.bets[position] : '')
+  const status = poker ? poker.eliminated.includes(position) ? t('holdem.out')
+    : poker.turn == null ? '● ' + poker.chips[position] + (seat.score ? ' (' + (seat.score > 0 ? '+' : '') + seat.score + ')' : '')
+    : poker.folded.includes(position) ? t('holdem.fold') + ' · ' + poker.chips[position]
+    : !poker.chips[position] ? t('holdem.all')
+    : (seat.trustee ? '⚙ ' : '') + '● ' + poker.chips[position] + (poker.bets[position] ? ' · ' + poker.bets[position] : '')
     : table.status === 'playing' ? seat.trustee ? t('landlord.trustee') : placing >= 0 ? t('tabletop.place', {count:placing + 1})
     : t('landlord.cardCount', {count:seat.remaining}) : t(seat.ready ? 'landlord.ready' : 'landlord.notReady');
   const pending = board && 'pending' in board ? board.pending : null;
   const active = table.status === 'playing' && (pending ? self && Boolean(pending.choices?.length) : position === board?.turn);
   return <div className={`four-player-seat game-seat is-${side}${active ? ' is-turn' : ''}${seat.ready ? ' is-ready' : ''}`}
-    data-folded={poker?.folded.includes(position) || undefined}
+    data-folded={poker?.eliminated.includes(position) || (poker?.turn != null && poker.folded.includes(position)) || undefined}
     data-low={(!poker && game !== 'mahjong' && table.status === 'playing' && seat.remaining > 0 && seat.remaining <= 2) || undefined}>
     {mark && <b className="holdem-mark">{mark}</b>}
     <GameQuickVoiceCaption message={quickVoice.messageFor(seat.member.user_id)} />
@@ -185,7 +187,8 @@ export function FourPlayerActivity({activity, game, exitHandler, onMinimize, hea
   const canAct = playing && !busy && !self?.trustee && seconds > 0;
   const cardGame = table?.mode === 'firefight' ? 'firefight' : 'classic';
   const selectedCards = cards ? selected.filter(id => cards.hand.includes(id)) : [];
-  const exit = useGameExit(Boolean(table && state !== 'abandoned'),playing,exitHandler,async () => Boolean(await move({action:'leave'})));
+  const competing = playing && !(poker && table && poker.eliminated.includes(table.your_seat));
+  const exit = useGameExit(Boolean(table && state !== 'abandoned'),competing,exitHandler,async () => Boolean(await move({action:'leave'})));
   const capacity = game === 'relay' || game === 'holdem' ? 6 : 4;
   const canShare = table && (state === 'waiting' || state === 'finished') && table.seats.length < capacity;
   const opponents = capacity === 6 && table ? table.seats.map(s => s.position)
@@ -201,11 +204,13 @@ export function FourPlayerActivity({activity, game, exitHandler, onMinimize, hea
     return mahjongWaits(meld.hand, meld.melds[table.your_seat].length, [...meld.rivers.flat(),...publicTiles]);
   },[meld, playing, table?.your_seat]);
   const winningFaces = waits?.get(focusFace ?? -1);
-  const outcome = poker ? t(poker.outcome === 'showdown' ? 'holdem.showdown' : 'holdem.uncontested')
+  const outcome = poker?.champion != null
+    ? t('holdem.champion', {name:table?.seats.find(s => s.position === poker.champion && s.score != null)?.member.name ?? t('holdem.left')})
+    : poker ? t(poker.outcome === 'showdown' ? 'holdem.showdown' : 'holdem.uncontested')
     : board?.outcome && OUTCOMES[board.outcome] ? t(OUTCOMES[board.outcome]) : t('landlord.loss');
   const won = Boolean(table && self?.score != null && board?.winners.includes(table.your_seat));
-  const tied = board?.outcome === 'draw' || board?.outcome === 'even' || Boolean(poker && won && self?.score === 0);
-  const neutralResult = tied || self?.score == null || (!won && self.score === 0);
+  const tied = board?.outcome === 'draw' || board?.outcome === 'even' || Boolean(poker && poker.champion == null && won && self?.score === 0);
+  const neutralResult = tied || self?.score == null || (!won && self.score === 0 && poker?.champion == null);
   const myClock = playing && !self?.trustee && (myTurn || Boolean(meld?.pending?.choices?.length));
   const roomSound = useGameTableSound(game,{
     inRoom:Boolean(table && state !== 'abandoned'), round:table && table.round > 0 ? `${table.code}:${table.round}` : undefined,
@@ -278,7 +283,8 @@ export function FourPlayerActivity({activity, game, exitHandler, onMinimize, hea
             </>
             : <><div className="table-turn" data-mine={myClock || undefined}>
                 <GameSeatClock seconds={myClock ? seconds : null} />
-                <strong role="status">{t(cards?.must_pass ? 'game.mustPass' : meld?.pending ? meld.pending.choices?.length ? 'game.mahjongYourCall' : 'tabletop.waitingCall' : myTurn ? 'landlord.yourPlay' : 'landlord.otherPlay',
+                <strong role="status">{poker && poker.turn == null ? t('holdem.next', {count:seconds})
+                  : t(cards?.must_pass ? 'game.mustPass' : meld?.pending ? meld.pending.choices?.length ? 'game.mahjongYourCall' : 'tabletop.waitingCall' : myTurn ? 'landlord.yourPlay' : 'landlord.otherPlay',
                 {name:table.seats.find(seat => seat.position === board?.turn)?.member.name ?? ''})}</strong>
                 {latest && <span className="mahjong-latest" key={latest.tile}>
                   {t(meld?.pending?.kind === 'added_kong' ? 'tabletop.addedKong' : 'tabletop.lastDiscard')}
@@ -295,7 +301,7 @@ export function FourPlayerActivity({activity, game, exitHandler, onMinimize, hea
       </div>
       <div className="four-player-controls">
         {playing ? <>
-          {poker && <HoldemHand board={poker} seat={table.your_seat} />}
+          {poker && <HoldemHand board={poker} seat={table.your_seat} net={self?.score ?? 0} />}
           {relay && <RelayHand board={relay} selected={selected[0]} enabled={canAct && myTurn}
             onSelect={card => setSelected(selected[0] === card ? [] : [card])} />}
           {meld ? <div className="mahjong-hand" role="group" aria-label={t('landlord.yourHand')}>
@@ -308,7 +314,7 @@ export function FourPlayerActivity({activity, game, exitHandler, onMinimize, hea
           </div> : cards && <SelectableHand key={`${table.code}:${table.round}`} cards={hand}
             selected={selectedCards} disabled={busy || Boolean(self?.trustee)} onSelect={setSelected} />}
           <div className="four-player-actions">
-            {poker && myTurn && !self?.trustee && <HoldemActions key={poker.moves} board={poker} enabled={canAct} send={send} />}
+            {poker && myTurn && !self?.trustee && <HoldemActions key={poker.hand_no + ':' + poker.moves} board={poker} enabled={canAct} send={send} />}
             {relay && myTurn && !self?.trustee && <RelayActions key={relay.moves} board={relay} enabled={canAct} selected={selected[0]} onMove={send} />}
             {winningFaces && <div className="mahjong-waits" role="status">
               <b>{t(focusFace == null ? 'club.wait' : 'club.afterDiscard')}</b>
@@ -329,8 +335,9 @@ export function FourPlayerActivity({activity, game, exitHandler, onMinimize, hea
                 enabled={canAct && myTurn} canPass={cards.can_pass} canSelect={!busy && !self?.trustee} onSelect={setSelected}
                 onPass={() => void send({action:'pass'})} onPlay={() => void send({action:'play',cards:selectedCards})} />
             </>}
-            <button className="landlord-text-button table-trustee" title={t(self?.trustee ? 'landlord.stopTrustee' : 'landlord.trustee')} type="button" disabled={busy} aria-pressed={self?.trustee ?? false}
-              onClick={() => send({action:'trustee', value:!self?.trustee})}>{icon('smart_toy')}{t(self?.trustee ? 'landlord.stopTrustee' : 'landlord.trustee')}</button>
+            {(!poker || poker.turn != null && !poker.eliminated.includes(table.your_seat)) &&
+              <button className="landlord-text-button table-trustee" title={t(self?.trustee ? 'landlord.stopTrustee' : 'landlord.trustee')} type="button" disabled={busy} aria-pressed={self?.trustee ?? false}
+                onClick={() => send({action:'trustee', value:!self?.trustee})}>{icon('smart_toy')}{t(self?.trustee ? 'landlord.stopTrustee' : 'landlord.trustee')}</button>}
           </div>
         </> : state === 'abandoned' ? <div className="four-player-actions"><button className="landlord-secondary" type="button" onClick={closeExpired}>{t('landlord.backLobby')}</button></div>
           : <div className="four-player-management">
@@ -364,7 +371,7 @@ export function FourPlayerActivity({activity, game, exitHandler, onMinimize, hea
       </>}
     </SettingsDialog>
     <GameLeaderboard activityKey={activity.key} open={panel === 'ranking'} onClose={() => setPanel(null)} />
-    {table && state !== 'abandoned' && <GameRoomHeader target={headerTarget} exit={exit} live={playing} busy={busy}
+    {table && state !== 'abandoned' && <GameRoomHeader target={headerTarget} exit={exit} live={competing} busy={busy}
       onExitRoom={onExitRoom} onMinimize={onMinimize} onShare={canShare ? () => setPanel('share') : undefined}
       room={{activityKey:activity.key, code:table.code, game, title:activity.title,
         titleEn:activity.title_en, status:cardTableStatus(table)}} />}

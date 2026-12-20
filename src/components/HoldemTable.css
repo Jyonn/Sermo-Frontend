@@ -23,6 +23,8 @@
 }
 .game-holdem [data-folded] { opacity: .58; }
 .holdem-center {
+  max-width: 100%;
+  grid-template-columns: minmax(0,1fr);
   border: 0;
   background: transparent;
   padding: 0;
@@ -35,7 +37,13 @@
   font-size: clamp(12px,2cqh,16px);
   font-variant-numeric: tabular-nums;
 }
-.holdem-pot { display: flex; align-items: center; gap: 6px; font-weight: 700; color: var(--table-accent); }
+.holdem-pot { display: flex; max-width: 100%; align-items: center; gap: 6px; white-space: nowrap; font-weight: 700; color: var(--table-accent); }
+.holdem-total { overflow: hidden; text-overflow: ellipsis; }
+.holdem-spectating { color: var(--table-accent); font-size: .88rem; }
+.holdem-history-switch { justify-self: start; border: 1px solid #8886; border-radius: 2em; background: transparent; padding: .5em 1em; color: inherit; cursor: pointer; }
+.holdem-history .holdem-ledger { padding: 10px 14px; border: none; border-radius: 12px; background: #7fa98d20; }
+.holdem-ledger p { display: flex; justify-content: space-between; gap: 10px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.holdem-ledger p + p { font-size: .85rem; }
 .holdem-pot .material-symbols-outlined { font-size: 1.18em; }
 .holdem-pot i {
   width: 1em; height: 1em; border-radius: 50%;

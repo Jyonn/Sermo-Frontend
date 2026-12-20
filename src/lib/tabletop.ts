@@ -21,12 +21,24 @@ interface Board {
   forfeited_position?: number | null;
 }
 
-export interface HoldemBoard extends Board {
+export interface HoldemSettlement {
+  hand_no: number;
+  community: number[];
+  pots: Array<{amount:number; eligible:number[]; awards:Array<{seat:number; amount:number}>}>;
+  refunds: number[];
+  showdown: Array<{seat:number; cards:number[]; five:number[]; level:number}>;
+}
+
+export interface HoldemBoard extends Board, HoldemSettlement {
   street: number;
+  champion: number | null;
+  blind: number;
+  chips: number[];
+  eliminated: number[];
+  previous: HoldemSettlement | null;
   button: number;
   small: number;
   big: number;
-  community: number[];
   bets: number[];
   paid: number[];
   stack: number;
@@ -35,7 +47,6 @@ export interface HoldemBoard extends Board {
   moves: number;
   limits: {call:number; minimum:number; maximum:number; can_raise:boolean} | null;
   log: Array<{seat:number; street:number; action:'check'|'call'|'fold'|'raise'; amount:number; total:number; all_in:boolean}>;
-  showdown: Array<{seat:number; cards:number[]; five:number[]; level:number}>;
 }
 
 export interface RelayBoard extends Board {

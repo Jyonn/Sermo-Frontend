@@ -1,19 +1,19 @@
 {
-  "id": "2026.12.20.2",
-  "publishedAt": "2026-12-20",
+  "id": "2026.12.21.1",
+  "publishedAt": "2026-12-21",
   "locales": {
     "zh-CN": {
-      "title": "单轨接牌与德州扑克",
+      "title": "德州扑克淘汰赛",
       "items": [
-        "彩轨接力新房默认单轨，支持万能变色、+4、报单和抓漏报，房主也可切回双轨。",
-        "新增 2–6 人德州扑克常驻活动，使用每手重置的虚拟筹码，点击公共牌区可查看本手记录。"
+        "每人开局 200 筹码，逐手累计，输光可留桌观战，最后一人夺冠。",
+        "全下自动分主池和边池，点击公共牌区可查看本手和上一手的分配明细。"
       ]
     },
     "en": {
-      "title": "Single Track and Texas Hold’em",
+      "title": "Texas Hold’em tournaments",
       "items": [
-        "New Twin Tracks rooms default to one track with color choice, +4 and last-card calls. Hosts can switch back to two tracks.",
-        "Texas Hold’em joins the permanent games for 2–6 players. Play chips reset each hand. Tap the board to review the action."
+        "Start with 200 chips and carry your stack between hands. Watch after busting out until one player remains.",
+        "All-ins now split into main and side pots. Tap the board to review payouts for this hand and the last."
       ]
     }
   }

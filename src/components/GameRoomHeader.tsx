@@ -58,7 +58,7 @@ export function GameRoomHeader({target, room, exit, live, busy, onExitRoom, onMi
     {popoverOpen && <div className="game-room-exit-popover" ref={panel} id={id} role="dialog"
       aria-labelledby={`${id}-title`} aria-describedby={live ? `${id}-warning` : undefined}>
       <strong id={`${id}-title`}>{label}</strong>
-      {live && <p id={`${id}-warning`}>{t('game.forfeitConfirm')}</p>}
+      {live && <p id={`${id}-warning`}>{t(room.game === 'holdem' ? 'holdem.leave' : 'game.forfeitConfirm')}</p>}
       <div className="game-room-exit-options">
         <button type="button" disabled={busy} onClick={() => close()}>{t('game.stay')}</button>
         {minimize && <button type="button" disabled={busy} onClick={() => {exit.close(); minimize();}}>{t('game.minimizeAction')}</button>}
