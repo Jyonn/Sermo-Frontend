@@ -36,7 +36,7 @@ const Configured = activityModule(() => import("./ConfiguredActivity").then(modu
 const VIP_KEY = "permanent-vip-founding-100";
 const modules: Record<string, { preload: () => Promise<unknown> }> = {
   baxian: Baxian, bgm: Bgm, number_duel: Duel, explorer: Explorer, landlord: Landlord,
-  relay: FourPlayer, mahjong: FourPlayer, shuangkou: FourPlayer, "spider-man-4": Friendly, "record-shop": RecordShop,
+  holdem: FourPlayer, relay: FourPlayer, mahjong: FourPlayer, shuangkou: FourPlayer, "spider-man-4": Friendly, "record-shop": RecordShop,
   "starry-night": Starry, "permanent-vip": Vip,
 };
 

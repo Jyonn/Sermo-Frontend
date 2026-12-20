@@ -132,7 +132,7 @@ export function GameTableTools({game, active, cue, token, quickVoice, roomSound}
 
   useEffect(() => {
     if (!active || !music || externalMusic) return;
-    const audio = new Audio(`${assetRoot}/${game === 'relay' ? 'shuangkou' : game}.m4a`);
+    const audio = new Audio(`${assetRoot}/${game === 'relay' ? 'shuangkou' : game === 'holdem' ? 'landlord' : game}.m4a`);
     background.current = audio;
     audio.loop = true;
     audio.volume = .23;

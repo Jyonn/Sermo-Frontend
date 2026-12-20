@@ -1,17 +1,19 @@
 {
-  "id": "2026.12.20.1",
+  "id": "2026.12.20.2",
   "publishedAt": "2026-12-20",
   "locales": {
     "zh-CN": {
-      "title": "常驻牌局「彩轨接力」",
+      "title": "单轨接牌与德州扑克",
       "items": [
-        "空间管理员开启后，2–6 人即可组桌。搭桥连击，用反转、跳过、加二和变色牌改变局势。"
+        "彩轨接力新房默认单轨，支持万能变色、+4、报单和抓漏报，房主也可切回双轨。",
+        "新增 2–6 人德州扑克常驻活动，使用每手重置的虚拟筹码，点击公共牌区可查看本手记录。"
       ]
     },
     "en": {
-      "title": "Twin Tracks joins the permanent games",
+      "title": "Single Track and Texas Hold’em",
       "items": [
-        "Once enabled by your space admin, play with 2–6 people. Bridge both tracks for an extra play or use Reverse, Skip, Draw Two and Prism cards."
+        "New Twin Tracks rooms default to one track with color choice, +4 and last-card calls. Hosts can switch back to two tracks.",
+        "Texas Hold’em joins the permanent games for 2–6 players. Play chips reset each hand. Tap the board to review the action."
       ]
     }
   }

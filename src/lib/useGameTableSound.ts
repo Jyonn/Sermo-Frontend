@@ -85,7 +85,7 @@ export function useGameTableSound(game: Game, signals: Signals) {
     void (async () => {
       let buffer = loop.current?.game === game ? loop.current.buffer : undefined;
       if (!buffer) {
-        const soundtrack = game === 'relay' ? 'shuangkou' : game;
+        const soundtrack = game === 'relay' ? 'shuangkou' : game === 'holdem' ? 'landlord' : game;
         const response = await fetch(`/activity/game-audio/${soundtrack}-table.m4a`, {signal:controller.signal});
         if (!response.ok) throw new Error('Background music unavailable');
         buffer = await context.decodeAudioData(await response.arrayBuffer());

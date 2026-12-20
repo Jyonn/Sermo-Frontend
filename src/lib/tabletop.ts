@@ -1,12 +1,12 @@
 import type {RoomVoiceSnapshot} from './gameQuickVoice';
 import type {LandlordMember} from './landlord';
 
-export type FourPlayerGame = 'shuangkou' | 'mahjong' | 'relay';
-export type FourPlayerMode = 'classic' | 'firefight' | 'standard' | 'relay';
+export type FourPlayerGame = 'shuangkou' | 'mahjong' | 'relay' | 'holdem';
+export type FourPlayerMode = 'classic' | 'firefight' | 'standard' | 'relay' | 'single' | 'holdem';
 export const TABLE_ROOM_PARAM = 'table_room';
 
 export function isFourPlayerGame(value: unknown): value is FourPlayerGame {
-  return value === 'shuangkou' || value === 'mahjong' || value === 'relay';
+  return value === 'shuangkou' || value === 'mahjong' || value === 'relay' || value === 'holdem';
 }
 
 export function isTabletopGame(value: unknown): boolean {
@@ -21,8 +21,30 @@ interface Board {
   forfeited_position?: number | null;
 }
 
+export interface HoldemBoard extends Board {
+  street: number;
+  button: number;
+  small: number;
+  big: number;
+  community: number[];
+  bets: number[];
+  paid: number[];
+  stack: number;
+  pot: number;
+  folded: number[];
+  moves: number;
+  limits: {call:number; minimum:number; maximum:number; can_raise:boolean} | null;
+  log: Array<{seat:number; street:number; action:'check'|'call'|'fold'|'raise'; amount:number; total:number; all_in:boolean}>;
+  showdown: Array<{seat:number; cards:number[]; five:number[]; level:number}>;
+}
+
 export interface RelayBoard extends Board {
-  tracks: [number, number];
+  tracks: number[];
+  color?: number | null;
+  just_drew?: boolean;
+  uncalled?: number | null;
+  called?: number | null;
+  caught?: number | null;
   options: Partial<Record<number, number[]>>;
   direction: 1 | -1;
   bonus: boolean;
@@ -75,7 +97,7 @@ export interface FourPlayerTable {
   deadline: number | null;
   server_now: number;
   can_start: boolean;
-  board: ShuangkouBoard | MahjongBoard | RelayBoard | null;
+  board: ShuangkouBoard | MahjongBoard | RelayBoard | HoldemBoard | null;
 }
 
 export interface FourPlayerLobby {
@@ -84,12 +106,14 @@ export interface FourPlayerLobby {
 }
 
 export type GameMove =
+  | {action:'fold'|'check'|'call'}
+  | {action:'raise'; amount:number}
   | {action: 'leave' | 'start' | 'pass'}
   | {action: 'ready' | 'trustee'; value: boolean}
   | {action: 'mode'; value: FourPlayerMode}
   | {action: 'play'; cards: number[]}
-  | {action: 'relay_draw'}
-  | {action: 'relay_play'; card: number; lane: number}
+  | {action: 'relay_draw' | 'relay_pass' | 'relay_call' | 'relay_catch'}
+  | {action: 'relay_play'; card: number; lane: number; color?: number; declare?: boolean}
   | {action: 'discard'; tile: number}
   | {action: 'mahjong_action'; index: number}
   | {action: 'claim'; index: number; decision: number};
