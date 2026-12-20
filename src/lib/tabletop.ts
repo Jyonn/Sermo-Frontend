@@ -1,12 +1,12 @@
 import type {RoomVoiceSnapshot} from './gameQuickVoice';
 import type {LandlordMember} from './landlord';
 
-export type FourPlayerGame = 'shuangkou' | 'mahjong';
-export type FourPlayerMode = 'classic' | 'firefight' | 'standard';
+export type FourPlayerGame = 'shuangkou' | 'mahjong' | 'relay';
+export type FourPlayerMode = 'classic' | 'firefight' | 'standard' | 'relay';
 export const TABLE_ROOM_PARAM = 'table_room';
 
 export function isFourPlayerGame(value: unknown): value is FourPlayerGame {
-  return value === 'shuangkou' || value === 'mahjong';
+  return value === 'shuangkou' || value === 'mahjong' || value === 'relay';
 }
 
 export function isTabletopGame(value: unknown): boolean {
@@ -19,6 +19,16 @@ interface Board {
   winners: number[];
   outcome: string | null;
   forfeited_position?: number | null;
+}
+
+export interface RelayBoard extends Board {
+  tracks: [number, number];
+  options: Partial<Record<number, number[]>>;
+  direction: 1 | -1;
+  bonus: boolean;
+  previous: {seat: number; lane: number | null; card: number | null} | null;
+  stock_count: number;
+  moves: number;
 }
 
 export interface ShuangkouBoard extends Board {
@@ -65,7 +75,7 @@ export interface FourPlayerTable {
   deadline: number | null;
   server_now: number;
   can_start: boolean;
-  board: ShuangkouBoard | MahjongBoard | null;
+  board: ShuangkouBoard | MahjongBoard | RelayBoard | null;
 }
 
 export interface FourPlayerLobby {
@@ -78,6 +88,8 @@ export type GameMove =
   | {action: 'ready' | 'trustee'; value: boolean}
   | {action: 'mode'; value: FourPlayerMode}
   | {action: 'play'; cards: number[]}
+  | {action: 'relay_draw'}
+  | {action: 'relay_play'; card: number; lane: number}
   | {action: 'discard'; tile: number}
   | {action: 'mahjong_action'; index: number}
   | {action: 'claim'; index: number; decision: number};

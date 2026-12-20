@@ -6,10 +6,11 @@ import {ActivityTitle} from './ActivityCampaignCard';
 import {UserAvatar} from './UserAvatar';
 import {PlayingCard} from './PlayingCards';
 import {MahjongTile} from './MahjongTile';
+import {RelayCard} from './RelayTable';
 import './TableClub.css';
 
 export const MODE_NAMES: Record<FourPlayerMode,TranslationKey> = {
-  classic:'tabletop.classicShuangkou', firefight:'tabletop.firefight', standard:'tabletop.standard',
+  classic:'tabletop.classicShuangkou', firefight:'tabletop.firefight', standard:'tabletop.standard', relay:'relay.mode',
 };
 const icon = (name: string) => <span aria-hidden="true" className="material-symbols-outlined">{name}</span>;
 
@@ -25,16 +26,17 @@ export function TableLobby({game, activity, title, lobby, failed, busy, retry, c
 }) {
   const {t} = useI18n();
   const landlord = game === 'landlord';
-  const total = landlord ? 3 : 4;
+  const total = landlord ? 3 : game === 'relay' ? 6 : 4;
   const canPlay = activity.active && activity.verified;
   return <div className="table-lobby">
     <div className="table-poster">
       <div className="table-poster-copy">
-        <small>{t('club.players',{count:total})}</small>
+        <small>{game === 'relay' ? t('relay.players') : t('club.players',{count:total})}</small>
         <ActivityTitle activity={activity} title={title} />
-        <p>{t(landlord ? 'landlord.heroCopy' : game === 'shuangkou' ? 'tabletop.shuangkouIntro' : 'tabletop.mahjongIntro')}</p>
+        <p>{t(landlord ? 'landlord.heroCopy' : game === 'relay' ? 'relay.intro' : game === 'shuangkou' ? 'tabletop.shuangkouIntro' : 'tabletop.mahjongIntro')}</p>
       </div>
       <div className="table-fan" aria-hidden="true">{landlord ? <img src={LANDLORD_ART} alt="" draggable={false} />
+        : game === 'relay' ? [1,73,20].map(card => <RelayCard key={card} card={card} />)
         : game === 'mahjong' ? [52,124,20].map(tile => <MahjongTile key={tile} tile={tile} />)
           : [43,44,45].map(id => <PlayingCard key={id} id={id} />)}</div>
     </div>
@@ -55,7 +57,7 @@ export function TableLobby({game, activity, title, lobby, failed, busy, retry, c
               <UserAvatar className="table-room-avatar" name={room.host.name} uri={room.host.avatar_uri} />
               <div><b>{t('landlord.hostTable',{name:room.host.name})}</b>
                 <small><Places count={room.count} total={total} />{!landlord && 'mode' in room && <span>{t(MODE_NAMES[room.mode])} · </span>}
-                  {t(landlord ? 'landlord.seated' : 'tabletop.seated',{count:room.count})}</small>
+                  {t(landlord ? 'landlord.seated' : game === 'relay' ? 'relay.seated' : 'tabletop.seated',{count:room.count})}</small>
               </div>
               <button className="landlord-secondary" type="button" disabled={busy} onClick={() => join(room.code)}>{t('landlord.join')}{icon('chevron_right')}</button>
             </li>)}</ul> : <p className="table-empty">{icon('chair')}{t('landlord.noTables')}</p>}
@@ -65,14 +67,14 @@ export function TableLobby({game, activity, title, lobby, failed, busy, retry, c
   </div>;
 }
 
-export function TableGathering({total,count,ready,onInvite}: {
-  total: number; count: number; ready?: number; onInvite: () => void;
+export function TableGathering({total,minimum=total,count,ready,onInvite}: {
+  total: number; minimum?: number; count: number; ready?: number; onInvite: () => void;
 }) {
   const {t} = useI18n();
   return <div className="table-gathering">
     <Places count={count} total={total} />
-    <strong>{t(count < total ? 'landlord.waiting' : ready === total ? 'game.roomStart' : 'tabletop.waitingReady')}</strong>
-    <span>{t(total === 3 ? 'landlord.seated' : 'tabletop.seated',{count})}
+    <strong>{t(count < minimum ? 'landlord.waiting' : ready === count ? 'game.roomStart' : 'tabletop.waitingReady')}</strong>
+    <span>{t(total === 3 ? 'landlord.seated' : total === 6 ? 'relay.seated' : 'tabletop.seated',{count})}
       {ready != null && <> · {t('club.ready',{count:ready})}</>}</span>
     {count < total && <button type="button" className="landlord-primary" onClick={onInvite}>{icon('person_add')}{t('club.invite')}</button>}
   </div>;

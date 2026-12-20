@@ -1,6 +1,6 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 
-type Game = 'landlord' | 'shuangkou' | 'mahjong';
+type Game = 'landlord' | import('./tabletop').FourPlayerGame;
 type Signals = {
   inRoom: boolean;
   round?: string;
@@ -85,7 +85,8 @@ export function useGameTableSound(game: Game, signals: Signals) {
     void (async () => {
       let buffer = loop.current?.game === game ? loop.current.buffer : undefined;
       if (!buffer) {
-        const response = await fetch(`/activity/game-audio/${game}-table.m4a`, {signal:controller.signal});
+        const soundtrack = game === 'relay' ? 'shuangkou' : game;
+        const response = await fetch(`/activity/game-audio/${soundtrack}-table.m4a`, {signal:controller.signal});
         if (!response.ok) throw new Error('Background music unavailable');
         buffer = await context.decodeAudioData(await response.arrayBuffer());
       }

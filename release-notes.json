@@ -1,19 +1,17 @@
 {
-  "id": "2026.12.18.4",
-  "publishedAt": "2026-12-18",
+  "id": "2026.12.20.1",
+  "publishedAt": "2026-12-20",
   "locales": {
     "zh-CN": {
-      "title": "手势锁屏更顺手",
+      "title": "常驻牌局「彩轨接力」",
       "items": [
-        "页面可见时不再自动锁屏，连续隐藏达到本设备设定的时长后才会锁屏。",
-        "开启手势解锁后，手机长按、电脑双击「聊天」标题即可立即锁屏。"
+        "空间管理员开启后，2–6 人即可组桌。搭桥连击，用反转、跳过、加二和变色牌改变局势。"
       ]
     },
     "en": {
-      "title": "More convenient gesture locking",
+      "title": "Twin Tracks joins the permanent games",
       "items": [
-        "The page stays unlocked while visible and locks after it stays hidden for the duration set on this device.",
-        "With gesture unlock enabled, press and hold the Chats heading on mobile or double-click it on desktop to lock instantly."
+        "Once enabled by your space admin, play with 2–6 people. Bridge both tracks for an extra play or use Reverse, Skip, Draw Two and Prism cards."
       ]
     }
   }

@@ -25,11 +25,12 @@ import {cardMoment, GameMomentBadge, GameRoundResult} from './GameTableArt';
 import {SettingsDialog} from './SettingsDialog';
 import {TableModePicker} from './TableModePicker';
 import {UserAvatar} from './UserAvatar';
+import {RelayHand, RelayTracks, RelayActions} from './RelayTable';
 import './FourPlayerActivity.css';
 
 const CARD_MODES: ReadonlyArray<readonly [FourPlayerMode, TranslationKey]> = [['classic',MODE_NAMES.classic], ['firefight',MODE_NAMES.firefight]];
 const OUTCOMES: Record<string, TranslationKey> = {double:'tabletop.double', single:'tabletop.single', even:'tabletop.even',
-  draw:'tabletop.draw', self_draw:'tabletop.selfDraw', discard_win:'tabletop.discardWin', rob_kong:'tabletop.robKong', forfeit:'game.finishedByForfeit'};
+  relay_finish:'relay.finish', draw:'tabletop.draw', self_draw:'tabletop.selfDraw', discard_win:'tabletop.discardWin', rob_kong:'tabletop.robKong', forfeit:'game.finishedByForfeit'};
 const CALLS = {chi:'tabletop.chi', pong:'tabletop.pong', kong:'tabletop.kong', hu:'tabletop.hu',
   concealed_kong:'tabletop.concealedKong', added_kong:'tabletop.addedKong'} as const;
 const WINDS = ['tabletop.east','tabletop.south','tabletop.west','tabletop.north'] as const;
@@ -51,7 +52,7 @@ function TableSeat({table, position, game, side, seconds, quickVoice}: {
   const pending = board && 'pending' in board ? board.pending : null;
   const active = table.status === 'playing' && (pending ? self && Boolean(pending.choices?.length) : position === board?.turn);
   return <div className={`four-player-seat game-seat is-${side}${active ? ' is-turn' : ''}${seat.ready ? ' is-ready' : ''}`}
-    data-low={(game === 'shuangkou' && table.status === 'playing' && seat.remaining > 0 && seat.remaining <= 2) || undefined}>
+    data-low={(game !== 'mahjong' && table.status === 'playing' && seat.remaining > 0 && seat.remaining <= 2) || undefined}>
     <GameQuickVoiceCaption message={quickVoice.messageFor(seat.member.user_id)} />
     <GameSeatReaction player={seat.member} self={self} side={side === 'north' || side === 'right' ? side : undefined} interaction={quickVoice}>
       <UserAvatar className="four-player-avatar" name={seat.member.name} uri={seat.member.avatar_uri} />
@@ -166,6 +167,7 @@ export function FourPlayerActivity({activity, game, exitHandler, onMinimize, hea
   const [panel, setPanel] = useState<'rules' | 'share' | 'ranking' | null>(null);
   const board = table?.board;
   const meld = board && 'melds' in board ? board : null;
+  const relay = board && 'tracks' in board ? board : null;
   const cards = board && 'last' in board ? board : null;
   const self = table?.seats.find(seat => seat.position === table.your_seat);
   const state = table?.status;
@@ -175,7 +177,11 @@ export function FourPlayerActivity({activity, game, exitHandler, onMinimize, hea
   const cardGame = table?.mode === 'firefight' ? 'firefight' : 'classic';
   const selectedCards = cards ? selected.filter(id => cards.hand.includes(id)) : [];
   const exit = useGameExit(Boolean(table && state !== 'abandoned'),playing,exitHandler,async () => Boolean(await move({action:'leave'})));
-  const canShare = table && (state === 'waiting' || state === 'finished') && table.seats.length < 4;
+  const capacity = game === 'relay' ? 6 : 4;
+  const canShare = table && (state === 'waiting' || state === 'finished') && table.seats.length < capacity;
+  const opponents = game === 'relay' && table ? table.seats.map(s => s.position)
+    .filter(position => position !== table.your_seat)
+    .sort((a,b) => (a - table.your_seat + capacity) % capacity - (b - table.your_seat + capacity) % capacity) : [];
   const title = language.startsWith('zh') ? activity.title : activity.title_en || activity.title;
   const hand = cards ? [...cards.hand].sort((a,b) => playingCardRank(b) - playingCardRank(a)) : meld?.hand ?? [];
   const latest = meld?.pending ?? meld?.last_discard;
@@ -194,18 +200,18 @@ export function FourPlayerActivity({activity, game, exitHandler, onMinimize, hea
   const roomSound = useGameTableSound(game,{
     inRoom:Boolean(table && state !== 'abandoned'), round:table && table.round > 0 ? `${table.code}:${table.round}` : undefined,
     turn:myClock ? String(table?.deadline) : undefined, seconds:myClock ? seconds : undefined,
-    move:meld?.last_discard ? `tile:${meld.last_discard.tile}`
+    move:relay?.moves ? `relay:${relay.moves}` : meld?.last_discard ? `tile:${meld.last_discard.tile}`
       : cards?.last.length ? `${cards.last_player}:${cards.last.join(',')}` : undefined,
     result:state === 'finished' ? board?.winners.includes(table!.your_seat) ? 'win' : 'finish' : undefined,
     reaction:quickVoice.lastReactionId,
   });
 
-  useEffect(() => {setSelected([]);}, [table?.code, table?.round, meld?.turn, meld?.pending?.decision]);
+  useEffect(() => {setSelected([]);}, [table?.code, table?.round, relay?.moves, meld?.turn, meld?.pending?.decision]);
   useEffect(() => {setShowRivers(false);}, [table?.code, table?.round]);
   useEffect(() => {if (!canShare && panel === 'share') setPanel(null);}, [canShare, panel]);
 
   async function send(moveToSend: GameMove) {
-    if (await move(moveToSend) && ['play','discard','claim','mahjong_action','pass'].includes(moveToSend.action)) setSelected([]);
+    if (await move(moveToSend) && ['relay_play','relay_draw','play','discard','claim','mahjong_action','pass'].includes(moveToSend.action)) setSelected([]);
   }
 
   return <section className={`four-player game-${game}`} data-game-room={table && state !== 'abandoned' ? '' : undefined}>
@@ -232,10 +238,19 @@ export function FourPlayerActivity({activity, game, exitHandler, onMinimize, hea
         </div>
       </header>
       <div className="four-player-arena">
-        {(['right','north','left'] as const).map((side,index) => <TableSeat key={side} table={table} game={game} side={side} seconds={seconds} quickVoice={quickVoice}
+        {game === 'relay' ? <>
+          {opponents.length >= 2 && <>
+            <TableSeat table={table} game={game} side="right" position={opponents[0]} seconds={seconds} quickVoice={quickVoice} />
+            <TableSeat table={table} game={game} side="left" position={opponents[opponents.length - 1]} seconds={seconds} quickVoice={quickVoice} />
+          </>}
+          <div className="relay-north">
+            {(opponents.length === 1 ? opponents : opponents.slice(1,-1)).map(position =>
+              <TableSeat key={position} table={table} game={game} side="north" position={position} seconds={seconds} quickVoice={quickVoice} />)}
+          </div>
+        </> : (['right','north','left'] as const).map((side,index) => <TableSeat key={side} table={table} game={game} side={side} seconds={seconds} quickVoice={quickVoice}
           position={(table.your_seat + index + 1) % 4} />)}
         <div className="four-player-center">
-          {state === 'waiting' ? <TableGathering total={4} count={table.seats.length} ready={table.seats.filter(s => s.ready).length}
+          {state === 'waiting' ? <TableGathering total={capacity} minimum={game === 'relay' ? 2 : 4} count={table.seats.length} ready={table.seats.filter(s => s.ready).length}
             onInvite={() => setPanel('share')} />
             : state === 'abandoned' ? <div className="four-player-announcement"><strong>{t('landlord.abandoned')}</strong></div>
             : state === 'finished' ? <>
@@ -248,6 +263,7 @@ export function FourPlayerActivity({activity, game, exitHandler, onMinimize, hea
               {meld && <button type="button" className="landlord-text-button mahjong-result-view" aria-pressed={showRivers}
                 onClick={() => setShowRivers(value => !value)}>{t(showRivers ? meld.win ? 'game.mahjongWinningHand' : 'game.roundSummary' : 'game.mahjongViewRivers')}</button>}
               {cards && <ShuangkouCenter board={cards} table={table} finished />}
+              {relay && <RelayTracks board={relay} table={table} />}
             </>
             : <><div className="table-turn" data-mine={myClock || undefined}>
                 <GameSeatClock seconds={myClock ? seconds : null} />
@@ -260,12 +276,15 @@ export function FourPlayerActivity({activity, game, exitHandler, onMinimize, hea
               </div>
               {cards && myClock && !cards.last.length && <LeadChoices game={cardGame} hand={cards.hand}
                 suggested={cards.suggested} selected={selectedCards} onSelect={setSelected} disabled={!canAct} />}
+              {relay && <RelayTracks board={relay} table={table} selected={selected[0]} onPlay={canAct && myTurn ? send : undefined} />}
               {meld ? <MahjongCenter board={meld} table={table} face={focusFace} /> : cards && <ShuangkouCenter board={cards} table={table} />}
             </>}
         </div>
       </div>
       <div className="four-player-controls">
         {playing ? <>
+          {relay && <RelayHand board={relay} selected={selected[0]} enabled={canAct && myTurn}
+            onSelect={card => setSelected(selected[0] === card ? [] : [card])} />}
           {meld ? <div className="mahjong-hand" role="group" aria-label={t('landlord.yourHand')}>
             {hand.map(tile => <MahjongTile key={tile} tile={tile} selected={selected.includes(tile)} drawn={tile === meld.drawn}
               ready={waits?.has(Math.floor(tile/4))} matching={Math.floor(tile/4) === focusFace}
@@ -276,6 +295,7 @@ export function FourPlayerActivity({activity, game, exitHandler, onMinimize, hea
           </div> : cards && <SelectableHand key={`${table.code}:${table.round}`} cards={hand}
             selected={selectedCards} disabled={busy || Boolean(self?.trustee)} onSelect={setSelected} />}
           <div className="four-player-actions">
+            {relay && myTurn && !self?.trustee && <RelayActions board={relay} enabled={canAct} selected={selected[0]} onMove={send} />}
             {winningFaces && <div className="mahjong-waits" role="status">
               <b>{t(focusFace == null ? 'club.wait' : 'club.afterDiscard')}</b>
               <span>{winningFaces.map(face => <MahjongTile key={face} tile={face*4} />)}</span>
@@ -318,10 +338,14 @@ export function FourPlayerActivity({activity, game, exitHandler, onMinimize, hea
     </div>}
 
     <SettingsDialog open={panel === 'rules'} title={t('landlord.rules')} onClose={() => setPanel(null)}>
+      {game === 'relay' ? <ol className="landlord-rules">
+        {(['relay.rulesMatch','relay.rulesBridge','relay.rulesAction','relay.rulesDraw','relay.rulesScore'] as const).map(key => <li key={key}>{t(key)}</li>)}
+      </ol> : <>
       {game === 'shuangkou' ? <CardRuleGuide game={cardGame} /> : <MahjongRuleGuide />}
       <ol className="landlord-rules">{(game === 'shuangkou'
         ? ['tabletop.ruleTeams','tabletop.ruleClassic','tabletop.ruleFirefight'] : ['tabletop.ruleTiles','tabletop.ruleCalls','tabletop.ruleHu','tabletop.ruleMahjongPoints'])
         .map(key => <li key={key}>{t(key as TranslationKey)}</li>)}</ol>
+      </>}
     </SettingsDialog>
     <GameLeaderboard activityKey={activity.key} open={panel === 'ranking'} onClose={() => setPanel(null)} />
     {table && state !== 'abandoned' && <GameRoomHeader target={headerTarget} exit={exit} live={playing} busy={busy}

@@ -34,7 +34,7 @@ export function activityPresentation(activity?: { key?: string; original_key?: s
   const women = originalKey === 'record-shop-women';
   const custom = activity?.presentation;
   if (theme === 'landlord') return {palette: 'sage', artwork_layout: 'image', artwork_url: LANDLORD_ART, title_art_url: LANDLORD_TITLE};
-  if (isFourPlayerGame(theme)) return {palette: theme === 'mahjong' ? 'sage' : 'rose', title_art_url: `/activity/${theme}/title.webp`};
+  if (isFourPlayerGame(theme)) return {palette: theme === 'mahjong' ? 'sage' : theme === 'relay' ? 'ocean' : 'rose', title_art_url: `/activity/${theme}/title.webp`};
   const recordShopArt = women ? 'record-shop-women' : 'record-shop';
   return {
     palette: ["sage", "rose", "ocean", "gold"].includes(custom?.palette ?? "") ? custom!.palette : explorer ? "ocean" : women ? "rose" : "sage",

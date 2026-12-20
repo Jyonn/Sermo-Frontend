@@ -1,3 +1,4 @@
+import type { FourPlayerGame } from '../lib/tabletop';
 import {useCallback, useEffect, useRef, useState, type MutableRefObject} from 'react';
 import {useLocation} from 'react-router-dom';
 import {GAME_NAVIGATION_EVENT, guardGameHistory} from '../lib/gameNavigation';
@@ -104,7 +105,7 @@ export function GameSeatClock({seconds}: {seconds: number | null}) {
     aria-label={t('landlord.seconds', {count:seconds})}>{seconds >= 60 ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2,'0')}` : seconds}</time>;
 }
 
-type Game = 'landlord' | 'shuangkou' | 'mahjong' | 'duel';
+type Game = 'landlord' | FourPlayerGame | 'duel';
 type Cue = 'bid' | 'double' | 'play' | 'blocked' | 'discard' | 'claim' | 'guess' | 'secret';
 const assetRoot = '/activity/game-audio';
 export function GameTableTools({game, active, cue, token, quickVoice, roomSound}: {
@@ -131,7 +132,7 @@ export function GameTableTools({game, active, cue, token, quickVoice, roomSound}
 
   useEffect(() => {
     if (!active || !music || externalMusic) return;
-    const audio = new Audio(`${assetRoot}/${game}.m4a`);
+    const audio = new Audio(`${assetRoot}/${game === 'relay' ? 'shuangkou' : game}.m4a`);
     background.current = audio;
     audio.loop = true;
     audio.volume = .23;

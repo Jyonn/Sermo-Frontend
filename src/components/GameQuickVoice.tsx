@@ -1,3 +1,4 @@
+import type { FourPlayerGame } from '../lib/tabletop';
 import {useEffect, useId, useRef, useState} from 'react';
 import {ROOM_VOICE_COMMON, type RoomVoiceMessage, type RoomVoicePhrase} from '../lib/gameQuickVoice';
 import {useI18n} from '../lib/language';
@@ -13,7 +14,7 @@ const presets = {
 } as const;
 
 export function GameQuickVoiceButton({game, voice}: {
-  game: 'landlord' | 'shuangkou' | 'mahjong' | 'duel'; voice: ReturnType<typeof useGameQuickVoice>;
+  game: 'landlord' | FourPlayerGame | 'duel'; voice: ReturnType<typeof useGameQuickVoice>;
 }) {
   const {t} = useI18n();
   const [open, setOpen] = useState(false);

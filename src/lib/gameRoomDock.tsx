@@ -1,3 +1,4 @@
+import type { FourPlayerGame } from './tabletop';
 import {createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode} from 'react';
 import {useLocation, useNavigate} from 'react-router-dom';
 import {api, ApiError} from './api';
@@ -7,7 +8,7 @@ import {useI18n, type TranslationKey} from './language';
 import {cardTableStatus, closedRoom, duelRoomStatus, type GameRoomPhase, type GameRoomStatus} from './gameRoomStatus';
 import '../components/GameRoomDock.css';
 
-type Game = 'landlord' | 'shuangkou' | 'mahjong' | 'duel';
+type Game = 'landlord' | FourPlayerGame | 'duel';
 
 export interface GameRoomDockEntry {
   activityKey: string;
