@@ -1,4 +1,5 @@
 {
+  "holdem.bestFive": "ベスト5枚のうち、金色のカードは手札です。",
   "holdem.leave": "退出すると今回のトーナメントには戻れません。",
   "holdem.net": "今回の収支",
   "holdem.mode": "テキサスホールデム",

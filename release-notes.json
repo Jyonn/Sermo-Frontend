@@ -1,19 +1,17 @@
 {
-  "id": "2026.12.21.1",
+  "id": "2026.12.21.2",
   "publishedAt": "2026-12-21",
   "locales": {
     "zh-CN": {
-      "title": "德州扑克淘汰赛",
+      "title": "德州扑克摊牌对比",
       "items": [
-        "每人开局 200 筹码，逐手累计，输光可留桌观战，最后一人夺冠。",
-        "全下自动分主池和边池，点击公共牌区可查看本手和上一手的分配明细。"
+        "每手摊牌直接展示所有未弃牌玩家的最佳五张和牌型，金色标出用到的底牌。"
       ]
     },
     "en": {
-      "title": "Texas Hold’em tournaments",
+      "title": "Compare hands at showdown",
       "items": [
-        "Start with 200 chips and carry your stack between hands. Watch after busting out until one player remains.",
-        "All-ins now split into main and side pots. Tap the board to review payouts for this hand and the last."
+        "See every remaining player’s best five and hand type at showdown. Gold highlights the hole cards that count."
       ]
     }
   }

@@ -97,3 +97,93 @@
   .holdem-center { font-size: 11px; }
   .game-holdem .is-north .four-player-avatar { width: 24px; height: 24px; }
 }
+.holdem-center[data-showdown] {
+  grid-template-columns: minmax(0,1fr) auto;
+  justify-self: center;
+  width: min(100%,840px);
+  align-items: center;
+  justify-content: center;
+  gap: clamp(4px,1cqh,10px) 12px;
+}
+.holdem-center[data-showdown] .holdem-board {
+  --card-width: clamp(17px,5.4cqh,36px);
+  gap: 3px;
+}
+.holdem-comparison {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(4px,1cqh,10px);
+  width: 100%;
+}
+.holdem-result {
+  box-sizing: border-box;
+  flex: 0 1 calc(50% - 6px);
+  grid-template-columns: minmax(0,1fr);
+  min-width: 0;
+  padding: clamp(3px,1cqh,9px);
+  display: grid;
+  justify-items: center;
+  gap: clamp(3px,.8cqh,6px);
+  background: #062725b8;
+  border: 1px solid #defbe22b;
+  border-radius: clamp(8px,2cqh,16px);
+}
+.holdem-center:is([data-showdown="3"],[data-showdown="5"],[data-showdown="6"]) .holdem-result {
+  flex-basis: calc(33.333% - min(1cqh,9px));
+}
+.holdem-result[data-win] {
+  border-color: #f4d080c4;
+  background: linear-gradient(125deg,#78603477,transparent 78%),#10312e;
+}
+.holdem-result-label {
+  display: flex;
+  align-items: center;
+  gap: .32em;
+  min-width: 0;
+  width: 100%;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.holdem-result-label strong,.holdem-result-label span { overflow: hidden; text-overflow: ellipsis; }
+.holdem-result-label strong { flex: 1; text-align: start; }
+.holdem-result-label span { max-width: 63%; color: var(--table-muted); }
+.holdem-result[data-win] .holdem-result-label :is(b,span) { color: var(--table-accent); }
+.holdem-five {
+  display: flex;
+  gap: clamp(2px,.55cqh,5px);
+  --card-width: min(4.65cqw,7.3cqh,48px);
+}
+.holdem-center:is([data-showdown="3"],[data-showdown="5"],[data-showdown="6"]) .holdem-five {
+  --card-width: min(3.1cqw,7.3cqh,46px);
+}
+.holdem-five { width: 100%; justify-content: center; }
+.holdem-five > span { display: flex; flex: 0 1 var(--card-width); min-width: 0; }
+.holdem-five .playing-card {
+  width: 100%;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 14%;
+  font-size: calc(var(--card-width) * .56);
+}
+.holdem-five .playing-card::after { display: none; }
+.holdem-five [data-hole] .playing-card {
+  background: #ffce71;
+  border-color: #ebaa35;
+  box-shadow: inset 0 0 0 1px #ffe09c,0 2px 4px #041e1940;
+}
+.holdem-history .holdem-five { --card-width: 36px; }
+.game-holdem .four-player-room:has(.holdem-comparison) .four-player-actions:empty { display: none; }
+@container club (height < 450px) {
+  .game-holdem .holdem-center[data-showdown] .holdem-pot { display: flex; }
+  .holdem-center[data-showdown] { gap: 3px 7px; }
+  .holdem-center[data-showdown] .holdem-board { --card-width: 5.2cqh; }
+  .holdem-center[data-showdown] .holdem-five { --card-width: min(4.65cqw,6cqh); }
+  .holdem-center:is([data-showdown="3"],[data-showdown="5"],[data-showdown="6"]) .holdem-five {
+    --card-width: min(2.85cqw,6cqh);
+  }
+  .holdem-result { padding: 2px 4px 3px; gap: 2px; }
+  .game-holdem .four-player-room:has(.holdem-comparison) .holdem-hand { --card-width: 8cqh; padding: 0; }
+}

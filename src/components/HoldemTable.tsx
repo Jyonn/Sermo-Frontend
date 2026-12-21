@@ -2,6 +2,7 @@ import {useState} from 'react';
 import type {FourPlayerTable, GameMove, HoldemBoard, HoldemSettlement} from '../lib/tabletop';
 import {useI18n} from '../lib/language';
 import {PlayingCard} from './PlayingCards';
+import {showdownRows} from '../lib/holdemShowdown';
 import {SettingsDialog} from './SettingsDialog';
 import './HoldemTable.css';
 
@@ -18,6 +19,11 @@ export function HoldemRules() {
   </ol>;
 }
 
+function BestFive({row}: {row:HoldemSettlement['showdown'][number]}) {
+  return <span className="holdem-five">{row.five.map(card =>
+    <span key={card} data-hole={row.cards.includes(card) || undefined}><PlayingCard id={card} /></span>)}</span>;
+}
+
 export function HoldemCenter({board:b,table}: {board:HoldemBoard;table:FourPlayerTable}) {
   const {t} = useI18n();
   const [history,setHistory] = useState<number|null>(null);
@@ -28,22 +34,31 @@ export function HoldemCenter({board:b,table}: {board:HoldemBoard;table:FourPlaye
   const name = (seat:number) => table.seats.find(s => s.position === seat && (b.turn != null || s.score != null))?.member.name ?? t('holdem.left');
   const last = b.log[b.log.length - 1];
   const main = b.pots[0]?.awards.map(a => a.seat) ?? [];
-  const winner = b.showdown.find(row => main.includes(row.seat));
+  const rows = b.turn == null ? showdownRows(b) : [];
+  const awards = (wins:number[]) => wins.map(potName).join(' · ');
   const summary = b.pots.length > 1 ? b.pots.map((p,i) => potName(i) + ' ' + p.amount).join(' · ')
     : t('holdem.pot') + ' ' + b.pot;
   const describe = (row:HoldemBoard['log'][number]) => [
     name(row.seat), t(row.all_in ? 'holdem.all' : actions[row.action]), row.amount ? row.total : '',
   ].join(' ');
   return <>
-    <button className="holdem-center" type="button" onClick={() => setHistory(b.hand_no)} title={t('holdem.history')}>
-      <span className="holdem-pot"><span>#{b.hand_no} · {t(streets[b.street])}</span><i />
+    <button className="holdem-center" data-showdown={rows.length || undefined} type="button" onClick={() => setHistory(b.hand_no)} title={t('holdem.history')}>
+      <span className="holdem-pot"><span>#{b.hand_no} · {t(rows.length ? 'holdem.showdown' : streets[b.street])}</span><i />
         <span className="holdem-total">{summary}</span>
         <span className="material-symbols-outlined" aria-label={t('holdem.history')}>history</span></span>
       <span className="holdem-board">{Array.from({length:5},(_,i) => b.community[i] == null
         ? <i key={i}>♠</i> : <PlayingCard key={i} id={b.community[i]} />)}</span>
-      <span className="holdem-last" aria-live="polite">{b.turn == null
-        ? (b.pots.length > 1 ? t('holdem.mainPot') + ' · ' : '') + (main.length ? main : b.winners).map(name).join(' / ') + ' · ' + t(winner ? levels[winner.level] : 'holdem.uncontested')
-        : last ? describe(last) : blinds}</span>
+      {rows.length ? <span className="holdem-comparison" aria-live="polite">
+        {rows.map(row => <span className="holdem-result" key={row.seat} data-win={row.wins.length > 0 || undefined}>
+          <span className="holdem-result-label">
+            {!!row.wins.length && <b title={awards(row.wins)} aria-label={awards(row.wins)}>★</b>}
+            <strong>{name(row.seat)}</strong><span>{t(levels[row.level])}</span>
+          </span>
+          <BestFive row={row} />
+        </span>)}
+      </span> : <span className="holdem-last" aria-live="polite">{b.turn == null
+        ? (main.length ? main : b.winners).map(name).join(' / ') + ' · ' + t('holdem.uncontested')
+        : last ? describe(last) : blinds}</span>}
     </button>
     <SettingsDialog open={history !== null} title={t(previous ? 'holdem.previous' : 'holdem.history') + ' · #' + record.hand_no} onClose={() => setHistory(null)}>
       <div className="holdem-history">
@@ -59,10 +74,12 @@ export function HoldemCenter({board:b,table}: {board:HoldemBoard;table:FourPlaye
         {record.refunds.map((amount,i) => amount > 0 && <p key={i}>{t('holdem.refund')} · {name(i)} +{amount}</p>)}
         {!!record.community.length && <div>{record.community.map(c => <PlayingCard key={c} id={c}/>)}</div>}
         {!previous && !!b.hand.length && <div><strong>{t('landlord.yourHand')}</strong>{b.hand.map(c => <PlayingCard key={c} id={c}/>)}</div>}
-        {record.showdown.map(row => <section key={row.seat}>
-          <div><strong>{record.pots.some(p => p.awards.some(a => a.seat === row.seat)) && '★ '}{name(row.seat)} · {t(levels[row.level])}</strong>
+        {!!record.showdown.length && <small>{t('holdem.bestFive')}</small>}
+        {showdownRows(record).map(row => <section key={row.seat}>
+          <div><strong>{!!row.wins.length && '★ '}{name(row.seat)} · {t(levels[row.level])}</strong>
             {row.cards.map(c => <PlayingCard key={c} id={c}/>)}</div>
-          <div>{row.five.map(c => <PlayingCard key={c} id={c}/>)}</div>
+          <BestFive row={row} />
+          {!!row.wins.length && <small>{awards(row.wins)}</small>}
         </section>)}
         {!previous && <small>{blinds} · {name(b.small)} / {name(b.big)}</small>}
         {!previous && b.log.map((row,i) => <p key={i}><small>{t(streets[row.street])}</small> {describe(row)}</p>)}
