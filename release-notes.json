@@ -1,19 +1,17 @@
 {
-  "id": "2026.12.22.1",
+  "id": "2026.12.22.2",
   "publishedAt": "2026-12-22",
   "locales": {
     "zh-CN": {
-      "title": "在聊天里约一局",
+      "title": "小兜搬到「分享」了",
       "items": [
-        "聊天里点「＋」→「游戏」，就能找到换上新横幅的五款常驻游戏，限时的数字交锋也会在开放时加入。",
-        "点「＋」→「分享」，就能发送一滴日记或留幅相册。"
+        "私聊和群聊里，点「＋」→「分享」→「小兜」，即可分享文件、文件夹或链接。"
       ]
     },
     "en": {
-      "title": "Start a game from chat",
+      "title": "Pocklo moved to Share",
       "items": [
-        "Find five permanent games with new banners under + → Games in chat. Code Duel joins them while it’s open.",
-        "Choose + → Share to send a Drop journal entry or a StillFolio album."
+        "In direct and group chats, choose + → Share → Pocklo to share a file, folder, or link."
       ]
     }
   }

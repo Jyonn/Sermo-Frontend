@@ -1,4 +1,6 @@
 {
+  "pocklo.shortName": "Pocklo",
+  "pocklo.pickerSummary": "ファイル、フォルダ、リンクを選択",
   "club.players": "{{count}}人用",
   "composer.games": "ゲーム",
   "composer.gameLobby": "ロビーへ",

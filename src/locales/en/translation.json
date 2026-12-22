@@ -1,4 +1,6 @@
 {
+  "pocklo.shortName": "Pocklo",
+  "pocklo.pickerSummary": "Choose a file, folder, or link",
   "composer.games": "Games",
   "composer.gameLobby": "Enter lobby",
   "composer.gamesEmpty": "No games available in this space yet",

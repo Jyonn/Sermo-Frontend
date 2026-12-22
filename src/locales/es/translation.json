@@ -1,4 +1,6 @@
 {
+  "pocklo.shortName": "Pocklo",
+  "pocklo.pickerSummary": "Elige un archivo, una carpeta o un enlace",
   "club.players": "{{count}} jugadores",
   "composer.games": "Juegos",
   "composer.gameLobby": "Entrar al salón",

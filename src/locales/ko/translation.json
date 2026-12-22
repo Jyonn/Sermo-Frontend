@@ -1,4 +1,6 @@
 {
+  "pocklo.shortName": "Pocklo",
+  "pocklo.pickerSummary": "파일, 폴더 또는 링크 선택",
   "club.players": "{{count}}인",
   "composer.games": "게임",
   "composer.gameLobby": "로비 입장",

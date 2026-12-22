@@ -76,6 +76,16 @@ test("share and games replace standalone providers and show independent discover
   assert.equal((render({onShare() {}, onGames() {}, open:false}).match(/disabled=""/g) ?? []).length, 4);
 });
 
+test("Pocklo is a partner share and files only offer cloud and local sources", () => {
+  const chat = readFileSync(new URL("../src/pages/ChatsPage.tsx", import.meta.url), "utf8");
+  function entries(sheet: string) {
+    const block = chat.split(`composerActionSheet === "${sheet}"}`)[1].split("]} />")[0];
+    return Array.from(block.matchAll(/key: "([^"]+)"/g), match => match[1]);
+  }
+  assert.deepEqual(entries("share"), ["drop", "stillfolio", "pocklo"]);
+  assert.deepEqual(entries("file"), ["cloud", "local"]);
+});
+
 test("chat layouts share the same expansion and remove the old file/map popovers", () => {
   const chat = readFileSync(new URL("../src/pages/ChatsPage.tsx", import.meta.url), "utf8");
   assert.match(chat, /more=\{composerMoreActions\}/);

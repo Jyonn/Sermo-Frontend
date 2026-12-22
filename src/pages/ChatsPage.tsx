@@ -8259,12 +8259,10 @@ function LiveChatsPage({
       <ActionSheet compactHeader open={showCollections && composerActionSheet === "share"} onClose={() => setComposerActionSheet(null)} title={t("square.share")} actions={[
         { key: "drop", label: t("drop.shortName"), description: t("drop.choose"), icon: <img src={DROP_ICON} alt="" width={28} height={28} />, disabled: composerBusy, onSelect: () => setDropPicker(pockloPickerKey) },
         { key: "stillfolio", label: t("stillfolio.shortName"), description: t("apps.pickStillfolio"), icon: <img src={stillfolioMark} alt="" width={26} height={26} />, disabled: composerBusy, onSelect: () => setStillfolioPicker(pockloPickerKey) },
+        { key: "pocklo", label: t("pocklo.shortName"), description: t("pocklo.pickerSummary"), icon: <img src={pockloMark} alt="" width={26} height={26} />, disabled: composerBusy, onSelect: () => setPockloPicker(pockloPickerKey) },
       ]} />
       <ActionSheet open={composerActionSheet === "file"} onClose={() => setComposerActionSheet(null)} title={t("cloudResources.fileSourceTitle")} actions={[
         { key: "cloud", label: t("cloudResources.chooseCloud"), description: t("composer.cloudFileHint"), icon: <span className="material-symbols-outlined">cloud</span>, disabled: composerBusy, onSelect: () => { setComposerMoreOpen(false); setCloudFilePickerOpen(true); } },
-        ...(!anonymousChat && !submissionMode && !embeddedChat ? [
-          { key: "pocklo", label: t("pocklo.choose"), description: t("pocklo.selectHint"), icon: <img src={pockloMark} alt="" width={26} height={26} />, disabled: composerBusy, onSelect: () => { setComposerMoreOpen(false); setPockloPicker(pockloPickerKey); } },
-        ] : []),
         { key: "local", label: t("cloudResources.chooseLocal"), description: t("composer.localFileHint"), icon: <span className="material-symbols-outlined">upload_file</span>, disabled: composerBusy, onSelect: () => { setComposerMoreOpen(false); fileInputRef.current?.click(); } },
       ]} />
       {selectedChatId && !submissionMode && !embeddedChat ? (
