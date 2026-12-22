@@ -1,17 +1,21 @@
 {
-  "id": "2026.12.22.2",
+  "id": "2026.12.22.3",
   "publishedAt": "2026-12-22",
   "locales": {
     "zh-CN": {
-      "title": "小兜搬到「分享」了",
+      "title": "游戏房间，跨空间一起玩",
       "items": [
-        "私聊和群聊里，点「＋」→「分享」→「小兜」，即可分享文件、文件夹或链接。"
+        "六款游戏支持通过房间码跨空间组队，外部玩家仅标注「来自其他空间」，不显示空间名称。",
+        "每款游戏都有专属快捷消息，语音优先使用设备上的自然音色。",
+        "六款游戏换上各自的原创背景音乐，音效与语音仍可独立关闭。"
       ]
     },
     "en": {
-      "title": "Pocklo moved to Share",
+      "title": "Play together across spaces",
       "items": [
-        "In direct and group chats, choose + → Share → Pocklo to share a file, folder, or link."
+        "Join all six games across spaces with a room code. Guests are marked as from another space without revealing its name.",
+        "Enjoy game-specific quick messages and natural device voices when available.",
+        "Each game has a new original soundtrack with separate audio controls."
       ]
     }
   }
