@@ -1,4 +1,10 @@
 {
+  "club.players": "{{count}}인",
+  "composer.games": "게임",
+  "composer.gameLobby": "로비 입장",
+  "composer.gamesEmpty": "이 공간에서 이용할 수 있는 게임이 없습니다",
+  "composer.gamesFailed": "게임을 불러오지 못했습니다",
+  "composer.tableGame": "상시 게임",
   "holdem.bestFive": "최고의 다섯 장 중 금색 카드는 홀 카드입니다.",
   "holdem.leave": "나가면 이번 토너먼트에 다시 참가할 수 없습니다.",
   "holdem.net": "이번 손익",

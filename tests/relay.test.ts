@@ -4,7 +4,27 @@ import {existsSync} from 'node:fs';
 import {activityOverlaySearch} from '../src/lib/activityOverlayRoute.ts';
 import {activityPresentation} from '../src/lib/activityPresentation.ts';
 import {activityDrawerClassName} from '../src/lib/activityTheme.ts';
-import {isFourPlayerGame, isTabletopGame} from '../src/lib/tabletop.ts';
+import {isFourPlayerGame, isGameActivity, isTabletopGame} from '../src/lib/tabletop.ts';
+
+test("the limited number duel uses Games discovery without adopting tabletop routing", () => {
+  assert.ok(isGameActivity('number-duel-2026') && isGameActivity('number_duel'));
+  assert.equal(isTabletopGame('number_duel'), false);
+  assert.equal(isGameActivity('explorer'), false);
+  const art = activityPresentation({key:'number-duel-2026'});
+  assert.equal(art.artwork_url, '/activity/number-duel/banner.webp');
+  assert.ok(existsSync(new URL('../public' + art.artwork_url, import.meta.url)));
+});
+
+test("each permanent game pairs its chat and catalog banner with local lettering", () => {
+  for (const key of ['landlord', 'shuangkou', 'mahjong', 'holdem', 'relay']) {
+    const art = activityPresentation({key});
+    assert.equal(art.artwork_url, `/activity/${key}/banner.webp`);
+    assert.equal(art.artwork_layout, 'image');
+    assert.ok(existsSync(new URL('../public' + art.artwork_url, import.meta.url)));
+    assert.ok(art.title_art_url);
+    assert.deepEqual(activityPresentation({key:'edition', original_key:key}), art);
+  }
+});
 
 test('holdem supports table invites and has the same local artwork in the header and lobby', () => {
   assert.ok(isFourPlayerGame('holdem') && isTabletopGame('holdem'));

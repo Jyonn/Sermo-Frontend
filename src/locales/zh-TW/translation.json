@@ -1,4 +1,9 @@
 {
+  "composer.games": "遊戲",
+  "composer.gameLobby": "進入大廳",
+  "composer.gamesEmpty": "此空間暫無開放的遊戲",
+  "composer.gamesFailed": "遊戲載入失敗",
+  "composer.tableGame": "常駐遊戲",
   "holdem.bestFive": "最佳五張中，金色牌來自玩家底牌。",
   "holdem.leave": "離開即退出本場比賽，無法中途重新入座。",
   "holdem.net": "本手盈虧",

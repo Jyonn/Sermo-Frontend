@@ -59,6 +59,19 @@
 .composer-more-actions > button:disabled { opacity:.4; }
 .composer-more-actions > button:not(:disabled):hover > span { color:var(--brand-primary); border-color:var(--brand-primary); }
 .composer-more-actions > button:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: -1px; border-radius: 12px; }
+.composer-more-actions:has(> button:nth-child(9)) { --composer-max-columns: 3; }
+.composer-more-actions > button > span, .composer-more-trigger { position: relative; }
+.composer-entry-dot {
+  position: absolute;
+  top: calc(50% - 16px);
+  inset-inline-start: calc(50% + 9px);
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f44958;
+  box-shadow: 0 0 0 1.5px var(--bg-elevated);
+  pointer-events: none;
+}
 .composer-more-trigger svg { transition:transform 200ms ease; }
 .composer-more-trigger[aria-expanded="true"] svg { transform:rotate(45deg); }
 @media (min-width:720px) {

@@ -1,17 +1,19 @@
 {
-  "id": "2026.12.21.2",
-  "publishedAt": "2026-12-21",
+  "id": "2026.12.22.1",
+  "publishedAt": "2026-12-22",
   "locales": {
     "zh-CN": {
-      "title": "德州扑克摊牌对比",
+      "title": "在聊天里约一局",
       "items": [
-        "每手摊牌直接展示所有未弃牌玩家的最佳五张和牌型，金色标出用到的底牌。"
+        "聊天里点「＋」→「游戏」，就能找到换上新横幅的五款常驻游戏，限时的数字交锋也会在开放时加入。",
+        "点「＋」→「分享」，就能发送一滴日记或留幅相册。"
       ]
     },
     "en": {
-      "title": "Compare hands at showdown",
+      "title": "Start a game from chat",
       "items": [
-        "See every remaining player’s best five and hand type at showdown. Gold highlights the hole cards that count."
+        "Find five permanent games with new banners under + → Games in chat. Code Duel joins them while it’s open.",
+        "Choose + → Share to send a Drop journal entry or a StillFolio album."
       ]
     }
   }

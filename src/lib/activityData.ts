@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { isGameActivity } from "./tabletop";
 import type { ActivityCampaignDTO, ActivityCatalogItem } from "../types";
 import { api } from "./api";
 import { useAuth } from "./auth";
@@ -79,7 +80,7 @@ function readActivityCatalog(scope: string | null) {
   return cache.data.filter(activity => activity.ends_at == null || activity.ends_at * 1000 > Date.now());
 }
 
-export function useActivityCatalog(scope: string | null, refreshKey?: string) {
+export function useActivityCatalog(scope: string | null, refreshKey?: string, section: 'activities' | 'games' = 'activities') {
   const [snapshot, setSnapshot] = useState(() => ({ scope, items: readActivityCatalog(scope), failed: false }));
   const [attempt, setAttempt] = useState(0);
   const refresh = useCallback(() => setAttempt(value => value + 1), []);
@@ -112,5 +113,9 @@ export function useActivityCatalog(scope: string | null, refreshKey?: string) {
 
   const items = snapshot.scope === scope ? snapshot.items : readActivityCatalog(scope);
   const failed = snapshot.scope === scope && snapshot.failed;
-  return { items: items ?? [], loading: items === null && !failed, failed, refresh };
+  // Keep one complete cache so opening either catalog also warms the other.
+  const visibleItems = useMemo(() => (items ?? []).filter(item =>
+    isGameActivity(item.theme || item.original_key || item.key) === (section === 'games')
+  ), [items, section]);
+  return { items: visibleItems, loading: items === null && !failed, failed, refresh };
 }

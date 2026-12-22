@@ -1,4 +1,11 @@
-export function ComposerSvgIcon({ kind, className }: { kind: "return" | "plus" | "album" | "file" | "location" | "map" | "mic" | "stop" | "delete" | "emoji" | "keyboard" | "pin" | "pin-off" | "expand" | "collapse"; className?: string }) {
+export function ComposerSvgIcon({ kind, className }: { kind: "games" | "share" | "return" | "plus" | "album" | "file" | "location" | "map" | "mic" | "stop" | "delete" | "emoji" | "keyboard" | "pin" | "pin-off" | "expand" | "collapse"; className?: string }) {
+  if (kind === "share") return <svg aria-hidden="true" className={className} fill="none" viewBox="0 0 24 24">
+    <path d="M12 15V3m-4 4 4-4 4 4M8 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+  </svg>;
+  if (kind === "games") return <svg aria-hidden="true" className={className} fill="none" viewBox="0 0 24 24">
+    <path d="M8 5.5h8c3 0 4.1 1.9 4.7 5l1.1 6c.5 2.8-2.4 4-4.2 2.2L15 16H9l-2.6 2.7c-1.8 1.8-4.7.6-4.2-2.2l1.1-6c.6-3.1 1.7-5 4.7-5ZM6 11h4m-2-2v4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+    <circle cx="15" cy="12" r="1.15" fill="currentColor"/><circle cx="17.5" cy="9.5" r="1.15" fill="currentColor"/>
+  </svg>;
   if (kind === "return") return <svg aria-hidden="true" className={className} fill="none" viewBox="0 0 24 24"><path d="M19 5v7a3 3 0 0 1-3 3H5m5-5-5 5 5 5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>;
   if (kind === "plus") return <svg aria-hidden="true" className={className} fill="none" viewBox="0 0 24 24"><path d="M12 4.5v15M4.5 12h15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>;
   if (kind === "expand" || kind === "collapse") {

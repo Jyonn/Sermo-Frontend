@@ -1,4 +1,10 @@
 {
+  "club.players": "{{count}}人用",
+  "composer.games": "ゲーム",
+  "composer.gameLobby": "ロビーへ",
+  "composer.gamesEmpty": "このスペースで遊べるゲームはまだありません",
+  "composer.gamesFailed": "ゲームを読み込めませんでした",
+  "composer.tableGame": "常設ゲーム",
   "holdem.bestFive": "ベスト5枚のうち、金色のカードは手札です。",
   "holdem.leave": "退出すると今回のトーナメントには戻れません。",
   "holdem.net": "今回の収支",

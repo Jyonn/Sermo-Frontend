@@ -62,11 +62,14 @@ import { MobileChatComposer, useMobileComposerLayout } from "../components/ChatC
 import { usePortraitViewport, useShortViewport } from "../lib/compactViewport";
 import { useOverlayLayer } from "../lib/overlayLayer";
 import { ComposerMoreActions } from "../components/ComposerMoreActions";
+import { ComposerGames } from "../components/ComposerGames";
+import { useComposerDiscovery } from "../lib/useComposerDiscovery";
+import stillfolioMark from "../assets/stillfolio-mark.svg";
 import { ComposerActionsPopover } from "../components/ComposerActionsPopover";
 import { ActionSheet } from "../components/ActionSheet";
 import { PockloDrawer } from "../components/PockloDrawer";
 import {DropDrawer} from '../components/DropDrawer';
-import {dropShareUrl} from '../lib/dropPicker';
+import { DROP_ICON, dropShareUrl } from "../lib/dropPicker";
 import { StillfolioDrawer } from "../components/StillfolioDrawer";
 import { useExternalPickerReturn } from "../lib/externalPickerReturn";
 import { pockloShareToken } from "../lib/pockloShare";
@@ -2793,7 +2796,7 @@ function LiveChatsPage({
   const composerMoreAnchor = useRef<HTMLButtonElement>(null);
   const [emojiPickerOpen, setEmojiPickerOpen] = useState(false);
   const [mobileEmojiPanelMounted, setMobileEmojiPanelMounted] = useState(false);
-  const [composerActionSheet, setComposerActionSheet] = useState<"file" | null>(null);
+  const [composerActionSheet, setComposerActionSheet] = useState<"file" | "share" | "games" | null>(null);
   const [pockloPicker, setPockloPicker] = useState<string | null>(null);
   const [dropPicker,setDropPicker]=useState<string|null>(null);
   const pockloScope = session ? `${session.user.space_id}:${session.user.user_id}` : "";
@@ -3167,6 +3170,7 @@ function LiveChatsPage({
   }, [emojiUsageCacheKey]);
   const currentUserName = session?.user.name ?? t("common.me");
   const baseCacheScope = session ? buildChatCacheScope(session.user.space_id, session.user.user_id) : null;
+  const discovery = useComposerDiscovery(baseCacheScope);
   const cacheScope = baseCacheScope ? (submissionMode ? `${baseCacheScope}:submission:${submissionView}` : baseCacheScope) : null;
   const replaceChatsFromServer = (rows: ChatDTO[]) => {
     const nextChats = sortChats(rows.map((item) => mapChat(item, currentUserId)));
@@ -8106,15 +8110,18 @@ function LiveChatsPage({
     </div>
   ) : undefined;
 
+  const showCollections = !anonymousChat && !submissionMode && !embeddedChat && Boolean(selectedChatId);
+  const openCollection = (entry: "share" | "games") => {
+    discovery.visit(entry);
+    setComposerMoreOpen(false);
+    setComposerActionSheet(entry);
+  };
   const composerMoreButton = <button ref={composerMoreAnchor} type="button" className={`composer-more-trigger${composerMoreOpen ? " is-active" : ""}`} aria-label={t("composer.moreActions")} title={composerMoreOpen ? undefined : t("composer.moreActions")} aria-expanded={composerMoreOpen} aria-controls="chat-composer-more" disabled={composerBusy || groupPersona.pending} onClick={() => {
+    if (showCollections && !composerMoreOpen) discovery.visit("more");
     if (mobileComposerLayout) suspendMobileComposerInput();
     setEmojiPickerOpen(false); setDesktopComposerTool(null); setMobileVoiceReady(false); setComposerActionSheet(null);
     setComposerMoreOpen((open) => !open);
-  }}><ComposerSvgIcon kind="plus" /></button>;
-  const chooseStillfolio = !submissionMode && !embeddedChat && selectedChatId ? () => {
-    setComposerMoreOpen(false);
-    setStillfolioPicker(pockloPickerKey);
-  } : undefined;
+  }}><ComposerSvgIcon kind="plus" />{showCollections && discovery.more && <i className="composer-entry-dot" aria-hidden="true" />}</button>;
   const canVoiceCall = voiceCallsEnabled && Boolean(displayedChat)
     && (!displayedChat?.purpose || displayedChat.purpose === 'normal');
   const startVoiceCall=()=>{if(!canVoiceCall||!displayedChat)return;setComposerMoreOpen(false);setDesktopComposerTool(null);setQuickActionsExpanded(false);openVoiceCall(displayedChat.id)};
@@ -8149,8 +8156,8 @@ function LiveChatsPage({
   const composerMoreActions = <ComposerMoreActions open={composerMoreOpen} disabled={composerBusy || groupPersona.pending}
     footprintEnabled={!submissionMode && !anonymousChat} footprintBusy={travelMapSaving}
     onFile={() => { setComposerMoreOpen(false); setComposerActionSheet("file"); }}
-    onStillfolio={anonymousChat ? undefined : chooseStillfolio}
-    onDrop={!anonymousChat && !submissionMode && !embeddedChat && selectedChatId ? () => { setComposerMoreOpen(false); setDropPicker(pockloPickerKey); } : undefined}
+    onShare={showCollections ? () => openCollection("share") : undefined} freshShare={discovery.share}
+    onGames={showCollections ? () => openCollection("games") : undefined} freshGames={discovery.games}
     onCall={!anonymousChat && canVoiceCall ? startVoiceCall : undefined}
     onFootprint={() => void openComposerFootprintActions()} compact={mobileComposerLayout}
     onWeatherCity={weatherSettingsEnabled && selectedChatId ? () => { setComposerMoreOpen(false); openWeatherPanel(); } : undefined}
@@ -8247,7 +8254,13 @@ function LiveChatsPage({
         onClose={() => { if (!groupPersona.pending) setAnonymousIdentityOpen(false); }}
         onRotate={() => void loadAnonymousIdentity(Boolean(groupPersona.lease))}
         onEnter={() => void enterAnonymousIdentity()} onExit={exitAnonymousIdentity} />
-      <ActionSheet open={composerActionSheet !== null} onClose={() => setComposerActionSheet(null)} title={t("cloudResources.fileSourceTitle")} actions={[
+      {showCollections && baseCacheScope && composerActionSheet === "games" &&
+        <ComposerGames scope={baseCacheScope} onClose={() => setComposerActionSheet(null)} onOpen={openActivity} />}
+      <ActionSheet compactHeader open={showCollections && composerActionSheet === "share"} onClose={() => setComposerActionSheet(null)} title={t("square.share")} actions={[
+        { key: "drop", label: t("drop.shortName"), description: t("drop.choose"), icon: <img src={DROP_ICON} alt="" width={28} height={28} />, disabled: composerBusy, onSelect: () => setDropPicker(pockloPickerKey) },
+        { key: "stillfolio", label: t("stillfolio.shortName"), description: t("apps.pickStillfolio"), icon: <img src={stillfolioMark} alt="" width={26} height={26} />, disabled: composerBusy, onSelect: () => setStillfolioPicker(pockloPickerKey) },
+      ]} />
+      <ActionSheet open={composerActionSheet === "file"} onClose={() => setComposerActionSheet(null)} title={t("cloudResources.fileSourceTitle")} actions={[
         { key: "cloud", label: t("cloudResources.chooseCloud"), description: t("composer.cloudFileHint"), icon: <span className="material-symbols-outlined">cloud</span>, disabled: composerBusy, onSelect: () => { setComposerMoreOpen(false); setCloudFilePickerOpen(true); } },
         ...(!anonymousChat && !submissionMode && !embeddedChat ? [
           { key: "pocklo", label: t("pocklo.choose"), description: t("pocklo.selectHint"), icon: <img src={pockloMark} alt="" width={26} height={26} />, disabled: composerBusy, onSelect: () => { setComposerMoreOpen(false); setPockloPicker(pockloPickerKey); } },

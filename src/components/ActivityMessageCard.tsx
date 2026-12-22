@@ -34,8 +34,8 @@ export function ActivityMessageCard({ activity, activityKey, className, title, r
       ? navigate(`/app/number-duel/${roomCode}`, {state:gameRoomReturnState(location)}) : openActivity(key)} />;
   }
   if (activity?.theme !== "baxian" || activity?.presentation) {
-    const eyebrow = tableRoom ? key === 'landlord' ? 'landlord.roomInvite' : 'tabletop.invitation' : isTabletopGame(key) ? 'landlord.permanent' : 'message.activityEyebrow';
-    const hint = tableRoom ? 'landlord.takeSeat' : isTabletopGame(key) && activity?.active ? 'landlord.openLobby' : activity?.active ? 'message.activityOpen' : 'message.activityEnded';
+    const eyebrow = tableRoom ? key === 'landlord' ? 'landlord.roomInvite' : 'tabletop.invitation' : isTabletopGame(key) ? 'composer.tableGame' : 'message.activityEyebrow';
+    const hint = tableRoom ? 'landlord.takeSeat' : isTabletopGame(key) && activity?.active !== false ? 'composer.gameLobby' : activity?.active ? 'message.activityOpen' : 'message.activityEnded';
     return <ActivityCampaignCard activity={activity ?? { key, theme: "" }} title={displayTitle} eyebrow={t(eyebrow)} hint={t(hint)} className={`message-activity-card ${className ?? ""}`} disabled={!key} onClick={() => openActivity(key, tableRoom)} />;
   }
 

@@ -54,10 +54,10 @@ test('square status keeps the two feed dots and activity keys independent', () =
       explore_unread: true,
       friends_unread: false,
       activity_claimable: true,
-      claimable_activity_keys: ['record-shop'],
+      claimable_activity_keys: ['landlord', 'record-shop', 'holdem'],
     };
     announceSquareStatus(status, true);
-    announceSquareStatus({ ...status, activity_claimable: false, claimable_activity_keys: [] }, false);
+    announceSquareStatus({ ...status, claimable_activity_keys: ['mahjong', 'shuangkou', 'relay', 'number-duel-2026'] }, false);
     assert.deepEqual(updates, [
       {
         unreadCount: 0,

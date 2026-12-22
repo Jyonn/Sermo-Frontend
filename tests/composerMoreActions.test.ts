@@ -54,23 +54,26 @@ test("more actions use the startup stylesheet and balance the seven-action deskt
   const css = readFileSync(new URL("../src/components/ComposerMoreActions.css", import.meta.url), "utf8");
   assert.match(css, /--composer-max-columns: 4/);
   assert.match(css, /min-width: 460px[\s\S]*?--composer-max-columns: 5/);
-  const sevenActions = render({ onDrop() {}, onCall() {}, onStillfolio() {}, onAnonymous() {}, onToggleLayout() {} });
+  const sevenActions = render({ onShare() {}, onCall() {}, onGames() {}, onAnonymous() {}, onToggleLayout() {} });
   assert.match(sevenActions, /--composer-action-count:7;--composer-desktop-columns:4/);
-  const weatherActions = render({ onDrop() {}, onCall() {}, onStillfolio() {}, onAnonymous() {}, onToggleLayout() {}, onWeatherCity() {} });
+  const weatherActions = render({ onShare() {}, onCall() {}, onGames() {}, onAnonymous() {}, onToggleLayout() {}, onWeatherCity() {} });
   assert.match(weatherActions, /--composer-action-count:8;--composer-desktop-columns:4/);
-  assert.match(weatherActions, /<strong>weather.chat.title<\/strong>/);
-  assert.doesNotMatch(sevenActions, /weather.chat.title/);
+  assert.match(weatherActions, /<strong>weather.chat.composerAction<\/strong>/);
+  assert.doesNotMatch(sevenActions, /weather.chat.composerAction/);
   const anonymousActions = render({ anonymous: true, footprintEnabled: false, onAnonymous() {}, onToggleLayout() {} });
   assert.match(anonymousActions, /--composer-action-count:3;--composer-desktop-columns:3/);
   assert.match(anonymousActions, /composer.anonymousIdentity/);
 });
 
-test("the StillFolio shortcut uses a localized short name", () => {
-  const actions = render({onStillfolio() {}});
-  assert.match(actions, /<strong>stillfolio.shortName<\/strong>/);
-  assert.match(actions, /aria-label="apps.pickStillfolio"/);
-  const chinese = JSON.parse(readFileSync(new URL("../src/locales/zh-CN/translation.json", import.meta.url), "utf8"));
-  assert.equal(chinese["stillfolio.shortName"], "留幅");
+test("share and games replace standalone providers and show independent discovery dots", () => {
+  const actions = render({ onShare() {}, onGames() {}, freshShare: true, freshGames: true });
+  assert.match(actions, /<strong>square.share<\/strong>/);
+  assert.match(actions, /<strong>composer.games<\/strong>/);
+  assert.doesNotMatch(actions, /stillfolio.shortName|drop.shortName/);
+  assert.equal((actions.match(/composer-entry-dot/g) ?? []).length, 2);
+  assert.equal((render({onShare() {}, onGames() {}, freshGames: true}).match(/composer-entry-dot/g) ?? []).length, 1);
+  assert.doesNotMatch(render(), /composer.games|square.share/);
+  assert.equal((render({onShare() {}, onGames() {}, open:false}).match(/disabled=""/g) ?? []).length, 4);
 });
 
 test("chat layouts share the same expansion and remove the old file/map popovers", () => {
@@ -131,13 +134,13 @@ test("navigation and composer share the same compact-height policy", () => {
   assert.match(css, /\.desktop-nav-user \{ grid-template-columns: minmax\(0, 1fr\) 0fr; justify-items: center/);
 });
 
-test("pinned messages use one bar action and a shared short-screen header entry", () => {
+test("pinned messages remain accessible from quick actions and details outside the more menu", () => {
   const chat = readFileSync(new URL("../src/pages/ChatsPage.tsx", import.meta.url), "utf8");
-  assert.match(chat, /orderedPinnedMessages.length && !shortComposerLayout/);
-  assert.match(chat, /shortComposerLayout && orderedPinnedMessages.length \? <button className="chat-details-button chat-header-pinned-button"/);
-  assert.equal((chat.match(/\{pinnedHeaderButton\}/g) ?? []).length, 2);
+  assert.match(chat, /locked: orderedPinnedMessages\.length > 0/);
+  assert.match(chat, /<ChatQuickActions .*lockedCount=\{orderedPinnedMessages\.length\}.*onLocked=\{\(\) => \{ setPinnedDrawerOpen\(true\)/);
+  assert.match(chat, /<SettingRow title=\{t\("pin.viewAll"[^\n]*\n\s*icon=\{detailIcon\("lock"\)\} onClick=\{\(\) => setPinnedDrawerOpen\(true\)\}/);
   assert.doesNotMatch(chat, /revealPinnedMessage\(orderedPinnedMessages\[0\]/);
-  assert.match(chat, /<span aria-hidden="true" className="chat-pinned-list-button">/);
+  assert.doesNotMatch(render(), /pin.viewAll/);
 });
 
 test("wallpaper chrome, loading and collapsed navigation retain theme and alignment", () => {

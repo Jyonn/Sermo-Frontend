@@ -1,4 +1,10 @@
 {
+  "club.players": "{{count}} jugadores",
+  "composer.games": "Juegos",
+  "composer.gameLobby": "Entrar al salón",
+  "composer.gamesEmpty": "Aún no hay juegos en este espacio",
+  "composer.gamesFailed": "No se pudieron cargar los juegos",
+  "composer.tableGame": "Juego de mesa",
   "holdem.bestFive": "Las cartas doradas de cada combinación son cartas privadas.",
   "holdem.leave": "Si sales, no podrás volver a este torneo.",
   "holdem.net": "Balance",

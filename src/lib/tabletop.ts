@@ -13,6 +13,11 @@ export function isTabletopGame(value: unknown): boolean {
   return value === 'landlord' || isFourPlayerGame(value);
 }
 
+// The timed duel belongs in Games, but has its own room routes and rules.
+export function isGameActivity(value: unknown): boolean {
+  return isTabletopGame(value) || value === 'number_duel' || value === 'number-duel-2026';
+}
+
 interface Board {
   hand: number[];
   turn: number | null;

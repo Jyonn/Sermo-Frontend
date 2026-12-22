@@ -1,4 +1,9 @@
 {
+  "composer.games": "Games",
+  "composer.gameLobby": "Enter lobby",
+  "composer.gamesEmpty": "No games available in this space yet",
+  "composer.gamesFailed": "Couldn’t load games",
+  "composer.tableGame": "Table game",
   "holdem.bestFive": "Gold cards in each best five are hole cards.",
   "holdem.leave": "Leaving forfeits your seat for the rest of this tournament.",
   "holdem.net": "Net",

@@ -1,4 +1,5 @@
 import type { SquareStatusDTO } from "../types";
+import { isGameActivity } from "./tabletop.ts";
 
 export const SQUARE_NOTIFICATIONS_UPDATED_EVENT = "sermo:square-notifications-updated";
 
@@ -27,9 +28,10 @@ export function announceSquareUnread(unreadCount: number, status?: Partial<Squar
 export function announceSquareStatus(status: SquareStatusDTO, exploreEnabled: boolean) {
   const all = exploreEnabled && status.explore_unread;
   const friends = status.friends_unread;
+  const keys = status.claimable_activity_keys.filter(key => !isGameActivity(key));
   announceSquareUnread(status.notification_unread, {
     feedFresh: { all, friends },
-    claimableActivityKeys: status.claimable_activity_keys,
-    hasFreshContent: all || friends || status.activity_claimable,
+    claimableActivityKeys: keys,
+    hasFreshContent: all || friends || keys.length > 0,
   });
 }
