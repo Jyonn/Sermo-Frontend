@@ -261,7 +261,7 @@ async function serveStaticResource(request) {
 function activityMediaKind(url) {
   if (url.origin === 'https://api.sermo.jyonn.space' && !url.search &&
       /^\/resources\/assets\/\d+\/[a-z0-9-]+\/[a-f0-9]{64}\/?$/.test(url.pathname)) return 'immutable';
-  if (url.origin === self.location.origin && /^\/(?:assets\/)?activity\/.+\.(?:webp|png|jpe?g|avif|svg|m4a|mp3|ogg|woff2)$/i.test(url.pathname)) {
+  if (url.origin === self.location.origin && /^\/(?:assets\/)?activity\/.+\.(?:webp|png|jpe?g|avif|svg|m4a|mp3|ogg|wav|woff2)$/i.test(url.pathname)) {
     return /^[0-9a-f]{16}$/.test(url.searchParams.get('activity_rev') ?? '') ? 'immutable' : 'mutable';
   }
   return null;

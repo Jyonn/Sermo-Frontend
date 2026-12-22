@@ -1,17 +1,18 @@
 import type { FourPlayerGame } from '../lib/tabletop';
 import {useEffect, useId, useRef, useState} from 'react';
-import {ROOM_VOICE_COMMON, type RoomVoiceMessage, type RoomVoicePhrase} from '../lib/gameQuickVoice';
+import {gameVoicePresets, type RoomVoiceMessage, type RoomVoicePhrase} from '../lib/gameQuickVoice';
 import {useI18n} from '../lib/language';
 import {useModalFocus} from '../lib/modalFocus';
 import type {useGameQuickVoice} from '../lib/useGameQuickVoice';
 import './GameQuickVoice.css';
 
-const presets = {
+const presets: Partial<Record<RoomVoicePhrase,string>> = {
   hello: 'waving_hand', wait: 'hourglass_empty', good_play: 'thumb_up', close: 'bolt',
   thanks: 'favorite', next_round: 'replay', good_hand: 'style', your_call: 'psychology',
   your_turn: 'schedule', your_guess: 'schedule',
   hurry: 'local_florist', well_played: 'celebration', my_bad: 'sentiment_neutral',
-} as const;
+};
+const gameIcons = ['star', 'thumb_up', 'hourglass_empty', 'bolt'];
 
 export function GameQuickVoiceButton({game, voice}: {
   game: 'landlord' | FourPlayerGame | 'duel'; voice: ReturnType<typeof useGameQuickVoice>;
@@ -24,9 +25,7 @@ export function GameQuickVoiceButton({game, voice}: {
   const toggle = useRef<HTMLButtonElement>(null);
   const first = useRef<HTMLButtonElement>(null);
   const id = useId();
-  const phrases: readonly RoomVoicePhrase[] = game === 'duel'
-    ? ['your_guess', 'your_call', ...ROOM_VOICE_COMMON]
-    : ['hurry', 'your_turn', 'good_play', 'well_played', 'my_bad', 'thanks', 'next_round', 'hello'];
+  const phrases = gameVoicePresets(game);
   useModalFocus(panel, open, close, {manageLayer:false, autoFocus:false, restoreFocus:false});
 
   useEffect(() => {setOpen(false); setFailed(false);}, [voice.room, voice.enabled]);
@@ -66,10 +65,10 @@ export function GameQuickVoiceButton({game, voice}: {
           <span className="material-symbols-outlined" aria-hidden="true">close</span>
         </button>
       </header>
-      <div className="game-quick-voice-presets" data-table={game === 'duel' ? undefined : ''}>
+      <div className="game-quick-voice-presets">
         {phrases.map((phrase, index) => <button key={phrase} ref={index === 0 ? first : undefined} type="button"
           disabled={voice.sending || voice.cooling} onClick={() => void send(phrase)}>
-          <span className="material-symbols-outlined" aria-hidden="true">{presets[phrase]}</span>
+          <span className="material-symbols-outlined" aria-hidden="true">{presets[phrase] ?? gameIcons[index % 4]}</span>
           {t(`game.quickVoice.${phrase}`)}
         </button>)}
       </div>

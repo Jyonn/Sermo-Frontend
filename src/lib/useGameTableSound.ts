@@ -1,4 +1,5 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
+import {gameMusicUrl} from './gameSpeech';
 
 type Game = 'landlord' | import('./tabletop').FourPlayerGame;
 type Signals = {
@@ -85,8 +86,7 @@ export function useGameTableSound(game: Game, signals: Signals) {
     void (async () => {
       let buffer = loop.current?.game === game ? loop.current.buffer : undefined;
       if (!buffer) {
-        const soundtrack = game === 'relay' ? 'shuangkou' : game === 'holdem' ? 'landlord' : game;
-        const response = await fetch(`/activity/game-audio/${soundtrack}-table.m4a`, {signal:controller.signal});
+        const response = await fetch(gameMusicUrl(game), {signal:controller.signal});
         if (!response.ok) throw new Error('Background music unavailable');
         buffer = await context.decodeAudioData(await response.arrayBuffer());
       }
@@ -97,7 +97,7 @@ export function useGameTableSound(game: Game, signals: Signals) {
       source.buffer = buffer;
       source.loop = true;
       gain.gain.setValueAtTime(0,context.currentTime);
-      gain.gain.linearRampToValueAtTime(.42,context.currentTime + .28);
+      gain.gain.linearRampToValueAtTime(.20,context.currentTime + .28);
       source.connect(gain).connect(context.destination);
       source.start();
     })().catch(() => undefined);

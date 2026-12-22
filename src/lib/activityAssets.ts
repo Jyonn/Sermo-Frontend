@@ -4,10 +4,11 @@ import { activityAsset } from "./activityAsset";
 import { activityPage, versionActivityImage } from "./activityPage";
 import { activityPresentation } from "./activityPresentation";
 import { isTabletopGame } from "./tabletop";
+import { gameMusicUrl } from "./gameSpeech";
 
 const activityMediaOrigin = "https://api.sermo.jyonn.space";
 const immutableMedia = /^\/resources\/assets\/\d+\/[a-z0-9-]+\/[a-f0-9]{64}\/?$/;
-const localMedia = /^\/(?:assets\/)?activity\/.+\.(?:webp|png|jpe?g|avif|svg|m4a|mp3|ogg|woff2)$/i;
+const localMedia = /^\/(?:assets\/)?activity\/.+\.(?:webp|png|jpe?g|avif|svg|m4a|mp3|ogg|wav|woff2)$/i;
 const warm = new Map<string, number>();
 
 function warmableAsset(value: string, origin: string) {
@@ -21,8 +22,7 @@ function gameAssets(theme: string) {
   if (!isTabletopGame(theme) && theme !== "number_duel") return [];
   const game = theme === "number_duel" ? "duel" : theme;
   return [
-    `/activity/game-audio/${game}.m4a`,
-    ...(theme === "number_duel" ? [] : [`/activity/game-audio/${game}-table.m4a`]),
+    gameMusicUrl(game),
     "/activity/table-art/round-results.webp", "/activity/table-art/table-moments.webp", "/activity/table-art/table-reactions.webp",
   ];
 }

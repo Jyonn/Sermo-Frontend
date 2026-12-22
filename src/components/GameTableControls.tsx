@@ -4,7 +4,8 @@ import {useLocation} from 'react-router-dom';
 import {GAME_NAVIGATION_EVENT, guardGameHistory} from '../lib/gameNavigation';
 import {useI18n} from '../lib/language';
 import type {useGameQuickVoice} from '../lib/useGameQuickVoice';
-import {useRoomVoicePlayback} from '../lib/useRoomVoicePlayback';
+import {useGameSpeech} from '../lib/useGameSpeech';
+import {gameMusicUrl} from '../lib/gameSpeech';
 import {gameAudioEnabled, setGameAudioEnabled, type useGameTableSound} from '../lib/useGameTableSound';
 import './GameTableControls.css';
 
@@ -107,7 +108,7 @@ export function GameSeatClock({seconds}: {seconds: number | null}) {
 
 type Game = 'landlord' | FourPlayerGame | 'duel';
 type Cue = 'bid' | 'double' | 'play' | 'blocked' | 'discard' | 'claim' | 'guess' | 'secret';
-const assetRoot = '/activity/game-audio';
+const NO_VOICE_MESSAGES: ReturnType<typeof useGameQuickVoice>['messages'] = [];
 export function GameTableTools({game, active, cue, token, quickVoice, roomSound}: {
   game: Game; active: boolean; cue: Cue | null; token?: string | number;
   quickVoice: ReturnType<typeof useGameQuickVoice>;
@@ -120,22 +121,18 @@ export function GameTableTools({game, active, cue, token, quickVoice, roomSound}
   const externalMusic = Boolean(roomSound);
   const musicLabel = t(roomSound?.needsActivation ? 'game.startSound' : 'game.music');
   const background = useRef<HTMLAudioElement>();
-  const prompt = useRef<HTMLAudioElement>();
-  const last = useRef('');
   const cueKey = active && cue ? `${token}:${cue}` : '';
-  const voiceLanguage = language.startsWith('zh') ? 'zh' : 'en';
-  const src = cue ? `${assetRoot}/${voiceLanguage}-${cue}.m4a` : null;
-  const interruptQuickVoice = useRoomVoicePlayback(quickVoice.room, voice && quickVoice.enabled, voiceLanguage,
-    quickVoice.messages, prompt);
-  const interrupt = useRef(interruptQuickVoice);
-  interrupt.current = interruptQuickVoice;
+  useGameSpeech(quickVoice.room, voice && active, language,
+    quickVoice.enabled ? quickVoice.messages : NO_VOICE_MESSAGES,
+    phrase => t(`game.quickVoice.${phrase}`),
+    cue && cueKey ? {key: cueKey, text: t(`game.cue.${cue}`)} : undefined);
 
   useEffect(() => {
     if (!active || !music || externalMusic) return;
-    const audio = new Audio(`${assetRoot}/${game === 'relay' ? 'shuangkou' : game === 'holdem' ? 'landlord' : game}.m4a`);
+    const audio = new Audio(gameMusicUrl(game));
     background.current = audio;
     audio.loop = true;
-    audio.volume = .23;
+    audio.volume = .20;
     const resume = () => {
       if (document.hidden) audio.pause();
       else void audio.play().catch(() => undefined);
@@ -155,40 +152,6 @@ export function GameTableTools({game, active, cue, token, quickVoice, roomSound}
     };
   }, [active,game,music,externalMusic]);
 
-  useEffect(() => {
-    if (!voice || !cueKey || !src || last.current === cueKey) return;
-    const audio = new Audio(src);
-    prompt.current = audio;
-    audio.volume = .83;
-    let alive = true;
-    let starting = false;
-    const play = () => {
-      if (document.hidden) {audio.pause(); return;}
-      if (starting || last.current === cueKey) return;
-      starting = true;
-      void audio.play().then(() => {
-        if (!alive) return;
-        interrupt.current();
-        last.current = cueKey;
-      })
-        .catch(() => undefined).finally(() => {starting = false;});
-    };
-    play();
-    window.addEventListener('pointerup',play,true);
-    window.addEventListener('keydown',play,true);
-    document.addEventListener('visibilitychange',play);
-    return () => {
-      alive = false;
-      window.removeEventListener('pointerup',play,true);
-      window.removeEventListener('keydown',play,true);
-      document.removeEventListener('visibilitychange',play);
-      audio.pause();
-      audio.removeAttribute('src');
-      audio.load();
-      prompt.current = undefined;
-    };
-  }, [cueKey,src,voice]);
-
   function toggle(key: 'music' | 'voice', value: boolean) {
     if (key === 'music' && roomSound) {roomSound.toggle(); return;}
     setGameAudioEnabled(key,value);
@@ -196,7 +159,6 @@ export function GameTableTools({game, active, cue, token, quickVoice, roomSound}
       if (!value) background.current?.pause();
       setMusic(value);
     } else {
-      if (!value) prompt.current?.pause();
       setVoice(value);
     }
   }
