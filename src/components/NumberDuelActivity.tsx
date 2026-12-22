@@ -72,7 +72,7 @@ function DuelRoundHistory({match, t}: {match: DuelMatch; t: DuelTranslate}) {
   return <section className="duel-round-history" aria-label={t('duel.roundHistory')}>
     <h3>{t('duel.roundHistory')}</h3>
     {completedRounds <= 0 ? <p className="duel-empty">{t('duel.noRounds')}</p> : <>
-      <div className="duel-history-label"><span>#</span><span>{t('duel.you')}</span><span>{match.opponent?.name}</span></div>
+      <div className="duel-history-label"><span>#</span><span>{t('duel.you')}</span><span>{match.opponent?.name}{match.opponent?.other_space && ` · ${t('game.otherSpace')}`}</span></div>
       <div className="duel-history-scroll" tabIndex={0}>
         {Array.from({length: completedRounds}, (_, index) => completedRounds - index).map(round => <div className="duel-history-row" key={round}>
           <small>{String(round).padStart(2, '0')}</small>
@@ -297,7 +297,7 @@ export function NumberDuelActivity({activity, roomCode, shareRequest = 0, exitHa
           <div className={`duel-seat game-seat is-peer${peerTurn ? ' is-turn' : ''}`}>
             <GameQuickVoiceCaption message={quickVoice.messageFor(match.opponent?.user_id)} />
             <UserAvatar className="duel-player-avatar" name={match.opponent?.name ?? '?'} uri={match.opponent?.avatar_uri} cacheKey={match.opponent?.avatar_cache_key} />
-            <div><strong>{match.opponent?.name ?? t('duel.waitingPeer')}</strong><small>{peerSummary}</small></div>
+            <div><strong>{match.opponent?.name ?? t('duel.waitingPeer')}</strong><small>{match.opponent?.other_space && `${t('game.otherSpace')} · `}{peerSummary}</small></div>
             <GameSeatClock seconds={peerTurn ? seconds : null} />
           </div>
         </div>
@@ -357,7 +357,7 @@ export function NumberDuelActivity({activity, roomCode, shareRequest = 0, exitHa
     <BottomSheet open={sheet === "history"} className="game-table-panel" onClose={() => setSheet(null)} title={t('duel.history')}>
       <div className="duel-panel">
         {error ? <p className="duel-error" role="alert">{error}</p> : null}
-        {sheet === "history" ? lobby?.history.length ? <div className="duel-records">{lobby.history.map((row) => <button key={row.id} type="button" onClick={() => showMatch(row.code)}><span>{row.opponent || t("duel.waitingPeer")}<small>{date(row.finished_at)}</small></span><b>{t(row.reason === "normal" || (row.reason === "forfeit" && row.outcome !== "draw") ? `duel.outcome.${row.outcome}` : "duel.cancelled")}</b><span className="material-symbols-outlined" aria-hidden="true">chevron_right</span></button>)}</div> : <p className="duel-empty">{t("duel.noHistory")}</p> : null}
+        {sheet === "history" ? lobby?.history.length ? <div className="duel-records">{lobby.history.map((row) => <button key={row.id} type="button" onClick={() => showMatch(row.code)}><span>{row.opponent || t("duel.waitingPeer")}<small>{row.other_space && `${t('game.otherSpace')} · `}{date(row.finished_at)}</small></span><b>{t(row.reason === "normal" || (row.reason === "forfeit" && row.outcome !== "draw") ? `duel.outcome.${row.outcome}` : "duel.cancelled")}</b><span className="material-symbols-outlined" aria-hidden="true">chevron_right</span></button>)}</div> : <p className="duel-empty">{t("duel.noHistory")}</p> : null}
       </div>
     </BottomSheet>
     <BottomSheet open={sheet === "rules"} className="game-table-panel" onClose={() => setSheet(null)} title={t("duel.rules")}><DuelRuleGuide /><ol className="duel-rule-list">{[1, 2, 3, 4, 5, 6].map((index) => <li key={index}>{t(`duel.rule${index}`)}</li>)}</ol></BottomSheet>

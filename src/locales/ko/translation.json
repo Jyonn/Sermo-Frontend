@@ -1,4 +1,8 @@
 {
+  "game.otherSpace": "다른 공간",
+  "game.roomCode": "방 코드",
+  "game.copyRoomCode": "방 코드 복사",
+  "game.roomCodeCopied": "방 코드를 복사했습니다",
   "pocklo.shortName": "Pocklo",
   "pocklo.pickerSummary": "파일, 폴더 또는 링크 선택",
   "club.players": "{{count}}인",

@@ -54,7 +54,7 @@ function Seat({table, position, self = false, side, seconds, quickVoice}: {
     <GameSeatClock seconds={active && !self ? seconds : null} />
     <div className="landlord-seat-copy">
       <b>{self ? t('common.you') : seat.member.name}{position === table.host && <i className="landlord-host-mark" title={t('landlord.host')} aria-label={t('landlord.host')}>{icon('key')}</i>}</b>
-      <small>{[label, table.status === 'playing' && t('landlord.cardCount', {count: seat.remaining}), seat.trustee && t('landlord.trustee')].filter(Boolean).join(' · ')}</small>
+      <small>{[seat.member.other_space && t('game.otherSpace'), label, table.status === 'playing' && t('landlord.cardCount', {count: seat.remaining}), seat.trustee && t('landlord.trustee')].filter(Boolean).join(' · ')}</small>
     </div>
     {seat.doubled && ['doubling', 'playing'].includes(table.status) && <span className="landlord-passed" aria-label={t('landlord.double')}>×2</span>}
     {table.status === 'playing' && !active && move && !move.cards.length && <span className="landlord-passed">{t('landlord.pass')}</span>}
@@ -340,7 +340,7 @@ export function LandlordActivity({activity, exitHandler, onMinimize, headerTarge
       onExitRoom={onExitRoom} onMinimize={onMinimize} onShare={canShareRoom ? () => setShareOpen(true) : undefined}
       room={{activityKey:activity.key, code:table.code, game:'landlord', title:activity.title,
         titleEn:activity.title_en, status:cardTableStatus(table)}} />}
-    {table && canShareRoom && <ChatSharePicker open={shareOpen} title={t('landlord.chooseChat')} onClose={() => setShareOpen(false)}
+    {table && canShareRoom && <ChatSharePicker open={shareOpen} title={t('landlord.chooseChat')} roomCode={table.code} onClose={() => setShareOpen(false)}
       sendToChat={(chatId, clientId) => api.sendMessage(chatId, 11, JSON.stringify({kind:'landlord_room', activity_key:activity.key,
         room_code:table.code, title}), undefined, clientId)} />}
   </section>;

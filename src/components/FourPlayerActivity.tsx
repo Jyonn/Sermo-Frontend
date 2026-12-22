@@ -68,7 +68,7 @@ function TableSeat({table, position, game, side, seconds, quickVoice}: {
       <UserAvatar className="four-player-avatar" name={seat.member.name} uri={seat.member.avatar_uri} />
     </GameSeatReaction>
     <div className="table-player-copy"><strong>{self ? t('common.you') : seat.member.name}{position === table.host && <small title={t('landlord.host')}>{icon('key')}</small>}</strong>
-      <span>{role && `${role} · `}{status}</span></div>
+      <span>{seat.member.other_space && `${t('game.otherSpace')} · `}{role && `${role} · `}{status}</span></div>
     {table.status === 'playing' && board && 'passed' in board && board.passed.includes(position) &&
       <span className="landlord-passed">{t('landlord.pass')}</span>}
     {table.status === 'finished' && seat.score !== null && <b className={`game-seat-score${board?.winners.includes(position) ? ' is-victor' : ''}`}>{seat.score > 0 ? '+' : ''}{seat.score}</b>}
@@ -375,7 +375,7 @@ export function FourPlayerActivity({activity, game, exitHandler, onMinimize, hea
       onExitRoom={onExitRoom} onMinimize={onMinimize} onShare={canShare ? () => setPanel('share') : undefined}
       room={{activityKey:activity.key, code:table.code, game, title:activity.title,
         titleEn:activity.title_en, status:cardTableStatus(table)}} />}
-    {table && canShare && <ChatSharePicker open={panel === 'share'} title={t('landlord.chooseChat')} onClose={() => setPanel(null)}
+    {table && canShare && <ChatSharePicker open={panel === 'share'} title={t('landlord.chooseChat')} roomCode={table.code} onClose={() => setPanel(null)}
       sendToChat={(chatId,clientId) => api.sendMessage(chatId, 11, JSON.stringify({kind:'table_room', activity_key:activity.key, room_code:table.code, title}), undefined, clientId)} />}
   </section>;
 }

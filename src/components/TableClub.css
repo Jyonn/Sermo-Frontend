@@ -418,3 +418,6 @@
   .table-turn::before,.table-turn::after { display: none; }
   .four-player-controls > .is-south .table-player-copy > span { font-size: .67rem; }
 }
+
+.table-join-code { display:flex; gap:8px; align-items:center; margin:12px 0; }
+.table-join-code input { flex:1; min-width:0; border:1px solid currentColor; border-radius:8px; padding:10px 12px; background:transparent; color:inherit; font:inherit; }

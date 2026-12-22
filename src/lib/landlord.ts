@@ -8,6 +8,7 @@ export interface LandlordMember {
   user_id: number;
   name: string;
   avatar_uri?: string;
+  other_space?: boolean;
 }
 
 export interface LandlordTableView {

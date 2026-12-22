@@ -6,10 +6,11 @@ import {showToast} from '../lib/toast';
 import type {ChatDTO} from '../types';
 import {ChatTargetPicker} from './ChatTargetPicker';
 
-export function ChatSharePicker({open, title, onClose, sendToChat}: {
+export function ChatSharePicker({open, title, onClose, sendToChat, roomCode}: {
   open: boolean;
   title: string;
   onClose: () => void;
+  roomCode?: string;
   sendToChat: (chatId: number, clientId: string) => Promise<unknown>;
 }) {
   const {t} = useI18n();
@@ -62,5 +63,6 @@ export function ChatSharePicker({open, title, onClose, sendToChat}: {
       groupMembers: chat.group ? chat.members.map(member => ({name: member.name, uri: member.avatar_uri})) : undefined,
     };
   })} loading={loading} busy={busy !== null} busyTargetId={busy} emptyTitle={t('square.noChatsToShare')}
+    beforeList={roomCode && <div className="table-join-code"><input aria-label={t('game.roomCode')} value={roomCode} readOnly onFocus={event => event.target.select()} /><button type="button" className="landlord-secondary" onClick={() => navigator.clipboard.writeText(roomCode).then(() => showToast(t('game.roomCodeCopied'))).catch(() => showToast(t('game.roomCode'), 'error'))}>{t('game.copyRoomCode')}</button></div>}
     onClose={() => {if (!sending.current) onClose();}} onSubmit={send} />;
 }

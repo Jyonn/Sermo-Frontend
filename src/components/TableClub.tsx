@@ -1,3 +1,4 @@
+import {useState} from 'react';
 import {useI18n, type TranslationKey} from '../lib/language';
 import type {ActivityCampaignDTO} from '../types';
 import {LANDLORD_ART, type LandlordLobby} from '../lib/landlord';
@@ -27,6 +28,7 @@ export function TableLobby({game, activity, title, lobby, failed, busy, retry, c
 }) {
   const {t} = useI18n();
   const landlord = game === 'landlord';
+  const [roomCode,setRoomCode] = useState('');
   const total = landlord ? 3 : game === 'relay' || game === 'holdem' ? 6 : 4;
   const canPlay = activity.active && activity.verified;
   return <div className="table-lobby">
@@ -50,6 +52,10 @@ export function TableLobby({game, activity, title, lobby, failed, busy, retry, c
         <button className="landlord-primary table-create" disabled={busy} type="button" onClick={create}>
           {icon('add_circle')}{t('landlord.create')}{icon('arrow_forward')}
         </button>
+        <form className="table-join-code" onSubmit={event => {event.preventDefault(); if (!busy && /^[2-9A-HJ-NP-Z]{8}$/.test(roomCode)) join(roomCode);}}>
+          <input aria-label={t('game.roomCode')} placeholder={t('game.roomCode')} value={roomCode} maxLength={8} autoCapitalize="characters" autoComplete="off" onChange={event => setRoomCode(event.target.value.toUpperCase().replace(/[^2-9A-HJ-NP-Z]/g,''))} />
+          <button className="landlord-secondary" type="submit" disabled={busy || !/^[2-9A-HJ-NP-Z]{8}$/.test(roomCode)}>{t('landlord.join')}</button>
+        </form>
         <h3>{t('landlord.openTables')}{lobby && !failed && <span>{lobby.rooms.length}</span>}</h3>
         <div className="table-room-list">
           {failed ? <p role="alert">{t('landlord.lobbyFailed')} <button type="button" className="landlord-text-button" onClick={retry}>{t('common.retry')}</button></p>

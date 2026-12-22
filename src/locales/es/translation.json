@@ -1,4 +1,8 @@
 {
+  "game.otherSpace": "Otro espacio",
+  "game.roomCode": "Código de sala",
+  "game.copyRoomCode": "Copiar código",
+  "game.roomCodeCopied": "Código copiado",
   "pocklo.shortName": "Pocklo",
   "pocklo.pickerSummary": "Elige un archivo, una carpeta o un enlace",
   "club.players": "{{count}} jugadores",
