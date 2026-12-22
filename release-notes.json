@@ -1,21 +1,19 @@
 {
-  "id": "2026.12.22.3",
+  "id": "2026.12.22.4",
   "publishedAt": "2026-12-22",
   "locales": {
     "zh-CN": {
-      "title": "游戏房间，跨空间一起玩",
+      "title": "跨空间牌桌，直接入座",
       "items": [
-        "六款游戏支持通过房间码跨空间组队，外部玩家仅标注「来自其他空间」，不显示空间名称。",
-        "每款游戏都有专属快捷消息，语音优先使用设备上的自然音色。",
-        "六款游戏换上各自的原创背景音乐，音效与语音仍可独立关闭。"
+        "在等待开局的列表里就能加入其他空间的牌桌，不用再输入房间码。",
+        "入座失败时会刷新牌桌列表，同一身份重复入座也有明确提示。"
       ]
     },
     "en": {
-      "title": "Play together across spaces",
+      "title": "Join games across spaces in one tap",
       "items": [
-        "Join all six games across spaces with a room code. Guests are marked as from another space without revealing its name.",
-        "Enjoy game-specific quick messages and natural device voices when available.",
-        "Each game has a new original soundtrack with separate audio controls."
+        "Join waiting tables in other spaces directly from the lobby without a room code.",
+        "The lobby refreshes after a failed join and explains when another account with the same verified identity is seated."
       ]
     }
   }

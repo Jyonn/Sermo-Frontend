@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {ActivityLoadingState} from './ActivityLoadingState';
 import {ActivityTitle} from './ActivityCampaignCard';
+import {WaitingTables} from './WaitingTables';
 import { api, ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { useI18n, type TranslationKey } from "../lib/language";
@@ -119,6 +120,7 @@ export function NumberDuelActivity({activity, roomCode, shareRequest = 0, exitHa
 
   function failure(cause: unknown) {
     const name = cause instanceof ApiError ? cause.identifier.split(/[@.]/).pop()?.toLowerCase() : "";
+    if (name === 'identity') return t('game.samePlayer');
     const known = ["invalid", "closed", "forbidden", "account", "busy", "locked", "tier", "funds"];
     return t(known.includes(name ?? "") ? `duel.error.${name}` : "duel.error.network");
   }
@@ -178,10 +180,16 @@ export function NumberDuelActivity({activity, roomCode, shareRequest = 0, exitHa
       setNow(Date.now() / 1000 + clockOffset.current);
       setLobby((current) => current ? { ...current, match: data } : current);
       setSheet(null);
-      if (action === "create") { showMatch(data.code); return true; }
+      if (action === "create" || (action === "join" && !roomCode)) { showMatch(data.code); return true; }
       await refresh();
       return true;
-    } catch (cause) { if (alive.current) setError(failure(cause)); return false; }
+    } catch (cause) {
+      if (alive.current) {
+        setError(failure(cause));
+        if (action === 'join') void refresh();
+      }
+      return false;
+    }
     finally { mutation.current = false; if (alive.current) setBusy(false); }
   }
   function invitationUrl() {
@@ -276,7 +284,8 @@ export function NumberDuelActivity({activity, roomCode, shareRequest = 0, exitHa
           <button className="button" disabled={busy || !canEnter} type="button" onClick={() => match ? showMatch(match.code) : void act('create')}>
             {t(match ? 'duel.resumeRoom' : 'duel.createTitle')}<span className="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
           </button>
-          <p className="duel-join-invite-hint">{t('duel.joinViaInvite')}</p>
+          {!match && canEnter && <WaitingTables rooms={lobby.rooms ?? []} total={2} busy={busy}
+            join={code => void act('join', {code})} retry={() => void refresh()} />}
         </div>
       </section>
     </div> : !match ? <section className="duel-room-entry">

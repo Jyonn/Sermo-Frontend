@@ -375,7 +375,7 @@ export function FourPlayerActivity({activity, game, exitHandler, onMinimize, hea
       onExitRoom={onExitRoom} onMinimize={onMinimize} onShare={canShare ? () => setPanel('share') : undefined}
       room={{activityKey:activity.key, code:table.code, game, title:activity.title,
         titleEn:activity.title_en, status:cardTableStatus(table)}} />}
-    {table && canShare && <ChatSharePicker open={panel === 'share'} title={t('landlord.chooseChat')} roomCode={table.code} onClose={() => setPanel(null)}
+    {table && canShare && <ChatSharePicker open={panel === 'share'} title={t('landlord.chooseChat')} onClose={() => setPanel(null)}
       sendToChat={(chatId,clientId) => api.sendMessage(chatId, 11, JSON.stringify({kind:'table_room', activity_key:activity.key, room_code:table.code, title}), undefined, clientId)} />}
   </section>;
 }

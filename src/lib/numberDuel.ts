@@ -1,4 +1,5 @@
 import type {RoomVoiceSnapshot} from './gameQuickVoice';
+import type {LandlordMember} from './landlord';
 
 export interface DuelMatch {
   quick_voice?: RoomVoiceSnapshot;
@@ -12,6 +13,7 @@ export interface DuelMatch {
   outcome: "win" | "loss" | "draw" | null; reason: string; points: number; reward_reason: string;
 }
 export interface DuelLobby {
+  rooms?: Array<{code: string; host: LandlordMember; count: number}>;
   room?: DuelRoomSummary | null; current_code?: string | null;
   active: boolean; eligible: boolean; ends_at: number | null; server_time: number;
   daily: { matches: number; points: number; match_limit: number };

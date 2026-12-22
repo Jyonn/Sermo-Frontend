@@ -64,6 +64,7 @@ function Seat({table, position, self = false, side, seconds, quickVoice}: {
 
 const actionErrors: Record<string, TranslationKey> = {
   CLOSED: 'landlord.closed', ACCOUNT: 'landlord.verifiedOnly', TABLE: 'landlord.tableUnavailable',
+  IDENTITY: 'game.samePlayer',
   BUSY: 'landlord.alreadySeated', TURN: 'landlord.waitTurn', CARDS: 'landlord.invalidPlay', INVALID: 'landlord.actionFailed',
 };
 
@@ -167,6 +168,7 @@ export function LandlordActivity({activity, exitHandler, onMinimize, headerTarge
       if (request.signal.aborted) return false;
       const key = error instanceof ApiError ? actionErrors[error.identifier.split('@').pop() ?? ''] : undefined;
       showToast(t(key ?? 'landlord.actionFailed'), 'error');
+      if (action.action === 'join') setAttempt(value => value + 1);
       return false;
     } finally {
       if (actionRequest.current === request) {
@@ -340,7 +342,7 @@ export function LandlordActivity({activity, exitHandler, onMinimize, headerTarge
       onExitRoom={onExitRoom} onMinimize={onMinimize} onShare={canShareRoom ? () => setShareOpen(true) : undefined}
       room={{activityKey:activity.key, code:table.code, game:'landlord', title:activity.title,
         titleEn:activity.title_en, status:cardTableStatus(table)}} />}
-    {table && canShareRoom && <ChatSharePicker open={shareOpen} title={t('landlord.chooseChat')} roomCode={table.code} onClose={() => setShareOpen(false)}
+    {table && canShareRoom && <ChatSharePicker open={shareOpen} title={t('landlord.chooseChat')} onClose={() => setShareOpen(false)}
       sendToChat={(chatId, clientId) => api.sendMessage(chatId, 11, JSON.stringify({kind:'landlord_room', activity_key:activity.key,
         room_code:table.code, title}), undefined, clientId)} />}
   </section>;

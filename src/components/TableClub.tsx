@@ -1,25 +1,15 @@
-import {useState} from 'react';
-import {useI18n, type TranslationKey} from '../lib/language';
+import {useI18n} from '../lib/language';
 import type {ActivityCampaignDTO} from '../types';
 import {LANDLORD_ART, type LandlordLobby} from '../lib/landlord';
-import type {FourPlayerGame, FourPlayerLobby, FourPlayerMode} from '../lib/tabletop';
+import type {FourPlayerGame, FourPlayerLobby} from '../lib/tabletop';
 import {ActivityTitle} from './ActivityCampaignCard';
-import {UserAvatar} from './UserAvatar';
+import {Places, WaitingTables} from './WaitingTables';
 import {PlayingCard} from './PlayingCards';
 import {MahjongTile} from './MahjongTile';
 import {RelayCard} from './RelayTable';
-import './TableClub.css';
+export {MODE_NAMES} from './WaitingTables';
 
-export const MODE_NAMES: Record<FourPlayerMode,TranslationKey> = {
-  holdem:'holdem.mode',
-  classic:'tabletop.classicShuangkou', firefight:'tabletop.firefight', standard:'tabletop.standard', relay:'relay.mode', single:'relay.single',
-};
 const icon = (name: string) => <span aria-hidden="true" className="material-symbols-outlined">{name}</span>;
-
-function Places({count,total}: {count:number;total:number}) {
-  return <span className="table-places" aria-hidden="true">{Array.from({length:total},(_,i) =>
-    <i key={i} className={i<count ? 'is-taken' : undefined} />)}</span>;
-}
 
 export function TableLobby({game, activity, title, lobby, failed, busy, retry, create, join, rules, ranking}: {
   game: 'landlord' | FourPlayerGame; activity: ActivityCampaignDTO; title: string;
@@ -28,7 +18,6 @@ export function TableLobby({game, activity, title, lobby, failed, busy, retry, c
 }) {
   const {t} = useI18n();
   const landlord = game === 'landlord';
-  const [roomCode,setRoomCode] = useState('');
   const total = landlord ? 3 : game === 'relay' || game === 'holdem' ? 6 : 4;
   const canPlay = activity.active && activity.verified;
   return <div className="table-lobby">
@@ -52,23 +41,7 @@ export function TableLobby({game, activity, title, lobby, failed, busy, retry, c
         <button className="landlord-primary table-create" disabled={busy} type="button" onClick={create}>
           {icon('add_circle')}{t('landlord.create')}{icon('arrow_forward')}
         </button>
-        <form className="table-join-code" onSubmit={event => {event.preventDefault(); if (!busy && /^[2-9A-HJ-NP-Z]{8}$/.test(roomCode)) join(roomCode);}}>
-          <input aria-label={t('game.roomCode')} placeholder={t('game.roomCode')} value={roomCode} maxLength={8} autoCapitalize="characters" autoComplete="off" onChange={event => setRoomCode(event.target.value.toUpperCase().replace(/[^2-9A-HJ-NP-Z]/g,''))} />
-          <button className="landlord-secondary" type="submit" disabled={busy || !/^[2-9A-HJ-NP-Z]{8}$/.test(roomCode)}>{t('landlord.join')}</button>
-        </form>
-        <h3>{t('landlord.openTables')}{lobby && !failed && <span>{lobby.rooms.length}</span>}</h3>
-        <div className="table-room-list">
-          {failed ? <p role="alert">{t('landlord.lobbyFailed')} <button type="button" className="landlord-text-button" onClick={retry}>{t('common.retry')}</button></p>
-            : !lobby ? <p role="status">{t('common.loading')}</p>
-            : lobby.rooms.length ? <ul>{lobby.rooms.map(room => <li key={room.code}>
-              <UserAvatar className="table-room-avatar" name={room.host.name} uri={room.host.avatar_uri} />
-              <div><b>{t('landlord.hostTable',{name:room.host.name})}</b>
-                <small><Places count={room.count} total={total} />{!landlord && 'mode' in room && <span>{t(MODE_NAMES[room.mode])} · </span>}
-                  {t(landlord ? 'landlord.seated' : total === 6 ? 'relay.seated' : 'tabletop.seated',{count:room.count})}</small>
-              </div>
-              <button className="landlord-secondary" type="button" disabled={busy} onClick={() => join(room.code)}>{t('landlord.join')}{icon('chevron_right')}</button>
-            </li>)}</ul> : <p className="table-empty">{icon('chair')}{t('landlord.noTables')}</p>}
-        </div>
+        <WaitingTables rooms={lobby?.rooms} total={total} failed={failed} busy={busy} join={join} retry={retry} />
       </> : <p>{t(activity.active ? 'landlord.verifiedOnly' : 'landlord.closed')}</p>}
     </div>
   </div>;

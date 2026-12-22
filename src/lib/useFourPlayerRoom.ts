@@ -7,6 +7,7 @@ import type {FourPlayerAction, FourPlayerLobby, FourPlayerTable, GameMove} from 
 
 const errors: Record<string, TranslationKey> = {
   ACCOUNT:'landlord.verifiedOnly', TABLE:'landlord.tableUnavailable', BUSY:'landlord.alreadySeated',
+  IDENTITY:'game.samePlayer',
   TURN:'landlord.waitTurn', CARDS:'tabletop.illegalMove', INVALID:'landlord.actionFailed', CLOSED:'landlord.closed',
 };
 
@@ -95,6 +96,7 @@ export function useFourPlayerRoom(key: string, enabled: boolean, invitation: str
       if (!request.signal.aborted) {
         const identifier = cause instanceof ApiError ? cause.identifier.split('@').pop() ?? '' : '';
         showToast(t(errors[identifier] ?? 'landlord.actionFailed'), 'error');
+        if (action.action === 'join') retry();
       }
       return false;
     } finally {
