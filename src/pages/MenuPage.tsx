@@ -84,6 +84,7 @@ import { FeatureDiscoveryMarker, useFeatureDiscovery } from "../lib/featureDisco
 import {CallShortcutDiscoveryMarker,useCallShortcutDiscovery} from '../lib/callShortcutDiscovery';
 import { getWebReminderPreferences, mapWebReminderPreferences, setWebReminderPreferences, type WebReminderPreferences } from "../lib/webReminderPreferences";
 import { getGestureLockScope } from "../lib/gestureLock";
+import { LoginDevicesDrawer } from "../components/LoginDevicesDrawer";
 import { useGestureLockAfterMinutes } from "../lib/useGestureLockAfterMinutes";
 import { HeaderSyncIndicator } from "../components/HeaderSyncIndicator";
 import { ForwardArrowIcon } from "../components/ForwardArrowIcon";
@@ -489,6 +490,7 @@ export default function MenuPage() {
   const [avatarSaving, setAvatarSaving] = useState(false);
   const [basicDrawerOpen, setBasicDrawerOpen] = useState(false);
   const [securityDrawerOpen, setSecurityDrawerOpen] = useState(false);
+  const [devicesOpen, setDevicesOpen] = useState(false);
   const [permissionQuotasOpen, setPermissionQuotasOpen] = useState(false);
   const [developerDrawerOpen, setDeveloperDrawerOpen] = useState(false);
   const chatDiagnostics = useSyncExternalStore(subscribeChatLayoutDiagnostics, getChatLayoutDiagnostics, getChatLayoutDiagnostics);
@@ -3133,6 +3135,7 @@ export default function MenuPage() {
         <div className="detail-list account-security-sections">
           <SettingGroup>
             <SettingRow onClick={() => setPasswordSheetOpen(true)} title={hasPassword ? t("password.change") : t("password.setup")} />
+            <SettingRow title={t("devices.title")} onClick={() => setDevicesOpen(true)} />
             <SettingRow
               value={gestureEnabled ? t("gesture.lockAfter", { count: gestureLockAfterMinutes }) : t("common.notEnabled")}
               onClick={() => setGestureSheetOpen(true)}
@@ -3177,6 +3180,9 @@ export default function MenuPage() {
           </SettingGroup>
         </div>
       </SideDrawer>
+
+      {session && <LoginDevicesDrawer key={session.user.user_id} scope={`${session.user.space_id}:${session.user.user_id}`}
+        open={devicesOpen} onOpen={() => setDevicesOpen(true)} onClose={() => setDevicesOpen(false)} />}
 
       {canOpenDiagnostics && <SideDrawer historyKey="developer-tools" onRouteOpen={() => setDeveloperDrawerOpen(true)} onClose={() => setDeveloperDrawerOpen(false)}
         open={developerDrawerOpen} title={t("diagnostics.developerTools")} showTitle>

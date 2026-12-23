@@ -1,21 +1,17 @@
 {
-  "id": "2026.12.23.1",
+  "id": "2026.12.23.2",
   "publishedAt": "2026-12-23",
   "locales": {
     "zh-CN": {
-      "title": "看牌例，学玩法",
+      "title": "管理登录设备",
       "items": [
-        "在单轨和双轨玩法中点选手牌，试试哪些牌能接、什么时候能搭桥或出 +4。",
-        "德州扑克新增逐轮发牌演示、九种牌型图鉴和主池、边池分配示例。",
-        "试试斗地主接牌与加倍、双扣两种模式、麻将听牌和数字交锋猜数，看看每一步的结果。"
+        "在「账号与安全」查看当前和其他登录设备，确认后可单独移除不再使用的登录。"
       ]
     },
     "en": {
-      "title": "Learn with playable examples",
+      "title": "Manage signed-in devices",
       "items": [
-        "Try cards in both track modes to learn matches, bridges and when you can play +4.",
-        "Explore a Hold’em deal street by street, compare nine hand ranks and see how side pots work.",
-        "Practice Dou Dizhu plays and doubles, compare Shuangkou modes, complete a Mahjong hand and try Number Duel guesses."
+        "See your devices in Account & Security and sign out sessions you no longer use."
       ]
     }
   }

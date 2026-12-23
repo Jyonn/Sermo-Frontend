@@ -499,6 +499,15 @@ async function requestChronelleChatWrite<T>(path: string, body: unknown, expecte
   return result;
 }
 
+export interface LoginDevice {
+  id: string;
+  current: boolean;
+  client: string;
+  site: string;
+  login_at: number | null;
+  verified_at: number;
+}
+
 export const api = {
   issueAnonymousPersona(target: { chat_id: number; rotate?: 1 } | { statement_id: number }, expectedScope: string) {
     return request<import("../types").AnonymousPersonaLease>("/users/me/anonymous-identity", {
@@ -986,6 +995,14 @@ export const api = {
     return withRequestDeadline(8_000, deadline => request<{ chat_date_magic?: ChatDateMagicWindow[] }>(
       "/users/heartbeat", { auth: true, method: "POST", query: { chat_date_magic: 1 }, signal: deadline },
     ), signal);
+  },
+
+  loginDevices(expectedScope: string, signal: AbortSignal) {
+    return request<LoginDevice[]>("/users/me/login-devices", {auth: true, expectedScope, signal, cache: "no-store"});
+  },
+
+  removeLoginDevice(id: string, expectedScope: string) {
+    return request("/users/me/login-devices/" + encodeURIComponent(id), {method: "DELETE", auth: true, expectedScope});
   },
 
   logout(refresh: string, renewalId?: string) {
