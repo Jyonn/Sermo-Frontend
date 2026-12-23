@@ -79,7 +79,6 @@
 :is(.landlord-primary,.landlord-secondary,.landlord-text-button,.table-directory-tools > button):enabled:active { transform: translateY(2px); box-shadow: none; }
 :is(.landlord-primary,.landlord-secondary,.landlord-text-button):disabled { cursor: default; opacity: .48; box-shadow: none; }
 :is(.landlord-primary,.landlord-secondary,.landlord-text-button,.table-directory-tools) .material-symbols-outlined { font-size: 19px; }
-.landlord-rules { display: grid; gap: 13px; margin: 0; padding-inline-start: 20px; color: var(--text-secondary); font-size: .9rem; line-height: 1.65; }
 
 /* Lobby: an illustrated playing-card front and a live seating list. */
 .table-lobby {

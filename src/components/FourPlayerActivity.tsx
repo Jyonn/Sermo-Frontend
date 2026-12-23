@@ -26,7 +26,8 @@ import {SettingsDialog} from './SettingsDialog';
 import {TableModePicker} from './TableModePicker';
 import {UserAvatar} from './UserAvatar';
 import {RelayHand, RelayTracks, RelayActions} from './RelayTable';
-import {HoldemCenter, HoldemActions, HoldemHand, HoldemRules} from './HoldemTable';
+import {HoldemCenter, HoldemActions, HoldemHand} from './HoldemTable';
+import {HoldemRules, RelayRules} from './TableRuleGuides';
 import './FourPlayerActivity.css';
 
 const CARD_MODES: ReadonlyArray<readonly [FourPlayerMode, TranslationKey]> = [['classic',MODE_NAMES.classic], ['firefight',MODE_NAMES.firefight]];
@@ -361,14 +362,8 @@ export function FourPlayerActivity({activity, game, exitHandler, onMinimize, hea
     </div>}
 
     <SettingsDialog open={panel === 'rules'} title={t('landlord.rules')} onClose={() => setPanel(null)}>
-      {game === 'holdem' ? <HoldemRules /> : game === 'relay' ? <ol className="landlord-rules">
-        {(['relay.rulesMatch','relay.rulesSingle','relay.rulesLast','relay.rulesBridge','relay.rulesAction','relay.rulesDraw','relay.rulesScore'] as const).map(key => <li key={key}>{t(key)}</li>)}
-      </ol> : <>
-      {game === 'shuangkou' ? <CardRuleGuide game={cardGame} /> : <MahjongRuleGuide />}
-      <ol className="landlord-rules">{(game === 'shuangkou'
-        ? ['tabletop.ruleTeams','tabletop.ruleClassic','tabletop.ruleFirefight'] : ['tabletop.ruleTiles','tabletop.ruleCalls','tabletop.ruleHu','tabletop.ruleMahjongPoints'])
-        .map(key => <li key={key}>{t(key as TranslationKey)}</li>)}</ol>
-      </>}
+      {game === 'holdem' ? <HoldemRules /> : game === 'relay' ? <RelayRules initialMode={table?.mode === 'relay' ? 'relay' : 'single'} />
+        : game === 'shuangkou' ? <CardRuleGuide game={cardGame} /> : <MahjongRuleGuide />}
     </SettingsDialog>
     <GameLeaderboard activityKey={activity.key} open={panel === 'ranking'} onClose={() => setPanel(null)} />
     {table && state !== 'abandoned' && <GameRoomHeader target={headerTarget} exit={exit} live={competing} busy={busy}

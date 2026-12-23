@@ -14,6 +14,7 @@ import { gameRoomReturnState } from "../lib/gameNavigation";
 import { duelSeconds, validDuelDigits, type DuelLobby, type DuelMatch } from "../lib/numberDuel";
 import type { ActivityCampaignDTO, ChatDTO, UserGrowthDTO } from "../types";
 import { BottomSheet } from "./BottomSheet";
+import { SettingsDialog } from "./SettingsDialog";
 import { GameTableTools, GameSeatClock, useGameExit, type GameExitHandler } from "./GameTableControls";
 import {GameRoomHeader, type GameRoomHeaderTarget} from './GameRoomHeader';
 import {GameQuickVoiceButton, GameQuickVoiceCaption} from './GameQuickVoice';
@@ -369,7 +370,7 @@ export function NumberDuelActivity({activity, roomCode, shareRequest = 0, exitHa
         {sheet === "history" ? lobby?.history.length ? <div className="duel-records">{lobby.history.map((row) => <button key={row.id} type="button" onClick={() => showMatch(row.code)}><span>{row.opponent || t("duel.waitingPeer")}<small>{row.other_space && `${t('game.otherSpace')} · `}{date(row.finished_at)}</small></span><b>{t(row.reason === "normal" || (row.reason === "forfeit" && row.outcome !== "draw") ? `duel.outcome.${row.outcome}` : "duel.cancelled")}</b><span className="material-symbols-outlined" aria-hidden="true">chevron_right</span></button>)}</div> : <p className="duel-empty">{t("duel.noHistory")}</p> : null}
       </div>
     </BottomSheet>
-    <BottomSheet open={sheet === "rules"} className="game-table-panel" onClose={() => setSheet(null)} title={t("duel.rules")}><DuelRuleGuide /><ol className="duel-rule-list">{[1, 2, 3, 4, 5, 6].map((index) => <li key={index}>{t(`duel.rule${index}`)}</li>)}</ol></BottomSheet>
+    <SettingsDialog open={sheet === "rules"} onClose={() => setSheet(null)} title={t("duel.rules")}><DuelRuleGuide /></SettingsDialog>
     <ChatTargetPicker open={sheet === "share"} title={t("duel.shareChat")} emptyTitle={t("duel.noChats")} loading={chats === null} busy={busy} multiple selectedIds={selectedChats} onSelectionChange={setSelectedChats} onClose={() => { if (!busy) setSheet(null); }} onSubmit={share} beforeList={<div className="duel-share"><NumberDuelCard room={lobby?.room} /><button type="button" className="ghost-button" onClick={() => void copyInvite()}>{t("duel.copyLink")}</button>{navigator.share ? <button type="button" className="ghost-button" onClick={() => { void navigator.share({ title: t("duel.title"), url: invitationUrl() }).catch(() => undefined); }}>{t("duel.systemShare")}</button> : null}</div>} targets={[...(chats ?? [])].sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || b.last_chat_at - a.last_chat_at).map((chat) => { const peer = chat.members.find((member) => member.user_id !== session?.user.user_id); return { id: chat.chat_id, title: chat.title || peer?.name || t("chat.group"), preview: chat.last_message?.content || t(chat.group ? "chat.group" : "square.directChat"), time: formatRelativeTime(chat.last_message?.created_at ?? chat.last_chat_at), pinned: Boolean(chat.pinned), avatarUri: peer?.avatar_uri, avatarCacheKey: peer?.avatar_cache_key, avatarFrameStyle: peer?.avatar_frame_style, groupMembers: chat.group ? chat.members.map((member) => ({ name: member.name, uri: member.avatar_uri, cacheKey: member.avatar_cache_key })) : undefined }; })} />
   </div>;
 }

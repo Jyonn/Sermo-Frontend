@@ -12,6 +12,10 @@ function describe(card: number, t: ReturnType<typeof useI18n>['t']) {
   return t(card < 72 ? 'relay.skip' : card < 80 ? 'relay.plus' : card < 84 ? 'relay.prism' : 'relay.four');
 }
 
+export function relayCardLabel(card: number, single: boolean, t: ReturnType<typeof useI18n>['t']) {
+  return (single && card >= 80 ? '' : t(colors[suit(card)]) + ' ') + describe(card,t);
+}
+
 export function RelayCard({card, wild, color}: {card: number; wild?: boolean; color?: number | null}) {
   const mark = wild && color == null ? '✧' : suits[color ?? suit(card)];
   return <span className="relay-card" data-suit={wild && color == null ? 'wild' : color ?? suit(card)} aria-hidden="true">
@@ -94,7 +98,7 @@ export function RelayHand({board, selected, enabled, onSelect}: RelaySelection &
       const bridge = card < 64 && count === 2 && !board.bonus && board.hand.length > 1;
       return <button key={card} type="button" disabled={!enabled || !count} aria-pressed={selected === card}
         data-match={enabled && count > 0 || undefined} data-bridge={enabled && bridge || undefined}
-        aria-label={(board.tracks.length === 1 && card >= 80 ? '' : t(colors[suit(card)]) + ' ') + describe(card,t) + (bridge ? ' · ' + t('relay.bonus') : '')}
+        aria-label={relayCardLabel(card, board.tracks.length === 1, t) + (bridge ? ' · ' + t('relay.bonus') : '')}
         title={describe(card,t)}
         onClick={() => onSelect(card)}>
         <RelayCard card={card} wild={board.tracks.length === 1 && card >= 80} />

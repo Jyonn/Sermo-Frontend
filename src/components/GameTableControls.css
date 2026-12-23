@@ -69,15 +69,8 @@
 .game-rule-examples > div, .game-tile-families > div { display: grid; gap: 5px; padding: 7px; border: 1px solid var(--line-soft); border-radius: 10px; }
 .game-rule-examples > div > div { display: flex; flex-wrap: wrap; gap: 3px; --card-width: 24px; }
 .game-rule-examples b { font-size: .78rem; }
-.game-rule-modes { display: inline-flex; gap: 4px; }
-.game-rule-modes button { padding: 5px 9px; border: 1px solid var(--line-soft); border-radius: 8px; background: var(--surface-2); font-size: .76rem; }
-.game-rule-modes button[aria-pressed='true'] { background: #e6ce9e; color: #32291a; border-color: #b99259; }
 .game-rule-examples .playing-card b, .game-card-ranks .playing-card b { font-size: .76rem; }
 .game-tile-families > div { display: flex; flex-wrap: wrap; align-items: center; }
-.game-duel-example { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px 12px; font-size: .81rem; }
-.game-duel-example > div { display: flex; gap: 5px; }
-.game-duel-example span { display: grid; width: 32px; height: 34px; place-items: center; border: 1px solid var(--line-soft); border-radius: 7px; }
-.game-duel-example .is-exact { color: #193d33; border-color: #61ba9f; background: #b1e9d4; font-weight: 800; }
 
 @media (any-pointer: coarse) and (max-width: 980px) {
   .game-seat-clock { min-width: 22px; height: 21px; padding-inline: 3px; font-size: .66rem; }

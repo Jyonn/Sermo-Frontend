@@ -6,18 +6,10 @@ import {showdownRows} from '../lib/holdemShowdown';
 import {SettingsDialog} from './SettingsDialog';
 import './HoldemTable.css';
 
-const streets = ['holdem.pre','holdem.flop','holdem.turn','holdem.river'] as const;
-const levels = ['holdem.high','holdem.pair','holdem.two','holdem.three','holdem.straight',
-  'holdem.flush','holdem.full','holdem.quads','holdem.straightFlush'] as const;
-const actions = {fold:'holdem.fold',call:'holdem.call',check:'holdem.check',raise:'holdem.raise'} as const;
+import {holdemHands, streets} from '../lib/tableRuleExamples';
 
-export function HoldemRules() {
-  const {t} = useI18n();
-  return <ol className="landlord-rules">
-    <li>{t('holdem.rulesDeal')}</li><li>{t('holdem.rulesBet')}</li>
-    <li>{t('holdem.rulesPots')}</li><li>{t('holdem.rulesShow')}</li><li>{levels.map(k => t(k)).reverse().join(' › ')}</li>
-  </ol>;
-}
+const levels = holdemHands.map(([label]) => label);
+const actions = {fold:'holdem.fold',call:'holdem.call',check:'holdem.check',raise:'holdem.raise'} as const;
 
 function BestFive({row}: {row:HoldemSettlement['showdown'][number]}) {
   return <span className="holdem-five">{row.five.map(card =>

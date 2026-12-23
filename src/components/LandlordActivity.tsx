@@ -335,7 +335,6 @@ export function LandlordActivity({activity, exitHandler, onMinimize, headerTarge
     </div>}
     <SettingsDialog open={dialog === 'rules'} title={t('landlord.rules')} onClose={() => setDialog(null)}>
       <CardRuleGuide game="landlord" />
-      <ol className="landlord-rules">{(['ruleBid','ruleDouble','rulePlay','ruleResult','ruleNoShuffle'] as const).map(key => <li key={key}>{t(`landlord.${key}`)}</li>)}</ol>
     </SettingsDialog>
     <GameLeaderboard activityKey={activity.key} open={dialog === 'ranking'} onClose={() => setDialog(null)} />
     {table && table.status !== 'abandoned' && <GameRoomHeader target={headerTarget} exit={exit} live={live} busy={busy}

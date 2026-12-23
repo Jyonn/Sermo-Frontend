@@ -1,19 +1,21 @@
 {
-  "id": "2026.12.22.4",
-  "publishedAt": "2026-12-22",
+  "id": "2026.12.23.1",
+  "publishedAt": "2026-12-23",
   "locales": {
     "zh-CN": {
-      "title": "跨空间牌桌，直接入座",
+      "title": "看牌例，学玩法",
       "items": [
-        "在等待开局的列表里就能加入其他空间的牌桌，不用再输入房间码。",
-        "入座失败时会刷新牌桌列表，同一身份重复入座也有明确提示。"
+        "在单轨和双轨玩法中点选手牌，试试哪些牌能接、什么时候能搭桥或出 +4。",
+        "德州扑克新增逐轮发牌演示、九种牌型图鉴和主池、边池分配示例。",
+        "试试斗地主接牌与加倍、双扣两种模式、麻将听牌和数字交锋猜数，看看每一步的结果。"
       ]
     },
     "en": {
-      "title": "Join games across spaces in one tap",
+      "title": "Learn with playable examples",
       "items": [
-        "Join waiting tables in other spaces directly from the lobby without a room code.",
-        "The lobby refreshes after a failed join and explains when another account with the same verified identity is seated."
+        "Try cards in both track modes to learn matches, bridges and when you can play +4.",
+        "Explore a Hold’em deal street by street, compare nine hand ranks and see how side pots work.",
+        "Practice Dou Dizhu plays and doubles, compare Shuangkou modes, complete a Mahjong hand and try Number Duel guesses."
       ]
     }
   }

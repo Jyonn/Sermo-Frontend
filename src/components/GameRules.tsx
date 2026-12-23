@@ -1,6 +1,9 @@
 import {useState} from 'react';
 import {useI18n, type TranslationKey} from '../lib/language';
-import type {CardGame} from '../lib/cardPatterns';
+import {isLegalPlay, type CardGame} from '../lib/cardPatterns';
+import {exactPositions, farmerScores, partnerPoints, replyExamples, secretExample, waitingHand} from '../lib/tableRuleExamples';
+import {Choices} from './RuleChoices';
+import {mahjongWaits} from '../lib/mahjongWaits';
 import {PlayingCard} from './PlayingCards';
 import {MahjongTile} from './MahjongTile';
 
@@ -18,26 +21,95 @@ const CARD_EXAMPLES: Array<{label: TranslationKey; cards: number[]; games?: Card
   {label:'game.exampleRoyal',cards:[52,53,106,107],games:['classic','firefight']},
 ];
 
+function CardPractice({mode}: {mode: CardGame}) {
+  const {t} = useI18n();
+  const [selected, pick] = useState<number>();
+  const {lead,replies,tips} = replyExamples[mode === 'landlord' ? 'landlord' : 'shuangkou'];
+  const allowed = selected == null ? undefined : isLegalPlay([...replies[selected]], [...lead], mode);
+  const tip = selected == null ? 'guide.reply' : mode === 'classic' && selected === 2 ? 'guide.noWild' : tips[selected];
+  return <>
+    <div className="rule-felt rule-practice">
+      <div className="rule-row">{lead.map(id => <PlayingCard key={id} id={id}/>)}</div>
+      <div className="rule-tip" role="status" data-match={allowed}>
+        {allowed != null && <strong>{allowed ? '✓ ' : '× '}</strong>}{t(tip)}
+      </div>
+      <div className="rule-replies">{replies.map((cards,i) =>
+        <button key={i} type="button" aria-pressed={selected === i} onClick={() => pick(i)} className="rule-row">
+          {cards.map(id => <PlayingCard key={id} id={id} resolvedRank={id === 53 && mode === 'firefight' ? 4 : undefined}/>)}
+        </button>)}</div>
+    </div>
+    {mode === 'landlord' ? <>
+      <h3>{t('guide.start')}</h3>
+      <p>{t('landlord.ruleBid')}</p><p>{t('landlord.rulePlay')}</p>
+    </> : <>
+      <p>{t('tabletop.ruleTeams')}</p>
+      <p>{t(mode === 'classic' ? 'tabletop.ruleClassic' : 'tabletop.ruleFirefight')}</p>
+    </>}
+  </>;
+}
+
+function LandlordSettlement() {
+  const {t} = useI18n();
+  const [double, setDouble] = useState([false,true,false]);
+  const names = [t('landlord.landlord'),t('landlord.farmer')+' A',t('landlord.farmer')+' B'];
+  const points = farmerScores(double[0],double[1],double[2]);
+  return <>
+    <h3>{t('guide.base')}</h3>
+    <div className="rule-felt">
+      <div className="rule-switches">
+        {[names[0]+' ×2', names[1]+' ×2',t('landlord.spring')].map((label,i) =>
+          <button key={label} type="button" aria-pressed={double[i]} onClick={() =>
+            setDouble(double.map((on,j) => j === i ? !on : on))}>{label}</button>)}
+      </div>
+      <div className="rule-bet" aria-live="polite">{names.map((name,i) => <span key={name}>
+        <small>{name}</small><strong>{i === 0 ? '+' : ''}{points[i]}</strong>
+      </span>)}</div>
+    </div>
+    <p>{t('landlord.ruleDouble')}</p><p>{t('guide.spring')}</p>
+    <p>{t('landlord.ruleResult')}</p><p>{t('landlord.ruleNoShuffle')}</p>
+  </>;
+}
+
+function PartnerSettlement({mode}: {mode: 'classic' | 'firefight'}) {
+  const {t} = useI18n();
+  const [place, setPlace] = useState(0);
+  const outcomes = ['tabletop.double','tabletop.single','tabletop.even'] as const;
+  return <>
+    <h3>{t('guide.partner')}</h3>
+    <div className="rule-felt">
+      <Choices labels={outcomes} current={place} change={setPlace}/>
+      <div className="rule-order">{[0,1,2,3].map(i =>
+        <span key={i} data-team={i === 0 || i === place+1 ? 'A' : 'B'}>
+          <small>#{i+1}</small><b>{i === 0 || i === place+1 ? 'A' : 'B'}</b>
+        </span>)}</div>
+      <strong className="rule-tip" role="status">{t('guide.teamScore',{count:partnerPoints[mode][place]})}</strong>
+    </div>
+    <p>{t('tabletop.ruleTeams')}</p>
+    <p>{t(mode === 'classic' ? 'tabletop.ruleClassic' : 'tabletop.ruleFirefight')}</p>
+  </>;
+}
+
 export function CardRuleGuide({game}: {game: CardGame}) {
   const {t} = useI18n();
-  const [preview,setPreview] = useState<CardGame>(game);
-  const mode = game === 'landlord' ? game : preview;
-  return <div className="game-rule-guide">
-    <h3>{t('game.rankOrder')}</h3>
-    <div className="game-card-ranks" aria-label={t('game.rankOrder')} role="group">
-      {RANKS.map(id => <PlayingCard key={id} id={id} />)}
-    </div>
-    <h3>{t('game.cardExamples')}</h3>
-    {game !== 'landlord' && <div className="game-rule-modes" role="group" aria-label={t('landlord.rules')}>
-      {(['classic','firefight'] as const).map(choice => <button key={choice} type="button" aria-pressed={mode === choice}
-        onClick={() => setPreview(choice)}>{t(choice === 'classic' ? 'tabletop.classicShuangkou' : 'tabletop.firefight')}</button>)}
-    </div>}
-    <div className="game-rule-examples">
-      {CARD_EXAMPLES.filter(entry => !entry.games || entry.games.includes(mode)).map(({label,cards}) => <div key={label}>
-        <b>{t(label)}</b><div>{cards.map(id => <PlayingCard key={id} id={id} />)}</div>
-      </div>)}
-    </div>
-    <p>{t('game.handGesture')}</p>
+  const [mode,setMode] = useState(game);
+  const [page,setPage] = useState(0);
+  return <div className="game-rule-guide rule-book">
+    <Choices labels={['guide.play','game.cardExamples','guide.settle']} current={page} change={setPage}/>
+    {game !== 'landlord' && <Choices labels={['tabletop.classicShuangkou','tabletop.firefight']}
+      current={mode === 'classic' ? 0 : 1} change={i => setMode(i ? 'firefight' : 'classic')}/>}
+    {page === 0 ? <CardPractice mode={mode}/> : page === 2
+      ? mode === 'landlord' ? <LandlordSettlement/> : <PartnerSettlement mode={mode}/> : <>
+      <h3>{t('game.rankOrder')}</h3>
+      <div className="game-card-ranks" aria-label={t('game.rankOrder')} role="group">
+        {RANKS.map(id => <PlayingCard key={id} id={id} />)}
+      </div>
+      <div className="game-rule-examples">
+        {CARD_EXAMPLES.filter(entry => !entry.games || entry.games.includes(mode)).map(({label,cards}) => <div key={label}>
+          <b>{t(label)}</b><div>{cards.map(id => <PlayingCard key={id} id={id} />)}</div>
+        </div>)}
+      </div>
+      <p>{t('game.handGesture')}</p>
+    </>}
   </div>;
 }
 
@@ -46,31 +118,111 @@ const TILE_EXAMPLES: Array<[TranslationKey,number[]]> = [
   ['game.exampleKong',[72,73,74,75]], ['game.exampleEye',[128,129]],
 ];
 
-export function MahjongRuleGuide() {
+const winningFaces = mahjongWaits([...waitingHand.sets.flat(), ...waitingHand.run],0,[]).get(-1) ?? [];
+
+function WaitingTiles() {
   const {t} = useI18n();
-  return <div className="game-rule-guide">
-    <h3>{t('game.tileFamilies')}</h3>
-    <div className="game-tile-families">{[[0,4,8],[36,40,44],[72,76,80],[108,112,116,120,124,128,132]].map(tiles => <div key={tiles[0]}>
-      {tiles.map(tile => <MahjongTile key={tile} tile={tile} />)}
-    </div>)}</div>
-    <h3>{t('game.tileExamples')}</h3>
-    <div className="game-rule-examples">
-      {TILE_EXAMPLES.map(([label,tiles]) => <div key={label}>
-        <b>{t(label)}</b><div>{tiles.map(tile => <MahjongTile key={tile} tile={tile} />)}</div>
-      </div>)}
+  const [picked, choose] = useState<number>();
+  const {sets,run,options} = waitingHand;
+  const result = picked === undefined ? run : [...run,picked].sort((a,b) => a-b);
+  const win = picked === undefined ? undefined : winningFaces.includes(Math.floor(picked/4));
+  return <>
+    <div className="rule-felt rule-wait">
+      <div className="rule-sets">{sets.map(tiles => <div key={tiles[0]}>
+        {tiles.map(tile => <MahjongTile key={tile} tile={tile}/>)}
+      </div>)}</div>
+      <div className="rule-row">
+        {result.map(tile => <MahjongTile key={tile} tile={tile} highlighted={tile === picked}/>)}
+        {picked == null && <b>?</b>}
+      </div>
+      <div className="rule-tip" role="status" data-match={win}>
+        {win != null && (win ? '✓ ' : '× ')}{t(picked == null ? 'guide.wait' : win ? 'guide.run' : 'guide.miss')}
+      </div>
+      <div className="rule-row">{options.map(tile => <MahjongTile key={tile} tile={tile}
+        selected={tile === picked} onClick={() => choose(tile === picked ? undefined : tile)}/>)}</div>
     </div>
     <p>{t('game.meldExample')}</p>
+    <p>{t('tabletop.ruleHu')}</p>
+  </>;
+}
+
+function MahjongSettlement() {
+  const {t} = useI18n();
+  const [method, setMethod] = useState(0);
+  return <>
+    <div className="rule-felt">
+      <Choices labels={['guide.self','guide.discard']} current={method} change={setMethod}/>
+      <div className="rule-bet" aria-live="polite">{(method ? ['+3','−3','0','0'] : ['+3','−1','−1','−1']).map((value,i) =>
+        <span key={i}><small>{'ABCD'[i]}</small><strong>{value}</strong></span>)}</div>
+    </div>
+    <p>{t('tabletop.ruleMahjongPoints')}</p>
+  </>;
+}
+
+export function MahjongRuleGuide() {
+  const {t} = useI18n();
+  const [page,setPage] = useState(0);
+  return <div className="game-rule-guide rule-book">
+    <Choices labels={['guide.listen','game.tileExamples','guide.settle']} current={page} change={setPage}/>
+    {page === 0 ? <WaitingTiles/> : page === 2 ? <MahjongSettlement/> : <>
+      <p>{t('tabletop.ruleTiles')}</p>
+      <h3>{t('game.tileFamilies')}</h3>
+      <div className="game-tile-families">{[[0,4,8],[36,40,44],[72,76,80],[108,112,116,120,124,128,132]].map(tiles => <div key={tiles[0]}>
+        {tiles.map(tile => <MahjongTile key={tile} tile={tile} />)}
+      </div>)}</div>
+      <div className="game-rule-examples">
+        {TILE_EXAMPLES.map(([label,tiles]) => <div key={label}>
+          <b>{t(label)}</b><div>{tiles.map(tile => <MahjongTile key={tile} tile={tile} />)}</div>
+        </div>)}
+      </div>
+      <p>{t('tabletop.ruleCalls')}</p>
+    </>}
   </div>;
+}
+
+function PracticeDigits() {
+  const {t} = useI18n();
+  const [guess, setGuess] = useState('0527');
+  const [position, setPosition] = useState(1);
+  const [hidden, hide] = useState(false);
+  const matches = exactPositions(guess);
+  return <>
+    <div className="rule-felt rule-numbers">
+      <div className="rule-digits">
+        <b>{t('game.duelSecret')}</b>
+        {Array.from(secretExample,(digit,i) => <span key={i} data-match={!hidden && matches[i]}>{hidden ? '?' : digit}</span>)}
+        <b>{t('game.duelGuess')}</b>
+        {Array.from(guess,(digit,i) => <button key={i} type="button" aria-pressed={i === position}
+          data-match={!hidden && matches[i]} onClick={() => setPosition(i)}>{digit}</button>)}
+      </div>
+      <div className="rule-feedback">
+        <strong role="status">{t('duel.exactFeedback',{count:matches.filter(Boolean).length})}</strong>
+        <button type="button" onClick={() => hide(!hidden)}>{t(hidden ? 'guide.show' : 'guide.hide')}</button>
+      </div>
+      <div className="rule-tip">{t('guide.change')}</div>
+      <div className="rule-pad" role="group" aria-label={t('duel.keypad')}>
+        {Array.from('1234567890',digit => <button type="button" key={digit} onClick={() => {
+          setGuess(guess.slice(0,position)+digit+guess.slice(position+1));
+          setPosition((position+1)%4);
+        }}>{digit}</button>)}
+      </div>
+    </div>
+    <p>{t('game.duelFeedback')}</p>
+    <p>{t('duel.rule2')}</p><p>{t('duel.rule3')}</p>
+  </>;
 }
 
 export function DuelRuleGuide() {
   const {t} = useI18n();
-  return <div className="game-rule-guide">
-    <h3>{t('game.duelExample')}</h3>
-    <div className="game-duel-example">
-      <b>{t('game.duelSecret')}</b><div>{[0,1,2,3].map((digit,index) => <span key={digit} className={index % 2 === 0 ? 'is-exact' : ''}>{digit}</span>)}</div>
-      <b>{t('game.duelGuess')}</b><div>{[0,5,2,7].map((digit,index) => <span key={digit} className={index % 2 === 0 ? 'is-exact' : ''}>{digit}</span>)}</div>
-    </div>
-    <p>{t('game.duelFeedback')}</p>
+  const [page,setPage] = useState(0);
+  return <div className="game-rule-guide rule-book">
+    <Choices labels={['guide.guess','guide.match']} current={page} change={setPage}/>
+    {page === 0 ? <PracticeDigits/> : <>
+      <p>{t('duel.rule1')}</p>
+      <div className="rule-bet">{[10,20,50].map((stake,i) => <span key={stake}>
+        <small>LV {[1,8,14][i]}+</small><strong>{stake}</strong>
+      </span>)}</div>
+      <p>{t('duel.rule4')}</p><p>{t('duel.rule5')}</p><p>{t('duel.rule6')}</p>
+    </>}
   </div>;
 }
