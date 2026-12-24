@@ -27,3 +27,36 @@ export async function loadSoundtrack(signal: AbortSignal) {
     signal.removeEventListener("abort", abort);
   }
 }
+
+// The fifth mix was analysed offline with the same Apple-like DSP used for live
+// playback (48 kHz mono, 1,600 samples per step). iOS can display these eight
+// bands without captureStream, another decoder or rerouting the music.
+const spectrumUrl = new URL("./letter-2026-v5.bin", import.meta.url);
+const framesPerSecond = 30;
+const bandCount = 8;
+let pendingSpectrum: Promise<Uint8Array> | undefined;
+
+export function loadLetterSpectrum() {
+  return pendingSpectrum ??= fetch(spectrumUrl, {cache: "force-cache"})
+    .then(async response => {
+      if (!response.ok) throw new Error("letter_spectrum_unavailable");
+      const frames = new Uint8Array(await response.arrayBuffer());
+      if (frames.length !== 4441 * bandCount) throw new Error("letter_spectrum_invalid");
+      return frames;
+    }).catch(error => {
+      pendingSpectrum = undefined;
+      throw error;
+    });
+}
+
+export function readLetterSpectrum(frames: Uint8Array, seconds: number, levels: number[]) {
+  const last = frames.length / bandCount - 1;
+  const position = Math.max(0, Math.min(seconds * framesPerSecond, last));
+  const first = Math.floor(position);
+  const next = Math.min(first + 1, last);
+  for (let i = 0; i < bandCount; i++) {
+    const start = frames[first * bandCount + i];
+    const end = frames[next * bandCount + i];
+    levels[i] = (start + (end - start) * (position - first)) / 255;
+  }
+}

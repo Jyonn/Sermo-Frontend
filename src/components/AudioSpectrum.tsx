@@ -5,10 +5,11 @@ import { CapsuleMetrics } from "../vendor/apple-like-waves/geometry";
 import { CapsuleSpringFollower } from "../vendor/apple-like-waves/spring";
 import "./AudioSpectrum.css";
 
-export function AudioSpectrum({ analyser, active, bands = 12 }: {
+export function AudioSpectrum({ analyser, active, bands = 12, sample }: {
   analyser: AnalyserNode | null;
   active: boolean;
   bands?: number;
+  sample?: (levels: number[]) => void;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const spring = useMemo(() => new CapsuleSpringFollower(bands), [bands]);
@@ -21,6 +22,7 @@ export function AudioSpectrum({ analyser, active, bands = 12 }: {
 
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const pcm = new Float32Array(AUDIO_SPECTRUM_WINDOW_SIZE);
+    const sampled = Array<number>(bands).fill(0);
     const spectrum = analyser ? createSpectrumAnalyzer({ bandCount: bands, sampleRate: analyser.context.sampleRate }) : null;
     let pending = 0;
     let previous = 0;
@@ -53,13 +55,16 @@ export function AudioSpectrum({ analyser, active, bands = 12 }: {
       previous = timestamp;
       const live = active && analyser?.context.state === "running" && spectrum;
       let levels = idle;
-      if (live) {
+      if (active && sample) {
+        sample(sampled);
+        levels = sampled;
+      } else if (live) {
         analyser.getFloatTimeDomainData(pcm);
         live.pushSamples(pcm);
         levels = live.step(dt);
       }
       draw(spring.step(levels, dt));
-      if (live || !spring.isSettled(idle)) wake();
+      if ((active && sample) || live || !spring.isSettled(idle)) wake();
       else previous = 0;
     }
 
@@ -94,7 +99,7 @@ export function AudioSpectrum({ analyser, active, bands = 12 }: {
       document.removeEventListener("visibilitychange", wake);
       analyser?.context.removeEventListener("statechange", wake);
     };
-  }, [active, analyser, bands, idle, spring]);
+  }, [active, analyser, bands, idle, sample, spring]);
 
   return <canvas aria-hidden="true" className="audio-spectrum" ref={canvas} />;
 }

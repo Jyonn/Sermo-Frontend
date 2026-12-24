@@ -1,19 +1,17 @@
 {
-  "id": "2026.12.24.13",
+  "id": "2026.12.24.14",
   "publishedAt": "2026-12-24",
   "locales": {
     "zh-CN": {
-      "title": "切换账号与年末来信",
+      "title": "跟着旋律读信",
       "items": [
-        "修复切换账号时选择框反复弹出、重叠的问题。",
-        "拆开年末来信即播放《又一年，友间》，封面移除播放按钮，修正 iPhone 上的星形图标。"
+        "年末来信顶部的音纹会跟随《又一年，友间》跳动，翻页时不中断。点音纹就能打开播放器。"
       ]
     },
     "en": {
-      "title": "Account switching and your year-end letter",
+      "title": "Read along to the music",
       "items": [
-        "Fixed an issue that stacked multiple account pickers when switching accounts.",
-        "Opening your letter now starts Another Year Among Friends. We removed the cover’s play button and fixed the star icon on iPhone."
+        "The sound bars in your year-end letter move with Another Year Among Friends as you turn the pages. Tap them to open the player."
       ]
     }
   }

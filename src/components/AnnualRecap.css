@@ -44,6 +44,14 @@ html[data-theme="dark"] .annual-recap {
 .annual-recap button:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
 .annual-recap button:hover { background-color: #b78c5029; }
 .annual-recap .material-symbols-outlined { font-size: 21px; }
+.annual-recap .letter-wave {
+  width: clamp(52px, 17cqw, 80px); height: 42px; padding: 8px 4px; color: #ffca86;
+}
+.annual-recap .letter-wave:active { background: #ffe4aa24; }
+@container (max-width: 350px) {
+  .annual-recap header > span { font-size: 14px; letter-spacing: 0; }
+  .annual-recap header button { min-width: 36px; }
+}
 .letter-leaf {
   flex: 1; display: grid; min-height: 0;
   grid-template: minmax(0, 1fr) minmax(0, clamp(258px, 42cqh, 400px)) / minmax(0, 1fr);

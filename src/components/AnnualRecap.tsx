@@ -7,7 +7,8 @@ import {
 import { loadAvatarSource } from "../lib/avatarCache";
 import { PlainAvatar } from "./UserAvatar";
 import { markLetterRead } from "../lib/letterDiscovery";
-import { letterCover, letterSongId, loadSoundtrack } from "../lib/letterSoundtrack";
+import { letterCover, letterSongId, loadLetterSpectrum, loadSoundtrack } from "../lib/letterSoundtrack";
+import { LetterSpectrum } from "./LetterSpectrum";
 import { useMusicPlayer } from "../lib/musicPlayer";
 import { getActiveLanguage, useI18n, type TranslationKey } from "../lib/language";
 import { showToast } from "../lib/toast";
@@ -45,7 +46,7 @@ async function loadBook(scope: string, name: string, token: string | undefined, 
   const sources = new Set(all.map(p => letterArt[Math.floor(letterScenes[p.id] / 4)]));
   for (const page of all) page.stickers?.forEach(item => sources.add(item.uri));
   const withMusic = !token && !silent;
-  const total = sources.size + (withMusic ? 2 : 0) + faces.length;
+  const total = sources.size + (withMusic ? 3 : 0) + faces.length;
   let ready = 0;
   const advance = () => { if (!signal.aborted) progress(++ready / total); };
   const images = Promise.all([...sources].map(async src => {
@@ -57,14 +58,14 @@ async function loadBook(scope: string, name: string, token: string | undefined, 
   }));
   const audio = withMusic ? loadSoundtrack(signal).then(file => { advance(); return file; })
     .catch(() => { throw new Error("letter_audio"); }) : undefined;
-  // Optional portraits and the localized sleeve may fall back without blocking the letter.
-  const optionalImages: Promise<unknown>[] = faces.map(p => loadAvatarSource(p.avatar_uri, p.avatar_cache_key));
+  // Optional portraits, sleeve and spectrum may fall back without blocking the letter.
+  const optionalAssets: Promise<unknown>[] = faces.map(p => loadAvatarSource(p.avatar_uri, p.avatar_cache_key));
   if (withMusic) {
     const image = new Image();
     image.src = letterCover(getActiveLanguage());
-    optionalImages.push(image.decode());
+    optionalAssets.push(image.decode(), loadLetterSpectrum());
   }
-  const artworkReady = Promise.all(optionalImages.map(async pending => {
+  const artworkReady = Promise.all(optionalAssets.map(async pending => {
     let timeout: number | undefined;
     await Promise.race([
       pending.catch(() => undefined),
@@ -239,9 +240,9 @@ export function AnnualRecap({ name, spaceName, scope, onClose, token }: {
       <span>Frienden <svg className="letter-star" aria-hidden="true" viewBox="0 0 16 16">
         <path d="M8 1v14M1 8h14M3 3l10 10M3 13 13 3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
       </svg> 2026</span>
-      {book?.soundtrack && !cover && active && <button type="button" aria-label={t("music.expandPlayer")}
+      {book?.soundtrack && !cover && active && <button type="button" className="letter-wave" aria-label={t("music.expandPlayer")}
         title={t("music.expandPlayer")} onClick={() => { setPlaying(false); player.openPlayer(); }}>
-        <Icon name="headphones" />
+        <LetterSpectrum audio={player.audioRef} active={songPlaying && !player.loading && !player.unavailable} />
       </button>}
       {book?.soundtrack && !cover && <button type="button" aria-label={songAction + " · " + t("letter.songTitle")}
         title={songAction} onClick={active ? player.toggle : startSong}><Icon name={songPlaying ? "volume_up" : "volume_off"} /></button>}

@@ -6,6 +6,7 @@ import {musicBrand} from '../lib/musicBrand';
 import {lyricScrollTop, musicLyrics, musicTime} from '../lib/musicLyrics';
 import {SideDrawer} from './SideDrawer';
 import {PlaybackSpectrum} from './AudioSpectrum';
+import {LetterSpectrum} from './LetterSpectrum';
 import './MusicPlayerDrawer.css';
 
 interface Props {
@@ -42,6 +43,7 @@ export function MusicPlayerDrawer({audio, music, open, historyKey, onClose, onRo
   const manualUntil = useRef(0);
   const [failedCover, setFailedCover] = useState('');
   const album = music.provider === "frienden_music";
+  const Spectrum = album ? LetterSpectrum : PlaybackSpectrum;
   const largeCover = album && open ? letterCover(language, 720) : undefined;
   const cover = largeCover && largeCover !== failedCover ? largeCover : music.cover_url;
   const current = Math.max(0, Math.min(time, duration || time));
@@ -84,7 +86,7 @@ export function MusicPlayerDrawer({audio, music, open, historyKey, onClose, onRo
           <p>{music.artists.join(' / ') || t('pocklo.unknownArtist')}</p>
           {music.album ? <small>{music.album}</small> : null}
           <div className="music-player-spectrum">
-            <PlaybackSpectrum audio={audio} active={open && playing && !loading && !unavailable}/>
+            <Spectrum audio={audio} active={open && playing && !loading && !unavailable}/>
           </div>
         </div>
       </div>
