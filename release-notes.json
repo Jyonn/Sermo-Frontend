@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.24.2",
+  "id": "2026.12.24.3",
   "publishedAt": "2026-12-24",
   "locales": {
     "zh-CN": {
-      "title": "快速切换离线时间展示",
+      "title": "手机横屏排版更稳定",
       "items": [
-        "点击聊天顶部的在线状态，即可选择精确或模糊展示离线时间。"
+        "修复旋转手机后菜单行高异常、通讯和聊天列表部分文字突然放大的问题。"
       ]
     },
     "en": {
-      "title": "Quick access to last seen settings",
+      "title": "More consistent layouts in landscape",
       "items": [
-        "Tap your status at the top of Chats to show an exact or approximate last seen time."
+        "Fixed oversized menu rows and enlarged text in Contacts and chat previews after rotating your phone."
       ]
     }
   }

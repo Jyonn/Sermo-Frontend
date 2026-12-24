@@ -69,13 +69,19 @@
   font-size: .85rem;
 }
 
+.menu-category-list,
+.menu-category-list > .setting-group {
+  display: flex;
+  flex-direction: column;
+}
+
 .menu-category-list {
-  display: grid;
   gap: 14px;
   margin: 0 0 16px;
 }
 
 .menu-category-list .setting-row {
+  flex: none;
   min-height: 55px;
 }
 

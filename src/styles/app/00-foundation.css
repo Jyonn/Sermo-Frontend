@@ -499,6 +499,12 @@ html[data-theme="dark"] {
   display: none;
 }
 
+/* Keep text metrics consistent when mobile browsers reflow after rotation. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 html,
 body {
   margin: 0;
