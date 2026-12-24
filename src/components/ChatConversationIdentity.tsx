@@ -1,5 +1,6 @@
 import type { Chat } from '../types';
 import { UserAvatar } from './UserAvatar';
+import {FriendActivityStatus} from './FriendActivityStatus';
 import { useI18n } from '../lib/language';
 import { avatarPresenceClass } from '../lib/chatPresence';
 import './ChatConversationIdentity.css';
@@ -41,6 +42,7 @@ export function ChatConversationIdentity({chat,submissionStatus,inlineAvatar=fal
       <strong className="chat-topbar-name">
         {!inlineAvatar && presenceDot}
         <span className="chat-topbar-title-text">{chat.title}</span>
+        {peerId && <FriendActivityStatus key={peerId} userId={peerId} compact />}
         {group && <span className="chat-topbar-title-count">({chat.members})</span>}
       </strong>
       {chat.purpose==='submission'?<div className="chat-topbar-status">{submissionStatus}</div>:direct&&chat.signature?<div className="chat-topbar-status chat-topbar-signature" title={chat.signature}>{chat.signature}</div>:null}

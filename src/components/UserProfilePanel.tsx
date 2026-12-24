@@ -17,6 +17,7 @@ import { ChronelleCalendar } from "./ChronelleCalendar";
 import { useSpaceFeatures } from "../lib/spaceFeatures";
 import { ApiError, api } from "../lib/api";
 import { useAuth } from "../lib/auth";
+import { FriendActivityStatus } from "./FriendActivityStatus";
 import { formatRelativeTime } from "../lib/presentation";
 import { buildTabCacheScope, readTabCache, writeTabCache } from "../lib/tabCache";
 import { showToast } from "../lib/toast";
@@ -408,6 +409,7 @@ export function UserProfilePanel({ userId, initialUser, initialIsFriend, onSynci
         relationshipLabel={isSelf ? undefined : isFriend ? preview ? t("profile.friend") : friendshipAge(respondedAt) : t("profile.sameSpace")}
       />
 
+      {isFriend === true && !isSelf && <FriendActivityStatus key={userId} userId={userId} />}
       {(!isSelf || squareEnabled) && <div className="user-profile-primary-actions">
         {!isSelf && isFriend === true ? (
           <button className="user-profile-action is-primary" disabled={preview} onClick={() => void openChat()} type="button">

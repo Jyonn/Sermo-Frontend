@@ -15,6 +15,8 @@ export interface InterfacePreferences {
   offline_display?: OfflineDisplay;
   offline_display_seen?: true;
   presence_mode?: PresenceMode;
+  show_music_status?: boolean;
+  show_game_status?: boolean;
   appearance?: AppearancePreference;
   mobile_voice_input?: MobileVoiceInputMode;
   square_entry?: SquareEntryChannel;
@@ -35,6 +37,7 @@ export interface InterfacePreferencesSnapshot {
   values: InterfacePreferences;
   revision: number;
   automatic_busy_until?: number | null;
+  chronelle_bound?: boolean;
   invisible?: {
     remaining: number;
     resets_at: number;
@@ -49,6 +52,7 @@ const context = createContext<{
   loading: boolean;
   preferences: InterfacePreferences;
   automaticBusyUntil?: number | null;
+  chronelleBound: boolean;
   invisible?: InterfacePreferencesSnapshot["invisible"];
   refresh: (signal?: AbortSignal) => Promise<void>;
   refreshAutomaticPresence: (signal?: AbortSignal) => Promise<void>;
@@ -107,6 +111,7 @@ export function InterfacePreferencesProvider({children}: {children: ReactNode}) 
       if (previous?.scope === account) {
         const quota = previous.data.invisible;
         if (data.revision < previous.data.revision || (data.revision === previous.data.revision &&
+          previous.data.chronelle_bound === data.chronelle_bound &&
           previous.data.automatic_busy_until === data.automatic_busy_until &&
           quota?.remaining === data.invisible?.remaining && quota?.resets_at === data.invisible?.resets_at &&
           quota?.expires_at === data.invisible?.expires_at)) return previous;
@@ -151,10 +156,12 @@ export function InterfacePreferencesProvider({children}: {children: ReactNode}) 
     };
     void refresh();
     const refreshVisible = () => { if (document.visibilityState === 'visible') void refresh(); };
+    const timer = window.setInterval(refreshVisible, 180_000);
     window.addEventListener('focus', refreshVisible);
     document.addEventListener('visibilitychange', refreshVisible);
     return () => {
       controller.abort();
+      window.clearInterval(timer);
       window.removeEventListener('focus', refreshVisible);
       document.removeEventListener('visibilitychange', refreshVisible);
     };
@@ -173,6 +180,7 @@ export function InterfacePreferencesProvider({children}: {children: ReactNode}) 
 
   return <context.Provider value={{
     scope, preferences: current?.values ?? empty, loaded: Boolean(current),
+    chronelleBound: current?.chronelle_bound === true,
     loading: Boolean(scope && !current && failedScope !== scope),
     invisible: current?.invisible, automaticBusyUntil: current?.automatic_busy_until, refresh, refreshAutomaticPresence, save,
   }}>{children}</context.Provider>;

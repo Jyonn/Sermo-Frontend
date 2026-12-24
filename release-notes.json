@@ -1,19 +1,19 @@
 {
-  "id": "2026.12.24.4",
+  "id": "2026.12.24.5",
   "publishedAt": "2026-12-24",
   "locales": {
     "zh-CN": {
-      "title": "更紧凑的年度排行榜",
+      "title": "好友正在玩什么、听什么",
       "items": [
-        "排行榜更紧凑，自己的名次固定在底部，切换积分榜与胜率榜更顺畅。",
-        "切换空间账号时直接在所选行显示进度，多个列表加载时不再插入提示文字。"
+        "聊天顶部可分别设置在线状态、离线时间展示，以及是否向好友展示游戏和音乐。两项展示默认开启。",
+        "在好友名片或私聊昵称旁查看动态，进入游戏大厅或打开同一首歌。"
       ]
     },
     "en": {
-      "title": "A more compact annual leaderboard",
+      "title": "What your friends are playing",
       "items": [
-        "Your rank stays at the bottom of a more compact leaderboard as you switch between points and win rate.",
-        "Account switching shows progress on the selected row. Lists use visual loading indicators instead of extra text."
+        "Set availability and last seen from Chats. Game and music sharing with friends are independently controlled and on by default.",
+        "Check a friend’s profile or tap the icons in a direct chat to open their game lobby or song."
       ]
     }
   }

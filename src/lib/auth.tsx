@@ -33,7 +33,6 @@ interface AuthContextValue {
   ready: boolean;
   session: AuthSession | null;
   chatDateMagic: ChatDateMagicWindow | null;
-  gaming: boolean;
   setSession: (session: AuthSession | null) => void;
   patchSessionUser: (patch: Partial<AuthSession["user"]>) => void;
   loginFromJoin: (payload: JoinResponseDTO) => void;
@@ -63,7 +62,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSessionState] = useState<AuthSession | null>(() => authStorage.get());
   const scope = session ? `${session.user.space_id}:${session.user.user_id}` : null;
   const [magicSnapshot, setMagicSnapshot] = useState<{ scope: string; windows: ChatDateMagicWindow[] }>();
-  const [playingScope, setPlayingScope] = useState<string | null>(null);
   const magicWindows = magicSnapshot?.scope === scope ? magicSnapshot.windows : NO_CHAT_DATE_MAGIC;
   const [, updateMagicClock] = useState(0);
   const chatDateMagic = magicWindows.find((window) => isMagicChatTimestamp(window, Date.now() / 1000)) ?? null;
@@ -183,7 +181,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .heartbeat(controller.signal)
         .then((response) => {
           if (controller.signal.aborted) return;
-          setPlayingScope(response?.gaming ? scope : null);
           const windows = response?.chat_date_magic ?? NO_CHAT_DATE_MAGIC;
           setMagicSnapshot((current) => {
             if (current?.scope === scope && current.windows.length === windows.length
@@ -210,13 +207,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ready,
       session,
       chatDateMagic,
-      gaming: !!scope && playingScope === scope,
       setSession,
       patchSessionUser,
       loginFromJoin,
       logout,
     }),
-    [playingScope, scope, chatDateMagic, loginFromJoin, logout, patchSessionUser, ready, session, setSession]
+    [scope, chatDateMagic, loginFromJoin, logout, patchSessionUser, ready, session, setSession]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

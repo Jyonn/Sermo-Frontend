@@ -1279,6 +1279,10 @@ html[data-site-theme="liquid-glass"] .composer.is-mobile-quiet .composer-more-re
   margin-block-start: 6px;
 }
 
+html[data-site-theme="liquid-glass"] :is(.friend-status-popover, .chat-presence-popover)[data-liquid-glass="overlay"] {
+  --glass-overlay-fill: color-mix(in srgb, var(--bg-elevated) 91%, transparent);
+}
+
 html[data-site-theme="liquid-glass"] .chat-composer-actions-popover[data-liquid-glass="overlay"] {
   padding: 6px;
 }

@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import chronelleIcon from "../assets/chronelle-icon.png";
-import { ApiError, api } from "../lib/api";
-import { useAuth } from "../lib/auth";
+import { ApiError } from "../lib/api";
+import { useNavigate } from "react-router-dom";
+import { SettingSwitch } from "./SettingRow";
 import { useInterfacePreferences, type OfflineDisplay, type PresenceMode } from "../lib/interfacePreferences";
 import { useOfflineDisplaySetting } from "../lib/useOfflineDisplaySetting";
 import { getActiveLocale, useI18n } from "../lib/language";
@@ -37,11 +38,11 @@ function InvisiblePresenceCountdown() {
 
 export function ChatPresencePicker({ health }: { health: "healthy" | "warning" | "offline" }) {
   const { t } = useI18n();
-  const { scope, preferences, invisible, automaticBusyUntil, loaded, refresh, save } = useInterfacePreferences();
+  const { preferences, invisible, automaticBusyUntil, loaded, refresh, save, chronelleBound } = useInterfacePreferences();
+  const navigate = useNavigate();
   const offlineDisplay = useOfflineDisplaySetting();
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
-  const [autoAvailable, setAutoAvailable] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<"quota" | "save" | null>(null);
   const [now, setNow] = useState(() => Date.now() / 1000);
@@ -49,13 +50,13 @@ export function ChatPresencePicker({ health }: { health: "healthy" | "warning" |
   const panelId = useId();
   const expiresAt = invisible?.expires_at ?? 0;
   const resetsAt = invisible?.resets_at ?? 0;
-  const mode = expiresAt && expiresAt <= now && preferences.presence_mode === "invisible"
+  const mode = (expiresAt && expiresAt <= now && preferences.presence_mode === "invisible")
+    || (preferences.presence_mode === "auto" && !chronelleBound)
     ? "online" : preferences.presence_mode ?? "online";
   const remaining = resetsAt > now ? invisible?.remaining : undefined;
   const quotaExhausted = remaining === 0 && mode !== "invisible";
   const busyUntil = automaticBusyUntil ?? 0;
-  const {gaming} = useAuth();
-  const displayMode = gaming && mode !== "invisible" ? "gaming" : mode === "auto" ? (busyUntil > now ? "busy" : "online") : mode;
+  const displayMode = mode === "auto" ? (busyUntil > now ? "busy" : "online") : mode;
   const nextBoundary = Math.min(...[expiresAt, resetsAt, busyUntil].filter(boundary => boundary > now));
 
   useEffect(() => {
@@ -67,18 +68,17 @@ export function ChatPresencePicker({ health }: { health: "healthy" | "warning" |
     return () => window.clearTimeout(timer);
   }, [nextBoundary, refresh]);
 
-  useEffect(() => {
-    if (!open || !scope) return;
-    const controller = new AbortController();
-    setAutoAvailable(false);
-    void refresh(controller.signal).catch(() => undefined);
-    void api.chronelleAccount(undefined, undefined, undefined, { signal: controller.signal, scope })
-      .then(({ status }) => {
-        if (!controller.signal.aborted) setAutoAvailable(status === "active");
-      })
-      .catch(() => undefined);
-    return () => controller.abort();
-  }, [open, scope, refresh]);
+  async function toggle(key: "show_music_status" | "show_game_status", checked: boolean) {
+    setSaving(true);
+    setError(null);
+    try {
+      await save({ [key]: checked });
+    } catch {
+      setError("save");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   async function choose(next: PresenceMode | OfflineDisplay) {
     setSaving(true);
@@ -111,19 +111,19 @@ export function ChatPresencePicker({ health }: { health: "healthy" | "warning" |
     void choose(next);
   }
 
-  function marker(value: PresenceMode | "gaming") {
+  function marker(value: PresenceMode) {
     return value === "auto"
       ? <img className="chat-presence-calendar" src={chronelleIcon} alt="" />
       : <span className={`chat-presence-dot is-${value}`} aria-hidden="true" />;
   }
 
   const currentLabel = t(`presence.${displayMode}`);
-  const controlLabel = mode === "auto" && !gaming
+  const controlLabel = mode === "auto"
     ? t("presence.automaticState", { state: currentLabel })
     : currentLabel;
   const connectionLabel = health === "offline" ? t("chat.connectionOffline")
     : health === "warning" ? t("chat.connectionWarning") : undefined;
-  const options = autoAvailable || mode === "auto" ? modes : modes.slice(0, 3);
+  const options = chronelleBound ? modes : modes.slice(0, 3);
   const invisibleHint = mode === "invisible" && expiresAt
     ? t("presence.invisibleUntil", { time: new Intl.DateTimeFormat(getActiveLocale(), {
         month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit",
@@ -136,7 +136,7 @@ export function ChatPresencePicker({ health }: { health: "healthy" | "warning" |
       aria-haspopup="dialog" aria-controls={open ? panelId : undefined} aria-expanded={open}
       onClick={() => { setError(null); setNow(Date.now() / 1000); setOpen(value => !value); }}>
       {currentLabel}{marker(displayMode)}
-      {mode === "auto" && !gaming && marker("auto")}
+      {mode === "auto" && marker("auto")}
       {mode === "invisible" && <InvisiblePresenceCountdown />}
     </button>
     <ComposerActionsPopover open={open} anchor={anchor} label={t("presence.settings")} id={panelId}
@@ -145,25 +145,38 @@ export function ChatPresencePicker({ health }: { health: "healthy" | "warning" |
         {options.map(option => <button type="button" key={option} aria-pressed={mode === option}
           aria-label={t(`presence.${option}`)}
           aria-describedby={option === "invisible" && invisibleHint ? `${panelId}-invisible` : undefined}
-          disabled={saving || (option === "auto" && !autoAvailable) || (option === "invisible" && quotaExhausted)}
+          disabled={saving || (option === "invisible" && quotaExhausted)}
           onClick={() => selectOption(option)}>
           {marker(option)}
           <span>{t(`presence.${option}`)}
             {option === "invisible" && invisibleHint && <small id={`${panelId}-invisible`}>{invisibleHint}</small>}
           </span>
-          {mode === option && <span className="material-symbols-outlined" aria-hidden="true">check</span>}
+          <span className="material-symbols-outlined chat-presence-check" aria-hidden="true">check</span>
         </button>)}
       </div>
-      <div className="chat-presence-options chat-presence-offline" role="group"
+      <div className="chat-presence-sharing">
+        {(["show_game_status", "show_music_status"] as const).map(key => {
+          const label = t(key === "show_game_status" ? "presence.showGame" : "presence.showMusic");
+          return <div key={key}>
+            <span className="material-symbols-outlined" aria-hidden="true">{key === "show_game_status" ? "sports_esports" : "headphones"}</span>
+            <span>{label}</span>
+            <SettingSwitch checked={preferences[key] !== false} label={label} disabled={saving}
+              onChange={next => void toggle(key, next)} />
+          </div>;
+        })}
+      </div>
+      <div className="chat-presence-offline" role="group"
         aria-labelledby={`${panelId}-offline`} aria-busy={saving}>
-        <strong id={`${panelId}-offline`}>{offlineDisplay.label}</strong>
-        {offlineDisplay.options.map(({ value, label, description }) => (
+        <div><strong id={`${panelId}-offline`}>{offlineDisplay.label}</strong>
+          <button type="button" aria-label={t("menu.privacySettings")} title={t("menu.privacySettings")}
+            onClick={() => { setOpen(false); navigate("/app/menu?panel=privacy-settings"); }}>
+            <span className="material-symbols-outlined" aria-hidden="true">help</span>
+          </button>
+        </div>
+        {offlineDisplay.options.map(({ value, label }) => (
           <button type="button" key={value} aria-pressed={offlineDisplay.value === value}
-            aria-label={label} aria-describedby={`${panelId}-${value}`}
             disabled={saving} onClick={() => void choose(value)}>
-            <span className="material-symbols-outlined" aria-hidden="true">{value === "exact" ? "schedule" : "timelapse"}</span>
-            <span>{label}<small id={`${panelId}-${value}`}>{description}</small></span>
-            {offlineDisplay.value === value && <span className="material-symbols-outlined" aria-hidden="true">check</span>}
+            {label}
           </button>
         ))}
       </div>

@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type RefObject } from "react";
 import type { MusicProviderDataDTO } from "../types";
 import { musicBrand, sameMusic } from "./musicBrand";
+import {useListeningPresence} from './friendActivities';
+import {useInterfacePreferences} from './interfacePreferences';
 import {claimMediaPlayback} from './mediaPlaybackFocus';
 import { useI18n } from "./language";
 import {MusicPlayerDrawer} from '../components/MusicPlayerDrawer';
@@ -49,6 +51,9 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const pendingPlay = useRef(false);
   const [music, setMusic] = useState<MusicProviderDataDTO | null>(null);
   const [playing, setPlaying] = useState(false);
+  const {scope} = useInterfacePreferences();
+  const owner = useRef(scope);
+  useListeningPresence(playing && owner.current === scope ? music : null);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [unavailable, setUnavailable] = useState(false);
@@ -151,6 +156,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     else audio.current.pause();
   };
   const play = (next: MusicProviderDataDTO, source?:MusicSource) => {
+    owner.current = scope;
     if (sameMusic(music, next)) {
       if (!credit.current && (audio.current?.currentTime ?? 0) === 0) credit.current=startRecordShopPlayback(source,next);
       toggle();
@@ -158,6 +164,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     }
     credit.current?.stop();
     audio.current?.pause();
+    setPlaying(false);
     songSession.current?.stop();setSongError(0);
     credit.current=startRecordShopPlayback(source,next);
     setTime(0);

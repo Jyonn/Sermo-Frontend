@@ -1,0 +1,47 @@
+.friend-status-icons {
+  display: inline-flex;
+  flex: none;
+  position: relative;
+  z-index: 3;
+  gap: 3px;
+}
+.friend-status-icon, .friend-status-item > .material-symbols-outlined {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--activity-accent) 15%, transparent);
+  color: color-mix(in srgb, currentColor 65%, var(--activity-accent));
+  font-size: 19px;
+}
+.friend-status-icon.is-game, .friend-status-item.is-game { --activity-accent: #19b28b; }
+.friend-status-icon.is-music, .friend-status-item.is-music { --activity-accent: #ec708c; }
+.friend-status-icon { width: 26px; height: 26px; }
+.friend-status-icon .material-symbols-outlined { font-size: 17px; }
+.friend-status-icon:is(:hover, [aria-expanded=true]) { background: color-mix(in srgb, var(--activity-accent) 30%, transparent); }
+.friend-status-list { display: grid; gap: 6px; min-width: 0; margin-block: 12px; }
+.composer-actions-popover.is-centered.friend-status-popover { width: min(324px, calc(100vw - 24px)); padding: 5px; }
+.friend-status-item {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 9px;
+  border: none;
+  border-radius: 16px;
+  padding: 10px;
+  background: color-mix(in srgb, var(--activity-accent) 8%, transparent);
+  color: inherit;
+  text-align: start;
+  text-decoration: none;
+}
+.friend-status-item:hover { background: color-mix(in srgb, var(--activity-accent) 14%, transparent); }
+.friend-status-copy { display: grid; gap: 3px; font-size: .88rem; min-width: 0; overflow-wrap: anywhere; }
+.friend-status-copy small { opacity: .8; font-size: .73rem; }
+.friend-status-action { display: inline-flex; align-items: center; font-size: .76rem; font-weight: 650; }
+.friend-status-action .material-symbols-outlined { font-size: 16px; }

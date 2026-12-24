@@ -992,8 +992,8 @@ export const api = {
   },
 
   heartbeat(signal?: AbortSignal) {
-    return withRequestDeadline(8_000, deadline => request<{ gaming?: boolean; chat_date_magic?: ChatDateMagicWindow[] }>(
-      "/users/heartbeat", { auth: true, method: "POST", query: { chat_date_magic: 1 }, signal: deadline },
+    return withRequestDeadline(8_000, deadline => request<{ chat_date_magic?: ChatDateMagicWindow[] }>(
+      "/users/heartbeat", { auth: true, method: "POST", query: { chat_date_magic: 1, gaming: 0 }, signal: deadline },
     ), signal);
   },
 
@@ -1269,6 +1269,19 @@ export const api = {
   getChatQuickActions(scope: string) {
     return request<import('./chatQuickActionSync').ShortcutSnapshot>('/users/me/chat-quick-actions', {auth:true, expectedScope:scope});
   },
+  friendActivities(userId: number, expectedScope: string, signal: AbortSignal) {
+    return withRequestDeadline(8_000, deadline => request<import("../types").FriendActivities>(
+      `/users/${userId}/presence/activities`, {auth: true, expectedScope, signal: deadline, cache: "no-store"},
+    ), signal);
+  },
+
+  setListening(expectedScope: string, playback_id: string, track: Pick<import("../types").MusicProviderDataDTO,
+    "provider" | "song_id" | "title" | "artists" | "canonical_url"> | null) {
+    return withRequestDeadline(8_000, signal => request("/users/me/presence/music", {
+      auth: true, expectedScope, method: "POST", body: {playback_id, track}, signal, cache: "no-store",
+    }));
+  },
+
   getInterfacePreferences(scope: string, signal?: AbortSignal) {
     return request<import('./interfacePreferences').InterfacePreferencesSnapshot>('/users/me/interface-preferences', {
       auth: true, expectedScope: scope, cache: 'no-store', signal,

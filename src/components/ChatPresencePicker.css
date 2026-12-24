@@ -77,25 +77,60 @@ html[data-theme="dark"] .chat-presence-dot.is-online { background: #46cc92; }
 .chat-presence-options small { display: block; color: var(--text-muted); font-size: .72rem; line-height: 1.35; }
 .chat-presence-options > button:disabled { opacity: .63; }
 .chat-presence-options .material-symbols-outlined { font-size: 17px; }
-.chat-presence-offline {
+.chat-presence-options [aria-pressed="false"] .chat-presence-check { visibility: hidden; }
+.chat-presence-sharing, .chat-presence-offline {
   margin-top: 6px;
   padding-top: 6px;
   border-top: 1px solid var(--line-soft);
 }
-.chat-presence-offline > strong {
-  padding: 3px 10px;
+.chat-presence-sharing > div {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 41px;
+  font-size: .84rem;
+  padding-inline: 10px;
+}
+.chat-presence-sharing .material-symbols-outlined, .chat-presence-offline .material-symbols-outlined { font-size: 18px; }
+.chat-presence-offline {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+}
+.chat-presence-offline > div {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  padding-inline: 10px;
   color: var(--text-muted);
   font-size: .75rem;
 }
-.chat-presence-offline > button { padding-block: 8px; }
-.chat-presence-offline small { margin-top: 2px; }
+.chat-presence-offline button {
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  min-height: 32px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font-size: .82rem;
+}
+.chat-presence-offline > button { min-height: 36px; }
+.chat-presence-offline button:hover { background: color-mix(in srgb, currentColor 6%, transparent); }
+.chat-presence-offline button[aria-pressed="true"] {
+  font-weight: 700;
+  background: color-mix(in srgb, var(--text-primary) 10%, transparent);
+}
 .chat-presence-popover > p { margin: 5px 8px; color: var(--text-muted); font-size: .75rem; }
 
 @media (max-height: 430px) and (min-width: 460px) {
   .composer-actions-popover.is-centered.chat-presence-popover {
     width: min(420px, calc(100vw - 24px));
   }
-  .chat-presence-options:not(.chat-presence-offline) {
+  .chat-presence-options, .chat-presence-sharing {
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .chat-presence-offline { margin-top: 4px; padding-top: 3px; }
