@@ -1,0 +1,64 @@
+import type {FriendActivities, MusicProviderDataDTO} from '../types';
+import {isPockloSong, SongError, songPresentation, type SongMetadata} from './pockloSong.ts';
+import {pockloShareToken} from './pockloShare.ts';
+
+export type FriendSong = NonNullable<FriendActivities['music']>;
+
+// Presence contains a public page identifier, never an audio source.
+const identifiers = {
+  netease_music: /^https:\/\/music\.163\.com\/#\/song\?id=(\d+)$/,
+  qq_music: /^https:\/\/y\.qq\.com\/n\/ryqq\/songDetail\/([\w-]+)$/,
+  kuwo_music: /^https:\/\/www\.kuwo\.cn\/play_detail\/(\d+)$/,
+  kugou_music: /^https:\/\/www\.kugou\.com\/song\/#hash=([a-f0-9]{32})$/i,
+  qishui_music: /^https:\/\/music\.douyin\.com\/qishui\/share\/track\?track_id=([\w-]+)$/,
+  apple_music: /^https:\/\/music\.apple\.com\/[a-z]{2}\/song\/(\d+)$/,
+};
+
+export function friendSongInfo({provider, url, title, artists}: FriendSong): MusicProviderDataDTO {
+  const id = provider === 'pocklo_music' ? pockloShareToken(url) : identifiers[provider]?.exec(url)?.[1];
+  if (!id) throw new SongError(503);
+  return {provider, song_id: id, title, artists, canonical_url: url, audio_url: ''};
+}
+
+export function sharedSong(info: MusicProviderDataDTO, song: SongMetadata): MusicProviderDataDTO {
+  const reference = {...info, schema: song.schema, song_id: song.song_id, title: song.title, artists: song.artists};
+  if (!isPockloSong(reference)) throw new SongError(503);
+  if (!song.available) throw new SongError(410);
+  return {...reference, ...songPresentation(song)};
+}
+
+// Only remember files selected on this device and songs already played from
+// the connected file library. Reopen shares through SongSession for fresh access.
+export class ListeningLibrary {
+  private tracks = new Map<string, MusicProviderDataDTO>();
+
+  remember(track: MusicProviderDataDTO) {
+    const shared = isPockloSong(track);
+    if (!shared && !track.audio_url.startsWith('blob:')) return;
+    const key = track.canonical_url;
+    const previous = this.tracks.get(key);
+    if (previous && previous.audio_url !== track.audio_url) this.remove(key);
+    this.tracks.delete(key);
+    this.tracks.set(key, shared ? {...track, cover_url: undefined, audio_url: '', lyrics: undefined} : track);
+    if (this.tracks.size > 20) this.remove(this.tracks.keys().next().value!);
+  }
+
+  find(info: MusicProviderDataDTO) {
+    const exact = this.tracks.get(info.canonical_url);
+    if (exact || info.provider === 'pocklo_music' || !info.artists.length) return exact;
+    const matches = [...this.tracks.values()].filter(track =>
+      track.title === info.title && track.artists.length === info.artists.length
+      && track.artists.every((name, i) => name === info.artists[i]));
+    return matches.length === 1 ? matches[0] : undefined;
+  }
+
+  remove(key: string) {
+    const url = this.tracks.get(key)?.audio_url;
+    if (url?.startsWith('blob:')) URL.revokeObjectURL(url);
+    this.tracks.delete(key);
+  }
+
+  clear() {
+    for (const key of this.tracks.keys()) this.remove(key);
+  }
+}

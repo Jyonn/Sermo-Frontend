@@ -1,19 +1,17 @@
 {
-  "id": "2026.12.24.7",
+  "id": "2026.12.24.8",
   "publishedAt": "2026-12-24",
   "locales": {
     "zh-CN": {
-      "title": "一封画给你的年末来信",
+      "title": "和好友在空间里一起听",
       "items": [
-        "拆开插画来信，从友间和空间的几件小事读到自己的这一年。读完后可分别翻阅空间和全站的完整统计。",
-        "喜欢哪一页个人回忆，就把这页单独寄给好友。只有你们两人可以打开。"
+        "在好友名片或私聊里点「一起听」，直接打开空间播放器。没有可用音源时，也可以选择本地音频。"
       ]
     },
     "en": {
-      "title": "An illustrated letter for you",
+      "title": "Listen together in your space",
       "items": [
-        "Your letter opens with highlights from Frienden and your space, then tells your story. Explore either full report at the end.",
-        "Send a favorite personal page to a friend. Only the two of you can open it."
+        "Tap Listen together on a friend’s profile or in a direct chat to open the in-app player. You can also choose a local file when no source is available."
       ]
     }
   }

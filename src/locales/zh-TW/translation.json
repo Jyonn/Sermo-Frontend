@@ -3704,6 +3704,8 @@
   "music.lyrics": "歌詞",
   "music.noLyrics": "暫無歌詞",
   "music.audioUnavailable": "音訊暫不可用",
+  "music.localHint": "暫時沒有可用音源。可以選擇這首歌的本機音訊，僅在本機播放，不會上傳。",
+  "music.chooseLocal": "選擇本機音訊",
   "music.openNetease": "前往網易雲音樂",
   "location.generatingApproximate": "正在生成模糊位置",
   "location.resolving": "正在解析位置",

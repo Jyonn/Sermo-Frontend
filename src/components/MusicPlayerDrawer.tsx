@@ -22,15 +22,19 @@ interface Props {
   songError?: number;
   metadataLoading?: boolean;
   metadataError?: number;
+  together?: boolean;
+  preparing?: boolean;
+  onLocalFile?: (file: File) => void;
   onToggle: () => void;
   onSeek: (time: number) => void;
 }
 
-export function MusicPlayerDrawer({audio, music, open, historyKey, onClose, onRouteOpen, playing, time, duration, loading, unavailable, songError, metadataLoading, metadataError, onToggle, onSeek}: Props) {
+export function MusicPlayerDrawer({audio, music, open, historyKey, onClose, onRouteOpen, playing, time, duration, loading, unavailable, songError, metadataLoading, metadataError, together, preparing, onLocalFile, onToggle, onSeek}: Props) {
   const {t} = useI18n();
   const brand = musicBrand(music.provider);
   const lyrics = useMemo(() => musicLyrics(music.lyrics), [music.lyrics]);
   const viewport = useRef<HTMLDivElement>(null);
+  const localFile = useRef<HTMLInputElement>(null);
   const lines = useRef(new Map<number, HTMLButtonElement>());
   const manualUntil = useRef(0);
   const [failedCover, setFailedCover] = useState('');
@@ -59,7 +63,9 @@ export function MusicPlayerDrawer({audio, music, open, historyKey, onClose, onRo
 
   return <SideDrawer className="netease-music-drawer" historyKey={historyKey} open={open} onClose={onClose} onRouteOpen={onRouteOpen} title={music.title} contentUnderToolbar
     style={{'--netease-red': brand.color} as CSSProperties}
-    titleAccessory={<a className="music-player-source" href={music.canonical_url} target="_blank" rel="noopener noreferrer"><img src={brand.logo} alt=""/><span>{brand.name}</span><span className="material-symbols-outlined" aria-hidden="true">north_east</span></a>}>
+    titleAccessory={together || music.audio_url?.startsWith('blob:')
+      ? <span className="music-player-source"><span className="material-symbols-outlined" aria-hidden="true">headphones</span>{t('presence.listenTogether')}</span>
+      : <a className="music-player-source" href={music.canonical_url} target="_blank" rel="noopener noreferrer"><img src={brand.logo} alt=""/><span>{brand.name}</span><span className="material-symbols-outlined" aria-hidden="true">north_east</span></a>}>
     <div className="music-player-layout">
       <div className="music-player-record">
         <div className={`music-player-art music-disc is-active${playing && !loading ? ' is-playing' : ''}`}>
@@ -74,6 +80,16 @@ export function MusicPlayerDrawer({audio, music, open, historyKey, onClose, onRo
           </div>
         </div>
       </div>
+      {preparing || onLocalFile ? <div className="music-player-prepare">
+        {preparing ? <span role="status">{t('media.buffering')}</span> : <>
+          <span role="status">{t(unavailable ? 'music.audioUnavailable' : 'music.localHint')}</span>
+          <input type="file" hidden accept="audio/*" ref={localFile} onChange={event => {
+            const file = event.currentTarget.files?.[0];
+            if (file) onLocalFile?.(file);
+          }}/>
+          <button type="button" className="button" onClick={() => localFile.current?.click()}>{t('music.chooseLocal')}</button>
+        </>}
+      </div> : <>
       <div className="music-player-lyric-stage">
         <div className="music-player-lyrics" ref={viewport} role="region" aria-label={t('music.lyrics')} tabIndex={0} onWheel={stopFollowing} onTouchStart={stopFollowing} onPointerDown={stopFollowing} onKeyDown={event => {if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End'].includes(event.key)) stopFollowing();}}>
           {metadataMessage ? <div className="music-player-empty" role="status">{metadataMessage}</div> : lyrics.length ? lyrics.map((line, index) => <button type="button" key={`${line.time}:${index}`} disabled={disabled || !duration} className={`music-player-lyric${index === activeIndex ? ' is-current' : ''}`} aria-current={index === activeIndex ? 'true' : undefined} onClick={() => seek(line.time)} ref={element => {if (element) lines.current.set(index, element); else lines.current.delete(index);}}><span>{line.text}</span>{line.translation ? <small>{line.translation}</small> : null}</button>) : music.lyrics?.original ? <div className="music-player-plain-lyrics">{music.lyrics.original}</div> : <div className="music-player-empty">{t('music.noLyrics')}</div>}
@@ -91,6 +107,7 @@ export function MusicPlayerDrawer({audio, music, open, historyKey, onClose, onRo
         </div>
         {unavailable || terminal ? <p className="music-player-playback-status" role="status">{terminal ? playLabel : t('music.audioUnavailable')}</p> : null}
       </footer>
+      </>}
     </div>
   </SideDrawer>;
 }

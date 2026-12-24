@@ -26,6 +26,9 @@ body:has(.netease-music-drawer) .music-mini-player { display: none; }
 .music-player-lyric small { display: block; margin-top: 4px; color: var(--text-muted); font-size: 12px; font-weight: 450; }
 .music-player-plain-lyrics { padding: 8px; white-space: pre-wrap; color: var(--text-secondary); font-size: 16px; line-height: 1.9; text-align: center; overflow-wrap: anywhere; }
 .music-player-empty { display: grid; min-height: 100%; place-items: center; color: var(--text-muted); font-size: 13px; text-align: center; }
+.music-player-prepare { grid-row: 2 / -1; display: flex; flex-direction: column; justify-content: safe center; align-items: center; gap: 16px; min-height: 0; overflow-y: auto; font-size: 14px; line-height: 1.6; color: var(--text-secondary); text-align: center; }
+.music-player-prepare > span { max-width: 24em; text-wrap: balance; }
+.music-player-prepare > button { flex-shrink: 0; }
 .music-player-transport { min-width: 0; border-top: 1px solid var(--line-soft); padding-top: 12px; }
 .music-player-seek input { display: block; appearance: none; -webkit-appearance: none; width: 100%; height: 20px; padding: 0; margin: 0; border: 0; background: transparent; cursor: pointer; }
 .music-player-seek input::-webkit-slider-runnable-track { height: 3px; border-radius: 9px; background: linear-gradient(to right,var(--text-primary) var(--music-progress),var(--line-soft) var(--music-progress)); }

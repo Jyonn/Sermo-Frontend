@@ -30,12 +30,12 @@ export class SongSession {
   constructor(audio:HTMLAudioElement,fetcher:<T>(url:string,signal:AbortSignal)=>Promise<T>,update:(song:SongMetadata,playback:SongPlayback)=>void,state:(loading:boolean,error:number)=>void){this.audio=audio;this.fetcher=fetcher;this.update=update;this.state=state}
   private endpoint(ref:SongReference){return '/users/pocklo/shares/'+pockloShareToken(ref.canonical_url)}
   stop(){this.generation++;this.controller?.abort();this.audio.pause();this.audio.removeAttribute('src');this.audio.load();this.reference=undefined;this.playback=undefined;this.terminal=0;this.busy=false}
-  start(ref:SongReference){this.stop();this.reference=ref;this.retries=0;this.intendedPlaying=true;void this.load(0,true,true)}
+  start(ref:SongReference, initial?:SongMetadata){this.stop();this.reference=ref;this.retries=0;this.intendedPlaying=true;void this.load(0,true,true,initial)}
   resume(){if(this.terminal||!this.reference)return;this.retries=0;void this.load(this.audio.ended?0:this.audio.currentTime,true,false)}
   pause(){this.intendedPlaying=false;this.audio.pause()}
   seek(time:number){if(this.terminal||!this.reference)return;this.retries=0;void this.load(time,this.busy?this.intendedPlaying:!this.audio.paused,false)}
   mediaError(){if(this.busy||this.terminal||!this.reference)return;if(this.retries++<1)void this.load(this.audio.currentTime,this.intendedPlaying,true);else this.state(false,503)}
-  private async load(time:number,play:boolean,force:boolean){
+  private async load(time:number,play:boolean,force:boolean,initial?:SongMetadata){
     const ref=this.reference;if(!ref||this.terminal)return;
     this.intendedPlaying=play;
     this.controller?.abort();const controller=new AbortController();this.controller=controller;const signal=controller.signal;const generation=++this.generation;
@@ -43,7 +43,7 @@ export class SongSession {
     this.busy=true;this.state(true,0);
     try{
       const base=this.endpoint(ref);
-      const song=await this.fetcher<SongMetadata>(base+'/song',signal);
+      const song=initial??await this.fetcher<SongMetadata>(base+'/song',signal);
       if(signal.aborted||generation!==this.generation)return;
       if(song.song_id!==ref.song_id||song.schema!=='pocklo.song.v1')throw new SongError(503);
       if(!song.available)throw new SongError(410);

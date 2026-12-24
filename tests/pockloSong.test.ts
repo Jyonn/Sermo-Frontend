@@ -8,6 +8,22 @@ const meta:SongMetadata={schema:'pocklo.song.v1',type:'song',song_id:id,version:
 function media(version=1):SongPlayback{return {schema:'pocklo.song.v1',song_id:id,version,expires_at:new Date(Date.now()+300000).toISOString(),audio:{url:'https://res.6-79.cn/test?revision='+version,mime:'audio/mpeg'},cover:null}}
 class Audio extends EventTarget{src='';paused=true;currentTime=0;duration=20;volume=.4;muted=true;crossOrigin='';preload='';loads=0;playCount=0;pause(){this.paused=true}removeAttribute(name:string){if(name==='src')this.src=''}load(){this.loads++;if(this.src)setTimeout(()=>this.dispatchEvent(new Event('loadedmetadata')),0)}async play(){this.paused=false;this.playCount++}}
 const tick=()=>new Promise(r=>setTimeout(r,25));
+test('a freshly opened share reuses metadata once and still checks access on resume',async()=>{
+ const audio=new Audio();
+ const calls:string[]=[];
+ const player=new SongSession(audio as unknown as HTMLAudioElement,async <T>(path:string)=>{
+  calls.push(path.split('/').pop()!);
+  return (path.endsWith('/song')?meta:media()) as T;
+ },()=>{},()=>{});
+ player.start(ref,meta);
+ await tick();
+ assert.deepEqual(calls,['playback']);
+ player.pause();
+ player.resume();
+ await tick();
+ assert.deepEqual(calls,['playback','song']);
+ player.stop();
+});
 test('fresh metadata replaces missing cached lyrics even without a version change',()=>{
  const stale={...ref,version:meta.version,lyrics:{original:'',cues:[]}};
  const fresh={...stale,...songPresentation(meta)};

@@ -4711,6 +4711,8 @@
   "music.lyrics": "Lyrics",
   "music.noLyrics": "No lyrics available",
   "music.audioUnavailable": "Audio unavailable",
+  "music.localHint": "No playable source is available. Choose a copy of this song on your device. The file stays on this device.",
+  "music.chooseLocal": "Choose audio file",
   "music.openNetease": "Open in NetEase Cloud Music",
   "douyin.source": "DOUYIN VIDEO",
   "social.douyin": "Douyin",

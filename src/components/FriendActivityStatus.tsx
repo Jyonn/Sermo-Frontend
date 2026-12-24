@@ -1,9 +1,9 @@
 import {useRef, useState} from 'react';
-import type {FriendActivities} from '../types';
 import {useActivityOverlay} from '../lib/activityOverlay';
 import {useFriendActivities} from '../lib/friendActivities';
 import {useI18n} from '../lib/language';
 import {musicBrand} from '../lib/musicBrand';
+import {useListenTogether} from '../lib/musicPlayer';
 import {ComposerActionsPopover} from './ComposerActionsPopover';
 import './FriendActivityStatus.css';
 
@@ -11,19 +11,20 @@ export function FriendActivityStatus({userId, compact = false}: {userId: number;
   const {game, music} = useFriendActivities(userId);
   const {language, t} = useI18n();
   const openActivity = useActivityOverlay();
+  const listen = useListenTogether();
   if (!game && !music) return null;
   return <span className={compact ? 'friend-status-icons' : 'friend-status-list'}>
     {game && <ActivityItem key={game.key} compact={compact} kind="game"
       title={language.startsWith('zh') ? game.title : game.title_en || game.title}
       detail={t('presence.gaming')} onOpen={() => openActivity(game.key)} />}
     {music && <ActivityItem key={music.url} compact={compact} kind="music" title={music.title}
-      detail={music.artists.join(' / ') || musicBrand(music.provider).name} href={music.url} />}
+      detail={music.artists.join(' / ') || musicBrand(music.provider).name} onOpen={() => listen(music)} />}
   </span>;
 }
 
-function ActivityItem({compact, kind, title, detail, onOpen, href}: {
+function ActivityItem({compact, kind, title, detail, onOpen}: {
   compact: boolean; kind: 'game' | 'music'; title: string; detail: string;
-  onOpen?: () => void; href?: string;
+  onOpen: () => void;
 }) {
   const {t} = useI18n();
   const anchor = useRef<HTMLButtonElement>(null);
@@ -35,12 +36,10 @@ function ActivityItem({compact, kind, title, detail, onOpen, href}: {
   const content = <>
     {icon}
     <span className="friend-status-copy"><strong dir="auto">{title}</strong><small dir="auto">{detail}</small></span>
-    <span className="friend-status-action">{action}<span aria-hidden="true" className="material-symbols-outlined">{game ? 'chevron_right' : 'north_east'}</span></span>
+    <span className="friend-status-action">{action}<span aria-hidden="true" className="material-symbols-outlined">{game ? 'chevron_right' : 'play_arrow'}</span></span>
   </>;
   const className = `friend-status-item is-${kind}`;
-  const row = href
-    ? <a className={className} href={href} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>{content}</a>
-    : <button className={className} type="button" onClick={() => {setOpen(false); onOpen?.();}}>{content}</button>;
+  const row = <button className={className} type="button" onClick={() => {setOpen(false); onOpen();}}>{content}</button>;
   if (!compact) return row;
   return <>
     <button type="button" className={`friend-status-icon is-${kind}`} ref={anchor}
