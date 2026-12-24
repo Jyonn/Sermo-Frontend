@@ -53,7 +53,7 @@ export function useLetterSoundtrack(file: Blob | undefined) {
       releaseMediaPlayback(media);
       if (!resume && media.currentTime > 0 && media.paused) setEnabled(false);
     };
-    media.onended = () => setEnabled(false);
+    media.loop = true;
     media.preload = "auto";
     media.src = url;
     const visibility = () => {
@@ -69,7 +69,7 @@ export function useLetterSoundtrack(file: Blob | undefined) {
     return () => {
       document.removeEventListener("visibilitychange", visibility);
       audio.current = null;
-      media.onplaying = media.onpause = media.onended = null;
+      media.onplaying = media.onpause = null;
       media.pause();
       releaseMediaPlayback(media);
       media.removeAttribute("src");
@@ -81,6 +81,10 @@ export function useLetterSoundtrack(file: Blob | undefined) {
   return {
     enabled, blocked,
     start() { if (enabled) play(); },
+    takePosition() {
+      audio.current?.pause();
+      return audio.current?.currentTime ?? 0;
+    },
     rewind() {
       if (audio.current?.ended) setEnabled(true);
       audio.current?.pause();

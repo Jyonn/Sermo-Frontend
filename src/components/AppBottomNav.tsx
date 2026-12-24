@@ -14,6 +14,7 @@ import {usePersonalTheme} from '../lib/personalTheme';
 import {useInterfacePreferences} from '../lib/interfacePreferences';
 import { useSpaceFeatures } from "../lib/spaceFeatures";
 import { useLetterDot } from "../lib/letterDiscovery";
+import { LetterEnvelope } from "./LetterEnvelope";
 import { useSpaceBrand } from "../lib/spaceBrand";
 import { canManageOAuthApplications } from "../lib/oauthDeveloperAccess";
 import { SpaceAvatar, UserAvatar } from "./UserAvatar";
@@ -58,7 +59,8 @@ export function AppBottomNav() {
   const loadedIdentityRef = useRef<string | null>(null);
   const sessionUserId = session?.user.user_id ?? null;
   const sessionSpaceId = session?.user.space_id ?? null;
-  const letterNew = useLetterDot(features.annualRecapAvailable && session ? `${sessionSpaceId}:${sessionUserId}` : null);
+  const letterScope = features.annualRecapAvailable && session ? `${sessionSpaceId}:${sessionUserId}` : null;
+  const letterNew = useLetterDot(letterScope);
   const research = useResearchBadge(features.researchEnabled && sessionUserId ? `${sessionSpaceId}:${sessionUserId}` : "", pageActive, location.pathname.startsWith("/app/research"));
   const sessionAccessToken = session?.accessToken ?? null;
   const effectivePathname = location.pathname === "/friend-invite" && session ? "/app/chats" : location.pathname;
@@ -236,7 +238,9 @@ export function AppBottomNav() {
     return true;
   });
 
-  return (
+  return (<>
+    {letterScope && visibleRoutes.some(route => route.href === effectivePathname && route.key !== "menu" && route.key !== "developer") &&
+      <LetterEnvelope key={letterScope} scope={letterScope} unread={letterNew} name={session.user.name} spaceName={space?.name} />}
     <nav aria-label={t("nav.main")} className={`mobile-nav app-mobile-nav${isChatDetail ? " is-chat-detail" : ""}${desktopCollapsed ? " is-collapsed" : ""}`}>
       <div className="desktop-nav-head">
         <Link aria-label={t("brand.fullName")} className="desktop-nav-brand" to={!features.ready ? "/app" : features.chatEnabled ? "/app/chats" : "/app/square"}>
@@ -305,5 +309,5 @@ export function AppBottomNav() {
         <span>{session.user.name}</span>
       </Link> : null}
     </nav>
-  );
+  </>);
 }

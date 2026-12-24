@@ -8,6 +8,7 @@ import { loadAvatarSource } from "../lib/avatarCache";
 import { PlainAvatar } from "./UserAvatar";
 import { markLetterRead } from "../lib/letterDiscovery";
 import { loadSoundtrack, useLetterSoundtrack } from "../lib/letterSoundtrack";
+import { useMusicPlayer } from "../lib/musicPlayer";
 import { useI18n, type TranslationKey } from "../lib/language";
 import { showToast } from "../lib/toast";
 import { LetterRecipientPicker } from "./LetterRecipientPicker";
@@ -25,6 +26,22 @@ function Portrait({person, group}: {person: LetterPortrait; group?: LetterPortra
     cacheKey={person.avatar_cache_key} groupMembers={group?.map(p => ({
       name: p.name, uri: p.avatar_uri, cacheKey: p.avatar_cache_key,
     }))} />;
+}
+
+function LetterSong({file, takePosition, onClose}: {file: Blob; takePosition: () => number; onClose: () => void}) {
+  const {t} = useI18n();
+  const {playSoundtrack} = useMusicPlayer();
+  return <button type="button" className="letter-song" onClick={() => {
+    playSoundtrack(file, takePosition(), {
+      song_id: "letter-2026", title: "又一年，友间", album: t("letter.holidayAlbum"),
+      artists: ["Frienden"], cover_url: "/activity/year-end-letter/envelope.webp",
+    });
+    onClose();
+  }}>
+    <span className="letter-record" aria-hidden="true" />
+    <span><strong>{t("letter.holidayAlbum")}</strong><span>{t("letter.music")}</span></span>
+    <b><Icon name="play_arrow" />{t("letter.listen")}</b>
+  </button>;
 }
 
 function Icon({ name }: { name: string }) {
@@ -256,9 +273,10 @@ export function AnnualRecap({ name, spaceName, scope, onClose, token }: {
           const dy = e.changedTouches[0].clientY - first.clientY;
           if (Math.abs(dx) > Math.max(48, Math.abs(dy) * 1.5)) go(index + (dx < 0 ? 1 : -1));
         }}>
-        <div className="letter-scene" aria-hidden="true">
+        <div className="letter-scene">
           <img alt="" src={letterArt[Math.floor(scene / 4)]} style={{translate: `${scene % 2 ? -75 : -25}% ${scene % 4 > 1 ? -75 : -25}%`}} />
-          <span className="letter-snow" />
+          <span className="letter-snow" aria-hidden="true" />
+          {closing && book.soundtrack && <LetterSong file={book.soundtrack} takePosition={music.takePosition} onClose={onClose} />}
         </div>
         <div className="letter-paper" onScroll={e => { if (e.currentTarget.scrollTop > 2) setPlaying(false); }}>
           <div aria-live="polite">

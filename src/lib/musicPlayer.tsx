@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type RefObject } from "react";
 import type { MusicProviderDataDTO } from "../types";
+import {flushSync} from "react-dom";
 import { musicBrand, sameMusic } from "./musicBrand";
 import {useListeningPresence} from './friendActivities';
 import {useInterfacePreferences} from './interfacePreferences';
@@ -24,6 +25,7 @@ type Player = {
   loading: boolean;
   songError: number;
   play: (music: MusicProviderDataDTO, source?:MusicSource) => void;
+  playSoundtrack: (file: Blob, position: number, info: Pick<MusicProviderDataDTO, "title" | "artists" | "album" | "cover_url" | "song_id">) => void;
   toggle: () => void;
   seek: (time: number) => void;
   close: () => void;
@@ -65,7 +67,11 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const [request, setRequest] = useState<MusicProviderDataDTO | null>(null);
   const [together, setTogether] = useState(false);
   const owner = useRef(scope);
-  useListeningPresence(playing && owner.current === scope ? music : null);
+  const soundtrackUrl = music?.provider === "frienden_music" ? music.audio_url : undefined;
+  useEffect(() => () => {
+    if (soundtrackUrl) URL.revokeObjectURL(soundtrackUrl);
+  }, [soundtrackUrl]);
+  useListeningPresence(playing && !soundtrackUrl && owner.current === scope ? music : null);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [unavailable, setUnavailable] = useState(false);
@@ -170,7 +176,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const play = (next: MusicProviderDataDTO, source?:MusicSource, joining = false, initial?:SongMetadata) => {
     setRequest(null);
     setTogether(joining);
-    const same = owner.current === scope && sameMusic(music, next);
+    const same = next.provider !== "frienden_music" && owner.current === scope && sameMusic(music, next);
     owner.current = scope;
     if (same && (!joining || (music?.canonical_url === next.canonical_url && music.audio_url === next.audio_url && !songError))) {
       if (joining && (!audio.current?.paused || pendingPlay.current || playbackWait.phase === 'loading')) return;
@@ -193,6 +199,24 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     currentMusic.current=next;
     if(isPockloSong(next))songSession.current?.start(next, initial);
   };
+  const playSoundtrack: Player["playSoundtrack"] = (file, position, info) => {
+    const media = audio.current;
+    if (!media) return;
+    // The reader revokes its URL on close. Keep the same bytes, with a player-owned URL.
+    const url = URL.createObjectURL(file);
+    flushSync(() => {
+      play({...info, provider: "frienden_music", canonical_url: "", audio_url: url});
+      pendingPlay.current = false;
+      setCompact(false);
+    });
+    // Stay inside the user gesture for mobile Safari.
+    media.currentTime = position;
+    void media.play().catch(error => {
+      if (media.src !== url || error.name === "AbortError") return;
+      playbackWait.fail();
+      setUnavailable(true);
+    });
+  };
   const seek = (next: number) => {
     if (!audio.current) return;
     if(isPockloSong(currentMusic.current)){songSession.current?.seek(next);return}
@@ -207,7 +231,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     setRequest(null);
   }, [scope]);
   useEffect(() => {
-    if (music && owner.current === scope) {
+    if (music && music.provider !== "frienden_music" && owner.current === scope) {
       if (playing) library.remember(music);
       else if (unavailable) library.remove(music.canonical_url);
     }
@@ -254,13 +278,13 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   }, [request, drawerOpen, library, scope]);
   const drawerMusic = request ?? music;
   const localTarget = request?.provider === 'pocklo_music' ? null : request ??
-    (unavailable && music?.audio_url?.startsWith('blob:') ? music : null);
+    (unavailable && !soundtrackUrl && music?.audio_url?.startsWith('blob:') ? music : null);
   const progress = duration > 0 ? Math.min(100, Math.max(0, time / duration * 100)) : 0;
   const brand = music ? musicBrand(music.provider) : null;
 
-  return <Context.Provider value={{ audioRef: audio, music, playing, time, duration, unavailable, songError, loading:playbackWait.visible&&playbackWait.phase!=='error', play, toggle, seek, close }}>
+  return <Context.Provider value={{ audioRef: audio, music, playing, time, duration, unavailable, songError, loading:playbackWait.visible&&playbackWait.phase!=='error', play, playSoundtrack, toggle, seek, close }}>
     <ListenContext.Provider value={listen}>{children}</ListenContext.Provider>
-    <audio ref={audio} src={music?.provider==='pocklo_music'?undefined:music?.audio_url || undefined} crossOrigin={music?.provider==='pocklo_music'?'anonymous':undefined} preload={music?.provider==='pocklo_music'?'metadata':'none'}
+    <audio ref={audio} loop={!!soundtrackUrl} src={music?.provider==='pocklo_music'?undefined:music?.audio_url || undefined} crossOrigin={music?.provider==='pocklo_music'?'anonymous':undefined} preload={music?.provider==='pocklo_music'?'metadata':'none'}
       onPlay={event => {claimMediaPlayback(event.currentTarget);setUnavailable(false)}} onPlaying={() => { setPlaying(true); playbackWait.ready(); }}
       onPause={event => { credit.current?.collect(event.currentTarget);setPlaying(false); playbackWait.stop(); }} onWaiting={playbackWait.waiting} onStalled={playbackWait.waiting}
       onEnded={event => { void credit.current?.complete(event.currentTarget);setPlaying(false); playbackWait.ready(); }} onError={() => { setPlaying(false);if(isPockloSong(currentMusic.current)){songSession.current?.mediaError();return}playbackWait.fail(); setUnavailable(true); }}
@@ -278,7 +302,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
         <span className={`music-mini-disc${playing && playbackWait.phase === "idle" ? " is-playing" : ""}`}>{music.cover_url ? <img src={music.cover_url} alt="" /> : <span className="material-symbols-outlined">music_note</span>}</span>
         {playbackWait.visible && playbackWait.phase !== "error" ? <span className="media-wait-spinner music-mini-play-icon" aria-hidden="true" /> : <span className="music-mini-play-icon material-symbols-outlined">{playing ? "pause" : "play_arrow"}</span>}
       </button>
-      <button className="music-mini-copy" type="button" onClick={() => setDrawerOpen(true)}><strong><img alt="" src={brand?.logo} style={{ width: 14, height: 14, marginRight: 5, borderRadius: "50%", verticalAlign: "-2px" }} />{music.title}<span> · {music.artists.join(" / ")}</span></strong><small>{playbackWait.visible && playbackWait.phase !== "error" ? t("media.buffering") : activeLyric || t("music.noLyrics")}</small></button>
+      <button className="music-mini-copy" type="button" onClick={() => setDrawerOpen(true)}><strong><img alt="" src={brand?.logo} style={{ width: 14, height: 14, marginRight: 5, borderRadius: "50%", verticalAlign: "-2px" }} />{music.title}<span> · {music.artists.join(" / ")}</span></strong><small>{playbackWait.visible && playbackWait.phase !== "error" ? t("media.buffering") : soundtrackUrl ? music.album : activeLyric || t("music.noLyrics")}</small></button>
       <button className="music-mini-collapse" type="button" onClick={() => setCompact(true)} aria-label={t("music.collapsePlayer")}><span className="material-symbols-outlined">close_fullscreen</span></button>
       <button className="music-mini-close" type="button" onClick={close} aria-label={t("music.closePlayer")}><span className="material-symbols-outlined">close</span></button>
       </>}

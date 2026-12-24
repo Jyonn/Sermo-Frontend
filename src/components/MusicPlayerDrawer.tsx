@@ -63,7 +63,9 @@ export function MusicPlayerDrawer({audio, music, open, historyKey, onClose, onRo
 
   return <SideDrawer className="netease-music-drawer" historyKey={historyKey} open={open} onClose={onClose} onRouteOpen={onRouteOpen} title={music.title} contentUnderToolbar
     style={{'--netease-red': brand.color} as CSSProperties}
-    titleAccessory={together || music.audio_url?.startsWith('blob:')
+    titleAccessory={music.provider === "frienden_music"
+      ? <span className="music-player-source"><img src={brand.logo} alt=""/>{brand.name}</span>
+      : together || music.audio_url?.startsWith('blob:')
       ? <span className="music-player-source"><span className="material-symbols-outlined" aria-hidden="true">headphones</span>{t('presence.listenTogether')}</span>
       : <a className="music-player-source" href={music.canonical_url} target="_blank" rel="noopener noreferrer"><img src={brand.logo} alt=""/><span>{brand.name}</span><span className="material-symbols-outlined" aria-hidden="true">north_east</span></a>}>
     <div className="music-player-layout">

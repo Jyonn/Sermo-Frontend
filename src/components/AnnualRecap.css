@@ -180,6 +180,27 @@ html[data-theme="dark"] .annual-recap {
 }
 @container (max-width: 350px) { .annual-recap footer button { font-size: 12px; padding-inline: 3px; } }
 .letter-leaf[data-ending] { position: relative; }
+.annual-recap .letter-song {
+  position: absolute; inset: auto 0 42px; margin-inline: auto; width: min(94%, 390px);
+  padding: 9px 12px; border: 1px solid #f7d49a9c; border-radius: 16px;
+  background: #143a32ed; color: #ffefcc; box-shadow: 0 5px 20px #1f100c47;
+  text-align: start; line-height: 1.35; gap: 10px;
+}
+.annual-recap .letter-song:hover { background-color: #224b41; }
+.letter-song strong { display: block; font: bold 16px/1.4 var(--serif); color: #fff3de; }
+.letter-song strong + span { font-size: 12px; }
+.letter-song b { display: flex; align-items: center; margin-left: auto; color: #ffdc9d; font-size: 13px; }
+.letter-record {
+  flex: none; width: 40px; aspect-ratio: 1; border-radius: 50%; box-shadow: 0 0 0 1px #efc59277;
+  background: radial-gradient(circle, #ffdfad 5%, #b3442d 6% 31%, #ffcf89 32% 34%, transparent 35%),
+    conic-gradient(#1110, #efdcab55, #1110 27% 50%, #efdcab55, #1110 77%), repeating-radial-gradient(#282626 0 1px, #131819 1px 3px);
+}
+@container (width < 330px) {
+  .annual-recap .letter-song { gap: 6px; padding: 8px; }
+  .letter-record { width: 28px; }
+  .letter-song strong { font-size: 14px; }
+  .letter-song b { font-size: 12px; }
+}
 .letter-leaf[data-ending] .letter-paper { text-align: center; }
 .letter-paper .letter-options {
   display: flex; align-items: center; justify-content: center; gap: clamp(8px, 2cqw, 18px);
@@ -199,6 +220,7 @@ html[data-theme="dark"] .annual-recap {
 }
 @container (min-width: 680px) or (min-aspect-ratio: 6/5) {
   .letter-leaf[data-ending] .letter-paper { justify-content: safe center; }
+  .annual-recap .letter-song { bottom: 14px; }
   .letter-leaf[data-ending] .letter-paper > div { margin-block: 0; }
   .letter-leaf[data-ending] .letter-paper > div:last-child { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; }
   .letter-leaf[data-ending] :is(h1, p, small) { flex-basis: 100%; }

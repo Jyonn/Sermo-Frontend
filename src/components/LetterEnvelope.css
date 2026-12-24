@@ -1,0 +1,30 @@
+button.letter-envelope {
+  position: fixed; right: max(14px, env(safe-area-inset-right)); z-index: 45;
+  bottom: calc(94px + env(safe-area-inset-bottom)); padding: 0; border: none;
+  background: none; cursor: pointer; display: grid; justify-items: center;
+  filter: drop-shadow(0 4px 7px #42291645); border-radius: 14px;
+}
+.letter-envelope svg { width: 72px; transform: rotate(-7deg); }
+.letter-envelope span {
+  margin-top: -4px; max-width: 104px; z-index: 1; padding: 4px 9px;
+  border: 1px solid #ffe3ad; border-radius: 16px; background: #245548;
+  font: bold 13px/1.3 "Songti SC", Georgia, serif; color: #ffefd1;
+}
+body:has(.music-mini-player) .letter-envelope { bottom: calc(176px + env(safe-area-inset-bottom)); }
+@media (min-width: 900px), (orientation: landscape) {
+  button.letter-envelope { bottom: max(24px, env(safe-area-inset-bottom)); right: max(28px, env(safe-area-inset-right)); }
+  body:has(.music-mini-player) .letter-envelope { bottom: 110px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .letter-envelope svg { animation: letter-arrival 4s ease-in-out infinite; }
+  .letter-insert { animation: letter-peek 4s ease-in-out infinite; }
+}
+@keyframes letter-arrival {
+  0%, 48%, 100% { transform: rotate(-7deg); }
+  16% { transform: translateY(-7px) rotate(5deg); }
+  29% { transform: translateY(-4px) rotate(-10deg); }
+}
+@keyframes letter-peek {
+  0%, 45%, 100% { transform: translateY(8px); }
+  18%, 26% { transform: translateY(-5px); }
+}

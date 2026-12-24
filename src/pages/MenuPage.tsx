@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ChangeEvent } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ChangeEvent } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import QRCode from "qrcode";
 import { downloadFriendInviteImage } from "../lib/friendInviteImage";
@@ -105,6 +105,7 @@ import { buildTabCacheScope, readTabCache, writeTabCache } from "../lib/tabCache
 import { isStandalonePwa } from "../lib/pwaInstall";
 import { useSpaceFeatures } from "../lib/spaceFeatures";
 import { AnnualRecapEntry } from "../components/AnnualRecapEntry";
+import { AnnualRecapDrawer } from "../components/AnnualRecapDrawer";
 import { SharedLetterDrawer } from "../components/LetterShareCard";
 import { letterKey } from "../lib/annualRecap";
 import { recordShopArtists, recordShopFeltPreviewAlbums, recordShopPreviews } from "../lib/recordShopPreview";
@@ -124,7 +125,6 @@ import {PersonalThemeSettings,personalThemeLabels} from '../components/PersonalT
 import { checkForPwaUpdate, CURRENT_RELEASE, getPwaUpdateCheckSnapshot, subscribePwaUpdateCheck } from "../lib/pwaUpdate";
 import { getChatLayoutDiagnostics, setChatLayoutDiagnosticsEnabled, setDebuggerVisible, subscribeChatLayoutDiagnostics } from "../lib/chatLayoutDiagnostics";
 
-const AnnualRecap = lazy(() => import("../components/AnnualRecap").then(module => ({ default: module.AnnualRecap })));
 const MAX_NICKNAME_LENGTH = 8;
 const EMAIL_THRESHOLD_OPTIONS = [10, 20, 30, 60, 120, 180, 360, 720, 1440];
 
@@ -471,7 +471,6 @@ export default function MenuPage() {
     navigate({ pathname: location.pathname, search: params.toString() }, { replace: true });
     setLetterToken(key);
   }, [location.search, location.pathname, navigate]);
-  const recapCloseRequest = useRef<(() => void) | null>(null);
   const visibleNotificationCategories = notificationCategoriesForSpace(spaceFeatures);
   const fromResearch = new URLSearchParams(location.search).get("section") === "research";
   const orderedNotificationCategories = fromResearch
@@ -2499,15 +2498,8 @@ export default function MenuPage() {
         {activitiesOpen ? <ActivityDirectory vip={me?.permanent_vip_campaign} /> : null}
       </SideDrawer>
       {letterToken && <SharedLetterDrawer token={letterToken} onClose={() => setLetterToken(undefined)} />}
-      {recapScope && session && <SideDrawer className="annual-recap-drawer" fullViewport fullscreen headerless
-        floatingBack={false} trapFocus historyKey="annual-recap" open={annualRecapOpen}
-        title={t("recap.title")} closeRequestRef={recapCloseRequest}
-        onRouteOpen={() => setAnnualRecapScope(recapScope)} onClose={() => setAnnualRecapScope(null)}>
-        {annualRecapOpen && <Suspense fallback={<div className="annual-recap-chunk-wait"><ContentLoader variant="compact" label={t("common.loading")} /></div>}>
-          <AnnualRecap key={recapScope} scope={recapScope} name={session.user.name} spaceName={space?.name}
-            onClose={() => recapCloseRequest.current?.()} />
-        </Suspense>}
-      </SideDrawer>}
+      {recapScope && session && <AnnualRecapDrawer scope={recapScope} name={session.user.name} spaceName={space?.name}
+        open={annualRecapOpen} onRouteOpen={() => setAnnualRecapScope(recapScope)} onClose={() => setAnnualRecapScope(null)} />}
       <PockloDrawer key={pockloScope} open={pockloOpen} onClose={() => setPockloOpen(false)} scope={pockloScope} returnError={pockloReturnError} />
       <DropDrawer key={'drop:'+pockloScope} open={dropOpen} onClose={()=>setDropOpen(false)} scope={pockloScope} returnError={dropReturnError}/>
       <SideDrawer historyKey="chronelle" open={chronelleDetailsOpen} onRouteOpen={() => setChronelleDetailsOpen(true)}

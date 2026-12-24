@@ -5,6 +5,8 @@
   "letter.uses": "{{value}} 回",
   "letter.stickerRank": "よく使ったスタンプ第{{rank}}位",
   "letter.music": "BGM「また一年、Frienden」",
+  "letter.holidayAlbum": "Frienden 冬の特別アルバム",
+  "letter.listen": "聴き続ける",
   "letter.silent": "音楽なしで読む",
   "letter.fullSpace": "スペース編",
   "letter.fullSite": "全体編",

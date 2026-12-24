@@ -1,21 +1,19 @@
 {
-  "id": "2026.12.24.10",
+  "id": "2026.12.24.11",
   "publishedAt": "2026-12-24",
   "locales": {
     "zh-CN": {
-      "title": "年末来信里的熟悉面孔",
+      "title": "信读完了，歌还在",
       "items": [
-        "信里能看到自己、空间官方账号、新朋友和常聊会话的头像，分享单页时只展示寄信人的头像。",
-        "全站和空间的热门表情现在也包含「探索」中的用户表情，按各自范围内的发送次数排名。",
-        "修复与空间官方账号分享来信时的权限错误，选好友的面板会随人数调整高度。"
+        "轻点浮动信封，拆开你的年末来信。读过后，随时可以从菜单重温。",
+        "双旦大碟里的《又一年，友间》会在信里循环播放。读到最后，点「继续听」就能用站内播放器接着听。"
       ]
     },
     "en": {
-      "title": "Familiar faces in your year-end letter",
+      "title": "The music goes on",
       "items": [
-        "See your avatar, your space’s official account, new friends and your favorite chat. Shared pages show only the sender’s portrait.",
-        "The top stickers on Frienden and in your space now include community stickers from Explore, ranked by how often they were sent in each place.",
-        "You can now share pages with your space’s official account. The picker adjusts to the number of friends."
+        "Tap the floating envelope to open your year-end letter. Revisit it anytime from the menu.",
+        "Another Year, Frienden from our holiday album loops while you read. Tap Keep listening on the last page to pick up where you left off in the player."
       ]
     }
   }

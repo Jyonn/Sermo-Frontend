@@ -1,12 +1,12 @@
 import { letterArt } from "../lib/annualRecap";
-import { useLetterDot } from "../lib/letterDiscovery";
+import { markLetterRead, useLetterDot } from "../lib/letterDiscovery";
 import { useI18n } from "../lib/language";
 import "./AnnualRecapEntry.css";
 
 export function AnnualRecapEntry({ onOpen, scope }: { onOpen: () => void; scope: string }) {
   const { t } = useI18n();
   const unread = useLetterDot(scope);
-  return <button className="annual-recap-entry" onClick={onOpen} type="button">
+  return <button className="annual-recap-entry" onClick={() => { markLetterRead(scope); onOpen(); }} type="button">
     <span className="annual-recap-entry-art" aria-hidden="true">
       <img alt="" src={letterArt[0]} decoding="async" loading="lazy" />
     </span>

@@ -2,6 +2,7 @@ import type { MusicProviderDataDTO } from "../types";
 import pockloLogo from '../assets/pocklo-mark.svg';
 
 const BRANDS = {
+  frienden_music: {name:"Frienden", logo:"/icons/frienden-512.png?v=2", color:"#ad482a"},
   pocklo_music: {name:'小兜',logo:pockloLogo,color:'#56785f'},
   netease_music: { name: "网易云音乐", logo: "/icons/netease-music.ico", color: "#e6433a" },
   qq_music: { name: "QQ音乐", logo: "/icons/qq-music.ico", color: "#25b96a" },

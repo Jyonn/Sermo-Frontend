@@ -14,6 +14,7 @@ export type WeatherBackgroundSource = 'self' | 'peer';
 export interface InterfacePreferences {
   offline_display?: OfflineDisplay;
   offline_display_seen?: true;
+  annual_letter_2026_seen?: true;
   presence_mode?: PresenceMode;
   show_music_status?: boolean;
   show_game_status?: boolean;

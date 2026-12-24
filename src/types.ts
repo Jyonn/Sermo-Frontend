@@ -1323,11 +1323,11 @@ export interface DouyinVideoDataDTO {
 
 export interface FriendActivities {
   game?: {key: string; title: string; title_en: string};
-  music?: {provider: MusicProviderDataDTO["provider"]; title: string; artists: string[]; url: string};
+  music?: {provider: Exclude<MusicProviderDataDTO["provider"], "frienden_music">; title: string; artists: string[]; url: string};
 }
 
 export interface MusicProviderDataDTO {
-  provider: "netease_music" | "qq_music" | "kugou_music" | "qishui_music" | "apple_music" | "kuwo_music" | "pocklo_music";
+  provider: "netease_music" | "qq_music" | "kugou_music" | "qishui_music" | "apple_music" | "kuwo_music" | "pocklo_music" | "frienden_music";
   schema?: 'pocklo.song.v1';
   version?: number;
   available?: boolean;
