@@ -1,6 +1,7 @@
 {
   "letter.page.favorites": "Your favorite stickers",
-  "letter.publicFavorite": "Most popular public sticker",
+  "letter.siteFavorite": "Top sticker on Frienden",
+  "letter.spaceFavorite": "Top sticker in this space",
   "letter.uses": "{{value}} uses",
   "letter.stickerRank": "Sticker no. {{rank}}",
   "letter.music": "Soundtrack · Another Year, Frienden",

@@ -1,6 +1,7 @@
 {
   "letter.page.favorites": "Tus stickers favoritos",
-  "letter.publicFavorite": "Sticker público más popular",
+  "letter.siteFavorite": "Sticker favorito de Frienden",
+  "letter.spaceFavorite": "Sticker favorito del espacio",
   "letter.uses": "{{value}} usos",
   "letter.stickerRank": "Sticker n.º {{rank}}",
   "letter.music": "Música · Otro año en Frienden",

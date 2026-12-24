@@ -1,19 +1,21 @@
 {
-  "id": "2026.12.24.9",
+  "id": "2026.12.24.10",
   "publishedAt": "2026-12-24",
   "locales": {
     "zh-CN": {
-      "title": "年末来信里，表情也有了回忆",
+      "title": "年末来信里的熟悉面孔",
       "items": [
-        "看看全站和空间最热门的公开表情，还有你最常发的三张和各自的使用次数。",
-        "拆信时《又一年，友间》会自动播放，随时可以点右上角开关。"
+        "信里能看到自己、空间官方账号、新朋友和常聊会话的头像，分享单页时只展示寄信人的头像。",
+        "全站和空间的热门表情现在也包含「探索」中的用户表情，按各自范围内的发送次数排名。",
+        "修复与空间官方账号分享来信时的权限错误，选好友的面板会随人数调整高度。"
       ]
     },
     "en": {
-      "title": "A year in stickers",
+      "title": "Familiar faces in your year-end letter",
       "items": [
-        "See the most popular public sticker on Frienden and in your space, plus your three most-used stickers and their counts.",
-        "Your letter opens with music. Use the sound button at the top to turn it off or back on."
+        "See your avatar, your space’s official account, new friends and your favorite chat. Shared pages show only the sender’s portrait.",
+        "The top stickers on Frienden and in your space now include community stickers from Explore, ranked by how often they were sent in each place.",
+        "You can now share pages with your space’s official account. The picker adjusts to the number of friends."
       ]
     }
   }

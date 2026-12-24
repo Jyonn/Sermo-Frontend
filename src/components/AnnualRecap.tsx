@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { ApiError, api } from "../lib/api";
 import {
   lastRecapDay, letterArt, letterChapters, letterScenes, recapCalendarDay, RECAP_TIME_ZONE,
-  type AnnualRecapData, type LetterPage, type LetterSticker, type SharedLetter,
+  type AnnualRecapData, type LetterPage, type LetterSticker, type LetterPortrait, type LetterPortraits, type SharedLetter,
 } from "../lib/annualRecap";
+import { loadAvatarSource } from "../lib/avatarCache";
+import { PlainAvatar } from "./UserAvatar";
 import { markLetterRead } from "../lib/letterDiscovery";
 import { loadSoundtrack, useLetterSoundtrack } from "../lib/letterSoundtrack";
 import { useI18n, type TranslationKey } from "../lib/language";
@@ -12,8 +14,18 @@ import { LetterRecipientPicker } from "./LetterRecipientPicker";
 import "./AnnualRecap.css";
 
 type Book = ReturnType<typeof letterChapters> & {
+  portraits: LetterPortraits;
   name: string; year: number; date: Date; report?: AnnualRecapData; assets: HTMLImageElement[]; soundtrack?: Blob;
 };
+
+const brand = {name: "Frienden", avatar_uri: "/icons/frienden-512.png?v=2"};
+
+function Portrait({person, group}: {person: LetterPortrait; group?: LetterPortrait[]}) {
+  return <PlainAvatar className="letter-portrait" name={person.name} uri={person.avatar_uri}
+    cacheKey={person.avatar_cache_key} groupMembers={group?.map(p => ({
+      name: p.name, uri: p.avatar_uri, cacheKey: p.avatar_cache_key,
+    }))} />;
+}
 
 function Icon({ name }: { name: string }) {
   return <span aria-hidden="true" className="material-symbols-outlined">{name}</span>;
@@ -25,11 +37,14 @@ async function loadBook(scope: string, name: string, token: string | undefined, 
     ? await api.getLetterPage(token, scope, signal) : await api.getAnnualRecap(scope, signal);
   const chapters = "page" in result ? { main: [result.page], space: [], site: [] } : letterChapters(result);
   const report = "page" in result ? undefined : result;
+  const portraits: LetterPortraits = "page" in result ? {self: result} : result.portraits ?? {self: {name}};
+  const faces = [portraits.self, portraits.space, portraits.peer, ...(portraits.group ?? []),
+    ...(portraits.friends ?? []), token ? null : brand].filter((p): p is LetterPortrait => !!p?.avatar_uri);
   const all = [...chapters.main, ...chapters.space, ...chapters.site];
   const sources = new Set(all.map(p => letterArt[Math.floor(letterScenes[p.id] / 4)]));
   for (const page of all) page.stickers?.forEach(item => sources.add(item.uri));
   const withMusic = !token && !silent;
-  const total = sources.size + Number(withMusic);
+  const total = sources.size + Number(withMusic) + faces.length;
   let ready = 0;
   const advance = () => { if (!signal.aborted) progress(++ready / total); };
   const images = Promise.all([...sources].map(async src => {
@@ -41,16 +56,27 @@ async function loadBook(scope: string, name: string, token: string | undefined, 
   }));
   const audio = withMusic ? loadSoundtrack(signal).then(file => { advance(); return file; })
     .catch(() => { throw new Error("letter_audio"); }) : undefined;
-  const [assets, soundtrack] = await Promise.all([images, audio, document.fonts.ready]);
-  return { ...chapters, assets, soundtrack, name: "page" in result ? result.name : name, year: result.year, date: lastRecapDay(result), report };
+  // A missing portrait can fall back to initials without blocking the letter.
+  const portraitsReady = Promise.all(faces.map(async p => {
+    let timeout: number | undefined;
+    await Promise.race([
+      loadAvatarSource(p.avatar_uri, p.avatar_cache_key).catch(() => undefined),
+      new Promise(resolve => { timeout = window.setTimeout(resolve, 4500); }),
+    ]);
+    window.clearTimeout(timeout);
+    advance();
+  }));
+  const [assets, soundtrack] = await Promise.all([images, audio, document.fonts.ready, portraitsReady]);
+  return { ...chapters, assets, soundtrack, portraits, name: portraits.self.name, year: result.year, date: lastRecapDay(result), report };
 }
 
-function StickerStamps({items, personal}: {items: LetterSticker[]; personal: boolean}) {
+function StickerStamps({items, scope}: {items: LetterSticker[]; scope: "personal" | "space" | "site"}) {
   const {t, locale} = useI18n();
+  const personal = scope === "personal";
   return <div className={personal ? "letter-stamps" : "letter-winner"}>
     {items.map(({uri, count}, i) => <figure key={uri}>
       <img src={uri} alt={personal ? t("letter.stickerRank", {rank: i + 1}) : t("recap.sticker")} />
-      <figcaption>{personal ? <i>#{i + 1}</i> : <span>{t("letter.publicFavorite")}</span>}
+      <figcaption>{personal ? <i>#{i + 1}</i> : <span>{t(scope === "site" ? "letter.siteFavorite" : "letter.spaceFavorite")}</span>}
         <strong>{t("letter.uses", {value: count.toLocaleString(locale)})}</strong>
       </figcaption>
     </figure>)}
@@ -166,7 +192,12 @@ export function AnnualRecap({ name, spaceName, scope, onClose, token }: {
   const period = t("recap.through", { date });
   const title = (id: string) => t(id === "cover" ? "recap.title" : id === "closing" ? "recap.untilNext" :
     `letter.page.${id}` as Extract<TranslationKey, `letter.page.${string}`>);
-  const favorite = page?.id === "company" && book?.report?.favorite_chat?.name;
+  const isSite = part === "site" || page?.id === "site";
+  const isSpace = part === "space" || page?.id === "space";
+  const faces = book?.portraits;
+  const writer = isSite || closing ? brand : isSpace ? faces?.space ?? {name: spaceName || t("recap.spaceSection")} : faces?.self;
+  const favorite = page?.id === "company" && book?.report?.favorite_chat;
+  const favoriteName = favorite && (favorite.name || (faces?.group?.length ? t("chat.group") : null));
 
   async function saveKeepsake(report: AnnualRecapData) {
     setSaving(true);
@@ -231,12 +262,15 @@ export function AnnualRecap({ name, spaceName, scope, onClose, token }: {
         </div>
         <div className="letter-paper" onScroll={e => { if (e.currentTarget.scrollTop > 2) setPlaying(false); }}>
           <div aria-live="polite">
-            <small>{token ? t("letter.from", {name: book.name}) : page.id === "space" || part === "space" ? spaceName || t("recap.spaceSection") :
-              page.id === "site" || part === "site" ? "Frienden" :
-              closing ? t("recap.from") : t("recap.to", {name: book.name})}</small>
+            <div className="letter-salutation">
+              {writer && <Portrait person={writer} />}
+              <small>{token ? t("letter.from", {name: book.name}) : isSpace ? spaceName || writer?.name :
+                isSite ? brand.name : closing ? t("recap.from") : t("recap.to", {name: book.name})}</small>
+            </div>
             <h1>{title(page.id)}</h1>
             {cover || closing ? <p>{t(cover ? "letter.opening" : "recap.closing")}</p> : page.id !== "favorites" && <Lines page={page} />}
-            {page.stickers?.length ? <StickerStamps items={page.stickers} personal={page.id === "favorites"} /> : null}
+            {page.stickers?.length ? <StickerStamps items={page.stickers}
+              scope={page.id === "favorites" ? "personal" : isSite ? "site" : "space"} /> : null}
             {closing && (book.space.length > 0 || book.site.length > 0) && <div className="letter-options">
               {(["space", "site"] as const).map(key => book[key].length > 0 &&
                 <button type="button" key={key} className="letter-cta" onClick={() => switchPart(key)}>
@@ -244,7 +278,14 @@ export function AnnualRecap({ name, spaceName, scope, onClose, token }: {
                   {t(key === "space" ? "letter.fullSpace" : "letter.fullSite")}
                 </button>)}
             </div>}
-            {favorite && <p className="letter-aside">{favorite}</p>}
+            {favoriteName && <div className="letter-aside">
+              <Portrait person={faces?.peer ?? {name: favoriteName}} group={faces?.group} />
+              <span>{favoriteName}</span>
+            </div>}
+            {page.id === "friends" && !!faces?.friends?.length && <div className="letter-friends">
+              {faces.friends.map((friend, i) => <div key={i} title={friend.name}><Portrait person={friend} /></div>)}
+              {Number(page.fields.friends) > faces.friends.length && <span>+{Number(page.fields.friends) - faces.friends.length}</span>}
+            </div>}
             {closing && book.report && book.report.personal_message_count > 0 && <button type="button" disabled={saving}
               title={t("recap.keepsakeHint")} onClick={() => void saveKeepsake(book.report!)}><Icon name="download" />{t("recap.saveKeepsake")}</button>}
             {closing && <button type="button" onClick={() => go(0)}><Icon name="replay" />{t("letter.replay")}</button>}

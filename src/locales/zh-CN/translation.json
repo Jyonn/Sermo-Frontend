@@ -1,6 +1,7 @@
 {
   "letter.page.favorites": "最常替你说话的表情",
-  "letter.publicFavorite": "最热门的公开表情",
+  "letter.siteFavorite": "全站最热表情",
+  "letter.spaceFavorite": "空间最热表情",
   "letter.uses": "{{value}} 次",
   "letter.stickerRank": "常用表情第 {{rank}} 名",
   "letter.music": "背景音乐《又一年，友间》",

@@ -13,7 +13,16 @@ export interface RecapChatActivity {
   formats: Record<(typeof RECAP_MESSAGE_FORMATS)[number], number>;
 }
 
+export interface LetterPortrait { name: string; avatar_uri?: string | null; avatar_cache_key?: string | null }
+export interface LetterPortraits {
+  self: LetterPortrait;
+  space?: LetterPortrait | null;
+  peer?: LetterPortrait | null;
+  group?: LetterPortrait[];
+  friends?: LetterPortrait[];
+}
 export interface AnnualRecapData {
+  portraits?: LetterPortraits;
   pages?: LetterPage[];
   space_pages?: LetterPage[];
   site_pages?: LetterPage[];
@@ -37,7 +46,7 @@ export interface AnnualRecapData {
 
 export interface LetterSticker { uri: string; count: number }
 export interface LetterPage { id: string; fields: Record<string, number | string>; stickers?: LetterSticker[] }
-export type SharedLetter = Pick<AnnualRecapData, "year" | "through"> & { name: string; page: LetterPage };
+export type SharedLetter = Pick<AnnualRecapData, "year" | "through"> & LetterPortrait & { page: LetterPage };
 export const letterScenes: Record<string, number> = {
   cover: 0, flight: 1, days: 4, clock: 2, album: 8, words: 11, company: 3,
   friends: 10, voice: 5, square: 6, games: 9, travel: 4, closing: 11, space: 6, site: 7,

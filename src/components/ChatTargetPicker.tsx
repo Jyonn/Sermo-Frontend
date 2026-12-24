@@ -33,6 +33,7 @@ interface ChatTargetPickerProps {
   submitLabel?: string;
   beforeList?: ReactNode;
   presentation?: "sheet" | "drawer";
+  fitContent?: boolean;
   onClose: () => void;
   onSelectionChange?: (ids: number[]) => void;
   onLimitReached?: () => void;
@@ -54,6 +55,7 @@ export function ChatTargetPicker({
   submitLabel,
   beforeList,
   presentation = "sheet",
+  fitContent = false,
   onClose,
   onSelectionChange,
   onLimitReached,
@@ -95,7 +97,7 @@ export function ChatTargetPicker({
             type="button"
           >
             <UserAvatar className="chat-target-picker-avatar" groupMembers={target.groupMembers} name={target.title} uri={target.avatarUri} cacheKey={target.avatarCacheKey} frame={target.avatarFrameStyle} />
-            <span className="chat-target-picker-copy"><strong>{target.title}</strong><small>{target.preview}</small></span>
+            <span className="chat-target-picker-copy"><strong>{target.title}</strong>{target.preview && <small>{target.preview}</small>}</span>
             <span className="chat-target-picker-meta">
               {target.time ? <time>{target.time}</time> : null}
               {target.pinned ? <span className="chat-target-picker-pin">{t("chat.pinned")}</span> : null}
@@ -115,7 +117,8 @@ export function ChatTargetPicker({
     </SideDrawer>;
   }
 
-  return <BottomSheet className="chat-target-picker-sheet" bodyClassName="chat-target-picker-body" description={description} onClose={onClose} open={open} title={title}>
+  return <BottomSheet className={fitContent ? "chat-target-picker-sheet fit-content" : "chat-target-picker-sheet"}
+    bodyClassName="chat-target-picker-body" description={description} onClose={onClose} open={open} title={title}>
     {content}
   </BottomSheet>;
 }

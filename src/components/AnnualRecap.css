@@ -79,7 +79,27 @@ html[data-theme="dark"] .annual-recap {
 .letter-lines p:nth-child(3) { animation-delay: .45s; }
 .letter-lines p:nth-child(4) { animation-delay: .6s; }
 .letter-paper strong { color: var(--stamp); font: bold 1.19em/1.25 Georgia, var(--serif); }
-.letter-paper .letter-aside { color: var(--stamp); font-style: italic; }
+.letter-salutation, .letter-aside, .letter-friends {
+  display: flex; align-items: center; gap: 10px; color: var(--sepia);
+}
+.letter-portrait.user-avatar {
+  --portrait: clamp(25px, 4cqh, 34px);
+  flex: none; width: var(--portrait); height: var(--portrait); border-radius: 50%;
+  background: #fff9ea; color: #704129; font: 700 11px var(--serif);
+  box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px #b488575e, 0 3px 6px #60310824;
+}
+.letter-salutation small { font: 600 14px/1.4 var(--serif); }
+.letter-aside, .letter-friends { margin-top: clamp(12px, 2.6cqh, 24px); }
+.letter-aside { gap: 14px; color: var(--stamp); font: 600 clamp(16px, 4.2cqw, 20px)/1.4 var(--serif); }
+.letter-aside .letter-portrait {
+  --portrait: clamp(36px, 6.2cqh, 58px);
+  border-radius: 18%; transform: rotate(-4deg);
+}
+.letter-friends { gap: 0; font: italic bold 16px Georgia, serif; color: var(--stamp); }
+.letter-friends .letter-portrait { --portrait: clamp(33px, 10.5cqw, 52px); }
+.letter-friends > div { display: flex; }
+.letter-friends > div + div { margin-left: -6px; }
+.letter-friends > span { margin-left: 12px; }
 .letter-paper .letter-date {
   margin: 10px -6px -8px 0; align-self: flex-end; text-align: end;
   font: normal 10px/1.4 var(--serif); color: var(--sepia);
@@ -139,6 +159,9 @@ html[data-theme="dark"] .annual-recap {
   .letter-paper { padding-inline: clamp(20px, 4cqw, 52px); box-shadow: inset 10px 0 18px -15px #70461e99; }
 }
 @container (max-height: 520px) {
+  .letter-salutation .letter-portrait { --portrait: 22px; }
+  .letter-aside, .letter-friends { margin-top: 9px; }
+  .letter-friends .letter-portrait { --portrait: 30px; }
   .letter-paper { padding: 12px 18px; }
   .letter-leaf:has(.letter-winner) { position: relative; }
   .letter-winner { position: absolute; bottom: 12px; left: 12px; max-width: calc(50% - 24px); }

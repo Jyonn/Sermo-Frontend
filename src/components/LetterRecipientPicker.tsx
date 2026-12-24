@@ -17,8 +17,9 @@ export function LetterRecipientPicker({ scope, page, onClose }: {
   useEffect(() => {
     const controller = new AbortController();
     void api.getFriends(controller.signal).then(users => {
-      if (!controller.signal.aborted) setTargets(users.filter(u => !u.official).map(u => ({
-        id: u.user_id, title: u.name, preview: "", avatarUri: u.avatar_uri, avatarCacheKey: u.avatar_cache_key,
+      if (!controller.signal.aborted) setTargets(users.map(u => ({
+        id: u.user_id, title: u.name, preview: u.official ? t("profile.officialAccount") : "",
+        avatarUri: u.avatar_uri, avatarCacheKey: u.avatar_cache_key,
       })));
     }).catch(() => { if (!controller.signal.aborted) setFailed(true); });
     return () => controller.abort();
@@ -45,7 +46,7 @@ export function LetterRecipientPicker({ scope, page, onClose }: {
       setBusy(null);
     }
   }
-  return <ChatTargetPicker open title={t("letter.send")} description={t("letter.private")}
+  return <ChatTargetPicker open fitContent title={t("letter.send")} description={t("letter.private")}
     targets={targets ?? []} loading={!targets && !failed} busy={busy !== null} busyTargetId={busy}
     emptyTitle={t(failed ? "square.shareLoadFailed" : "square.noChatsToShare")}
     onClose={() => { if (!lock.current) onClose(); }} onSubmit={send} />;

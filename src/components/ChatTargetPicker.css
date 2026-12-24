@@ -16,6 +16,14 @@
   overscroll-behavior:contain;
 }
 .chat-target-picker-body > .chat-target-picker-list { flex:1 1 0; }
+.bottom-sheet.chat-target-picker-sheet.fit-content {
+  height: auto;
+  max-height: min(800px, 90dvh, calc(100dvh - env(safe-area-inset-top) - 16px));
+}
+.chat-target-picker-sheet.fit-content > .chat-target-picker-body,
+.chat-target-picker-sheet.fit-content .chat-target-picker-list {
+  flex: 0 1 auto; height: auto; min-height: 0; border-block: 0;
+}
 .chat-target-picker-body > :is(.chat-target-picker-heading,.chat-target-picker-submit) { flex:0 0 auto; }
 @media (max-height:500px) {
   .chat-target-picker-sheet > .chat-target-picker-body { gap:8px; }

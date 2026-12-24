@@ -1,6 +1,7 @@
 {
   "letter.page.favorites": "よく使ったスタンプ",
-  "letter.publicFavorite": "人気の公開スタンプ",
+  "letter.siteFavorite": "全体で一番人気のスタンプ",
+  "letter.spaceFavorite": "スペースで一番人気のスタンプ",
   "letter.uses": "{{value}} 回",
   "letter.stickerRank": "よく使ったスタンプ第{{rank}}位",
   "letter.music": "BGM「また一年、Frienden」",
