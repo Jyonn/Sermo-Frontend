@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.24.14",
+  "id": "2026.12.24.15",
   "publishedAt": "2026-12-24",
   "locales": {
     "zh-CN": {
-      "title": "跟着旋律读信",
+      "title": "更顺畅地拆开年末来信",
       "items": [
-        "年末来信顶部的音纹会跟随《又一年，友间》跳动，翻页时不中断。点音纹就能打开播放器。"
+        "图片失效或配乐加载缓慢时，也能继续读信。配乐下载失败会自动尝试在线播放。"
       ]
     },
     "en": {
-      "title": "Read along to the music",
+      "title": "Open your year-end letter more reliably",
       "items": [
-        "The sound bars in your year-end letter move with Another Year Among Friends as you turn the pages. Tap them to open the player."
+        "Keep reading even if images are missing or the music loads slowly. If the soundtrack can’t download, the player will try streaming it."
       ]
     }
   }

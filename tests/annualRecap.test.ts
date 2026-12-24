@@ -1,6 +1,39 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { lastRecapDay, letterChapters, letterKey, letterScenes, letterUrl, recapCalendarDay, recapCounts, recapMonth, RECAP_TIME_ZONE } from "../src/lib/annualRecap.ts";
+import { lastRecapDay, letterChapters, preloadLetterImages, letterKey, letterScenes, letterUrl, recapCalendarDay, recapCounts, recapMonth, RECAP_TIME_ZONE } from "../src/lib/annualRecap.ts";
+
+test("broken and stalled images settle once without dropping other pages", async t => {
+  t.mock.timers.enable({apis: ["setTimeout"]});
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "Image");
+  const cancelled: string[] = [];
+  class TestImage {
+    src = "";
+    async decode() {
+      if (this.src === "404") throw new Error("document not found");
+      if (this.src === "slow") await new Promise(() => {});
+    }
+    removeAttribute() { cancelled.push(this.src); }
+  }
+  Object.defineProperty(globalThis, "Image", {value: TestImage, configurable: true});
+  t.after(() => {
+    if (previous) Object.defineProperty(globalThis, "Image", previous);
+    else Reflect.deleteProperty(globalThis, "Image");
+  });
+  let progress = 0;
+  const controller = new AbortController();
+  const load = (urls: string[]) => preloadLetterImages(new Set(urls), controller.signal, () => progress++);
+  const pending = load(["ok", "404", "slow", "404"]);
+  await new Promise<void>(resolve => setImmediate(resolve));
+  assert.equal(progress, 2);
+  t.mock.timers.tick(4500);
+  assert.deepEqual([...(await pending).keys()], ["ok"]);
+  assert.deepEqual(cancelled, ["404", "slow"]);
+  assert.equal(progress, 3);
+  const closing = load(["slow"]);
+  controller.abort();
+  assert.equal((await closing).size, 0);
+  assert.equal(progress, 3);
+});
 
 test("the story opens with site and space summaries, then personal pages, with two optional full reports", () => {
   const book = letterChapters({

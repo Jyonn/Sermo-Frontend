@@ -26,7 +26,7 @@ type Player = {
   loading: boolean;
   songError: number;
   play: (music: MusicProviderDataDTO, source?:MusicSource) => void;
-  playSoundtrack: (file: Blob) => void;
+  playSoundtrack: (file: Blob | string) => void;
   openPlayer: () => void;
   repeatOne: boolean;
   toggleRepeat: () => void;
@@ -81,7 +81,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const owner = useRef(scope);
   const soundtrackUrl = music?.provider === "frienden_music" ? music.audio_url : undefined;
   useEffect(() => () => {
-    if (soundtrackUrl) URL.revokeObjectURL(soundtrackUrl);
+    if (soundtrackUrl?.startsWith("blob:")) URL.revokeObjectURL(soundtrackUrl);
   }, [soundtrackUrl]);
   useListeningPresence(playing && !soundtrackUrl && owner.current === scope ? music : null);
   const [time, setTime] = useState(0);
@@ -219,7 +219,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       if (media.paused || unavailable) toggle();
       return;
     }
-    const url = URL.createObjectURL(file);
+    const url = typeof file === "string" ? file : URL.createObjectURL(file);
     flushSync(() => {
       play({...letterInfo, provider: "frienden_music", canonical_url: "", audio_url: url});
       pendingPlay.current = false;
@@ -256,7 +256,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const close = () => { setRequest(null);setTogether(false);credit.current?.stop();credit.current=null;songSession.current?.stop();setSongError(0);audio.current?.pause(); playbackWait.ready(); setMusic(null); setTime(0); setDrawerOpen(false); };
   useEffect(() => () => library.clear(), [library]);
   useEffect(() => {
-    if (owner.current !== scope && (together || music?.audio_url?.startsWith('blob:'))) close();
+    if (owner.current !== scope && (together || soundtrackUrl || music?.audio_url?.startsWith('blob:'))) close();
     setDrawerOpen(false);
     setRequest(null);
   }, [scope]);

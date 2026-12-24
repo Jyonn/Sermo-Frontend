@@ -268,6 +268,7 @@ function activityMediaKind(url) {
 }
 
 async function rememberActivityMedia(cache, key, response) {
+  if (response.redirected && new URL(response.url).origin !== 'https://res.6-79.cn') return;
   const size = Number(response.headers.get('Content-Length'));
   if (response.status !== 200 || !size || size > ACTIVITY_MEDIA_MAX_BYTES ||
       !/^(?:image\/|audio\/|font\/|video\/mp4)/i.test(response.headers.get('Content-Type') ?? '') ||
@@ -288,8 +289,11 @@ async function serveActivityMedia(request, kind) {
     return { response: await rangedMediaResponse(cached, range) };
   }
   try {
+    // The managed asset endpoint redirects to a short-lived signed CDN URL.
+    const managed = new URL(request.url).origin === 'https://api.sermo.jyonn.space';
     const response = await fetch(request.url, {
-      credentials: 'omit', mode: 'cors', redirect: 'error', cache: cached ? 'reload' : 'force-cache',
+      credentials: 'omit', mode: 'cors', redirect: managed ? 'follow' : 'error',
+      cache: cached ? 'reload' : managed ? 'default' : 'force-cache',
       headers: range ? { Range: range } : undefined,
     });
     if (cached && response.status >= 500) return { response: await rangedMediaResponse(cached, range) };

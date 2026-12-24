@@ -49,16 +49,23 @@ test("every edition pairs translated lettering with separate small and large clo
 });
 
 test("preload uses the supplied fifth mix with a new immutable cache key", async t => {
-  const original = Object.getOwnPropertyDescriptor(globalThis, "window");
-  Object.defineProperty(globalThis, "window", {value: globalThis, configurable: true});
-  t.after(() => {
-    if (original) Object.defineProperty(globalThis, "window", original);
-    else Reflect.deleteProperty(globalThis, "window");
-  });
   t.mock.method(globalThis, "fetch", async (url: string, options: RequestInit) => {
     assert.ok(url.endsWith("/d97b591163bbafdea2993e0ee3f1d952f462f5340d3ac055642ef9833890366f"));
-    assert.equal(options.cache, "force-cache");
+    assert.equal(options.cache, "default");
     return new Response("fixture", {headers: {"Content-Type": "audio/mpeg"}});
   });
-  assert.equal((await loadSoundtrack(new AbortController().signal)).type, "audio/mpeg");
+  const file = await loadSoundtrack(new AbortController().signal);
+  assert.ok(file instanceof Blob);
+  assert.equal(file.type, "audio/mpeg");
+});
+
+test("the browser can stream when prefetch fails, but closing the book cancels it", async t => {
+  const controller = new AbortController();
+  const fetchMock = t.mock.method(globalThis, "fetch", async () => { throw new TypeError("Failed to fetch"); });
+  const url = await loadSoundtrack(controller.signal);
+  assert.equal(url, String(fetchMock.mock.calls[0].arguments[0]) + "?playback=1");
+  fetchMock.mock.mockImplementation(async () => new Response("document not found", {status: 404}));
+  assert.equal(await loadSoundtrack(controller.signal), url);
+  controller.abort();
+  await assert.rejects(loadSoundtrack(controller.signal));
 });

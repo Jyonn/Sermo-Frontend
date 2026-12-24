@@ -60,6 +60,11 @@ html[data-theme="dark"] .annual-recap {
   animation: turn-letter .55s cubic-bezier(.22,.8,.25,1) both;
 }
 .letter-scene { position: relative; overflow: hidden; container-type: size; }
+.letter-scene-missing {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  background: radial-gradient(ellipse at 50% 65%, #546e64, #1d3534); color: #f9d59a;
+}
+.letter-scene-missing .material-symbols-outlined { font-size: min(26cqh, 24cqw); }
 .letter-scene > img {
   position: absolute; display: block; top: 50%; left: 50%; max-inline-size: none; max-width: none;
   width: 204cqmax; height: 204cqmax;
@@ -125,9 +130,10 @@ html[data-theme="dark"] .annual-recap {
 .letter-stamps figure { flex: 0 1 126px; min-width: 0; transform: rotate(-4deg); }
 .letter-stamps figure:nth-child(2) { transform: translateY(6px) rotate(2deg); }
 .letter-stamps figure:nth-child(3) { transform: rotate(-2deg); }
-.letter-stamps img, .letter-winner img {
+.letter-stamps :is(img, .letter-stamp-missing), .letter-winner :is(img, .letter-stamp-missing) {
   display: block; object-fit: contain; width: 100%; aspect-ratio: 1; border-radius: 2px; background: #f6ecd9;
 }
+.annual-recap .letter-stamp-missing { display: grid; place-items: center; color: #896b4c; }
 .letter-stamps figcaption { padding-top: 7px; text-align: center; font-size: clamp(11px, 3cqw, 15px); }
 .letter-stamps i {
   position: absolute; inset: 4px auto auto 4px; background: #37594f; color: #fff9dc;
@@ -139,7 +145,7 @@ html[data-theme="dark"] .annual-recap {
 .letter-winner figure {
   display: flex; align-items: center; gap: 12px; padding-inline-end: 18px; transform: rotate(-2deg);
 }
-.letter-winner img { width: clamp(52px, 9cqh, 96px); }
+.letter-winner :is(img, .letter-stamp-missing) { width: clamp(52px, 9cqh, 96px); }
 .letter-winner figcaption {
   display: grid; gap: 4px; border-inline-start: 1px dashed #be9e79; padding-inline-start: 12px; font-size: 13px;
 }
@@ -174,7 +180,7 @@ html[data-theme="dark"] .annual-recap {
   .letter-leaf:has(.letter-winner) { position: relative; }
   .letter-winner { position: absolute; bottom: 12px; left: 12px; max-width: calc(50% - 24px); }
   .letter-winner figure { padding: 6px 12px 6px 6px; }
-  .letter-winner img { width: 44px; }
+  .letter-winner :is(img, .letter-stamp-missing) { width: 44px; }
   .letter-winner strong { font-size: 15px; }
   .letter-stamps { margin-top: 10px; }
   .letter-stamps figure { flex-basis: 82px; padding: 6px; }

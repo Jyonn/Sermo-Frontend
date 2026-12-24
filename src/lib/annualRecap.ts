@@ -59,6 +59,41 @@ export const letterArt = [
   "/activity/year-end-letter/collective-26.webp?activity_rev=6e138827a904fae2",
 ];
 
+// Loading the letter must not depend on every CDN request settling.
+export async function waitForLetterAsset<T>(pending: Promise<T>, signal: AbortSignal, limit = 4500) {
+  if (signal.aborted) return;
+  let stop!: () => void;
+  const stopped = new Promise<undefined>(resolve => { stop = () => resolve(undefined); });
+  const timer = setTimeout(stop, limit);
+  signal.addEventListener("abort", stop, {once: true});
+  try {
+    return await Promise.race([pending, stopped]);
+  } catch {
+    return undefined;
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", stop);
+  }
+}
+
+// A sticker can still have a valid ranking after its backing image disappears.
+export async function preloadLetterImages(sources: Set<string>, signal: AbortSignal, advance: () => void) {
+  const loaded = new Map<string, HTMLImageElement>();
+  await Promise.all([...sources].map(async src => {
+    if (signal.aborted) return;
+    const image = new Image();
+    const decoded = await waitForLetterAsset((async () => {
+      image.src = src;
+      await image.decode();
+      return image;
+    })(), signal);
+    if (decoded && !signal.aborted) loaded.set(src, decoded);
+    else image.removeAttribute("src");
+    if (!signal.aborted) advance();
+  }));
+  return loaded;
+}
+
 // During a rolling release the old API has totals but no shareable page IDs.
 function legacyPages(data: AnnualRecapData): LetterPage[] {
   const a = data.chat_activity;

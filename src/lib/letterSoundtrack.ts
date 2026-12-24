@@ -13,15 +13,20 @@ export function letterCover(language: SupportedLanguage, size: 160 | 720 = 160) 
 export async function loadSoundtrack(signal: AbortSignal) {
   const controller = new AbortController();
   const abort = () => controller.abort();
-  const timeout = window.setTimeout(abort, 24000);
+  const timeout = setTimeout(abort, 6000);
   signal.addEventListener("abort", abort, {once:true});
   if (signal.aborted) abort();
   try {
-    const response = await fetch(track, {signal: controller.signal, cache: "force-cache", credentials: "omit"});
-    if (!response.ok) throw new Error("letter_audio_unavailable");
+    const response = await fetch(track, {signal: controller.signal, cache: "default", credentials: "omit"});
+    if (response.status !== 200) throw new Error("letter_audio_unavailable");
     const file = await response.blob();
     if (!file.size || !file.type.startsWith("audio/")) throw new Error("letter_audio_invalid");
     return file;
+  } catch (error) {
+    if (signal.aborted) throw error;
+    // A native media request can stream without CORS. Use a fresh redirect
+    // outside the worker's immutable cache and allow browser range requests.
+    return track + "?playback=1";
   } finally {
     clearTimeout(timeout);
     signal.removeEventListener("abort", abort);
