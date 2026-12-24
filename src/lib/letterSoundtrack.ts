@@ -1,8 +1,12 @@
-import {useEffect, useRef, useState} from "react";
-import {activityAsset} from "./activityAsset";
-import {claimMediaPlayback, releaseMediaPlayback} from "./mediaPlaybackFocus";
+import {activityAsset} from "./activityAsset.ts";
+import type {SupportedLanguage} from "./i18n";
 
-const track = activityAsset("/activity/year-end-letter/letter-2026.mp3");
+const track = activityAsset("/activity/year-end-letter/letter-2026-v5.mp3");
+export const letterSongId = "letter-2026-v5";
+
+export function letterCover(language: SupportedLanguage, size: 160 | 720 = 160) {
+  return activityAsset(`/activity/year-end-letter/winter-${language}-${size}.webp`);
+}
 
 // Fetch the entire immutable resource, including on iOS where preload="auto"
 // alone can defer downloading until the user taps the envelope.
@@ -22,79 +26,4 @@ export async function loadSoundtrack(signal: AbortSignal) {
     clearTimeout(timeout);
     signal.removeEventListener("abort", abort);
   }
-}
-
-export function useLetterSoundtrack(file: Blob | undefined) {
-  const audio = useRef<HTMLAudioElement | null>(null);
-  const [enabled, setEnabled] = useState(true);
-  const [blocked, setBlocked] = useState(false);
-
-  function play() {
-    const media = audio.current;
-    if (!media) return;
-    setEnabled(true);
-    setBlocked(false);
-    if (media.ended) media.currentTime = 0;
-    void media.play().catch(error => {
-      if (audio.current !== media || error.name === "AbortError") return;
-      setEnabled(false);
-      setBlocked(true);
-    });
-  }
-
-  useEffect(() => {
-    if (!file) return;
-    const url = URL.createObjectURL(file);
-    const media = new Audio();
-    audio.current = media;
-    let resume = false;
-    media.onplaying = () => claimMediaPlayback(media);
-    media.onpause = () => {
-      releaseMediaPlayback(media);
-      if (!resume && media.currentTime > 0 && media.paused) setEnabled(false);
-    };
-    media.loop = true;
-    media.preload = "auto";
-    media.src = url;
-    const visibility = () => {
-      if (document.hidden) {
-        resume = !media.paused;
-        media.pause();
-      } else if (resume) {
-        resume = false;
-        play();
-      }
-    };
-    document.addEventListener("visibilitychange", visibility);
-    return () => {
-      document.removeEventListener("visibilitychange", visibility);
-      audio.current = null;
-      media.onplaying = media.onpause = null;
-      media.pause();
-      releaseMediaPlayback(media);
-      media.removeAttribute("src");
-      media.load();
-      URL.revokeObjectURL(url);
-    };
-  }, [file]);
-
-  return {
-    enabled, blocked,
-    start() { if (enabled) play(); },
-    takePosition() {
-      audio.current?.pause();
-      return audio.current?.currentTime ?? 0;
-    },
-    rewind() {
-      if (audio.current?.ended) setEnabled(true);
-      audio.current?.pause();
-      if (audio.current) audio.current.currentTime = 0;
-    },
-    toggle() {
-      if (enabled) {
-        setEnabled(false);
-        audio.current?.pause();
-      } else play();
-    },
-  };
 }

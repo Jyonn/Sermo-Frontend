@@ -1,6 +1,7 @@
 import {useEffect, useMemo, useRef, useState, type CSSProperties, type RefObject} from 'react';
 import type {MusicProviderDataDTO} from '../types';
 import {useI18n} from '../lib/language';
+import {letterCover} from '../lib/letterSoundtrack';
 import {musicBrand} from '../lib/musicBrand';
 import {lyricScrollTop, musicLyrics, musicTime} from '../lib/musicLyrics';
 import {SideDrawer} from './SideDrawer';
@@ -15,6 +16,8 @@ interface Props {
   onClose: () => void;
   onRouteOpen: () => void;
   playing: boolean;
+  repeatOne: boolean;
+  onToggleRepeat: () => void;
   time: number;
   duration: number;
   loading?: boolean;
@@ -29,8 +32,8 @@ interface Props {
   onSeek: (time: number) => void;
 }
 
-export function MusicPlayerDrawer({audio, music, open, historyKey, onClose, onRouteOpen, playing, time, duration, loading, unavailable, songError, metadataLoading, metadataError, together, preparing, onLocalFile, onToggle, onSeek}: Props) {
-  const {t} = useI18n();
+export function MusicPlayerDrawer({audio, music, open, historyKey, onClose, onRouteOpen, playing, repeatOne, onToggleRepeat, time, duration, loading, unavailable, songError, metadataLoading, metadataError, together, preparing, onLocalFile, onToggle, onSeek}: Props) {
+  const {t, language} = useI18n();
   const brand = musicBrand(music.provider);
   const lyrics = useMemo(() => musicLyrics(music.lyrics), [music.lyrics]);
   const viewport = useRef<HTMLDivElement>(null);
@@ -38,6 +41,9 @@ export function MusicPlayerDrawer({audio, music, open, historyKey, onClose, onRo
   const lines = useRef(new Map<number, HTMLButtonElement>());
   const manualUntil = useRef(0);
   const [failedCover, setFailedCover] = useState('');
+  const album = music.provider === "frienden_music";
+  const largeCover = album && open ? letterCover(language, 720) : undefined;
+  const cover = largeCover && largeCover !== failedCover ? largeCover : music.cover_url;
   const current = Math.max(0, Math.min(time, duration || time));
   const progress = duration > 0 ? Math.min(100, current / duration * 100) : 0;
   const failure = songError || metadataError;
@@ -70,8 +76,8 @@ export function MusicPlayerDrawer({audio, music, open, historyKey, onClose, onRo
       : <a className="music-player-source" href={music.canonical_url} target="_blank" rel="noopener noreferrer"><img src={brand.logo} alt=""/><span>{brand.name}</span><span className="material-symbols-outlined" aria-hidden="true">north_east</span></a>}>
     <div className="music-player-layout">
       <div className="music-player-record">
-        <div className={`music-player-art music-disc is-active${playing && !loading ? ' is-playing' : ''}`}>
-          {music.cover_url && failedCover !== music.cover_url ? <img alt="" src={music.cover_url} onError={() => setFailedCover(music.cover_url!)}/> : <span className="material-symbols-outlined" aria-hidden="true">music_note</span>}
+        <div className={album ? 'music-player-art is-sleeve' : `music-player-art music-disc is-active${playing && !loading ? ' is-playing' : ''}`}>
+          {cover && failedCover !== cover ? <img alt="" src={cover} onError={() => setFailedCover(cover)}/> : <span className="material-symbols-outlined" aria-hidden="true">music_note</span>}
         </div>
         <div className="music-player-identity">
           <h2 title={music.title}>{music.title}</h2>
@@ -103,6 +109,11 @@ export function MusicPlayerDrawer({audio, music, open, historyKey, onClose, onRo
           <div className="music-player-times"><span>{musicTime(current)}</span><span>{musicTime(duration)}</span></div>
         </div>
         <div className="music-player-buttons">
+          <button className="music-player-repeat" type="button" onClick={onToggleRepeat} aria-label={t("music.repeatOne")} title={t("music.repeatOne")} aria-pressed={repeatOne}>
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill="none">
+              <path d="M3 11V9a4 4 0 0 1 4-4h12m-3-3 3 3-3 3m5 5v2a4 4 0 0 1-4 4H5m3-3-3 3 3 3M11 10l1.5-1v6"/>
+            </svg>
+          </button>
           <button className="music-player-skip" type="button" onClick={() => seek(current - 10)} disabled={!duration || disabled} aria-label={t('music.backTen')}><span className="material-symbols-outlined" aria-hidden="true">replay_10</span></button>
           <button className="music-player-toggle" type="button" onClick={onToggle} disabled={disabled} aria-label={playLabel} aria-busy={loading || undefined}>{loading ? <span className="media-wait-spinner" aria-hidden="true"/> : <span className="material-symbols-outlined" aria-hidden="true">{unavailable && !terminal ? 'refresh' : playing ? 'pause' : 'play_arrow'}</span>}</button>
           <button className="music-player-skip" type="button" onClick={() => seek(current + 10)} disabled={!duration || disabled} aria-label={t('music.forwardTen')}><span className="material-symbols-outlined" aria-hidden="true">forward_10</span></button>

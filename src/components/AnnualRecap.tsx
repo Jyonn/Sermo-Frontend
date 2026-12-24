@@ -7,9 +7,9 @@ import {
 import { loadAvatarSource } from "../lib/avatarCache";
 import { PlainAvatar } from "./UserAvatar";
 import { markLetterRead } from "../lib/letterDiscovery";
-import { loadSoundtrack, useLetterSoundtrack } from "../lib/letterSoundtrack";
+import { letterCover, letterSongId, loadSoundtrack } from "../lib/letterSoundtrack";
 import { useMusicPlayer } from "../lib/musicPlayer";
-import { useI18n, type TranslationKey } from "../lib/language";
+import { getActiveLanguage, useI18n, type TranslationKey } from "../lib/language";
 import { showToast } from "../lib/toast";
 import { LetterRecipientPicker } from "./LetterRecipientPicker";
 import "./AnnualRecap.css";
@@ -26,22 +26,6 @@ function Portrait({person, group}: {person: LetterPortrait; group?: LetterPortra
     cacheKey={person.avatar_cache_key} groupMembers={group?.map(p => ({
       name: p.name, uri: p.avatar_uri, cacheKey: p.avatar_cache_key,
     }))} />;
-}
-
-function LetterSong({file, takePosition, onClose}: {file: Blob; takePosition: () => number; onClose: () => void}) {
-  const {t} = useI18n();
-  const {playSoundtrack} = useMusicPlayer();
-  return <button type="button" className="letter-song" onClick={() => {
-    playSoundtrack(file, takePosition(), {
-      song_id: "letter-2026", title: "又一年，友间", album: t("letter.holidayAlbum"),
-      artists: ["Frienden"], cover_url: "/activity/year-end-letter/envelope.webp",
-    });
-    onClose();
-  }}>
-    <span className="letter-record" aria-hidden="true" />
-    <span><strong>{t("letter.holidayAlbum")}</strong><span>{t("letter.music")}</span></span>
-    <b><Icon name="play_arrow" />{t("letter.listen")}</b>
-  </button>;
 }
 
 function Icon({ name }: { name: string }) {
@@ -61,7 +45,7 @@ async function loadBook(scope: string, name: string, token: string | undefined, 
   const sources = new Set(all.map(p => letterArt[Math.floor(letterScenes[p.id] / 4)]));
   for (const page of all) page.stickers?.forEach(item => sources.add(item.uri));
   const withMusic = !token && !silent;
-  const total = sources.size + Number(withMusic) + faces.length;
+  const total = sources.size + (withMusic ? 2 : 0) + faces.length;
   let ready = 0;
   const advance = () => { if (!signal.aborted) progress(++ready / total); };
   const images = Promise.all([...sources].map(async src => {
@@ -73,17 +57,23 @@ async function loadBook(scope: string, name: string, token: string | undefined, 
   }));
   const audio = withMusic ? loadSoundtrack(signal).then(file => { advance(); return file; })
     .catch(() => { throw new Error("letter_audio"); }) : undefined;
-  // A missing portrait can fall back to initials without blocking the letter.
-  const portraitsReady = Promise.all(faces.map(async p => {
+  // Optional portraits and the localized sleeve may fall back without blocking the letter.
+  const optionalImages: Promise<unknown>[] = faces.map(p => loadAvatarSource(p.avatar_uri, p.avatar_cache_key));
+  if (withMusic) {
+    const image = new Image();
+    image.src = letterCover(getActiveLanguage());
+    optionalImages.push(image.decode());
+  }
+  const artworkReady = Promise.all(optionalImages.map(async pending => {
     let timeout: number | undefined;
     await Promise.race([
-      loadAvatarSource(p.avatar_uri, p.avatar_cache_key).catch(() => undefined),
+      pending.catch(() => undefined),
       new Promise(resolve => { timeout = window.setTimeout(resolve, 4500); }),
     ]);
     window.clearTimeout(timeout);
     advance();
   }));
-  const [assets, soundtrack] = await Promise.all([images, audio, document.fonts.ready, portraitsReady]);
+  const [assets, soundtrack] = await Promise.all([images, audio, document.fonts.ready, artworkReady]);
   return { ...chapters, assets, soundtrack, portraits, name: portraits.self.name, year: result.year, date: lastRecapDay(result), report };
 }
 
@@ -123,10 +113,17 @@ function Lines({ page }: { page: LetterPage }) {
 export function AnnualRecap({ name, spaceName, scope, onClose, token }: {
   name: string; spaceName?: string; scope: string; onClose: () => void; token?: string;
 }) {
-  const { t, locale } = useI18n();
+  const { t, locale, language } = useI18n();
   const [book, setBook] = useState<Book>();
   const [silent, setSilent] = useState(false);
-  const music = useLetterSoundtrack(book?.soundtrack);
+  const player = useMusicPlayer();
+  const active = player.music?.provider === "frienden_music" && player.music.song_id === letterSongId;
+  const songPlaying = active && player.playing;
+  const songAction = t(active && player.unavailable ? "common.retry" : songPlaying ? "music.pause" : "music.play");
+  const toggleSong = () => { if (book?.soundtrack) player.playSoundtrack(book.soundtrack); };
+  const opened = useRef(false);
+  const [failedArt, setFailedArt] = useState<string>();
+  const coverUrl = letterCover(language);
   const [progress, setProgress] = useState(0);
   const [failure, setFailure] = useState<"retry" | "audio" | "unavailable">();
   const [attempt, setAttempt] = useState(0);
@@ -189,13 +186,13 @@ export function AnnualRecap({ name, spaceName, scope, onClose, token }: {
   const go = (next: number) => {
     if (next < 0 || next >= pages.length) return;
     if (cover && next > 0) {
-      music.start();
+      // Keep the original start-on-open gesture without interrupting another song
+      // or restarting playback after an explicit pause, close or reread.
+      if (!opened.current && !player.music) toggleSong();
+      opened.current = true;
       setPlaying(!matchMedia("(prefers-reduced-motion: reduce)").matches);
     }
-    if (next === 0) {
-      if (!extra) music.rewind();
-      setPlaying(false);
-    }
+    if (next === 0) setPlaying(false);
     setIndex(next);
     setContents(false);
   };
@@ -243,11 +240,12 @@ export function AnnualRecap({ name, spaceName, scope, onClose, token }: {
     <header>
       <button type="button" aria-label={t("common.close")} onClick={onClose}><Icon name="arrow_back" /></button>
       <span>Frienden <i>✳</i> 2026</span>
-      {book?.soundtrack && <button type="button" aria-label={t("letter.music")} aria-pressed={music.enabled}
-        title={t("letter.music")} onClick={music.toggle}>
-        {music.blocked && <small>{t("music.play")}</small>}
-        <Icon name={music.enabled ? "volume_up" : "volume_off"} />
+      {book?.soundtrack && active && <button type="button" aria-label={t("music.expandPlayer")}
+        title={t("music.expandPlayer")} onClick={() => { setPlaying(false); player.openPlayer(); }}>
+        <Icon name="headphones" />
       </button>}
+      {book?.soundtrack && !cover && <button type="button" aria-label={songAction + " · " + t("letter.songTitle")}
+        title={songAction} onClick={toggleSong}><Icon name={songPlaying ? "volume_up" : "volume_off"} /></button>}
       {book && !token && <button type="button" aria-label={t("recap.contents")} aria-expanded={contents}
         onClick={() => setContents(!contents)}><Icon name={contents ? "close" : "list_alt"} /></button>}
     </header>
@@ -276,7 +274,16 @@ export function AnnualRecap({ name, spaceName, scope, onClose, token }: {
         <div className="letter-scene">
           <img alt="" src={letterArt[Math.floor(scene / 4)]} style={{translate: `${scene % 2 ? -75 : -25}% ${scene % 4 > 1 ? -75 : -25}%`}} />
           <span className="letter-snow" aria-hidden="true" />
-          {closing && book.soundtrack && <LetterSong file={book.soundtrack} takePosition={music.takePosition} onClose={onClose} />}
+          {cover && book.soundtrack && <button type="button" className="letter-song" onClick={toggleSong}
+            aria-label={songAction + " · " + t("letter.songTitle") + " · Frienden"}>
+            {failedArt !== coverUrl ? <img src={coverUrl} alt="" onError={() => setFailedArt(coverUrl)}/> : <Icon name="music_note" />}
+            <span>
+              <small>{t("letter.holidayAlbum")}</small>
+              <strong>{t("letter.songTitle")}</strong>
+              <span>Frienden</span>
+            </span>
+            <b aria-hidden="true"><Icon name={active && player.unavailable ? "refresh" : songPlaying ? "pause" : "play_arrow"}/></b>
+          </button>}
         </div>
         <div className="letter-paper" onScroll={e => { if (e.currentTarget.scrollTop > 2) setPlaying(false); }}>
           <div aria-live="polite">

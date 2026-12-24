@@ -97,6 +97,7 @@ export function MusicPreview({ music: supplied, source }: NeteaseMusicPreviewPro
       <MusicPlayerDrawer
         audio={active ? player.audioRef : undefined}
         music={music}
+        repeatOne={player.repeatOne} onToggleRepeat={player.toggleRepeat}
         historyKey={`${music.provider}-song-${music.song_id}`}
         onClose={() => setDrawerOpen(false)}
         onRouteOpen={() => setDrawerOpen(true)}

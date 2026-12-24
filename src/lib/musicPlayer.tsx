@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode, type RefObject } from "react";
 import type { MusicProviderDataDTO } from "../types";
+import {letterCover, letterSongId} from "./letterSoundtrack";
 import {flushSync} from "react-dom";
 import { musicBrand, sameMusic } from "./musicBrand";
 import {useListeningPresence} from './friendActivities';
@@ -25,7 +26,10 @@ type Player = {
   loading: boolean;
   songError: number;
   play: (music: MusicProviderDataDTO, source?:MusicSource) => void;
-  playSoundtrack: (file: Blob, position: number, info: Pick<MusicProviderDataDTO, "title" | "artists" | "album" | "cover_url" | "song_id">) => void;
+  playSoundtrack: (file: Blob) => void;
+  openPlayer: () => void;
+  repeatOne: boolean;
+  toggleRepeat: () => void;
   toggle: () => void;
   seek: (time: number) => void;
   close: () => void;
@@ -56,11 +60,19 @@ export function useMusicPlayer() {
 }
 
 export function MusicPlayerProvider({ children }: { children: ReactNode }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const audio = useRef<HTMLAudioElement>(null);
   const credit=useRef<ReturnType<typeof startRecordShopPlayback>>(null);
   const pendingPlay = useRef(false);
-  const [music, setMusic] = useState<MusicProviderDataDTO | null>(null);
+  const [track, setMusic] = useState<MusicProviderDataDTO | null>(null);
+  const [repeatOne, setRepeatOne] = useState(true);
+  const toggleRepeat = () => setRepeatOne(value => !value);
+  const letterInfo = useMemo(() => ({
+    song_id: letterSongId, title: t("letter.songTitle"), artists: ["Frienden"],
+    album: t("letter.holidayAlbum"), cover_url: letterCover(language),
+  }), [language, t]);
+  // Relocalize the playing album without changing the audio element or its position.
+  const music = useMemo(() => track?.provider === "frienden_music" ? {...track, ...letterInfo} : track, [track, letterInfo]);
   const [playing, setPlaying] = useState(false);
   const {scope} = useInterfacePreferences();
   const library = useMemo(() => new ListeningLibrary(), [scope]);
@@ -176,7 +188,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const play = (next: MusicProviderDataDTO, source?:MusicSource, joining = false, initial?:SongMetadata) => {
     setRequest(null);
     setTogether(joining);
-    const same = next.provider !== "frienden_music" && owner.current === scope && sameMusic(music, next);
+    const same = owner.current === scope && sameMusic(music, next);
     owner.current = scope;
     if (same && (!joining || (music?.canonical_url === next.canonical_url && music.audio_url === next.audio_url && !songError))) {
       if (joining && (!audio.current?.paused || pendingPlay.current || playbackWait.phase === 'loading')) return;
@@ -199,23 +211,40 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     currentMusic.current=next;
     if(isPockloSong(next))songSession.current?.start(next, initial);
   };
-  const playSoundtrack: Player["playSoundtrack"] = (file, position, info) => {
+  const playSoundtrack: Player["playSoundtrack"] = file => {
     const media = audio.current;
     if (!media) return;
-    // The reader revokes its URL on close. Keep the same bytes, with a player-owned URL.
+    if (owner.current === scope && soundtrackUrl) {
+      toggle();
+      return;
+    }
     const url = URL.createObjectURL(file);
     flushSync(() => {
-      play({...info, provider: "frienden_music", canonical_url: "", audio_url: url});
+      play({...letterInfo, provider: "frienden_music", canonical_url: "", audio_url: url});
       pendingPlay.current = false;
       setCompact(false);
     });
     // Stay inside the user gesture for mobile Safari.
-    media.currentTime = position;
     void media.play().catch(error => {
       if (media.src !== url || error.name === "AbortError") return;
       playbackWait.fail();
       setUnavailable(true);
     });
+  };
+  // Native loop suppresses ended. Shared songs must settle the original listen
+  // and revalidate expiring Pocklo playback URLs before replaying.
+  const finishTrack = (media: HTMLAudioElement) => {
+    if (!media.ended || !currentMusic.current || owner.current !== scope) return;
+    void credit.current?.complete(media);
+    setPlaying(false);
+    playbackWait.ready();
+    if (!repeatOne || unavailable) return;
+    if (isPockloSong(currentMusic.current)) {
+      songSession.current?.resume();
+      return;
+    }
+    media.currentTime = 0;
+    toggle();
   };
   const seek = (next: number) => {
     if (!audio.current) return;
@@ -282,12 +311,12 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const progress = duration > 0 ? Math.min(100, Math.max(0, time / duration * 100)) : 0;
   const brand = music ? musicBrand(music.provider) : null;
 
-  return <Context.Provider value={{ audioRef: audio, music, playing, time, duration, unavailable, songError, loading:playbackWait.visible&&playbackWait.phase!=='error', play, playSoundtrack, toggle, seek, close }}>
+  return <Context.Provider value={{ audioRef: audio, music, playing, time, duration, unavailable, songError, loading:playbackWait.visible&&playbackWait.phase!=='error', play, playSoundtrack, toggle, seek, close, repeatOne, toggleRepeat, openPlayer: () => setDrawerOpen(true) }}>
     <ListenContext.Provider value={listen}>{children}</ListenContext.Provider>
-    <audio ref={audio} loop={!!soundtrackUrl} src={music?.provider==='pocklo_music'?undefined:music?.audio_url || undefined} crossOrigin={music?.provider==='pocklo_music'?'anonymous':undefined} preload={music?.provider==='pocklo_music'?'metadata':'none'}
+    <audio ref={audio} loop={repeatOne && !!soundtrackUrl} src={music?.provider==='pocklo_music'?undefined:music?.audio_url || undefined} crossOrigin={music?.provider==='pocklo_music'?'anonymous':undefined} preload={music?.provider==='pocklo_music'?'metadata':'none'}
       onPlay={event => {claimMediaPlayback(event.currentTarget);setUnavailable(false)}} onPlaying={() => { setPlaying(true); playbackWait.ready(); }}
       onPause={event => { credit.current?.collect(event.currentTarget);setPlaying(false); playbackWait.stop(); }} onWaiting={playbackWait.waiting} onStalled={playbackWait.waiting}
-      onEnded={event => { void credit.current?.complete(event.currentTarget);setPlaying(false); playbackWait.ready(); }} onError={() => { setPlaying(false);if(isPockloSong(currentMusic.current)){songSession.current?.mediaError();return}playbackWait.fail(); setUnavailable(true); }}
+      onEnded={event => finishTrack(event.currentTarget)} onError={() => { setPlaying(false);if(isPockloSong(currentMusic.current)){songSession.current?.mediaError();return}playbackWait.fail(); setUnavailable(true); }}
       onDurationChange={(event) => { if (Number.isFinite(event.currentTarget.duration)) setDuration(event.currentTarget.duration); }}
       onTimeUpdate={(event) => {credit.current?.collect(event.currentTarget);setTime(event.currentTarget.currentTime);}} />
     {music ? <aside className={`music-mini-player${compact ? " is-compact" : ""}${dragging ? " is-dragging" : ""}`} aria-label={brand?.name} style={{ ...(position || {}), "--music-progress": `${progress}%`, "--music-angle": `${progress * 3.6}deg`, "--netease-red": brand?.color } as CSSProperties}
@@ -307,7 +336,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       <button className="music-mini-close" type="button" onClick={close} aria-label={t("music.closePlayer")}><span className="material-symbols-outlined">close</span></button>
       </>}
     </aside> : null}
-    {drawerMusic ? <MusicPlayerDrawer audio={audio} music={drawerMusic} historyKey="global-music" onClose={() => {setDrawerOpen(false); setRequest(null);}} onRouteOpen={() => setDrawerOpen(true)} open={drawerOpen}
+    {drawerMusic ? <MusicPlayerDrawer audio={audio} music={drawerMusic} repeatOne={repeatOne} onToggleRepeat={toggleRepeat} historyKey="global-music" onClose={() => {setDrawerOpen(false); setRequest(null);}} onRouteOpen={() => setDrawerOpen(true)} open={drawerOpen}
       together={together || !!request} preparing={request?.provider === 'pocklo_music'}
       onLocalFile={localTarget ? file => {
         const local = {...localTarget, audio_url: URL.createObjectURL(file)};

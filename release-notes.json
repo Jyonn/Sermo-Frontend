@@ -1,19 +1,19 @@
 {
-  "id": "2026.12.24.11",
+  "id": "2026.12.24.12",
   "publishedAt": "2026-12-24",
   "locales": {
     "zh-CN": {
-      "title": "信读完了，歌还在",
+      "title": "在第一页，听见友间",
       "items": [
-        "轻点浮动信封，拆开你的年末来信。读过后，随时可以从菜单重温。",
-        "双旦大碟里的《又一年，友间》会在信里循环播放。读到最后，点「继续听」就能用站内播放器接着听。"
+        "年末来信首页可以播放 Frienden 的《又一年，友间》，封面和歌名跟随界面语言，离开来信也能接着听。",
+        "音乐播放器默认单曲循环，可随时在播放面板关闭。"
       ]
     },
     "en": {
-      "title": "The music goes on",
+      "title": "A song on the first page",
       "items": [
-        "Tap the floating envelope to open your year-end letter. Revisit it anytime from the menu.",
-        "Another Year, Frienden from our holiday album loops while you read. Tap Keep listening on the last page to pick up where you left off in the player."
+        "Play Another Year Among Friends by Frienden on the first page of your letter. The cover and title match your language, and the song keeps playing when you leave.",
+        "Songs repeat by default. Switch off Repeat one in the player anytime."
       ]
     }
   }
