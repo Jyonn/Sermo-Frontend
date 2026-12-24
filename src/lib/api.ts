@@ -794,6 +794,16 @@ export const api = {
     });
   },
 
+  shareLetterPage(peer: number, page: string, expectedScope: string) {
+    return request<{key: string}>(`/spaces/annual-recap/share/${peer}/${page}`, {method: "POST", auth: true, expectedScope});
+  },
+
+  getLetterPage(key: string, expectedScope: string, signal: AbortSignal) {
+    return request<import("./annualRecap").SharedLetter>(`/spaces/annual-recap/page/${key}`, {
+      auth: true, expectedScope, signal, cache: "no-store",
+    });
+  },
+
   getAdminDashboard(signal?: AbortSignal) {
     return request<SpaceAdminDashboardDTO>("/spaces/admin/dashboard", {
       adminAuth: true,
@@ -1061,8 +1071,9 @@ export const api = {
     return request<import("../types").SubmissionInviteAcceptDTO>("/chats/submissions/invite", { method: "POST", auth: true, query: { invite_id } });
   },
 
-  createDirectChat(peer_user_id: number) {
+  createDirectChat(peer_user_id: number, expectedScope?: string) {
     return request<ChatDTO>("/chats/direct", {
+      expectedScope,
       method: "POST",
       auth: true,
       body: { peer_user_id },

@@ -32,10 +32,11 @@
 }
 
 .annual-recap-entry-art img {
-  width: 100%;
-  height: 100%;
+  width: 202%;
+  max-width: none;
+  height: auto;
   object-fit: cover;
-  object-position: 50% 58%;
+  transform: translateY(-6%);
 }
 
 .annual-recap-entry-copy {
@@ -44,6 +45,9 @@
 }
 
 .annual-recap-entry-copy strong {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-family: "Songti SC", "Noto Serif SC", Georgia, serif;
   font-size: 1.12rem;
   line-height: 1.2;

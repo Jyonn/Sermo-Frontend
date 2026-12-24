@@ -13,6 +13,7 @@ import {useCallShortcutDiscovery} from '../lib/callShortcutDiscovery';
 import {usePersonalTheme} from '../lib/personalTheme';
 import {useInterfacePreferences} from '../lib/interfacePreferences';
 import { useSpaceFeatures } from "../lib/spaceFeatures";
+import { useLetterDot } from "../lib/letterDiscovery";
 import { useSpaceBrand } from "../lib/spaceBrand";
 import { canManageOAuthApplications } from "../lib/oauthDeveloperAccess";
 import { SpaceAvatar, UserAvatar } from "./UserAvatar";
@@ -57,6 +58,7 @@ export function AppBottomNav() {
   const loadedIdentityRef = useRef<string | null>(null);
   const sessionUserId = session?.user.user_id ?? null;
   const sessionSpaceId = session?.user.space_id ?? null;
+  const letterNew = useLetterDot(features.annualRecapAvailable && session ? `${sessionSpaceId}:${sessionUserId}` : null);
   const research = useResearchBadge(features.researchEnabled && sessionUserId ? `${sessionSpaceId}:${sessionUserId}` : "", pageActive, location.pathname.startsWith("/app/research"));
   const sessionAccessToken = session?.accessToken ?? null;
   const effectivePathname = location.pathname === "/friend-invite" && session ? "/app/chats" : location.pathname;
@@ -281,8 +283,8 @@ export function AppBottomNav() {
               ) : null}
               {route.key === "research" && research.unread > 0 && <UnreadIndicator count={research.unread} />}
               {route.key === "square" ? <UnreadIndicator count={squareUnread} fresh={squareHasFreshContent} /> : null}
-              {route.key === 'menu' ? <UpdateAvailableDot navigation fresh={callShortcutNew || themeNew || offlineDisplayNew}
-                label={t(offlineDisplayNew ? 'presence.offlineDisplayNew' : themeNew ? 'menu.themeNew' : 'voice.title')} /> : null}
+              {route.key === 'menu' ? <UpdateAvailableDot navigation fresh={callShortcutNew || themeNew || offlineDisplayNew || letterNew}
+                label={t(letterNew ? 'recap.title' : offlineDisplayNew ? 'presence.offlineDisplayNew' : themeNew ? 'menu.themeNew' : 'voice.title')} /> : null}
               {route.key === "notifications" && incomingRequestCount > 0 ? (
                 <UnreadIndicator count={incomingRequestCount} />
               ) : null}

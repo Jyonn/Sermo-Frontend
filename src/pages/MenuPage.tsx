@@ -105,6 +105,8 @@ import { buildTabCacheScope, readTabCache, writeTabCache } from "../lib/tabCache
 import { isStandalonePwa } from "../lib/pwaInstall";
 import { useSpaceFeatures } from "../lib/spaceFeatures";
 import { AnnualRecapEntry } from "../components/AnnualRecapEntry";
+import { SharedLetterDrawer } from "../components/LetterShareCard";
+import { letterKey } from "../lib/annualRecap";
 import { recordShopArtists, recordShopFeltPreviewAlbums, recordShopPreviews } from "../lib/recordShopPreview";
 import { RecordShopBubbleArt } from "../components/RecordShopBubbleArt";
 import { RecordShopReferenceBubbleArt } from "../components/RecordShopReferenceBubble";
@@ -460,6 +462,15 @@ export default function MenuPage() {
   const {acknowledge:acknowledgeCallShortcut}=useCallShortcutDiscovery();
   const spaceFeatures = useSpaceFeatures();
   const [annualRecapScope, setAnnualRecapScope] = useState<string | null>(null);
+  const [letterToken, setLetterToken] = useState<string>();
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const key = params.get("letter");
+    if (!key || !letterKey("https://frienden.jyonn.space/app/menu?letter=" + key)) return;
+    params.delete("letter");
+    navigate({ pathname: location.pathname, search: params.toString() }, { replace: true });
+    setLetterToken(key);
+  }, [location.search, location.pathname, navigate]);
   const recapCloseRequest = useRef<(() => void) | null>(null);
   const visibleNotificationCategories = notificationCategoriesForSpace(spaceFeatures);
   const fromResearch = new URLSearchParams(location.search).get("section") === "research";
@@ -2349,7 +2360,7 @@ export default function MenuPage() {
             <QrCodeIcon />
           </button>
         </div>
-        {recapScope && <AnnualRecapEntry onOpen={() => setAnnualRecapScope(recapScope)} />}
+        {recapScope && <AnnualRecapEntry scope={recapScope} onOpen={() => setAnnualRecapScope(recapScope)} />}
         {viewState === "error" && <div className="menu-load-notice" role="status">
           <span>{t("menu.loadFailed")}</span>
           <button className="ghost-button" onClick={() => setMenuReload(value => value + 1)} type="button">{t("common.retry")}</button>
@@ -2487,6 +2498,7 @@ export default function MenuPage() {
         onClose={() => setActivitiesOpen(false)} title={t("activity.title")} showTitle>
         {activitiesOpen ? <ActivityDirectory vip={me?.permanent_vip_campaign} /> : null}
       </SideDrawer>
+      {letterToken && <SharedLetterDrawer token={letterToken} onClose={() => setLetterToken(undefined)} />}
       {recapScope && session && <SideDrawer className="annual-recap-drawer" fullViewport fullscreen headerless
         floatingBack={false} trapFocus historyKey="annual-recap" open={annualRecapOpen}
         title={t("recap.title")} closeRequestRef={recapCloseRequest}

@@ -1,4 +1,4 @@
-import { RECAP_ART } from "./annualRecap";
+import { letterArt } from "./annualRecap";
 
 export async function saveRecapKeepsake({ year, title, period, stats }: {
   year: number; title: string; period: string; stats: { label: string; value: string }[];
@@ -9,16 +9,16 @@ export async function saveRecapKeepsake({ year, title, period, stats }: {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("canvas_unavailable");
   const art = new Image();
-  art.src = RECAP_ART;
+  art.src = letterArt[0];
   const artReady = await art.decode().then(() => true, () => false);
   ctx.fillStyle = "#f7eddb";
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.fillStyle = "#20372d";
   ctx.fillRect(56, 56, 968, 630);
   if (artReady) {
-    const width = Math.min(art.naturalWidth, art.naturalHeight * 968 / 630);
+    const width = art.naturalWidth / 2 - 4;
     const height = width * 630 / 968;
-    ctx.drawImage(art, (art.naturalWidth - width) / 2, (art.naturalHeight - height) / 2, width, height, 56, 56, 968, 630);
+    ctx.drawImage(art, 2, (art.naturalHeight / 2 - height) / 2, width, height, 56, 56, 968, 630);
   }
   const shade = ctx.createLinearGradient(0, 428, 0, 686);
   shade.addColorStop(0, "#12281d00");

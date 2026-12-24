@@ -1,19 +1,19 @@
 {
-  "id": "2026.12.24.5",
+  "id": "2026.12.24.6",
   "publishedAt": "2026-12-24",
   "locales": {
     "zh-CN": {
-      "title": "好友正在玩什么、听什么",
+      "title": "一封画给你的年末来信",
       "items": [
-        "聊天顶部可分别设置在线状态、离线时间展示，以及是否向好友展示游戏和音乐。两项展示默认开启。",
-        "在好友名片或私聊昵称旁查看动态，进入游戏大厅或打开同一首歌。"
+        "在已开放的空间，从菜单拆开插画来信。先读自己的故事，再看大家的回忆。",
+        "来信备好后再翻页，可以随时暂停、重读或保存纪念卡。"
       ]
     },
     "en": {
-      "title": "What your friends are playing",
+      "title": "An illustrated letter for you",
       "items": [
-        "Set availability and last seen from Chats. Game and music sharing with friends are independently controlled and on by default.",
-        "Check a friend’s profile or tap the icons in a direct chat to open their game lobby or song."
+        "Open your illustrated letter from Menu in participating spaces. Read your own story first, then explore shared memories.",
+        "The artwork loads before the story starts. Pause, reread or save a keepsake."
       ]
     }
   }

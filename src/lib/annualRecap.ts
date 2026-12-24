@@ -1,4 +1,3 @@
-export const RECAP_ART = "/activity/year-end-letter/envelope.webp";
 export const RECAP_TIME_ZONE = "Asia/Shanghai";
 
 export const RECAP_MESSAGE_FORMATS = ["text", "image", "video", "audio", "sticker", "file", "location", "share"] as const;
@@ -15,6 +14,9 @@ export interface RecapChatActivity {
 }
 
 export interface AnnualRecapData {
+  pages?: LetterPage[];
+  space_totals?: { messages: number; speakers: number; chats: number };
+  site_totals?: { messages: number; spaces: number };
   year: number;
   through: string;
   space_message_count: number;
@@ -27,6 +29,62 @@ export interface AnnualRecapData {
   conversation_count?: number;
   chat_activity?: RecapChatActivity;
   square?: { posts: number; comments: number; received_likes: number } | null;
+}
+
+export interface LetterPage { id: string; fields: Record<string, number | string> }
+export type SharedLetter = Pick<AnnualRecapData, "year" | "through"> & { name: string; page: LetterPage };
+export const letterScenes: Record<string, number> = {
+  cover: 0, flight: 1, days: 4, clock: 2, album: 8, words: 11, company: 3,
+  friends: 10, voice: 5, square: 6, games: 9, travel: 4, closing: 11, space: 6, site: 7,
+};
+export const letterArt = [
+  "/activity/year-end-letter/post-26.webp?activity_rev=9aa5e4fa6f2aa812",
+  "/activity/year-end-letter/town-26.webp?activity_rev=377cdedbf81fa7a3",
+  "/activity/year-end-letter/home-26.webp?activity_rev=ac8a7965a6aa9270",
+];
+
+// During a rolling release the old API has totals but no shareable page IDs.
+function legacyPages(data: AnnualRecapData): LetterPage[] {
+  const a = data.chat_activity;
+  const formats = a?.formats;
+  return [
+    {id: "flight", fields: { first: a?.first_day ?? "", messages: data.personal_message_count, chats: data.conversation_count ?? 0 }},
+    {id: "days", fields: { days: data.active_days, streak: a?.longest_streak?.days ?? 0,
+      busiest: a?.busiest_day?.date ?? "", peak: a?.busiest_day?.count ?? 0 }},
+    {id: "clock", fields: { hour: a?.peak_hour ? String(a.peak_hour.hour).padStart(2, "0") + ":00" : "",
+      nights: a?.night_count ?? 0, late: a?.night_count ? data.latest_local_time?.slice(11, 16) ?? "" : "" }},
+    {id: "album", fields: { image: formats?.image ?? 0, video: formats?.video ?? 0,
+      sticker: formats?.sticker ?? 0, share: formats?.share ?? 0 }},
+    {id: "words", fields: { text: formats?.text ?? 0, audio: formats?.audio ?? 0,
+      file: formats?.file ?? 0, location: formats?.location ?? 0 }},
+    {id: "company", fields: { direct: a?.direct_count ?? 0, group: a?.group_count ?? 0, favorite: data.favorite_chat?.count ?? 0 }},
+    {id: "square", fields: data.square ?? {}},
+  ];
+}
+
+export function letterChapters(data: AnnualRecapData) {
+  const pages = (data.pages ?? legacyPages(data)).map(({ id, fields }) => ({
+    id, fields: Object.fromEntries(Object.entries(fields).filter(([, v]) => typeof v === "number" ? v > 0 : Boolean(v))),
+  })).filter(p => Object.keys(p.fields).length > 0);
+  const extra: LetterPage[] = [];
+  const space = data.space_totals ?? {messages: data.space_message_count, speakers: 0, chats: 0};
+  const site = data.site_totals;
+  if (space?.messages) extra.push({ id: "space", fields: {
+    spaceMessages: space.messages, speakers: space.speakers, conversations: space.chats,
+    stickerCount: data.favorite_public_sticker?.count ?? 0,
+  } });
+  if (site?.messages) extra.push({ id: "site", fields: { siteMessages: site.messages, spaces: site.spaces } });
+  for (const p of extra) p.fields = Object.fromEntries(Object.entries(p.fields).filter(([, n]) => Number(n) > 0));
+  return { personal: [{ id: "cover", fields: {} }, ...pages, { id: "closing", fields: {} }] as LetterPage[], extra };
+}
+
+export function letterKey(url: string) {
+  return /^https:\/\/(?:frienden|sermo)\.(?:jyonn\.space|6-79\.cn)\/app\/menu\?letter=([a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})$/.exec(url)?.[1];
+}
+
+export function letterUrl(key: string, origin: string) {
+  const path = "/app/menu?letter=" + key;
+  return (letterKey(origin + path) ? origin : "https://frienden.jyonn.space") + path;
 }
 
 export function lastRecapDay(recap: Pick<AnnualRecapData, "year" | "through">): Date {
