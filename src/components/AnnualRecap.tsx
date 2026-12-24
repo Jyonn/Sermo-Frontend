@@ -120,8 +120,7 @@ export function AnnualRecap({ name, spaceName, scope, onClose, token }: {
   const active = player.music?.provider === "frienden_music" && player.music.song_id === letterSongId;
   const songPlaying = active && player.playing;
   const songAction = t(active && player.unavailable ? "common.retry" : songPlaying ? "music.pause" : "music.play");
-  const toggleSong = () => { if (book?.soundtrack) player.playSoundtrack(book.soundtrack); };
-  const opened = useRef(false);
+  const startSong = () => { if (book?.soundtrack) player.playSoundtrack(book.soundtrack); };
   const [failedArt, setFailedArt] = useState<string>();
   const coverUrl = letterCover(language);
   const [progress, setProgress] = useState(0);
@@ -186,10 +185,8 @@ export function AnnualRecap({ name, spaceName, scope, onClose, token }: {
   const go = (next: number) => {
     if (next < 0 || next >= pages.length) return;
     if (cover && next > 0) {
-      // Keep the original start-on-open gesture without interrupting another song
-      // or restarting playback after an explicit pause, close or reread.
-      if (!opened.current && !player.music) toggleSong();
-      opened.current = true;
+      // Start inside the opening gesture so mobile Safari can play the preloaded track.
+      startSong();
       setPlaying(!matchMedia("(prefers-reduced-motion: reduce)").matches);
     }
     if (next === 0) setPlaying(false);
@@ -239,13 +236,15 @@ export function AnnualRecap({ name, spaceName, scope, onClose, token }: {
   }}>
     <header>
       <button type="button" aria-label={t("common.close")} onClick={onClose}><Icon name="arrow_back" /></button>
-      <span>Frienden <i>✳</i> 2026</span>
-      {book?.soundtrack && active && <button type="button" aria-label={t("music.expandPlayer")}
+      <span>Frienden <svg className="letter-star" aria-hidden="true" viewBox="0 0 16 16">
+        <path d="M8 1v14M1 8h14M3 3l10 10M3 13 13 3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+      </svg> 2026</span>
+      {book?.soundtrack && !cover && active && <button type="button" aria-label={t("music.expandPlayer")}
         title={t("music.expandPlayer")} onClick={() => { setPlaying(false); player.openPlayer(); }}>
         <Icon name="headphones" />
       </button>}
       {book?.soundtrack && !cover && <button type="button" aria-label={songAction + " · " + t("letter.songTitle")}
-        title={songAction} onClick={toggleSong}><Icon name={songPlaying ? "volume_up" : "volume_off"} /></button>}
+        title={songAction} onClick={active ? player.toggle : startSong}><Icon name={songPlaying ? "volume_up" : "volume_off"} /></button>}
       {book && !token && <button type="button" aria-label={t("recap.contents")} aria-expanded={contents}
         onClick={() => setContents(!contents)}><Icon name={contents ? "close" : "list_alt"} /></button>}
     </header>
@@ -274,16 +273,14 @@ export function AnnualRecap({ name, spaceName, scope, onClose, token }: {
         <div className="letter-scene">
           <img alt="" src={letterArt[Math.floor(scene / 4)]} style={{translate: `${scene % 2 ? -75 : -25}% ${scene % 4 > 1 ? -75 : -25}%`}} />
           <span className="letter-snow" aria-hidden="true" />
-          {cover && book.soundtrack && <button type="button" className="letter-song" onClick={toggleSong}
-            aria-label={songAction + " · " + t("letter.songTitle") + " · Frienden"}>
+          {cover && book.soundtrack && <div className="letter-song">
             {failedArt !== coverUrl ? <img src={coverUrl} alt="" onError={() => setFailedArt(coverUrl)}/> : <Icon name="music_note" />}
             <span>
               <small>{t("letter.holidayAlbum")}</small>
               <strong>{t("letter.songTitle")}</strong>
               <span>Frienden</span>
             </span>
-            <b aria-hidden="true"><Icon name={active && player.unavailable ? "refresh" : songPlaying ? "pause" : "play_arrow"}/></b>
-          </button>}
+          </div>}
         </div>
         <div className="letter-paper" onScroll={e => { if (e.currentTarget.scrollTop > 2) setPlaying(false); }}>
           <div aria-live="polite">

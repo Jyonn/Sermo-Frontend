@@ -1,8 +1,21 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { groupSwitchAccounts } from "../src/lib/accountGroups.ts";
 import { pwaLaunchAccount } from "../src/lib/pwaLaunch.ts";
 import type { SwitchAccountDTO } from "../src/types";
+
+test("account-scoped menu overlays keep distinct React identities across rerenders", () => {
+  // These sibling portals share account IDs. A bare ID can orphan a mounted sheet.
+  const menu = readFileSync(new URL("../src/pages/MenuPage.tsx", import.meta.url), "utf8");
+  const overlays = ["AccountSwitchSheet", "SignatureSettings", "PockloDrawer", "StillfolioDrawer", "ChronellePluginDialog", "LoginDevicesDrawer"];
+  const prefixes = overlays.map(component => {
+    const match = menu.match(new RegExp("<" + component + "\\s+key=\\{`([^:`]+):\\$\\{"));
+    assert.ok(match, component + " needs an account-scoped key with its own prefix");
+    return match[1];
+  });
+  assert.equal(new Set(prefixes).size, overlays.length);
+});
 
 test("switcher groups all identities by space without merging admin and regular accounts", () => {
   const account = (space: number, user: number, official = false) => ({ space: { space_id: space }, user: { user_id: user, official } }) as SwitchAccountDTO;

@@ -215,7 +215,8 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     const media = audio.current;
     if (!media) return;
     if (owner.current === scope && soundtrackUrl) {
-      toggle();
+      // Reopening a letter must resume a paused song and leave a playing one alone.
+      if (media.paused || unavailable) toggle();
       return;
     }
     const url = URL.createObjectURL(file);

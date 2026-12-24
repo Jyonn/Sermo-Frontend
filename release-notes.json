@@ -1,19 +1,19 @@
 {
-  "id": "2026.12.24.12",
+  "id": "2026.12.24.13",
   "publishedAt": "2026-12-24",
   "locales": {
     "zh-CN": {
-      "title": "在第一页，听见友间",
+      "title": "切换账号与年末来信",
       "items": [
-        "年末来信首页可以播放 Frienden 的《又一年，友间》，封面和歌名跟随界面语言，离开来信也能接着听。",
-        "音乐播放器默认单曲循环，可随时在播放面板关闭。"
+        "修复切换账号时选择框反复弹出、重叠的问题。",
+        "拆开年末来信即播放《又一年，友间》，封面移除播放按钮，修正 iPhone 上的星形图标。"
       ]
     },
     "en": {
-      "title": "A song on the first page",
+      "title": "Account switching and your year-end letter",
       "items": [
-        "Play Another Year Among Friends by Frienden on the first page of your letter. The cover and title match your language, and the song keeps playing when you leave.",
-        "Songs repeat by default. Switch off Repeat one in the player anytime."
+        "Fixed an issue that stacked multiple account pickers when switching accounts.",
+        "Opening your letter now starts Another Year Among Friends. We removed the cover’s play button and fixed the star icon on iPhone."
       ]
     }
   }

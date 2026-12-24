@@ -2500,7 +2500,7 @@ export default function MenuPage() {
       {letterToken && <SharedLetterDrawer token={letterToken} onClose={() => setLetterToken(undefined)} />}
       {recapScope && session && <AnnualRecapDrawer scope={recapScope} name={session.user.name} spaceName={space?.name}
         open={annualRecapOpen} onRouteOpen={() => setAnnualRecapScope(recapScope)} onClose={() => setAnnualRecapScope(null)} />}
-      <PockloDrawer key={pockloScope} open={pockloOpen} onClose={() => setPockloOpen(false)} scope={pockloScope} returnError={pockloReturnError} />
+      <PockloDrawer key={`pocklo:${pockloScope}`} open={pockloOpen} onClose={() => setPockloOpen(false)} scope={pockloScope} returnError={pockloReturnError} />
       <DropDrawer key={'drop:'+pockloScope} open={dropOpen} onClose={()=>setDropOpen(false)} scope={pockloScope} returnError={dropReturnError}/>
       <SideDrawer historyKey="chronelle" open={chronelleDetailsOpen} onRouteOpen={() => setChronelleDetailsOpen(true)}
         onClose={() => setChronelleDetailsOpen(false)} title={t("chronelle.title")}>
@@ -2517,7 +2517,7 @@ export default function MenuPage() {
         </div>
       </SideDrawer>
       <StillfolioDrawer
-        key={pockloScope}
+        key={`stillfolio:${pockloScope}`}
         open={stillfolioInfoOpen}
         onClose={() => setStillfolioInfoOpen(false)}
         scope={pockloScope}
@@ -2615,7 +2615,7 @@ export default function MenuPage() {
         }}
       /> : null}
 
-      {session ? <ChronellePluginDialog key={session.user.user_id} userId={session.user.user_id} open={chronelleInfoOpen} onClose={() => setChronelleInfoOpen(false)} onChange={()=>setChronelleInfoOpen(false)} /> : null}
+      {session ? <ChronellePluginDialog key={`chronelle:${session.user.user_id}`} userId={session.user.user_id} open={chronelleInfoOpen} onClose={() => setChronelleInfoOpen(false)} onChange={()=>setChronelleInfoOpen(false)} /> : null}
       {session ? <MyProfileCardDrawer onRouteOpen={() => setMyCardOpen(true)} open={myCardOpen} onClose={() => setMyCardOpen(false)} user={{ ...me, user_id: session.user.user_id, name: me?.name ?? session.user.name, avatar_uri: me?.avatar_uri ?? session.user.avatar_uri, growth_level: growthLevel, is_permanent_vip: permanentVip }} /> : null}
 
       {bgmSettingsAvailable ? <SideDrawer historyKey="bgm-settings" onRouteOpen={() => setBgmSettingsOpen(true)} open={bgmSettingsOpen} onClose={() => setBgmSettingsOpen(false)} title={t("bgm.entranceSetting")} showTitle>
@@ -3173,7 +3173,7 @@ export default function MenuPage() {
         </div>
       </SideDrawer>
 
-      {session && <LoginDevicesDrawer key={session.user.user_id} scope={`${session.user.space_id}:${session.user.user_id}`}
+      {session && <LoginDevicesDrawer key={`devices:${session.user.user_id}`} scope={`${session.user.space_id}:${session.user.user_id}`}
         open={devicesOpen} onOpen={() => setDevicesOpen(true)} onClose={() => setDevicesOpen(false)} />}
 
       {canOpenDiagnostics && <SideDrawer historyKey="developer-tools" onRouteOpen={() => setDeveloperDrawerOpen(true)} onClose={() => setDeveloperDrawerOpen(false)}
@@ -3311,14 +3311,14 @@ export default function MenuPage() {
       ) : null}
 
       <AccountSwitchSheet
-        key={webPushAccountRef.current}
+        key={`account-switch:${webPushAccountRef.current}`}
         open={accountSwitcherOpen}
         onClose={() => setAccountSwitcherOpen(false)}
         onSelect={(account) => void switchAccount(account)}
         switchingUserId={switchingUserId}
       />
 
-      <SignatureSettings key={`${session?.user.space_id}:${currentUserId}`} open={signatureOpen} onOpen={()=>setSignatureOpen(true)} value={me?.signature??session?.user.signature??''} onClose={()=>setSignatureOpen(false)} onSave={async signature=>{const account=webPushAccountRef.current;const payload=await api.updateUserSignature(signature);if(account!==webPushAccountRef.current||payload.user_id!==currentUserId)throw new Error(t('webPush.accountChanged'));setMe(current=>current?{...current,signature:payload.signature}:current);patchSessionUser({signature:payload.signature});showToast(t('signature.saved'));}}/>
+      <SignatureSettings key={`signature:${webPushAccountRef.current}`} open={signatureOpen} onOpen={()=>setSignatureOpen(true)} value={me?.signature??session?.user.signature??''} onClose={()=>setSignatureOpen(false)} onSave={async signature=>{const account=webPushAccountRef.current;const payload=await api.updateUserSignature(signature);if(account!==webPushAccountRef.current||payload.user_id!==currentUserId)throw new Error(t('webPush.accountChanged'));setMe(current=>current?{...current,signature:payload.signature}:current);patchSessionUser({signature:payload.signature});showToast(t('signature.saved'));}}/>
       <SideDrawer historyKey="notifications" onRouteOpen={() => setChannelsDrawerOpen(true)} open={channelsDrawerOpen} onClose={() => setChannelsDrawerOpen(false)} title={t("menu.notifications")} showTitle>
         <div className="notification-routing-drawer menu-settings-section">
           <DrawerTabs label={t("menu.notifications")} value={notificationSettingsMode} onChange={setNotificationSettingsMode} items={[{ value: "type", label: t("notification.byType") }, { value: "channel", label: t("notification.byChannel") }]} />
