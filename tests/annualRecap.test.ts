@@ -2,17 +2,21 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { lastRecapDay, letterChapters, letterKey, letterScenes, letterUrl, recapCalendarDay, recapCounts, recapMonth, RECAP_TIME_ZONE } from "../src/lib/annualRecap.ts";
 
-test("empty fields and pages are skipped, with space and site in a separate epilogue", () => {
+test("the story opens with site and space summaries, then personal pages, with two optional full reports", () => {
   const book = letterChapters({
     through: "2026-12-24T00:00:00+08:00", year: 2026, active_days: 0, personal_message_count: 0,
     space_message_count: 9, favorite_chat: null, latest_local_time: null, favorite_public_sticker: null,
     pages: [{id: "games", fields: {rounds: 4, wins: 0}}, {id: "square", fields: {posts: 0}}],
     space_totals: { messages: 9, speakers: 3, chats: 2 }, site_totals: {messages: 91, spaces: 5},
+    space_pages: [{id: "calendar", fields: {sharedDays: 4}}],
+    site_pages: [{id: "calendar", fields: {sharedDays: 80}}, {id: "postbag", fields: {texts: 80, voices: 0}}],
   });
-  assert.deepEqual(book.personal.map(p => p.id), ["cover", "games", "closing"]);
-  assert.deepEqual(book.personal[1].fields, {rounds: 4});
-  assert.deepEqual(book.extra.map(p => Object.keys(p.fields).length), [3, 2]);
-  for (const p of [...book.personal, ...book.extra]) assert.ok(Number.isInteger(letterScenes[p.id]));
+  assert.deepEqual(book.main.map(p => p.id), ["cover", "site", "space", "games", "closing"]);
+  assert.deepEqual(book.main[3].fields, {rounds: 4});
+  assert.deepEqual(book.main.slice(1, 3).map(p => Object.keys(p.fields).length), [2, 3]);
+  assert.deepEqual(book.site[1].fields, {texts: 80});
+  assert.equal(book.space[0].fields.sharedDays, 4);
+  for (const p of [...book.main, ...book.space, ...book.site]) assert.ok(Number.isInteger(letterScenes[p.id]));
 });
 
 test("friend letters use exact Frienden URLs, with no data beyond a single opaque key", () => {
@@ -31,8 +35,9 @@ test("old API responses still produce a personal story without invented totals",
     through: "2026-12-21T00:00:00+08:00", year: 2026, active_days: 5, personal_message_count: 12,
     space_message_count: 23, favorite_chat: null, latest_local_time: null, favorite_public_sticker: null,
   });
-  assert.deepEqual(chapters.personal.map(p => p.id), ["cover", "flight", "days", "closing"]);
-  assert.deepEqual(chapters.extra, [{id: "space", fields: {spaceMessages: 23}}]);
+  assert.deepEqual(chapters.main.map(p => p.id), ["cover", "space", "flight", "days", "closing"]);
+  assert.deepEqual(chapters.main[1].fields, {spaceMessages: 23});
+  assert.equal(chapters.space.length + chapters.site.length, 0);
 });
 
 test("Shanghai dates respect the reporting interval's exclusive boundary", () => {

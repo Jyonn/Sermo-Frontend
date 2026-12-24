@@ -1,19 +1,19 @@
 {
-  "id": "2026.12.24.6",
+  "id": "2026.12.24.7",
   "publishedAt": "2026-12-24",
   "locales": {
     "zh-CN": {
       "title": "一封画给你的年末来信",
       "items": [
-        "在已开放的空间，从菜单拆开插画来信。先读自己的故事，再看大家的回忆。",
-        "来信备好后再翻页，可以随时暂停、重读或保存纪念卡。"
+        "拆开插画来信，从友间和空间的几件小事读到自己的这一年。读完后可分别翻阅空间和全站的完整统计。",
+        "喜欢哪一页个人回忆，就把这页单独寄给好友。只有你们两人可以打开。"
       ]
     },
     "en": {
       "title": "An illustrated letter for you",
       "items": [
-        "Open your illustrated letter from Menu in participating spaces. Read your own story first, then explore shared memories.",
-        "The artwork loads before the story starts. Pause, reread or save a keepsake."
+        "Your letter opens with highlights from Frienden and your space, then tells your story. Explore either full report at the end.",
+        "Send a favorite personal page to a friend. Only the two of you can open it."
       ]
     }
   }

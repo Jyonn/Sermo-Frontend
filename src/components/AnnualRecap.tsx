@@ -22,9 +22,9 @@ async function loadBook(scope: string, name: string, token: string | undefined, 
   progress: (value: number) => void): Promise<Book> {
   const result: AnnualRecapData | SharedLetter = token
     ? await api.getLetterPage(token, scope, signal) : await api.getAnnualRecap(scope, signal);
-  const chapters = "page" in result ? { personal: [result.page], extra: [] } : letterChapters(result);
+  const chapters = "page" in result ? { main: [result.page], space: [], site: [] } : letterChapters(result);
   const report = "page" in result ? undefined : result;
-  const sources = new Set([...chapters.personal, ...chapters.extra].map(p => letterArt[Math.floor(letterScenes[p.id] / 4)]));
+  const sources = new Set([...chapters.main, ...chapters.space, ...chapters.site].map(p => letterArt[Math.floor(letterScenes[p.id] / 4)]));
   if (report?.favorite_public_sticker?.uri) sources.add(report.favorite_public_sticker.uri);
   let ready = 0;
   const assets = await Promise.all([...sources].map(async src => {
@@ -44,7 +44,7 @@ function Lines({ page }: { page: LetterPage }) {
   const date = new Intl.DateTimeFormat(locale, { month: "long", day: "numeric", timeZone: RECAP_TIME_ZONE });
   return <div className="letter-lines">{Object.entries(page.fields).map(([key, raw]) => {
     let value = typeof raw === "number" ? number.format(raw) : raw;
-    if (key === "first" || key === "busiest") value = date.format(recapCalendarDay(String(raw)));
+    if (["first", "busiest", "sharedDate"].includes(key)) value = date.format(recapCalendarDay(String(raw)));
     if (["seconds", "longest", "groupSeconds"].includes(key)) {
       const seconds = Number(raw);
       const unit = (n: number, u: string) => n ? new Intl.NumberFormat(locale, {
@@ -67,7 +67,7 @@ export function AnnualRecap({ name, spaceName, scope, onClose, token }: {
   const [failure, setFailure] = useState<"retry" | "unavailable">();
   const [attempt, setAttempt] = useState(0);
   const [index, setIndex] = useState(0);
-  const [extra, setExtra] = useState(false);
+  const [part, setPart] = useState<"main" | "space" | "site">("main");
   const [contents, setContents] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -93,14 +93,15 @@ export function AnnualRecap({ name, spaceName, scope, onClose, token }: {
     return () => { clearTimeout(timer); controller.abort(); };
   }, [attempt, name, scope, storageKey, token]);
 
-  const pages = (extra ? book?.extra : book?.personal) ?? [];
+  const extra = part !== "main";
+  const pages = book?.[part] ?? [];
   const page = pages[index];
   const last = index === pages.length - 1;
   const cover = page?.id === "cover";
   const closing = page?.id === "closing";
   const playingNow = playing && visible && !contents && !sharing && !last;
   const saved = pages.findIndex(p => p.id === bookmark);
-  const shareable = book?.report?.pages && !token && !extra && !cover && !closing;
+  const shareable = !token && !extra && book?.report?.pages?.some(p => p.id === page?.id);
   useEffect(() => {
     const change = () => setVisible(!document.hidden);
     document.addEventListener("visibilitychange", change);
@@ -127,10 +128,10 @@ export function AnnualRecap({ name, spaceName, scope, onClose, token }: {
     setIndex(next);
     setContents(false);
   };
-  const switchPart = () => {
+  const switchPart = (target: typeof part) => {
     setPlaying(false);
-    setExtra(!extra);
-    setIndex(extra ? (book?.personal.length ?? 1) - 1 : 0);
+    setPart(target);
+    setIndex(target === "main" ? (book?.main.length ?? 1) - 1 : 0);
   };
   const scene = letterScenes[page?.id ?? "cover"] ?? 0;
   const date = book && new Intl.DateTimeFormat(locale, { month: "long", day: "numeric", timeZone: RECAP_TIME_ZONE }).format(book.date);
@@ -196,7 +197,8 @@ export function AnnualRecap({ name, spaceName, scope, onClose, token }: {
         </div>
         <div className="letter-paper" onScroll={e => { if (e.currentTarget.scrollTop > 2) setPlaying(false); }}>
           <div aria-live="polite">
-            <small>{token ? t("letter.from", {name: book.name}) : extra ? page.id === "space" ? spaceName : "Frienden" :
+            <small>{token ? t("letter.from", {name: book.name}) : page.id === "space" || part === "space" ? spaceName || t("recap.spaceSection") :
+              page.id === "site" || part === "site" ? "Frienden" :
               closing ? t("recap.from") : t("recap.to", {name: book.name})}</small>
             <h1>{title(page.id)}</h1>
             {cover || closing ? <p>{t(cover ? "letter.opening" : "recap.closing")}</p> : <Lines page={page} />}
@@ -205,21 +207,23 @@ export function AnnualRecap({ name, spaceName, scope, onClose, token }: {
             {closing && book.report && book.report.personal_message_count > 0 && <button type="button" disabled={saving}
               title={t("recap.keepsakeHint")} onClick={() => void saveKeepsake(book.report!)}><Icon name="download" />{t("recap.saveKeepsake")}</button>}
             {closing && <button type="button" onClick={() => go(0)}><Icon name="replay" />{t("letter.replay")}</button>}
-            {(cover || token || extra) && <p className="letter-date">{period} · {t("recap.statsTimezone")}</p>}
           </div>
+          {(cover || token || extra || page.id === "site" || page.id === "space") &&
+            <small className="letter-date">{period} · {t("recap.statsTimezone")}</small>}
         </div>
       </article>
       <footer>
         {!token && index > 0 && <button type="button" aria-label={t("recap.previous")} onClick={() => go(index - 1)}><Icon name="chevron_left" /></button>}
-        {extra && !index && <button type="button" onClick={switchPart}><Icon name="undo" />{t("letter.mine")}</button>}
+        {extra && !index && !last && <button type="button" onClick={() => switchPart("main")}><Icon name="undo" />{t("letter.mine")}</button>}
         {cover && saved > 0 && <button type="button" onClick={() => go(saved)}>{t("recap.resume")}</button>}
         {!token && !cover && !closing && <span aria-label={t("recap.pageNumber", { page: index + 1, total: pages.length })}>{index + 1} / {pages.length}</span>}
         {!token && !last && !cover && <button type="button" aria-label={t(playing ? "letter.pause" : "letter.play")}
           onClick={() => setPlaying(!playing)}><Icon name={playing ? "pause" : "play_arrow"} /></button>}
         {shareable && <button type="button" onClick={() => setSharing(true)}><Icon name="share" />{t("letter.share")}</button>}
-        {token || (closing && !book.extra.length) ? <button type="button" className="letter-cta" onClick={onClose}>{t("common.close")}</button> :
-          last ? <button type="button" className="letter-cta" onClick={switchPart}>{extra ? t("letter.mine") :
-            book.extra.length > 1 ? t("letter.more") : title(book.extra[0].id)}<Icon name="arrow_forward" /></button> :
+        {token || (closing && !book.space.length && !book.site.length) ? <button type="button" className="letter-cta" onClick={onClose}>{t("common.close")}</button> :
+          closing ? (["space", "site"] as const).map(key => book[key].length > 0 &&
+            <button type="button" key={key} className="letter-cta" onClick={() => switchPart(key)}>{t(key === "space" ? "letter.fullSpace" : "letter.fullSite")}</button>) :
+          last ? <button type="button" className="letter-cta" onClick={() => switchPart("main")}>{t("letter.mine")}<Icon name="undo" /></button> :
           <button type="button" className="letter-cta" aria-label={t(cover ? "recap.open" : "recap.next")} onClick={() => go(index + 1)}>
             {cover && t("recap.open")}<Icon name="arrow_forward" /></button>}
         {playingNow && <i key={index} className="letter-timer" />}

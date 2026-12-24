@@ -15,6 +15,8 @@ export interface RecapChatActivity {
 
 export interface AnnualRecapData {
   pages?: LetterPage[];
+  space_pages?: LetterPage[];
+  site_pages?: LetterPage[];
   space_totals?: { messages: number; speakers: number; chats: number };
   site_totals?: { messages: number; spaces: number };
   year: number;
@@ -36,11 +38,13 @@ export type SharedLetter = Pick<AnnualRecapData, "year" | "through"> & { name: s
 export const letterScenes: Record<string, number> = {
   cover: 0, flight: 1, days: 4, clock: 2, album: 8, words: 11, company: 3,
   friends: 10, voice: 5, square: 6, games: 9, travel: 4, closing: 11, space: 6, site: 7,
+  calendar: 12, postbag: 13, souvenirs: 14, gathering: 15,
 };
 export const letterArt = [
   "/activity/year-end-letter/post-26.webp?activity_rev=9aa5e4fa6f2aa812",
   "/activity/year-end-letter/town-26.webp?activity_rev=377cdedbf81fa7a3",
   "/activity/year-end-letter/home-26.webp?activity_rev=ac8a7965a6aa9270",
+  "/activity/year-end-letter/collective-26.webp?activity_rev=6e138827a904fae2",
 ];
 
 // During a rolling release the old API has totals but no shareable page IDs.
@@ -62,20 +66,25 @@ function legacyPages(data: AnnualRecapData): LetterPage[] {
   ];
 }
 
-export function letterChapters(data: AnnualRecapData) {
-  const pages = (data.pages ?? legacyPages(data)).map(({ id, fields }) => ({
+function populated(pages: LetterPage[]) {
+  return pages.map(({ id, fields }) => ({
     id, fields: Object.fromEntries(Object.entries(fields).filter(([, v]) => typeof v === "number" ? v > 0 : Boolean(v))),
   })).filter(p => Object.keys(p.fields).length > 0);
-  const extra: LetterPage[] = [];
+}
+
+export function letterChapters(data: AnnualRecapData) {
   const space = data.space_totals ?? {messages: data.space_message_count, speakers: 0, chats: 0};
   const site = data.site_totals;
-  if (space?.messages) extra.push({ id: "space", fields: {
-    spaceMessages: space.messages, speakers: space.speakers, conversations: space.chats,
-    stickerCount: data.favorite_public_sticker?.count ?? 0,
-  } });
-  if (site?.messages) extra.push({ id: "site", fields: { siteMessages: site.messages, spaces: site.spaces } });
-  for (const p of extra) p.fields = Object.fromEntries(Object.entries(p.fields).filter(([, n]) => Number(n) > 0));
-  return { personal: [{ id: "cover", fields: {} }, ...pages, { id: "closing", fields: {} }] as LetterPage[], extra };
+  const opening = populated([
+    { id: "site", fields: { siteMessages: site?.messages ?? 0, spaces: site?.spaces ?? 0 } },
+    { id: "space", fields: {
+      spaceMessages: space.messages, speakers: space.speakers, conversations: space.chats,
+      stickerCount: data.favorite_public_sticker?.count ?? 0,
+    } },
+  ]);
+  const main: LetterPage[] = [{ id: "cover", fields: {} }, ...opening, ...populated(data.pages ?? legacyPages(data)),
+    { id: "closing", fields: {} }];
+  return { main, space: populated(data.space_pages ?? []), site: populated(data.site_pages ?? []) };
 }
 
 export function letterKey(url: string) {

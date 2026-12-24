@@ -80,7 +80,10 @@ html[data-theme="dark"] .annual-recap {
 .letter-lines p:nth-child(4) { animation-delay: .6s; }
 .letter-paper strong { color: var(--stamp); font: bold 1.19em/1.25 Georgia, var(--serif); }
 .letter-paper .letter-aside { color: var(--stamp); font-style: italic; }
-.letter-paper .letter-date { margin-top: 12px; font: normal 12px/1.4 var(--serif); color: var(--sepia); }
+.letter-paper .letter-date {
+  margin: 10px -6px -8px 0; align-self: flex-end; text-align: end;
+  font: normal 10px/1.4 var(--serif); color: var(--sepia);
+}
 .letter-sticker { max-height: 64px; max-width: 80px; margin-top: 8px; transform: rotate(-6deg); }
 .letter-paper button { color: var(--stamp); margin-top: 10px; }
 .annual-recap footer { position: relative; justify-content: center; }
@@ -105,7 +108,7 @@ html[data-theme="dark"] .annual-recap {
   .letter-paper { padding: 12px 18px; }
   .letter-paper p { font-size: 15px; line-height: 1.6; }
   .letter-paper h1 { margin: 5px 0; font-size: 22px; }
-  .letter-paper .letter-date { margin-top: 6px; font-size: 11px; }
+  .letter-paper .letter-date { margin-top: 6px; margin-block-end: -4px; }
 }
 @container (max-width: 350px) { .annual-recap footer button { font-size: 12px; padding-inline: 3px; } }
 @keyframes turn-letter { from { opacity: .35; transform: perspective(950px) rotateY(-5deg) translateY(5px); } }
