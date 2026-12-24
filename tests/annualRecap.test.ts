@@ -19,6 +19,28 @@ test("the story opens with site and space summaries, then personal pages, with t
   for (const p of [...book.main, ...book.space, ...book.site]) assert.ok(Number.isInteger(letterScenes[p.id]));
 });
 
+test("sticker stamps keep public winners separate and limit the personal insert to three", () => {
+  const ranked = [5, 4, 3, 2].map(count => ({ uri: "/stickers/assets/" + count, count }));
+  const snapshots = [{id:"souvenirs", fields:{stickers:24}}];
+  const data = {
+    through: "2026-12-24T00:00:00+08:00", year: 2026, active_days: 4, personal_message_count: 14,
+    space_message_count: 20, favorite_chat: null, latest_local_time: null,
+    pages: [{id:"album", fields:{sticker:14}}, {id:"words", fields:{text:3}}],
+    favorite_public_sticker: ranked[1], site_favorite_public_sticker: ranked[0],
+    site_totals: {messages:30, spaces:2}, top_stickers: ranked, site_pages: snapshots, space_pages: snapshots,
+  };
+  const {main, site, space} = letterChapters(data);
+  assert.deepEqual(main.map(p => p.id), ["cover", "site", "space", "album", "favorites", "words", "closing"]);
+  assert.deepEqual(main[1].stickers, [ranked[0]]);
+  assert.deepEqual(main[2].stickers, [ranked[1]]);
+  assert.deepEqual(main[4].stickers, ranked.slice(0, 3));
+  assert.equal(main[3].stickers, undefined);
+  assert.deepEqual(site[0].stickers, main[1].stickers);
+  assert.deepEqual(space[0].stickers, main[2].stickers);
+  assert.ok(!letterChapters({...data,top_stickers:[{uri:"", count:5},{uri:"missing",count:0}]})
+    .main.some(p => p.id === "favorites"));
+});
+
 test("friend letters use exact Frienden URLs, with no data beyond a single opaque key", () => {
   const key = "12345678-1234-1234-1234-123456789abc";
   for (const origin of ["https://frienden.jyonn.space", "https://frienden.6-79.cn", "https://sermo.6-79.cn", "https://sermo.jyonn.space"]) {

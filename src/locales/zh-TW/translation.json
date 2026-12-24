@@ -1,4 +1,10 @@
 {
+  "letter.page.favorites": "最常替你說話的表情",
+  "letter.publicFavorite": "最熱門的公開表情",
+  "letter.uses": "{{value}} 次",
+  "letter.stickerRank": "常用表情第 {{rank}} 名",
+  "letter.music": "背景音樂《又一年，友間》",
+  "letter.silent": "無音樂閱讀",
   "letter.fullSpace": "空間全篇",
   "letter.fullSite": "全站全篇",
   "letter.page.calendar": "小鎮的日曆",

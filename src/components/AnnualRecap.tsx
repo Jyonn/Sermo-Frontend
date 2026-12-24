@@ -2,16 +2,17 @@ import { useEffect, useRef, useState } from "react";
 import { ApiError, api } from "../lib/api";
 import {
   lastRecapDay, letterArt, letterChapters, letterScenes, recapCalendarDay, RECAP_TIME_ZONE,
-  type AnnualRecapData, type LetterPage, type SharedLetter,
+  type AnnualRecapData, type LetterPage, type LetterSticker, type SharedLetter,
 } from "../lib/annualRecap";
 import { markLetterRead } from "../lib/letterDiscovery";
+import { loadSoundtrack, useLetterSoundtrack } from "../lib/letterSoundtrack";
 import { useI18n, type TranslationKey } from "../lib/language";
 import { showToast } from "../lib/toast";
 import { LetterRecipientPicker } from "./LetterRecipientPicker";
 import "./AnnualRecap.css";
 
 type Book = ReturnType<typeof letterChapters> & {
-  name: string; year: number; date: Date; report?: AnnualRecapData; assets: HTMLImageElement[];
+  name: string; year: number; date: Date; report?: AnnualRecapData; assets: HTMLImageElement[]; soundtrack?: Blob;
 };
 
 function Icon({ name }: { name: string }) {
@@ -19,23 +20,41 @@ function Icon({ name }: { name: string }) {
 }
 
 async function loadBook(scope: string, name: string, token: string | undefined, signal: AbortSignal,
-  progress: (value: number) => void): Promise<Book> {
+  progress: (value: number) => void, silent: boolean): Promise<Book> {
   const result: AnnualRecapData | SharedLetter = token
     ? await api.getLetterPage(token, scope, signal) : await api.getAnnualRecap(scope, signal);
   const chapters = "page" in result ? { main: [result.page], space: [], site: [] } : letterChapters(result);
   const report = "page" in result ? undefined : result;
-  const sources = new Set([...chapters.main, ...chapters.space, ...chapters.site].map(p => letterArt[Math.floor(letterScenes[p.id] / 4)]));
-  if (report?.favorite_public_sticker?.uri) sources.add(report.favorite_public_sticker.uri);
+  const all = [...chapters.main, ...chapters.space, ...chapters.site];
+  const sources = new Set(all.map(p => letterArt[Math.floor(letterScenes[p.id] / 4)]));
+  for (const page of all) page.stickers?.forEach(item => sources.add(item.uri));
+  const withMusic = !token && !silent;
+  const total = sources.size + Number(withMusic);
   let ready = 0;
-  const assets = await Promise.all([...sources].map(async src => {
+  const advance = () => { if (!signal.aborted) progress(++ready / total); };
+  const images = Promise.all([...sources].map(async src => {
     const image = new Image();
     image.src = src;
     await image.decode();
-    if (!signal.aborted) progress(++ready / sources.size);
+    advance();
     return image;
   }));
-  await document.fonts.ready;
-  return { ...chapters, assets, name: "page" in result ? result.name : name, year: result.year, date: lastRecapDay(result), report };
+  const audio = withMusic ? loadSoundtrack(signal).then(file => { advance(); return file; })
+    .catch(() => { throw new Error("letter_audio"); }) : undefined;
+  const [assets, soundtrack] = await Promise.all([images, audio, document.fonts.ready]);
+  return { ...chapters, assets, soundtrack, name: "page" in result ? result.name : name, year: result.year, date: lastRecapDay(result), report };
+}
+
+function StickerStamps({items, personal}: {items: LetterSticker[]; personal: boolean}) {
+  const {t, locale} = useI18n();
+  return <div className={personal ? "letter-stamps" : "letter-winner"}>
+    {items.map(({uri, count}, i) => <figure key={uri}>
+      <img src={uri} alt={personal ? t("letter.stickerRank", {rank: i + 1}) : t("recap.sticker")} />
+      <figcaption>{personal ? <i>#{i + 1}</i> : <span>{t("letter.publicFavorite")}</span>}
+        <strong>{t("letter.uses", {value: count.toLocaleString(locale)})}</strong>
+      </figcaption>
+    </figure>)}
+  </div>;
 }
 
 function Lines({ page }: { page: LetterPage }) {
@@ -63,8 +82,10 @@ export function AnnualRecap({ name, spaceName, scope, onClose, token }: {
 }) {
   const { t, locale } = useI18n();
   const [book, setBook] = useState<Book>();
+  const [silent, setSilent] = useState(false);
+  const music = useLetterSoundtrack(book?.soundtrack);
   const [progress, setProgress] = useState(0);
-  const [failure, setFailure] = useState<"retry" | "unavailable">();
+  const [failure, setFailure] = useState<"retry" | "audio" | "unavailable">();
   const [attempt, setAttempt] = useState(0);
   const [index, setIndex] = useState(0);
   const [part, setPart] = useState<"main" | "space" | "site">("main");
@@ -79,7 +100,7 @@ export function AnnualRecap({ name, spaceName, scope, onClose, token }: {
   useEffect(() => {
     const controller = new AbortController();
     const timer = window.setTimeout(() => { controller.abort(); setFailure("retry"); }, 45000);
-    loadBook(scope, name, token, controller.signal, setProgress).then(value => {
+    loadBook(scope, name, token, controller.signal, setProgress, silent).then(value => {
       if (controller.signal.aborted) return;
       if (!token) {
         markLetterRead(scope);
@@ -87,11 +108,12 @@ export function AnnualRecap({ name, spaceName, scope, onClose, token }: {
       }
       setBook(value);
     }).catch(error => {
-      if (!controller.signal.aborted) setFailure(error instanceof ApiError && error.status === 403 ? "unavailable" : "retry");
+      if (!controller.signal.aborted) setFailure(error instanceof ApiError && error.status === 403 ? "unavailable" :
+        error instanceof Error && error.message === "letter_audio" ? "audio" : "retry");
       controller.abort();
     }).finally(() => clearTimeout(timer));
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [attempt, name, scope, storageKey, token]);
+  }, [attempt, name, scope, storageKey, token, silent]);
 
   const extra = part !== "main";
   const pages = book?.[part] ?? [];
@@ -101,7 +123,7 @@ export function AnnualRecap({ name, spaceName, scope, onClose, token }: {
   const closing = page?.id === "closing";
   const playingNow = playing && visible && !contents && !sharing && !last;
   const saved = pages.findIndex(p => p.id === bookmark);
-  const shareable = !token && !extra && book?.report?.pages?.some(p => p.id === page?.id);
+  const shareable = !token && !extra && (page?.id === "favorites" || book?.report?.pages?.some(p => p.id === page?.id));
   useEffect(() => {
     const change = () => setVisible(!document.hidden);
     document.addEventListener("visibilitychange", change);
@@ -123,8 +145,14 @@ export function AnnualRecap({ name, spaceName, scope, onClose, token }: {
 
   const go = (next: number) => {
     if (next < 0 || next >= pages.length) return;
-    if (cover && next > 0) setPlaying(!matchMedia("(prefers-reduced-motion: reduce)").matches);
-    if (next === 0) setPlaying(false);
+    if (cover && next > 0) {
+      music.start();
+      setPlaying(!matchMedia("(prefers-reduced-motion: reduce)").matches);
+    }
+    if (next === 0) {
+      if (!extra) music.rewind();
+      setPlaying(false);
+    }
     setIndex(next);
     setContents(false);
   };
@@ -138,7 +166,6 @@ export function AnnualRecap({ name, spaceName, scope, onClose, token }: {
   const period = t("recap.through", { date });
   const title = (id: string) => t(id === "cover" ? "recap.title" : id === "closing" ? "recap.untilNext" :
     `letter.page.${id}` as Extract<TranslationKey, `letter.page.${string}`>);
-  const sticker = page?.id === "space" && book?.report?.favorite_public_sticker;
   const favorite = page?.id === "company" && book?.report?.favorite_chat?.name;
 
   async function saveKeepsake(report: AnnualRecapData) {
@@ -168,13 +195,19 @@ export function AnnualRecap({ name, spaceName, scope, onClose, token }: {
     <header>
       <button type="button" aria-label={t("common.close")} onClick={onClose}><Icon name="arrow_back" /></button>
       <span>Frienden <i>✳</i> 2026</span>
+      {book?.soundtrack && <button type="button" aria-label={t("letter.music")} aria-pressed={music.enabled}
+        title={t("letter.music")} onClick={music.toggle}>
+        {music.blocked && <small>{t("music.play")}</small>}
+        <Icon name={music.enabled ? "volume_up" : "volume_off"} />
+      </button>}
       {book && !token && <button type="button" aria-label={t("recap.contents")} aria-expanded={contents}
         onClick={() => setContents(!contents)}><Icon name={contents ? "close" : "list_alt"} /></button>}
     </header>
     {!book || !page ? <div className="letter-loading" role="status">
       <Icon name={failure ? "mark_email_unread" : "local_post_office"} />
-      <p>{failure ? t(failure === "retry" ? "recap.loadError" : token ? "letter.denied" : "recap.unavailable") : t("letter.loading")}</p>
-      {failure === "retry" && <button type="button" onClick={() => { setProgress(0); setFailure(undefined); setAttempt(a => a + 1); }}>{t("common.retry")}</button>}
+      <p>{failure ? t(failure === "audio" ? "music.audioUnavailable" : failure === "retry" ? "recap.loadError" : token ? "letter.denied" : "recap.unavailable") : t("letter.loading")}</p>
+      {(failure === "retry" || failure === "audio") && <button type="button" onClick={() => { setProgress(0); setFailure(undefined); setAttempt(a => a + 1); }}>{t("common.retry")}</button>}
+      {failure === "audio" && <button type="button" onClick={() => { setProgress(0); setFailure(undefined); setSilent(true); }}>{t("letter.silent")}</button>}
       {!failure && <progress value={progress} max={1} />}
     </div> : contents ? <nav className="letter-index" aria-label={t("recap.contents")}>
       {pages.map((p, i) => <button key={p.id} type="button" aria-current={i === index ? "page" : undefined} onClick={() => go(i)}>
@@ -202,7 +235,8 @@ export function AnnualRecap({ name, spaceName, scope, onClose, token }: {
               page.id === "site" || part === "site" ? "Frienden" :
               closing ? t("recap.from") : t("recap.to", {name: book.name})}</small>
             <h1>{title(page.id)}</h1>
-            {cover || closing ? <p>{t(cover ? "letter.opening" : "recap.closing")}</p> : <Lines page={page} />}
+            {cover || closing ? <p>{t(cover ? "letter.opening" : "recap.closing")}</p> : page.id !== "favorites" && <Lines page={page} />}
+            {page.stickers?.length ? <StickerStamps items={page.stickers} personal={page.id === "favorites"} /> : null}
             {closing && (book.space.length > 0 || book.site.length > 0) && <div className="letter-options">
               {(["space", "site"] as const).map(key => book[key].length > 0 &&
                 <button type="button" key={key} className="letter-cta" onClick={() => switchPart(key)}>
@@ -211,7 +245,6 @@ export function AnnualRecap({ name, spaceName, scope, onClose, token }: {
                 </button>)}
             </div>}
             {favorite && <p className="letter-aside">{favorite}</p>}
-            {sticker && <img className="letter-sticker" alt={t("recap.sticker")} src={sticker.uri} />}
             {closing && book.report && book.report.personal_message_count > 0 && <button type="button" disabled={saving}
               title={t("recap.keepsakeHint")} onClick={() => void saveKeepsake(book.report!)}><Icon name="download" />{t("recap.saveKeepsake")}</button>}
             {closing && <button type="button" onClick={() => go(0)}><Icon name="replay" />{t("letter.replay")}</button>}

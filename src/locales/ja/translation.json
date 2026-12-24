@@ -1,4 +1,10 @@
 {
+  "letter.page.favorites": "よく使ったスタンプ",
+  "letter.publicFavorite": "人気の公開スタンプ",
+  "letter.uses": "{{value}} 回",
+  "letter.stickerRank": "よく使ったスタンプ第{{rank}}位",
+  "letter.music": "BGM「また一年、Frienden」",
+  "letter.silent": "音楽なしで読む",
   "letter.fullSpace": "スペース編",
   "letter.fullSite": "全体編",
   "letter.page.calendar": "町の暦",

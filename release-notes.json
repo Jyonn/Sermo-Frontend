@@ -1,17 +1,19 @@
 {
-  "id": "2026.12.24.8",
+  "id": "2026.12.24.9",
   "publishedAt": "2026-12-24",
   "locales": {
     "zh-CN": {
-      "title": "和好友在空间里一起听",
+      "title": "年末来信里，表情也有了回忆",
       "items": [
-        "在好友名片或私聊里点「一起听」，直接打开空间播放器。没有可用音源时，也可以选择本地音频。"
+        "看看全站和空间最热门的公开表情，还有你最常发的三张和各自的使用次数。",
+        "拆信时《又一年，友间》会自动播放，随时可以点右上角开关。"
       ]
     },
     "en": {
-      "title": "Listen together in your space",
+      "title": "A year in stickers",
       "items": [
-        "Tap Listen together on a friend’s profile or in a direct chat to open the in-app player. You can also choose a local file when no source is available."
+        "See the most popular public sticker on Frienden and in your space, plus your three most-used stickers and their counts.",
+        "Your letter opens with music. Use the sound button at the top to turn it off or back on."
       ]
     }
   }

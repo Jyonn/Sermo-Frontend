@@ -25,7 +25,9 @@ export interface AnnualRecapData {
   personal_message_count: number;
   active_days: number;
   favorite_chat: { chat_id: number; count: number; name: string | null } | null;
-  favorite_public_sticker: { uri: string; count: number } | null;
+  favorite_public_sticker: LetterSticker | null;
+  site_favorite_public_sticker?: LetterSticker | null;
+  top_stickers?: LetterSticker[];
   latest_local_time: string | null;
   monthly_message_counts?: number[];
   conversation_count?: number;
@@ -33,12 +35,13 @@ export interface AnnualRecapData {
   square?: { posts: number; comments: number; received_likes: number } | null;
 }
 
-export interface LetterPage { id: string; fields: Record<string, number | string> }
+export interface LetterSticker { uri: string; count: number }
+export interface LetterPage { id: string; fields: Record<string, number | string>; stickers?: LetterSticker[] }
 export type SharedLetter = Pick<AnnualRecapData, "year" | "through"> & { name: string; page: LetterPage };
 export const letterScenes: Record<string, number> = {
   cover: 0, flight: 1, days: 4, clock: 2, album: 8, words: 11, company: 3,
   friends: 10, voice: 5, square: 6, games: 9, travel: 4, closing: 11, space: 6, site: 7,
-  calendar: 12, postbag: 13, souvenirs: 14, gathering: 15,
+  calendar: 12, postbag: 13, souvenirs: 14, gathering: 15, favorites: 14,
 };
 export const letterArt = [
   "/activity/year-end-letter/post-26.webp?activity_rev=9aa5e4fa6f2aa812",
@@ -66,10 +69,10 @@ function legacyPages(data: AnnualRecapData): LetterPage[] {
   ];
 }
 
-function populated(pages: LetterPage[]) {
-  return pages.map(({ id, fields }) => ({
-    id, fields: Object.fromEntries(Object.entries(fields).filter(([, v]) => typeof v === "number" ? v > 0 : Boolean(v))),
-  })).filter(p => Object.keys(p.fields).length > 0);
+function populated(pages: LetterPage[]): LetterPage[] {
+  return pages.map(({ fields, ...page }) => ({
+    ...page, fields: Object.fromEntries(Object.entries(fields).filter(([, v]) => typeof v === "number" ? v > 0 : Boolean(v))),
+  })).filter(p => Object.keys(p.fields).length > 0 || p.stickers?.length);
 }
 
 export function letterChapters(data: AnnualRecapData) {
@@ -79,12 +82,28 @@ export function letterChapters(data: AnnualRecapData) {
     { id: "site", fields: { siteMessages: site?.messages ?? 0, spaces: site?.spaces ?? 0 } },
     { id: "space", fields: {
       spaceMessages: space.messages, speakers: space.speakers, conversations: space.chats,
-      stickerCount: data.favorite_public_sticker?.count ?? 0,
     } },
   ]);
-  const main: LetterPage[] = [{ id: "cover", fields: {} }, ...opening, ...populated(data.pages ?? legacyPages(data)),
+  const personal = populated(data.pages ?? legacyPages(data));
+  const favorites = data.top_stickers?.filter(s => s.uri && s.count > 0).slice(0, 3);
+  if (favorites?.length) {
+    const afterAlbum = personal.findIndex(p => p.id === "album") + 1;
+    personal.splice(afterAlbum || personal.length, 0, { id: "favorites", fields: {}, stickers: favorites });
+  }
+  const spacePages = populated(data.space_pages ?? []);
+  const sitePages = populated(data.site_pages ?? []);
+  for (const [id, winner, pages] of [
+    ["site", data.site_favorite_public_sticker, sitePages],
+    ["space", data.favorite_public_sticker, spacePages],
+  ] as const) {
+    if (!winner?.uri || !(winner.count > 0)) continue;
+    for (const p of [opening.find(p => p.id === id), pages.find(p => p.id === "souvenirs")]) {
+      if (p) p.stickers = [winner];
+    }
+  }
+  const main: LetterPage[] = [{ id: "cover", fields: {} }, ...opening, ...personal,
     { id: "closing", fields: {} }];
-  return { main, space: populated(data.space_pages ?? []), site: populated(data.site_pages ?? []) };
+  return { main, space: spacePages, site: sitePages };
 }
 
 export function letterKey(url: string) {

@@ -84,7 +84,41 @@ html[data-theme="dark"] .annual-recap {
   margin: 10px -6px -8px 0; align-self: flex-end; text-align: end;
   font: normal 10px/1.4 var(--serif); color: var(--sepia);
 }
-.letter-sticker { max-height: 64px; max-width: 80px; margin-top: 8px; transform: rotate(-6deg); }
+.letter-stamps, .letter-winner {
+  display: flex; align-items: center; justify-content: center; gap: clamp(5px, 2cqw, 14px);
+  margin: 22px auto 8px; filter: drop-shadow(0 3px 3px #51250320);
+}
+.letter-stamps figure, .letter-winner figure {
+  --edge: radial-gradient(circle at center, transparent 1.5px, #fff 1.8px);
+  position: relative; margin: 0; padding: 9px; color: #513125; background: #fffaf0;
+  mask: linear-gradient(#fff 0 0) center / calc(100% - 8px) calc(100% - 8px) no-repeat,
+    var(--edge) -4px -4px / 8px 8px round;
+}
+.letter-stamps figure { flex: 0 1 126px; min-width: 0; transform: rotate(-4deg); }
+.letter-stamps figure:nth-child(2) { transform: translateY(6px) rotate(2deg); }
+.letter-stamps figure:nth-child(3) { transform: rotate(-2deg); }
+.letter-stamps img, .letter-winner img {
+  display: block; object-fit: contain; width: 100%; aspect-ratio: 1; border-radius: 2px; background: #f6ecd9;
+}
+.letter-stamps figcaption { padding-top: 7px; text-align: center; font-size: clamp(11px, 3cqw, 15px); }
+.letter-stamps i {
+  position: absolute; inset: 4px auto auto 4px; background: #37594f; color: #fff9dc;
+  padding: 4px 6px; border-radius: 2px 2px 10px 2px; font: italic bold 13px Georgia, serif;
+}
+.letter-stamps figure:first-child i { background: #a13e25; }
+.letter-stamps strong, .letter-winner strong { color: #9f3c22; }
+.letter-winner { justify-content: flex-start; margin: 12px 0 0; }
+.letter-winner figure {
+  display: flex; align-items: center; gap: 12px; padding-inline-end: 18px; transform: rotate(-2deg);
+}
+.letter-winner img { width: clamp(52px, 9cqh, 96px); }
+.letter-winner figcaption {
+  display: grid; gap: 4px; border-inline-start: 1px dashed #be9e79; padding-inline-start: 12px; font-size: 13px;
+}
+.letter-winner strong { font-size: 19px; }
+.letter-paper:has(.letter-winner) h1 { margin-bottom: 8px; }
+.letter-paper:has(.letter-winner) .letter-lines p { line-height: 1.55; }
+.letter-loading button + button { margin-left: 10px; }
 .letter-paper button { color: var(--stamp); margin-top: 10px; }
 .annual-recap footer { position: relative; justify-content: center; }
 .annual-recap footer > span { margin-right: auto; font: italic 16px Georgia, serif; }
@@ -106,9 +140,20 @@ html[data-theme="dark"] .annual-recap {
 }
 @container (max-height: 520px) {
   .letter-paper { padding: 12px 18px; }
+  .letter-leaf:has(.letter-winner) { position: relative; }
+  .letter-winner { position: absolute; bottom: 12px; left: 12px; max-width: calc(50% - 24px); }
+  .letter-winner figure { padding: 6px 12px 6px 6px; }
+  .letter-winner img { width: 44px; }
+  .letter-winner strong { font-size: 15px; }
+  .letter-stamps { margin-top: 10px; }
+  .letter-stamps figure { flex-basis: 82px; padding: 6px; }
   .letter-paper p { font-size: 15px; line-height: 1.6; }
   .letter-paper h1 { margin: 5px 0; font-size: 22px; }
   .letter-paper .letter-date { margin-top: 6px; margin-block-end: -4px; }
+}
+@container (min-height: 521px) and (max-height: 720px) {
+  .letter-paper:has(.letter-winner) { padding-block: 14px; }
+  .letter-winner { margin-top: 8px; }
 }
 @container (max-width: 350px) { .annual-recap footer button { font-size: 12px; padding-inline: 3px; } }
 .letter-leaf[data-ending] { position: relative; }

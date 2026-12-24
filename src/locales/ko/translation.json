@@ -1,4 +1,10 @@
 {
+  "letter.page.favorites": "자주 보낸 스티커",
+  "letter.publicFavorite": "가장 인기 있는 공개 스티커",
+  "letter.uses": "{{value}}회",
+  "letter.stickerRank": "자주 보낸 스티커 {{rank}}위",
+  "letter.music": "배경 음악 · 또 한 해, Frienden",
+  "letter.silent": "음악 없이 읽기",
   "letter.fullSpace": "공간 편",
   "letter.fullSite": "전체 편",
   "letter.page.calendar": "마을 달력",
