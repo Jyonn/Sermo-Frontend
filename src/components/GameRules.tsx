@@ -1,7 +1,8 @@
 import {useState} from 'react';
 import {useI18n, type TranslationKey} from '../lib/language';
 import {isLegalPlay, type CardGame} from '../lib/cardPatterns';
-import {exactPositions, farmerScores, partnerPoints, replyExamples, secretExample, waitingHand} from '../lib/tableRuleExamples';
+import {birdExample, exactPositions, farmerScores, mahjongExampleScores, partnerPoints,
+  redWaitingHand, replyExamples, secretExample, waitingHand} from '../lib/tableRuleExamples';
 import {Choices} from './RuleChoices';
 import {mahjongWaits} from '../lib/mahjongWaits';
 import {PlayingCard} from './PlayingCards';
@@ -118,14 +119,18 @@ const TILE_EXAMPLES: Array<[TranslationKey,number[]]> = [
   ['game.exampleKong',[72,73,74,75]], ['game.exampleEye',[128,129]],
 ];
 
-const winningFaces = mahjongWaits([...waitingHand.sets.flat(), ...waitingHand.run],0,[]).get(-1) ?? [];
+const RED_EXAMPLES: typeof TILE_EXAMPLES = [
+  ['tabletop.redRun',[84,88,124]], ['game.examplePong',[60,61,62]],
+  ['game.exampleKong',[72,73,74,75]], ['game.exampleEye',[32,124]],
+];
 
-function WaitingTiles() {
+function WaitingTiles({red}: {red: boolean}) {
   const {t} = useI18n();
   const [picked, choose] = useState<number>();
-  const {sets,run,options} = waitingHand;
+  const {sets,run,options} = red ? redWaitingHand : waitingHand;
+  const winningFaces = mahjongWaits([...sets.flat(), ...run],0,[]).get(-1) ?? [];
   const result = picked === undefined ? run : [...run,picked].sort((a,b) => a-b);
-  const win = picked === undefined ? undefined : winningFaces.includes(Math.floor(picked/4));
+  const win = picked === undefined ? undefined : (red && picked === 124) || winningFaces.includes(Math.floor(picked/4));
   return <>
     <div className="rule-felt rule-wait">
       <div className="rule-sets">{sets.map(tiles => <div key={tiles[0]}>
@@ -136,46 +141,58 @@ function WaitingTiles() {
         {picked == null && <b>?</b>}
       </div>
       <div className="rule-tip" role="status" data-match={win}>
-        {win != null && (win ? '✓ ' : '× ')}{t(picked == null ? 'guide.wait' : win ? 'guide.run' : 'guide.miss')}
+        {win != null && (win ? '✓ ' : '× ')}{t(picked == null ? 'guide.wait' : !win ? 'guide.miss' : red ? 'tabletop.redTip' : 'guide.run')}
       </div>
       <div className="rule-row">{options.map(tile => <MahjongTile key={tile} tile={tile}
         selected={tile === picked} onClick={() => choose(tile === picked ? undefined : tile)}/>)}</div>
     </div>
     <p>{t('game.meldExample')}</p>
-    <p>{t('tabletop.ruleHu')}</p>
+    <p>{t(red ? 'tabletop.redHu' : 'tabletop.ruleHu')}</p>
   </>;
 }
 
-function MahjongSettlement() {
+function MahjongSettlement({red}: {red: boolean}) {
   const {t} = useI18n();
   const [method, setMethod] = useState(0);
+  const [clean, setClean] = useState(0);
+  const scores = mahjongExampleScores(red, clean === 1, method === 1);
   return <>
     <div className="rule-felt">
-      <Choices labels={['guide.self','guide.discard']} current={method} change={setMethod}/>
-      <div className="rule-bet" aria-live="polite">{(method ? ['+3','−3','0','0'] : ['+3','−1','−1','−1']).map((value,i) =>
-        <span key={i}><small>{'ABCD'[i]}</small><strong>{value}</strong></span>)}</div>
+      <Choices labels={['guide.self',red ? 'tabletop.robKong' : 'guide.discard']} current={method} change={setMethod}/>
+      {red && <>
+        <div className="rule-row">
+          {birdExample.tiles.map(tile => <MahjongTile key={tile} tile={tile} highlighted={birdExample.hits.includes(tile)} />)}
+          <b>{t('tabletop.birdHits', {value:birdExample.hits.length})}</b>
+        </div>
+        <Choices labels={['tabletop.withRed','tabletop.noRed']} current={clean} change={setClean}/>
+      </>}
+      <div className="rule-bet" aria-live="polite">{scores.map((value,i) =>
+        <span key={i}><small>{'ABCD'[i]}</small><strong>{value > 0 ? '+' : ''}{value}</strong></span>)}</div>
     </div>
-    <p>{t('tabletop.ruleMahjongPoints')}</p>
+    <p>{t(red ? 'tabletop.redPoints' : 'tabletop.ruleMahjongPoints')}</p>
+    {red && <p>{t('tabletop.redKongs')}</p>}
   </>;
 }
 
-export function MahjongRuleGuide() {
+export function MahjongRuleGuide({hongzhong = false}: {hongzhong?: boolean}) {
   const {t} = useI18n();
   const [page,setPage] = useState(0);
+  const [red,setRed] = useState(hongzhong);
   return <div className="game-rule-guide rule-book">
+    <Choices labels={['tabletop.standard','tabletop.hongzhong']} current={red ? 1 : 0} change={i => setRed(i === 1)}/>
     <Choices labels={['guide.listen','game.tileExamples','guide.settle']} current={page} change={setPage}/>
-    {page === 0 ? <WaitingTiles/> : page === 2 ? <MahjongSettlement/> : <>
-      <p>{t('tabletop.ruleTiles')}</p>
+    {page === 0 ? <WaitingTiles key={String(red)} red={red}/> : page === 2 ? <MahjongSettlement red={red}/> : <>
+      <p>{t(red ? 'tabletop.redTiles' : 'tabletop.ruleTiles')}</p>
       <h3>{t('game.tileFamilies')}</h3>
-      <div className="game-tile-families">{[[0,4,8],[36,40,44],[72,76,80],[108,112,116,120,124,128,132]].map(tiles => <div key={tiles[0]}>
+      <div className="game-tile-families">{[[0,4,8],[36,40,44],[72,76,80],red ? [124,125,126,127] : [108,112,116,120,124,128,132]].map(tiles => <div key={tiles[0]}>
         {tiles.map(tile => <MahjongTile key={tile} tile={tile} />)}
       </div>)}</div>
       <div className="game-rule-examples">
-        {TILE_EXAMPLES.map(([label,tiles]) => <div key={label}>
+        {(red ? RED_EXAMPLES : TILE_EXAMPLES).map(([label,tiles]) => <div key={label}>
           <b>{t(label)}</b><div>{tiles.map(tile => <MahjongTile key={tile} tile={tile} />)}</div>
         </div>)}
       </div>
-      <p>{t('tabletop.ruleCalls')}</p>
+      <p>{t(red ? 'tabletop.redCalls' : 'tabletop.ruleCalls')}</p>
     </>}
   </div>;
 }

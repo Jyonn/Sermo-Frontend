@@ -106,6 +106,12 @@
 .mahjong-tile.is-drawn { margin-inline-start: 5px; }
 .mahjong-winning { display: grid; justify-items: center; gap: 7px; color: var(--table-accent); --tile-width: clamp(15px,3.25cqw,31px); }
 .mahjong-winning small { font-size: .73rem; }
+.mahjong-birds {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px;
+  font-size: .75rem; --tile-width: clamp(14px, 3cqw, 22px);
+}
+.mahjong-birds > :is(b, span:not(.mahjong-tile)) { margin-inline: 3px; }
+.mahjong-birds > .mahjong-tile:not(.is-highlighted) { opacity: .62; }
 .mahjong-winning-tiles { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px; max-width: 100%; padding: 2px; }
 .mahjong-winning-meld { display: inline-flex; gap: 1px; margin-inline-end: 4px; }
 .mahjong-tile.is-highlighted { outline: 2px solid #edbf71; outline-offset: -1px; filter: brightness(1.07); }

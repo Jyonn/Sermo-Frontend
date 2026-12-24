@@ -2,7 +2,7 @@ import type {RoomVoiceSnapshot} from './gameQuickVoice';
 import type {LandlordMember, SeatMove} from './landlord';
 
 export type FourPlayerGame = 'shuangkou' | 'mahjong' | 'relay' | 'holdem';
-export type FourPlayerMode = 'classic' | 'firefight' | 'standard' | 'relay' | 'single' | 'holdem';
+export type FourPlayerMode = 'classic' | 'firefight' | 'standard' | 'hongzhong' | 'relay' | 'single' | 'holdem';
 export const TABLE_ROOM_PARAM = 'table_room';
 
 export function isFourPlayerGame(value: unknown): value is FourPlayerGame {
@@ -96,7 +96,9 @@ export interface MahjongBoard extends Board {
   melds: Array<Array<{kind: MahjongChoiceKind; tiles: Array<number | null>}>>;
   own_choices: MahjongChoice[];
   last_discard?: {source: number; tile: number} | null;
-  win?: {position: number; source: number | null; tile: number; hand: number[]} | null;
+  waits?: Record<string, number[]>;
+  win?: {position: number; source: number | null; tile: number; hand: number[];
+    birds?: number[]; hits?: number[]; reds?: number; unit?: number; kongs?: number[]} | null;
   pending: {source: number; tile: number; kind: 'discard' | 'added_kong'; decision: number; choices: MahjongChoice[] | null} | null;
 }
 
@@ -105,6 +107,7 @@ export interface FourPlayerTable {
   code: string;
   status: 'waiting' | 'playing' | 'finished' | 'abandoned';
   mode: FourPlayerMode;
+  supported_modes?: FourPlayerMode[];
   version: number;
   round: number;
   host: number;

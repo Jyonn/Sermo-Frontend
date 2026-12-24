@@ -25,6 +25,20 @@ export const waitingHand = {
   options: [80,89,92],
 };
 
+export const redWaitingHand = {
+  sets: [[0,4,8], [36,40,44], [72,73,74], [60,61]],
+  run: [84,88],
+  options: [80,89,92,124],
+};
+
+// One of characters and the Red Dragon hit. No kongs in this example.
+export const birdExample = {tiles: [0,40,64,124], hits: [0,124]};
+
+export function mahjongExampleScores(red: boolean, clean: boolean, onePayer: boolean) {
+  const unit = red ? (1 + birdExample.hits.length) * (clean ? 2 : 1) : 1;
+  return onePayer ? [3*unit,-3*unit,0,0] : [3*unit,-unit,-unit,-unit];
+}
+
 export const secretExample = '0123';
 export function exactPositions(guess: string) {
   return Array.from(secretExample, (digit,i) => guess[i] === digit);

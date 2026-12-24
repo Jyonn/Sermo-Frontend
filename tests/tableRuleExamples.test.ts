@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {deal, holdemHands, relayExamples, replyExamples, exactPositions, farmerScores, partnerPoints, waitingHand} from '../src/lib/tableRuleExamples.ts';
+import {deal, holdemHands, relayExamples, replyExamples, exactPositions, farmerScores, mahjongExampleScores,
+  partnerPoints, redWaitingHand, waitingHand} from '../src/lib/tableRuleExamples.ts';
 import {isLegalPlay} from '../src/lib/cardPatterns.ts';
 import {mahjongWaits} from '../src/lib/mahjongWaits.ts';
 
@@ -25,6 +26,15 @@ test('the 13-tile example waits for either end of bamboo 4–5', () => {
   for (const tile of options) assert.equal(new Set([...sets.flat(),...run,tile]).size,14);
   assert.deepEqual(options.map(tile => [...run,tile].sort((a,b)=>a-b).map(id => Math.floor((id-72)/4)+1)),
     [[3,4,5],[4,5,5],[4,5,6]]);
+});
+
+test('Red Dragon practice uses only suited tiles and a wild, with two bird hits', () => {
+  const {sets,run,options} = redWaitingHand;
+  assert.deepEqual(mahjongWaits([...sets.flat(),...run],0,[]).get(-1),[20,23]);
+  assert.deepEqual([...sets.flat(),...run,...options].filter(id => id >= 108),[124]);
+  assert.deepEqual(mahjongExampleScores(true,false,false),[9,-3,-3,-3]);
+  assert.deepEqual(mahjongExampleScores(true,true,true),[18,-18,0,0]);
+  assert.deepEqual(mahjongExampleScores(false,true,false),[3,-1,-1,-1]);
 });
 
 test('number practice counts exact positions, including a leading zero and repeated digits', () => {

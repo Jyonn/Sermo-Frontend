@@ -7,6 +7,7 @@ import './TableClub.css';
 
 export const MODE_NAMES: Record<FourPlayerMode,TranslationKey> = {
   holdem:'holdem.mode',
+  hongzhong:'tabletop.hongzhong',
   classic:'tabletop.classicShuangkou', firefight:'tabletop.firefight', standard:'tabletop.standard', relay:'relay.mode', single:'relay.single',
 };
 const icon = (name: string) => <span aria-hidden="true" className="material-symbols-outlined">{name}</span>;

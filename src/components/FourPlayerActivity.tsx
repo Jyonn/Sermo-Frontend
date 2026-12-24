@@ -32,6 +32,7 @@ import {HoldemRules, RelayRules} from './TableRuleGuides';
 import './FourPlayerActivity.css';
 
 const CARD_MODES: ReadonlyArray<readonly [FourPlayerMode, TranslationKey]> = [['classic',MODE_NAMES.classic], ['firefight',MODE_NAMES.firefight]];
+const MAHJONG_MODES: typeof CARD_MODES = [['standard', MODE_NAMES.standard], ['hongzhong', MODE_NAMES.hongzhong]];
 const OUTCOMES: Record<string, TranslationKey> = {double:'tabletop.double', single:'tabletop.single', even:'tabletop.even',
   relay_finish:'relay.finish', draw:'tabletop.draw', self_draw:'tabletop.selfDraw', discard_win:'tabletop.discardWin', rob_kong:'tabletop.robKong', forfeit:'game.finishedByForfeit'};
 const CALLS = {chi:'tabletop.chi', pong:'tabletop.pong', kong:'tabletop.kong', hu:'tabletop.hu',
@@ -155,6 +156,15 @@ function MahjongFinish({board, table}: {board: MahjongBoard; table: FourPlayerTa
       {win.hand.filter(tile => tile !== win.tile).map(tile => <MahjongTile key={tile} tile={tile} />)}
       <MahjongTile tile={win.tile} drawn highlighted />
     </div>
+    {win.birds && <div className="mahjong-birds">
+      <span>{t('tabletop.birdHits', {value:win.hits?.length ?? 0})}</span>
+      {win.birds.map(tile => <MahjongTile key={tile} tile={tile} highlighted={win.hits?.includes(tile)} />)}
+      {win.reds === 0 && <b>{t('tabletop.noRed')}</b>}
+      {win.reds === 4 && <b>{t('tabletop.fourRed')}</b>}
+      <span>{t('tabletop.winPoints', {value:3 * (win.unit ?? 1)})}</span>
+      {Boolean(win.kongs?.[table.your_seat]) && table.seats.find(s => s.position === table.your_seat)?.score != null &&
+        <span>{t('tabletop.myKongs', {value:win.kongs?.[table.your_seat]})}</span>}
+    </div>}
   </div>;
 }
 
@@ -203,9 +213,12 @@ export function FourPlayerActivity({activity, game, exitHandler, onMinimize, hea
   const focusFace = meld && selected.length ? Math.floor(selected[0]/4) : undefined;
   const waits = useMemo(() => {
     if (!meld || !playing || meld.pending || !table) return;
+    if (table.mode === 'hongzhong') {
+      return new Map(Object.entries(meld.waits ?? {}).map(([discard, faces]) => [Number(discard), faces]));
+    }
     const publicTiles = meld.melds.flatMap(row => row.flatMap(group => group.tiles));
     return mahjongWaits(meld.hand, meld.melds[table.your_seat].length, [...meld.rivers.flat(),...publicTiles]);
-  },[meld, playing, table?.your_seat]);
+  },[meld, playing, table?.your_seat, table?.mode]);
   const winningFaces = waits?.get(focusFace ?? -1);
   const outcome = poker?.champion != null
     ? t('holdem.champion', {name:table?.seats.find(s => s.position === poker.champion && s.score != null)?.member.name ?? t('holdem.left')})
@@ -289,7 +302,8 @@ export function FourPlayerActivity({activity, game, exitHandler, onMinimize, hea
             : <><div className="table-turn" data-mine={myClock || undefined}>
                 <GameSeatClock seconds={myClock ? seconds : null} />
                 <strong role="status">{poker && poker.turn == null ? t('holdem.next', {count:seconds})
-                  : t(cards?.must_pass ? 'game.mustPass' : meld?.pending ? meld.pending.choices?.length ? 'game.mahjongYourCall' : 'tabletop.waitingCall' : myTurn ? 'landlord.yourPlay' : 'landlord.otherPlay',
+                  : t(cards?.must_pass ? 'game.mustPass' : meld?.pending ? meld.pending.choices?.length ? 'game.mahjongYourCall'
+                    : table.mode === 'hongzhong' ? 'tabletop.redCall' : 'tabletop.waitingCall' : myTurn ? 'landlord.yourPlay' : 'landlord.otherPlay',
                 {name:table.seats.find(seat => seat.position === board?.turn)?.member.name ?? ''})}</strong>
                 {latest && <span className="mahjong-latest" key={latest.tile}>
                   {t(meld?.pending?.kind === 'added_kong' ? 'tabletop.addedKong' : 'tabletop.lastDiscard')}
@@ -348,7 +362,8 @@ export function FourPlayerActivity({activity, game, exitHandler, onMinimize, hea
           : <div className="four-player-management">
             {game === 'relay' && table.host === table.your_seat && <TableModePicker choices={[['single','relay.single'], ['relay','relay.mode']]} mode={table.mode} disabled={busy}
               onChange={value => send({action:'mode',value})} />}
-            {game === 'shuangkou' && table.host === table.your_seat && <TableModePicker choices={CARD_MODES} mode={table.mode} disabled={busy}
+            {(game === 'shuangkou' || (game === 'mahjong' && table.supported_modes?.includes('hongzhong'))) &&
+              table.host === table.your_seat && <TableModePicker choices={game === 'mahjong' ? MAHJONG_MODES : CARD_MODES} mode={table.mode} disabled={busy}
               onChange={value => send({action:'mode',value})} />}
             <div className="four-player-actions">
               {canShare && state === 'finished' && <button className="landlord-secondary" type="button"
@@ -369,7 +384,7 @@ export function FourPlayerActivity({activity, game, exitHandler, onMinimize, hea
 
     <SettingsDialog open={panel === 'rules'} title={t('landlord.rules')} onClose={() => setPanel(null)}>
       {game === 'holdem' ? <HoldemRules /> : game === 'relay' ? <RelayRules initialMode={table?.mode === 'relay' ? 'relay' : 'single'} />
-        : game === 'shuangkou' ? <CardRuleGuide game={cardGame} /> : <MahjongRuleGuide />}
+        : game === 'shuangkou' ? <CardRuleGuide game={cardGame} /> : <MahjongRuleGuide key={table?.mode} hongzhong={table?.mode === 'hongzhong'} />}
     </SettingsDialog>
     <GameLeaderboard activityKey={activity.key} open={panel === 'ranking'} onClose={() => setPanel(null)} />
     {table && state !== 'abandoned' && <GameRoomHeader target={headerTarget} exit={exit} live={competing} busy={busy}

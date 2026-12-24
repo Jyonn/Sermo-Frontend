@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.24.15",
+  "id": "2026.12.24.16",
   "publishedAt": "2026-12-24",
   "locales": {
     "zh-CN": {
-      "title": "更顺畅地拆开年末来信",
+      "title": "认识红中麻将",
       "items": [
-        "图片失效或配乐加载缓慢时，也能继续读信。配乐下载失败会自动尝试在线播放。"
+        "在玩法里试试红中补牌和抓鸟计分。支持红中麻将的牌桌上，房主可以在开局前切换模式，大家无需重新准备。"
       ]
     },
     "en": {
-      "title": "Open your year-end letter more reliably",
+      "title": "Explore Red Dragon Mahjong",
       "items": [
-        "Keep reading even if images are missing or the music loads slowly. If the soundtrack can’t download, the player will try streaming it."
+        "Try wild tiles and bird scoring in the rules guide. At supported tables, hosts can switch modes before each round without resetting ready players."
       ]
     }
   }
