@@ -1116,6 +1116,11 @@ html[data-theme="dark"] .user-profile-panel {
   padding-top: 4px;
 }
 
+.account-switch-sheet .content-loader { padding: 0 8px; }
+.account-switch-sheet .content-loader-rows { margin: 0; gap: 0; }
+.account-switch-sheet .content-loader-rows > i { min-height: 64px; }
+.account-switch-list .header-sync-indicator { width: 24px; }
+
 .account-switch-list {
   display: grid;
 }

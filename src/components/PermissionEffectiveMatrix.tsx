@@ -1,3 +1,4 @@
+import { ContentLoader } from './BoundaryState';
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { CapabilityPreviewOptions, CapabilityRestrictionDTO, CapabilitySimulationRowDTO, CapabilitySpaceContext } from "../types";
@@ -84,7 +85,7 @@ export function PermissionEffectiveMatrix({ rows, options, onOptions, platform, 
         options={[{ value: "upload", label: t("permission.flashUpload") }, { value: "forward", label: t("permission.flashForward") }]}
         onChange={(value) => patch({ flash_forward: value === "forward" })} />
     </div>}
-    {pending ? <p className="permission-matrix-feedback" role="status">{t("common.loading")}</p>
+    {pending ? <ContentLoader label={t('common.loading')} variant="compact" />
       : error ? <div className="permission-matrix-feedback" role="alert">{t("permission.previewFailed")} <button className="ghost-button" type="button" onClick={onRetry}>{t("common.retry")}</button></div>
       : !!ranges.length && <>
         <table className="permission-effective-table">

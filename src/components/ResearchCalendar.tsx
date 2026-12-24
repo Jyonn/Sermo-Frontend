@@ -14,7 +14,7 @@ import { SideDrawer } from './SideDrawer';
 import { SettingRow, SettingSwitch } from './SettingRow';
 import { DatePickerField } from './DatePickerField';
 import { ChronellePermissionsDrawer } from './ChronellePermissionsDrawer';
-import { QuietState } from './BoundaryState';
+import { ContentLoader, QuietState } from './BoundaryState';
 import { MarkdownInput } from './ResearchEditorField';
 import { PageTabs } from './PageTabs';
 import { UserAvatar } from './UserAvatar';
@@ -143,7 +143,7 @@ export function ResearchCalendar({ project, userId, latest, initialInvitation, o
       :<ResearchChronelleInbox project={project.id} groups={groups} writable={writable} revision={personalRevision}
         onChanged={reloadPersonal} onOpen={setInvitation} openTeamInvitation={newTeamMeeting}/>}
     </ChronelleLoad>}
-    {view === 'meetings' && loadingMeetings && <p className="research-muted" role="status">{t('common.loading')}</p>}
+    {view === 'meetings' && loadingMeetings && <ContentLoader label={t('common.loading')} rows={2} />}
     {view === 'meetings' && meetingError && <QuietState icon="event_busy" title={tr('unavailable')} description={meetingError}
       action={<button className="ghost-button" onClick={() => setTick(n => n + 1)}>{t('common.retry')}</button>} />}
     {view === 'meetings' && !loading && !active && <div className="lab-meeting-connection" role="status">

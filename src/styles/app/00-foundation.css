@@ -3190,9 +3190,8 @@ html[data-theme="dark"] body .growth-level-detail {
 .content-loader {
   display: grid;
   justify-items: center;
-  gap: 12px;
   width: 100%;
-  padding: 18px 4px 8px;
+  padding: 6px 4px;
   color: var(--text-muted);
   font-size: 12px;
 }
@@ -3222,7 +3221,7 @@ html[data-theme="dark"] body .growth-level-detail {
 .content-loader-rows > i > span > b:last-child { width: min(38%, 120px); opacity: .7; }
 .content-loader-rows b { overflow: hidden; background: color-mix(in srgb, var(--text-muted) 10%, transparent); }
 .content-loader-rows b::after { content: ""; display: block; width: 45%; height: 100%; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--bg-elevated) 86%, transparent), transparent); animation: boundary-scan 1.35s ease-in-out infinite; }
-.content-loader.is-compact { grid-template-columns: auto auto; justify-content: center; align-items: center; padding: 14px 4px; }
+.content-loader.is-compact { place-items: center; padding: 14px 4px; }
 
 .quiet-state {
   display: grid;
@@ -3256,6 +3255,13 @@ html[data-theme="dark"] body .growth-level-detail {
   padding: calc(22px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));
   overflow: hidden;
   background: var(--bg-canvas);
+}
+
+.feedback-pending {
+  display: grid;
+  place-items: center;
+  min-height: 56px;
+  padding-block: 12px;
 }
 
 .auth-restore-inline {

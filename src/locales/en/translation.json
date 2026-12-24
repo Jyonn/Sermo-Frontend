@@ -1120,6 +1120,7 @@
   "landlord.yearLabel": "{{year}}",
   "landlord.rankPolicy": "Rankings are per space. Years follow Beijing time.",
   "landlord.noRanks": "No games were completed this year.",
+  "landlord.unranked": "Unranked",
   "landlord.rankFailed": "Could not load the leaderboard.",
   "landlord.myRank": "Your rank #{{rank}} · {{score}}",
   "landlord.rules": "Rules",

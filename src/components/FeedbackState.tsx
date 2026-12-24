@@ -11,6 +11,12 @@ interface FeedbackStateProps {
 export function FeedbackState({ title, description, tone = "neutral", icon, action }: FeedbackStateProps) {
   const symbol = icon ?? (tone === "error" ? "error" : tone === "success" ? "task_alt" : tone === "loading" ? "progress_activity" : tone === "empty" ? "inbox" : "info");
 
+  if (tone === "loading" && !description && !action && !icon) {
+    return <div className="feedback-pending" role="status" aria-label={title}>
+      <span className="auth-restore-spinner" aria-hidden="true" />
+    </div>;
+  }
+
   return (
     <div className={`feedback-state ${tone}`} role={tone === "error" ? "alert" : "status"} aria-busy={tone === "loading" || undefined}>
       <div className="feedback-icon" aria-hidden="true">

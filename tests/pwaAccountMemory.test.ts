@@ -13,7 +13,8 @@ function memory(refresh: (session: any) => Promise<any> = async (session) => ses
   vm.runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, {
     exports, window: { localStorage: storage }, Date, Map, DOMException,
     require(name: string) {
-      if (name === "./api") return { ApiError, refreshDetachedAuthSession: refresh };
+      if (name === "./api") return { isRenewalRejected: (error: unknown) => error instanceof ApiError, refreshDetachedAuthSession: refresh };
+      if (name === "./sessionRenewal") return { needsSessionRenewal: () => true };
       if (name === "./recentSpaces") return { listRecentSpaces: () => [] };
       throw new Error(name);
     },

@@ -1,3 +1,4 @@
+import { ContentLoader } from './BoundaryState';
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../lib/api";
 import { homeCityLabel, type ChatWeatherCity, type ChatWeatherReply, type HomeCity } from "../lib/cityWeather";
@@ -54,7 +55,7 @@ export function ChatWeatherCityDialog({ report, failed, home, canRequest, save, 
         {canRequest ? <SettingGroup><SettingRow title={t("weather.chat.askPeer")} icon={<span className="material-symbols-outlined" aria-hidden="true">person_pin_circle</span>}
           disabled={busy || Boolean(report.pending_request_id)} description={report.pending_request_id ? t("weather.chat.pending") : t("weather.chat.requestHint")}
           onClick={() => void select(request)} /></SettingGroup> : null}
-      </> : failed ? <><p role="alert">{t("weather.chat.loadFailed")}</p><button className="button secondary" onClick={retry} type="button">{t("common.retry")}</button></> : <p role="status">{t("common.loading")}</p>}
+      </> : failed ? <><p role="alert">{t("weather.chat.loadFailed")}</p><button className="button secondary" onClick={retry} type="button">{t("common.retry")}</button></> : <ContentLoader label={t('common.loading')} variant="compact" />}
       {error ? <p className="home-city-error" role="alert">{t("weather.chat.actionFailed")}</p> : null}
     </div>
   </SettingsDialog>;

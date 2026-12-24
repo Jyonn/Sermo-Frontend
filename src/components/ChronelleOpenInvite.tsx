@@ -1,3 +1,4 @@
+import { ContentLoader } from './BoundaryState';
 import { useEffect, useRef, useState } from "react";
 import { ApiError, api } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -131,7 +132,7 @@ export function ChronelleOpenInviteDialog({ messageId, preview, inviter, onDetai
         <InvitationPeople inviter={detail?.inviter ?? inviter} attendees={detail?.attendees} />
         {detail?.location ? <div className="chronelle-chat-invite-line"><span className="material-symbols-outlined" aria-hidden="true">location_on</span>{detail.location}</div> : null}
         {detail?.description ? <p className="chronelle-chat-invite-notes">{detail.description}</p> : null}
-        {loading ? <p role="status">{t("common.loading")}</p> : null}
+        {loading ? <ContentLoader label={t('common.loading')} variant="compact" /> : null}
         {error ? <p className="chronelle-friend-invite-error" role="alert">{error}</p> : null}
         {!loading && detail?.binding_required && !detail.organizer && status === "chronelle.openInvite.open" ? <>
           <p>{t("chronelle.openInvite.bindToJoin")}</p>

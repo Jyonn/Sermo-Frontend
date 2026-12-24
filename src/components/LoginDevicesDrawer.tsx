@@ -1,3 +1,4 @@
+import { ContentLoader } from './BoundaryState';
 import {useEffect, useState} from 'react';
 import {api, type LoginDevice} from '../lib/api';
 import {useI18n} from '../lib/language';
@@ -88,7 +89,7 @@ export function LoginDevicesDrawer({scope,open,onOpen,onClose}: {
     <div className="detail-list login-devices" aria-busy={loading}>
       {group(true)}
       {group(false)}
-      {loading ? <p role="status">{t('common.loading')}</p> : failed || !devices.length ?
+      {loading ? <ContentLoader label={t('common.loading')} rows={2} /> : failed || !devices.length ?
         <div role="alert"><p>{t('devices.failed')}</p>
           <button className="ghost-button" type="button" onClick={() => refresh(n => n+1)}>{t('common.retry')}</button>
         </div> : <>

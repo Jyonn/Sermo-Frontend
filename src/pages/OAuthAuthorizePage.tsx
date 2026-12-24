@@ -1,3 +1,4 @@
+import { ContentLoader } from "../components/BoundaryState";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { UserAvatar } from "../components/UserAvatar";
@@ -192,9 +193,9 @@ export default function OAuthAuthorizePage() {
     <section className="oauth-authorize-card">
       <OAuthConsentBrand client={client} />
       <div className="oauth-consent-heading"><small>{t("apps.withFrienden")}</small><h1>{client ? t("apps.continueTo", { app: appName }) : t("apps.signInHeading")}</h1></div>
-      {metadata?.search !== search ? <p>{t("common.loading")}</p> : !valid ? <p>{t("apps.invalidRequest")}</p> : !ready ? <p>{t("auth.restoring")}</p> : showChooser ? <>
+      {metadata?.search !== search ? <ContentLoader variant="compact" label={t("common.loading")} /> : !valid ? <p>{t("apps.invalidRequest")}</p> : !ready ? <p>{t("auth.restoring")}</p> : showChooser ? <>
         {checkingAccounts || matchingAccounts.length ? <p>{t(adminProof ? "apps.chooseAdminShort" : "apps.chooseAccount")}</p> : null}
-        {checkingAccounts ? <p role="status">{t("common.loading")}</p> : matchingAccounts.length ? <div className="oauth-account-list" aria-label={t("apps.chooseAccount")}>
+        {checkingAccounts ? <ContentLoader variant="compact" label={t("common.loading")} /> : matchingAccounts.length ? <div className="oauth-account-list" aria-label={t("apps.chooseAccount")}>
           {matchingAccounts.map(account => <button disabled={Boolean(selectingAccount)} key={account.key} onClick={() => void selectAccount(account)} type="button">
             <UserAvatar cacheKey={account.session.user.avatar_cache_key} className="oauth-account-avatar" name={account.session.user.name} uri={account.session.user.avatar_uri} />
             <span><strong>{account.session.user.name}</strong><small>{account.spaceName} · @{account.slug}</small></span>

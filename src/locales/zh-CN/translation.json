@@ -1082,6 +1082,7 @@
   "landlord.yearLabel": "{{year}} 年",
   "landlord.rankPolicy": "每个空间单独排行，按北京时间划分年度。",
   "landlord.noRanks": "这一年还没有完成的牌局。",
+  "landlord.unranked": "暂未上榜",
   "landlord.rankFailed": "排行榜加载失败。",
   "landlord.myRank": "你的排名第 {{rank}} 位 · {{score}}",
   "landlord.rules": "玩法",

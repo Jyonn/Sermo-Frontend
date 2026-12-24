@@ -11,7 +11,7 @@ import type {CalendarRange} from '../lib/chronelleBridge';
 import type {CalendarSync} from './ResearchChronelleManage';
 import {DatePickerField} from './DatePickerField';
 import {SettingSelect} from './SettingRow';
-import {QuietState} from './BoundaryState';
+import { ContentLoader, QuietState } from './BoundaryState';
 import {ConfirmDialog} from './ConfirmDialog';
 import {SettingsDialog} from './SettingsDialog';
 import {SideDrawer} from './SideDrawer';
@@ -24,7 +24,7 @@ const dateUTC=(day:string)=>new Date(day+'T12:00:00Z');
 export function ChronelleLoad({loading,error,onRetry,children}:{loading:boolean;error?:unknown;onRetry:()=>void;children:React.ReactNode}) {
   const {t}=useI18n();
   const {copy,errorText}=useChronelleCopy();
-  if(loading)return <p className="research-muted" role="status">{t('common.loading')}</p>;
+  if(loading)return <ContentLoader label={t('common.loading')} rows={2} />;
   if(error)return <QuietState icon="event_busy" title={copy('failed')} description={errorText(error)}
     action={<button type="button" className="ghost-button" onClick={onRetry}>{t('common.retry')}</button>}/>;
   return children;
@@ -124,7 +124,7 @@ export function ResearchChronelleAgenda({project,groups,writable,revision,reload
           options={[{value:'',label:copy('allCalendars')},...groups.map(item=>({value:String(item.id),label:item.name}))]} onChange={setGroup}/>
       </div>}
     </>}
-    {loading ? <p className="research-muted" role="status">{t('common.loading')}</p> :
+    {loading ? <ContentLoader label={t('common.loading')} rows={2} /> :
       error ? <QuietState icon="event_busy" title={t('research.calendarFrame.embedFailed')} description={errorText(error)}
         action={<button type="button" className="ghost-button" onClick={shared?team.retry:result.refresh}>{t('common.retry')}</button>}/> :
       !list ? <ResearchScheduleGrid position={position} key={selection+':'+view+':'+period[0]} days={period} day={day} zone={zone} rows={rows}

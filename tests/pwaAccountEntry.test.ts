@@ -32,7 +32,7 @@ function harness(accounts = [account('solo', 1), account('multi', 2), account('m
       if (name === '../lib/spaceEntry') return { normalizeSlug, buildJoinHrefForCurrentHost: (slug: string) => `/${slug}/`, buildSpaceHrefForCurrentHost: (slug: string, path: string, query: string) => `/${slug}${path}${query}` };
       if (name === '../components/UserAvatar') return { UserAvatar: () => null, SpaceAvatar: () => null };
       if (name === '../components/SpaceManagementLinks') return { SpaceManagementLinks: () => null };
-      if (name === '../components/BoundaryState') return { ContentLoader: () => null };
+      if (name === '../components/HeaderSyncIndicator') return { HeaderSyncIndicator: () => null };
       if (name === '../lib/pwaLaunch') return { pwaLaunchAccount };
       if (name === '../lib/api') return { api: { getSpaceBySlug: async (slug: string) => ({ slug, name: slug }) } };
       if (name.endsWith('.css')) return {};

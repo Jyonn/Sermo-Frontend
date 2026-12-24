@@ -1,17 +1,19 @@
 {
-  "id": "2026.12.24.3",
+  "id": "2026.12.24.4",
   "publishedAt": "2026-12-24",
   "locales": {
     "zh-CN": {
-      "title": "手机横屏排版更稳定",
+      "title": "更紧凑的年度排行榜",
       "items": [
-        "修复旋转手机后菜单行高异常、通讯和聊天列表部分文字突然放大的问题。"
+        "排行榜更紧凑，自己的名次固定在底部，切换积分榜与胜率榜更顺畅。",
+        "切换空间账号时直接在所选行显示进度，多个列表加载时不再插入提示文字。"
       ]
     },
     "en": {
-      "title": "More consistent layouts in landscape",
+      "title": "A more compact annual leaderboard",
       "items": [
-        "Fixed oversized menu rows and enlarged text in Contacts and chat previews after rotating your phone."
+        "Your rank stays at the bottom of a more compact leaderboard as you switch between points and win rate.",
+        "Account switching shows progress on the selected row. Lists use visual loading indicators instead of extra text."
       ]
     }
   }

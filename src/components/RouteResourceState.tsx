@@ -10,9 +10,8 @@ export function RouteResourceState({ status, onRetry }: { status: "loading" | "e
   return (
     <main className={`auth-restore-screen route-resource-screen${isAppRoute ? " is-app-route" : ""}`}>
       {status === "loading" ? (
-        <div className="auth-restore-inline" role="status">
+        <div className="auth-restore-inline" role="status" aria-label={t("common.loading")}>
           <span className="auth-restore-spinner" aria-hidden="true" />
-          <span>{t("common.loading")}</span>
         </div>
       ) : (
         <div className="route-resource-error" role="alert">

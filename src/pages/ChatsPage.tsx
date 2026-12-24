@@ -97,7 +97,7 @@ import { EMOJI_PAGES } from "../lib/composerEmojis";
 import { StickerImage } from "../components/StickerImage";
 import {StickerSeriesManager} from "../components/StickerSeriesManager";
 import { ChatMuteControls } from "../components/ChatMuteControls";
-import { QuietState } from "../components/BoundaryState";
+import { ContentLoader, QuietState } from "../components/BoundaryState";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { ContentDatePicker } from "../components/ContentDatePicker";
 import { CloudFilePickerSheet } from "../components/CloudFilePickerSheet";
@@ -8000,7 +8000,7 @@ function LiveChatsPage({
         actions={submissionMode && submissionView === "author" ? <div className="submission-create-menu" ref={submissionCreateMenuRef}>
           <button aria-expanded={submissionCreateMenuOpen} aria-label={t("submission.new")} className="tab-header-action" onClick={() => void toggleSubmissionCreateMenu()} type="button"><span className="material-symbols-outlined">edit_square</span></button>
           {submissionCreateMenuOpen ? <div className="submission-recipient-dropdown">
-            {submissionRecipientsLoading ? <div className="submission-recipient-dropdown-loading"><HeaderSyncIndicator syncing /><span>{t("common.loading")}</span></div> : submissionRecipients.map((recipient) => <button key={recipient.user.user_id} onClick={() => void beginSubmissionWith(recipient)} type="button"><UserAvatar className="mini-avatar" frame={recipient.user.avatar_frame_style} name={recipient.user.name} uri={recipient.user.avatar_uri} /><span><strong>{recipient.user.name}</strong><small>{recipient.role === "official" ? t("profile.official") : t("profile.operator")}</small></span><span className="material-symbols-outlined">chevron_right</span></button>)}
+            {submissionRecipientsLoading ? <div className="submission-recipient-dropdown-loading"><HeaderSyncIndicator syncing /></div> : submissionRecipients.map((recipient) => <button key={recipient.user.user_id} onClick={() => void beginSubmissionWith(recipient)} type="button"><UserAvatar className="mini-avatar" frame={recipient.user.avatar_frame_style} name={recipient.user.name} uri={recipient.user.avatar_uri} /><span><strong>{recipient.user.name}</strong><small>{recipient.role === "official" ? t("profile.official") : t("profile.operator")}</small></span><span className="material-symbols-outlined">chevron_right</span></button>)}
             {!submissionRecipientsLoading && !submissionRecipients.length ? <div className="submission-recipient-dropdown-empty">{t("submission.noRecipients")}</div> : null}
           </div> : null}
         </div> : !submissionMode ? <button aria-label={t("friendSearch.title")} className="tab-header-action" onClick={() => setAddFriendOpen(true)} type="button"><span className="material-symbols-outlined">person_add</span></button> : undefined}
@@ -8416,7 +8416,7 @@ function LiveChatsPage({
                 {hasOlderMessages ? (
                   <div className="message-history-actions">
                     <button className="ghost-button" disabled={olderState === "loading"} onClick={() => void loadOlderMessages()} type="button">
-                      {olderState === "loading" ? t("common.loading") : t("message.viewMore")}
+                      {olderState === "loading" ? <HeaderSyncIndicator syncing /> : t("message.viewMore")}
                     </button>
                   </div>
                 ) : null}
@@ -8472,7 +8472,7 @@ function LiveChatsPage({
                 {hasNewerMessages ? (
                   <div className="message-history-actions is-newer">
                     <button className="ghost-button" disabled={newerState === "loading"} onClick={() => void loadNewerMessages()} type="button">
-                      {newerState === "loading" ? t("common.loading") : t("message.viewNewer")}
+                      {newerState === "loading" ? <HeaderSyncIndicator syncing /> : t("message.viewNewer")}
                     </button>
                   </div>
                 ) : null}
@@ -9416,7 +9416,7 @@ function LiveChatsPage({
         </div>
       </SideDrawer>
       <SideDrawer open={historyManagerOpen} title={t("historyManager.title")} historyKey="history-manager" onRouteOpen={() => setHistoryManagerOpen(true)} onClose={() => setHistoryManagerOpen(false)} className="history-manager-drawer" fullscreen fullViewport headerless floatingBack={false} trapFocus>
-        {historyManagerOpen && selectedChat ? <Suspense fallback={<div role="status">{t("common.loading")}</div>}><HistoryManagerPage chatId={selectedChat.id} onClose={() => setHistoryManagerOpen(false)} onChanged={() => setHistoryReloadVersion(value => value + 1)} /></Suspense> : null}
+        {historyManagerOpen && selectedChat ? <Suspense fallback={<ContentLoader label={t("common.loading")} />}><HistoryManagerPage chatId={selectedChat.id} onClose={() => setHistoryManagerOpen(false)} onChanged={() => setHistoryReloadVersion(value => value + 1)} /></Suspense> : null}
       </SideDrawer>
       {searchPreviewSource ? <MediaLightbox
         chatPreview

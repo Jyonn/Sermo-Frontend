@@ -8,7 +8,7 @@ import { api } from "../lib/api";
 import { useI18n } from "../lib/language";
 import { activatePwaCachedAccount, getDefaultPwaAccountKey, listPwaCachedAccounts, refreshPwaCachedAccounts, setDefaultPwaAccountKey } from "../lib/pwaAccounts";
 import { pwaLaunchAccount } from "../lib/pwaLaunch";
-import { ContentLoader } from "../components/BoundaryState";
+import { HeaderSyncIndicator } from "../components/HeaderSyncIndicator";
 import { listRecentSpaces, rememberRecentSpace } from "../lib/recentSpaces";
 import { buildJoinHrefForCurrentHost, buildSpaceHrefForCurrentHost, normalizeSlug } from "../lib/spaceEntry";
 import { isOAuthLoginPending, completeOAuthLogin, readOAuthRequest, oauthReturnForAccount } from "../lib/oauthPending";
@@ -32,7 +32,8 @@ export default function PwaAccountEntryPage() {
   }, new Map<string, { slug: string; name: string; accounts: typeof accounts }>()).values()).sort((left, right) => left.slug.localeCompare(right.slug)), [accounts, spaceDetails]);
   const [activeSpaceSlug, setActiveSpaceSlug] = useState<string | null>(null);
   const [spaceSlug, setSpaceSlug] = useState("");
-  const [launching, setLaunching] = useState(false);
+  const [launchTarget, setLaunchTarget] = useState<string | null>(null);
+  const launching = launchTarget !== null;
   const [loginBusy, setLoginBusy] = useState(false);
   const [otherLoginOpen, setOtherLoginOpen] = useState(accounts.length === 0 || new URLSearchParams(window.location.search).get("choose") === "1");
   const activeSpace = spaces.find((space) => space.slug === activeSpaceSlug) ?? null;
@@ -40,14 +41,14 @@ export default function PwaAccountEntryPage() {
   useEffect(() => {
     const controller = new AbortController();
     const autoAccount = pwaLaunchAccount(accounts, window.location.search, getDefaultPwaAccountKey(), isOAuthLoginPending());
-    if (autoAccount) setLaunching(true);
+    if (autoAccount) setLaunchTarget(autoAccount.key);
     void refreshPwaCachedAccounts(controller.signal).then((refreshed) => {
       if (controller.signal.aborted) return;
       setAccounts(refreshed);
       const account = autoAccount && refreshed.find(({ key }) => key === autoAccount.key);
       if (account) openAccount(account);
-      else setLaunching(false);
-    }).catch(() => { if (!controller.signal.aborted) setLaunching(false); });
+      else if (autoAccount) setLaunchTarget(null);
+    }).catch(() => { if (!controller.signal.aborted && autoAccount) setLaunchTarget(null); });
     void Promise.allSettled(spaces.map(async (space) => {
       const detail = await api.getSpaceBySlug(space.slug, controller.signal);
       rememberRecentSpace(detail);
@@ -61,7 +62,7 @@ export default function PwaAccountEntryPage() {
 
   const openAccount = (account: (typeof accounts)[number], fromJoin = false) => {
     if (launching || (loginBusy && !fromJoin)) return;
-    setLaunching(true);
+    setLaunchTarget(account.key);
     setDefaultPwaAccountKey(account.key);
     activatePwaCachedAccount(account);
     if (isOAuthLoginPending()) {
@@ -90,7 +91,7 @@ export default function PwaAccountEntryPage() {
       setOtherLoginOpen(true);
       return;
     }
-    setLaunching(true);
+    setLaunchTarget(slug);
     window.location.assign(buildJoinHrefForCurrentHost(slug));
   };
 
@@ -123,14 +124,14 @@ export default function PwaAccountEntryPage() {
 
         <div className={`pwa-account-entry-content${activeSpace && otherLoginOpen ? " is-login-open" : ""}`}>
         <div className="pwa-account-entry-scroll">
-          {launching ? <div role="status"><ContentLoader label={t("account.switching")} rows={1} /></div> : null}
           {accounts.length ? activeSpace ? (
             <div className="pwa-account-rail" role="list" aria-label={t("pwa.cachedAccounts")}>
               {activeSpace.accounts.map((account) => (
                   <button className="pwa-account-card" disabled={launching || loginBusy} key={account.key} onClick={() => openAccount(account)} role="listitem" type="button">
                     <UserAvatar cacheKey={account.session.user.avatar_cache_key} className="pwa-account-avatar" frame={account.session.user.avatar_frame_style} name={account.session.user.name} uri={account.session.user.avatar_uri} />
                     <span className="pwa-account-card-copy"><strong>{account.session.user.name}</strong><small><b>{account.spaceName}</b><span>@{account.slug}</span></small></span>
-                    <span className="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+                    {launchTarget === account.key ? <HeaderSyncIndicator syncing label={t("account.switching")} />
+                      : <span className="material-symbols-outlined" aria-hidden="true">arrow_forward</span>}
                   </button>
               ))}
             </div>
@@ -141,7 +142,8 @@ export default function PwaAccountEntryPage() {
                 return <button className="pwa-account-card is-space" disabled={launching || loginBusy} key={space.slug} onClick={() => openSpace(space)} role="listitem" type="button">
                   <SpaceAvatar cacheKey={officialUser?.avatar_cache_key} className="pwa-account-avatar" name={officialUser?.name ?? space.name} uri={officialUser?.avatar_uri} />
                   <span className="pwa-account-card-copy"><strong>{space.name}</strong><small><b>@{space.slug}</b></small></span>
-                  <span className="material-symbols-outlined" aria-hidden="true">{space.accounts.length === 1 ? "arrow_forward" : "chevron_right"}</span>
+                  {space.accounts.some(account => launchTarget === account.key) ? <HeaderSyncIndicator syncing label={t("account.switching")} />
+                    : <span className="material-symbols-outlined" aria-hidden="true">{space.accounts.length === 1 ? "arrow_forward" : "chevron_right"}</span>}
                 </button>;
               })}
             </div>
@@ -159,7 +161,9 @@ export default function PwaAccountEntryPage() {
               <form onSubmit={(event) => { event.preventDefault(); openSpaceLogin(); }}>
                 <span>@</span>
                 <input aria-label={t("pwa.spaceSlug")} autoCapitalize="none" autoCorrect="off" onChange={(event) => setSpaceSlug(event.target.value)} placeholder={t("pwa.spaceSlugPlaceholder")} value={spaceSlug} />
-                <button aria-label={t("pwa.continueLogin")} disabled={!spaceSlug.trim() || launching} type="submit"><span className="material-symbols-outlined">arrow_forward</span></button>
+                <button aria-label={t("pwa.continueLogin")} disabled={!spaceSlug.trim() || launching} type="submit">
+                  {launchTarget === normalizeSlug(spaceSlug) ? <HeaderSyncIndicator syncing label={t("account.switching")} /> : <span className="material-symbols-outlined">arrow_forward</span>}
+                </button>
               </form>
               </> : null}
             </div>

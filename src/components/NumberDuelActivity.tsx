@@ -365,7 +365,7 @@ export function NumberDuelActivity({activity, roomCode, exitHandler, onMinimize,
       onExitRoom={onExitRoom} onMinimize={onMinimize}
       room={{activityKey:activity.key, code:match.code, game:'duel', title:activity.title,
         titleEn:activity.title_en, status:duelRoomStatus(match)}} />}
-    <GameLeaderboard activityKey={activity.key} open={sheet === 'leaders'} onClose={() => setSheet(null)} scoredOnly />
+    <GameLeaderboard activityKey={activity.key} open={sheet === 'leaders'} onClose={() => setSheet(null)} />
     <BottomSheet open={sheet === "history"} className="game-table-panel" onClose={() => setSheet(null)} title={t('duel.history')}>
       <div className="duel-panel">
         {error ? <p className="duel-error" role="alert">{error}</p> : null}

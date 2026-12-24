@@ -1,3 +1,4 @@
+import { ContentLoader } from './BoundaryState';
 import { useEffect, useId, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type WheelEvent } from "react";
 import { geoBounds, geoContains, geoDistance, geoGraticule10, geoMercator, geoOrthographic, geoPath } from "d3-geo";
 import countries from "i18n-iso-countries";
@@ -969,7 +970,7 @@ export function TravelMapDrawer({ open, onClose, backdropClassName, historyKey =
         ) : null}
 
         {!focusLocation?<section className="travel-map-history"><h3>{t('travelMap.history')}</h3>
-          {historyLoading?<p className="travel-map-history-state" role="status">{t('common.loading')}</p>:historyError?<button className="travel-map-history-state" type="button" onClick={()=>setHistoryReload(value=>value+1)}>{t('common.retry')}</button>:!history.length?<p className="travel-map-history-state">{t('travelMap.noHistory')}</p>:<ol>{history.slice(0,20).map(item=>{const owner=maps.find(map=>map.owner.user_id===item.user_id)?.owner;return <li key={item.check_in_id}><MemberAvatarStack members={[{id:item.user_id,name:owner?.name??'',uri:owner?.avatar_uri}]} size={34} label={<span className="travel-map-history-meta"><strong>{owner?.name||t('common.me')}</strong><time>{new Intl.DateTimeFormat(language,{year:'numeric',month:'short'}).format(new Date(item.checked_at*1000))}</time></span>} subtitle={t('travelMap.checkedInPlace',{region:item.region_name,country:countryName(item.country_code,language)||item.country_name})}/></li>})}</ol>}
+          {historyLoading?<ContentLoader label={t('common.loading')} rows={2} />:historyError?<button className="travel-map-history-state" type="button" onClick={()=>setHistoryReload(value=>value+1)}>{t('common.retry')}</button>:!history.length?<p className="travel-map-history-state">{t('travelMap.noHistory')}</p>:<ol>{history.slice(0,20).map(item=>{const owner=maps.find(map=>map.owner.user_id===item.user_id)?.owner;return <li key={item.check_in_id}><MemberAvatarStack members={[{id:item.user_id,name:owner?.name??'',uri:owner?.avatar_uri}]} size={34} label={<span className="travel-map-history-meta"><strong>{owner?.name||t('common.me')}</strong><time>{new Intl.DateTimeFormat(language,{year:'numeric',month:'short'}).format(new Date(item.checked_at*1000))}</time></span>} subtitle={t('travelMap.checkedInPlace',{region:item.region_name,country:countryName(item.country_code,language)||item.country_name})}/></li>})}</ol>}
         </section>:null}
       </div>
       <BottomSheet open={sharingSettingsOpen} onClose={()=>setSharingSettingsOpen(false)} title={t('travelMap.sharingSettings')} description={t('travelMap.sharingCurrentChat')}>

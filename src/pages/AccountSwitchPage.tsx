@@ -50,15 +50,17 @@ export default function AccountSwitchPage() {
     };
   }, [loginFromJoin, navigate, ticket]);
 
+  if (!error) return (
+    <main className="auth-restore-screen" role="status" aria-label={t("account.switching")}>
+      <span className="auth-restore-spinner" aria-hidden="true" />
+    </main>
+  );
+
   return (
     <AppChrome hideMobileNav hidePageTitle title={t("menu.switchAccount")}>
       <section className="auth-shell">
         <div className="auth-card is-space-state">
-          <FeedbackState
-            title={error ? t("account.switchFailed") : t("account.switching")}
-            description={error || ""}
-            tone={error ? "error" : "loading"}
-          />
+          <FeedbackState title={t("account.switchFailed")} description={error} tone="error" />
         </div>
       </section>
     </AppChrome>

@@ -14,6 +14,23 @@ const exports: Record<string, any> = {};
 vm.runInNewContext(ts.transpileModule(read('src/components/FeedbackState.tsx'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX } }).outputText, { exports, require });
 const { FeedbackState } = exports;
 
+test('list placeholders expose a status without adding a visible loading label', () => {
+  const loaders: Record<string, any> = {};
+  vm.runInNewContext(ts.transpileModule(read('src/components/BoundaryState.tsx'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
+  }).outputText, { exports: loaders, require });
+  for (const variant of ['compact', 'list']) {
+    const html = renderToStaticMarkup(React.createElement(loaders.ContentLoader, { label: 'Loading', rows: 3, variant }));
+    assert.match(html, /role="status" aria-label="Loading"/);
+    assert.doesNotMatch(html, />Loading</);
+    assert.equal(html.includes('content-loader-rows'), variant === 'list');
+    assert.equal(html.includes('content-loader-signal'), variant === 'compact');
+  }
+  const html = renderToStaticMarkup(React.createElement(FeedbackState, { tone: 'loading', title: 'Loading' }));
+  assert.match(html, /aria-label="Loading"/);
+  assert.doesNotMatch(html, />Loading</);
+});
+
 test('shared feedback distinguishes errors, loading, empty content and contextual information', () => {
   for (const [tone, icon, role] of [['error', 'error', 'alert'], ['loading', 'progress_activity', 'status'], ['empty', 'inbox', 'status'], ['success', 'task_alt', 'status'], ['neutral', 'info', 'status']]) {
     const html = renderToStaticMarkup(React.createElement(FeedbackState, { tone, title: 'A title', description: 'Details' }));
@@ -68,5 +85,5 @@ test('quota error exposes a real retry callback, while loading never exposes a s
 test('known unavailable and loading business states no longer fall back to neutral info', () => {
   assert.match(read('src/components/UserProfilePanel.tsx'), /<FeedbackState tone="error" title=\{t\("profile.unavailable"\)/);
   assert.match(read('src/components/ResearchChat.tsx'), /submissionInviteDetailLoading \? <FeedbackState tone="loading"/);
-  assert.match(read('src/pages/SpaceAdminDashboardPage.tsx'), /activitiesState === "error" \? <FeedbackState tone="error"/);
+  assert.match(read('src/pages/SpaceAdminDashboardPage.tsx'), /activitiesState === "error" && <FeedbackState tone="error"/);
 });

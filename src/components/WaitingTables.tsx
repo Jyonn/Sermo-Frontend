@@ -1,3 +1,4 @@
+import { ContentLoader } from './BoundaryState';
 import {useI18n, type TranslationKey} from '../lib/language';
 import type {LandlordMember} from '../lib/landlord';
 import type {FourPlayerMode} from '../lib/tabletop';
@@ -25,7 +26,7 @@ export function WaitingTables({rooms, total, failed, busy, join, retry}: {
     <h3 className="table-waiting-title">{t('landlord.openTables')}{rooms && !failed && <span>{rooms.length}</span>}</h3>
     <div className="table-room-list">
       {failed ? <p role="alert">{t('landlord.lobbyFailed')} <button type="button" className="landlord-text-button" onClick={retry}>{t('common.retry')}</button></p>
-        : !rooms ? <p role="status">{t('common.loading')}</p>
+        : !rooms ? <ContentLoader label={t('common.loading')} rows={2} />
         : rooms.length ? <ul>{rooms.map(room => <li key={room.code}>
           <UserAvatar className="table-room-avatar" name={room.host.name} uri={room.host.avatar_uri} />
           <div>

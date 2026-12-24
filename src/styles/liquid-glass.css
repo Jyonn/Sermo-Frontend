@@ -825,7 +825,7 @@ html[data-site-theme="liquid-glass"][data-theme] body :where(
   .option-picker-dialog, .input-dialog, .confirm-dialog, .async-dialog, .square-search-modal
 )[data-liquid-glass="overlay"] {
   max-width: 100%;
-  max-height: min(calc(100dvh - 32px), 80dvh);
+  max-height: var(--dialog-max-height, min(calc(100dvh - 32px), 80dvh));
 }
 
 html[data-site-theme="liquid-glass"][data-theme] body :where(

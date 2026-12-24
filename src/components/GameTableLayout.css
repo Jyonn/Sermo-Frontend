@@ -75,5 +75,6 @@ body:has([data-game-room]) .chat-sync-popup { z-index: 650; }
     animation: none;
   }
   body:has(.game-table-drawer, .game-table-screen) :is(.chat-target-picker-sheet, .bottom-sheet.game-table-panel) { width: min(520px, 100%); max-height: calc(100dvw - 20px); border-radius: 20px; }
-  body:has(.game-table-drawer, .game-table-screen) .settings-dialog-backdrop:has(.game-ranking, .rule-book) > section { max-height: calc(100dvw - 20px); }
+  body:has(.game-table-drawer, .game-table-screen) .settings-dialog-backdrop:has(.rule-book) > section { max-height: calc(100dvw - 20px); }
+  body:has(.game-table-drawer, .game-table-screen) .game-rank-dialog { --dialog-max-height: min(80dvw, 500px); }
 }

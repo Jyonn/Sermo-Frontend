@@ -1,3 +1,4 @@
+import { ContentLoader } from './BoundaryState';
 import { useI18n } from "../lib/language";
 import type { AnonymousPersona } from "../types";
 import { AnonymousPersonaBadge } from "./AnonymousPersonaBadge";
@@ -21,7 +22,7 @@ export function AnonymousChatIdentityDialog({ open, persona, active, busy, error
       {persona ? <div className="anonymous-chat-identity-preview">
         <AnonymousPersonaBadge persona={persona} />
         <small>{t("composer.anonymousAccountHint")}</small>
-      </div> : busy ? <p role="status">{t("common.loading")}</p> : null}
+      </div> : busy ? <ContentLoader label={t('common.loading')} variant="compact" /> : null}
       {error ? <p className="error-text" role="alert">{error}</p> : null}
       {persona ? <div className="anonymous-chat-identity-actions">
         <button type="button" className="ghost-button" disabled={busy} onClick={onRotate}>{t("composer.rotateAnonymous")}</button>

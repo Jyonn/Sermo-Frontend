@@ -495,9 +495,11 @@ export default function MenuPage() {
   const [developerDrawerOpen, setDeveloperDrawerOpen] = useState(false);
   const chatDiagnostics = useSyncExternalStore(subscribeChatLayoutDiagnostics, getChatLayoutDiagnostics, getChatLayoutDiagnostics);
   const [accountSwitcherOpen, setAccountSwitcherOpen] = useState(false);
-  const [switchAccounts, setSwitchAccounts] = useState<SwitchAccountDTO[]>([]);
-  const [accountSwitcherLoading, setAccountSwitcherLoading] = useState(false);
   const [switchingUserId, setSwitchingUserId] = useState<number | null>(null);
+  useEffect(() => {
+    setSwitchingUserId(null);
+    setAccountSwitcherOpen(false);
+  }, [preferenceScope]);
   const [privateAccountSaving, setPrivateAccountSaving] = useState(false);
   const [adminDashboardOpening, setAdminDashboardOpening] = useState(false);
   const [unbindChannel, setUnbindChannel] = useState<NotificationChannel | null>(null);
@@ -901,18 +903,6 @@ export default function MenuPage() {
     setPasswordReminderOpen(true);
   };
 
-  const openAccountSwitcher = async () => {
-    setAccountSwitcherOpen(true);
-    setAccountSwitcherLoading(true);
-    try {
-      setSwitchAccounts(await api.getSwitchAccounts());
-    } catch (apiError) {
-      showToast(apiError instanceof ApiError ? apiError.message : t("account.listLoadFailed"), "error");
-    } finally {
-      setAccountSwitcherLoading(false);
-    }
-  };
-
   useEffect(() => {
     const requested = new URLSearchParams(location.search).get("switch-account") === "1";
     if (!requested) {
@@ -922,7 +912,7 @@ export default function MenuPage() {
     if (accountSwitcherRouteHandledRef.current) return;
     accountSwitcherRouteHandledRef.current = true;
     navigate(location.pathname, { replace: true });
-    void openAccountSwitcher();
+    setAccountSwitcherOpen(true);
   }, [location.pathname, location.search, navigate]);
 
   useEffect(() => {
@@ -1006,9 +996,11 @@ export default function MenuPage() {
 
   const switchAccount = async (account: SwitchAccountDTO) => {
     if (switchingUserId !== null) return;
+    const owner = webPushAccountRef.current;
     setSwitchingUserId(account.user.user_id);
     try {
       const payload = await api.createAccountSwitchTicket(account.user.user_id);
+      if (owner !== webPushAccountRef.current) return;
       window.location.assign(
         buildSpaceHrefForCurrentHost(
           payload.space.slug,
@@ -1018,6 +1010,7 @@ export default function MenuPage() {
         )
       );
     } catch (apiError) {
+      if (owner !== webPushAccountRef.current) return;
       showToast(apiError instanceof ApiError ? apiError.message : t("account.switchFailed"), "error");
       setSwitchingUserId(null);
     }
@@ -2315,7 +2308,7 @@ export default function MenuPage() {
             <button
               aria-label={t("menu.switchAccount")}
               className="menu-header-account-switch"
-              onClick={() => void openAccountSwitcher()}
+              onClick={() => setAccountSwitcherOpen(true)}
               title={t("menu.switchAccount")}
               type="button"
             >
@@ -2392,7 +2385,7 @@ export default function MenuPage() {
             <SettingRow title={t("menu.permissionsQuotas")} onClick={() => setPermissionQuotasOpen(true)} />
           </SettingGroup>
           <SettingGroup>
-            <SettingRow title={t("menu.switchAccount")} onClick={() => void openAccountSwitcher()} />
+            <SettingRow title={t("menu.switchAccount")} onClick={() => setAccountSwitcherOpen(true)} />
             <SettingRow title={t("pwa.otherAccount")} onClick={() => setOtherAccountConfirmOpen(true)} />
           </SettingGroup>
           <SettingGroup>
@@ -2498,7 +2491,7 @@ export default function MenuPage() {
         floatingBack={false} trapFocus historyKey="annual-recap" open={annualRecapOpen}
         title={t("recap.title")} closeRequestRef={recapCloseRequest}
         onRouteOpen={() => setAnnualRecapScope(recapScope)} onClose={() => setAnnualRecapScope(null)}>
-        {annualRecapOpen && <Suspense fallback={<div className="annual-recap-chunk-wait" role="status">{t("common.loading")}</div>}>
+        {annualRecapOpen && <Suspense fallback={<div className="annual-recap-chunk-wait"><ContentLoader variant="compact" label={t("common.loading")} /></div>}>
           <AnnualRecap key={recapScope} scope={recapScope} name={session.user.name} spaceName={space?.name}
             onClose={() => recapCloseRequest.current?.()} />
         </Suspense>}
@@ -3313,15 +3306,13 @@ export default function MenuPage() {
         </SideDrawer>
       ) : null}
 
-      {accountSwitcherOpen ? (
-        <AccountSwitchSheet
-          accounts={switchAccounts}
-          loading={accountSwitcherLoading}
-          onClose={() => setAccountSwitcherOpen(false)}
-          onSelect={(account) => void switchAccount(account)}
-          switchingUserId={switchingUserId}
-        />
-      ) : null}
+      <AccountSwitchSheet
+        key={webPushAccountRef.current}
+        open={accountSwitcherOpen}
+        onClose={() => setAccountSwitcherOpen(false)}
+        onSelect={(account) => void switchAccount(account)}
+        switchingUserId={switchingUserId}
+      />
 
       <SignatureSettings key={`${session?.user.space_id}:${currentUserId}`} open={signatureOpen} onOpen={()=>setSignatureOpen(true)} value={me?.signature??session?.user.signature??''} onClose={()=>setSignatureOpen(false)} onSave={async signature=>{const account=webPushAccountRef.current;const payload=await api.updateUserSignature(signature);if(account!==webPushAccountRef.current||payload.user_id!==currentUserId)throw new Error(t('webPush.accountChanged'));setMe(current=>current?{...current,signature:payload.signature}:current);patchSessionUser({signature:payload.signature});showToast(t('signature.saved'));}}/>
       <SideDrawer historyKey="notifications" onRouteOpen={() => setChannelsDrawerOpen(true)} open={channelsDrawerOpen} onClose={() => setChannelsDrawerOpen(false)} title={t("menu.notifications")} showTitle>

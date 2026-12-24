@@ -36,6 +36,7 @@ function render(scene:'chooser'|'selected'|'member'|'general'|'empty'|'login-pen
       if(name==='../lib/oauthScopes')return scopePolicy;
       if(name==='../lib/oauthClients')return oauthClients;
       if(name==='../lib/spaceEntry')return {getDetectedSpaceSlug:()=>'',buildSpaceHrefForCurrentHost:()=>'/'};
+      if(name==='../components/BoundaryState')return {ContentLoader:()=>null};
       if(name==='../components/UserAvatar')return {UserAvatar:(props:any)=>React.createElement('span',{className:props.className,'aria-hidden':true},'友')};
       if(name==='../components/OAuthConsentBrand')return {OAuthConsentBrand:()=>React.createElement('div',{className:'oauth-brand-pair'},React.createElement('span',{className:'oauth-brand-icon'},'友'),React.createElement('span',{},'→'),React.createElement('span',{className:'oauth-brand-icon'},'板'))};
       if(name==='../components/OAuthVerificationCard')return {OAuthVerificationCard:()=>null};

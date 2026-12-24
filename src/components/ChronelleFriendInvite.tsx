@@ -1,3 +1,4 @@
+import { ContentLoader } from './BoundaryState';
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ApiError, api } from "../lib/api";
 import { useI18n } from "../lib/language";
@@ -110,7 +111,7 @@ export function ChronelleFriendInvite({ target, accountScope, day, onBusy, onSen
     }
   }
 
-  if (loading) return <p className="chronelle-friend-invite-state" role="status">{t("common.loading")}</p>;
+  if (loading) return <ContentLoader label={t('common.loading')} variant="compact" />;
   if (bindingRequired && onBind) return <div className="chronelle-friend-invite-state">
     <p>{error}</p><button type="button" className="button" onClick={onBind}>{t("research.calendarUI.bind")}</button>
   </div>;

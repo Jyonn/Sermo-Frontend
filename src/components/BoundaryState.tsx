@@ -8,16 +8,14 @@ interface ContentLoaderProps {
 
 export function ContentLoader({ label, rows = 2, variant = "list" }: ContentLoaderProps) {
   return (
-    <div className={`content-loader is-${variant}`} role="status" aria-live="polite">
-      <div className="content-loader-signal" aria-hidden="true"><i /><i /><i /></div>
-      <span>{label}</span>
+    <div className={`content-loader is-${variant}`} role="status" aria-label={label}>
       {variant === "list" ? (
         <div className="content-loader-rows" aria-hidden="true">
           {Array.from({ length: rows }, (_, index) => (
             <i key={index}><b /><span><b /><b /></span></i>
           ))}
         </div>
-      ) : null}
+      ) : <div className="content-loader-signal" aria-hidden="true"><i /><i /><i /></div>}
     </div>
   );
 }
