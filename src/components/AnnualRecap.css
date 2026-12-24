@@ -111,6 +111,36 @@ html[data-theme="dark"] .annual-recap {
   .letter-paper .letter-date { margin-top: 6px; margin-block-end: -4px; }
 }
 @container (max-width: 350px) { .annual-recap footer button { font-size: 12px; padding-inline: 3px; } }
+.letter-leaf[data-ending] { position: relative; }
+.letter-leaf[data-ending] .letter-paper { text-align: center; }
+.letter-paper .letter-options {
+  display: flex; align-items: center; justify-content: center; gap: clamp(8px, 2cqw, 18px);
+  margin: 0 auto; width: 100%;
+}
+.letter-options .letter-cta {
+  margin: 0; min-height: 54px; flex: 0 1 154px; border-radius: 8px;
+  color: #fff4d9; background: #a24428; font: bold clamp(15px, 3.9cqw, 18px)/1.25 var(--serif);
+  border: 3px solid #fff1da; box-shadow: 0 4px 12px #3d230e33, inset 0 0 0 1px #ffdfaf7a;
+}
+.letter-options .letter-cta:last-child { background-color: #24554b; }
+.letter-options .letter-cta:hover { filter: brightness(1.14); }
+@container (max-width: 679px) and (max-aspect-ratio: 6/5) {
+  .letter-leaf[data-ending] { grid-template-rows: repeat(2, minmax(0, 1fr)); }
+  .letter-paper .letter-options { position: absolute; inset: 50% 0 auto; transform: translateY(-50%); width: 92%; }
+  .letter-leaf[data-ending] .letter-paper { padding-block: 36px 10px; }
+}
+@container (min-width: 680px) or (min-aspect-ratio: 6/5) {
+  .letter-leaf[data-ending] .letter-paper { justify-content: safe center; }
+  .letter-leaf[data-ending] .letter-paper > div { margin-block: 0; }
+  .letter-leaf[data-ending] .letter-paper > div:last-child { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; }
+  .letter-leaf[data-ending] :is(h1, p, small) { flex-basis: 100%; }
+  .letter-leaf[data-ending] .letter-options { margin-block: clamp(8px, 3cqh, 28px); }
+}
+@container (max-height: 520px) {
+  .letter-options .letter-cta { font-size: 13px; min-height: 44px; }
+  .letter-leaf[data-ending] .letter-paper { padding: 8px; }
+  .letter-leaf[data-ending] .letter-paper button { margin: 0; font-size: 12px; }
+}
 @keyframes turn-letter { from { opacity: .35; transform: perspective(950px) rotateY(-5deg) translateY(5px); } }
 @keyframes ink-letter { from { opacity: 0; transform: translateY(6px); } }
 @keyframes letter-snow { to { transform: translateY(120px); } }

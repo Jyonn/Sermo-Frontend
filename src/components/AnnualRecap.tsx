@@ -180,10 +180,11 @@ export function AnnualRecap({ name, spaceName, scope, onClose, token }: {
       {pages.map((p, i) => <button key={p.id} type="button" aria-current={i === index ? "page" : undefined} onClick={() => go(i)}>
         <i>{String(i + 1).padStart(2, "0")}</i>{title(p.id)}<Icon name="chevron_right" /></button>)}
     </nav> : <>
-      <article key={page.id} className="letter-leaf" data-scene={scene}
+      <article key={page.id} className="letter-leaf" data-scene={scene} data-ending={closing || undefined}
         onTouchStart={e => { start.current = e.touches.length === 1 ? e.touches[0] : null; }}
         onTouchCancel={() => { start.current = null; }}
         onTouchEnd={e => {
+          if (e.target instanceof Element && e.target.closest("button")) return;
           const first = start.current;
           start.current = null;
           if (!first || token) return;
@@ -202,6 +203,13 @@ export function AnnualRecap({ name, spaceName, scope, onClose, token }: {
               closing ? t("recap.from") : t("recap.to", {name: book.name})}</small>
             <h1>{title(page.id)}</h1>
             {cover || closing ? <p>{t(cover ? "letter.opening" : "recap.closing")}</p> : <Lines page={page} />}
+            {closing && (book.space.length > 0 || book.site.length > 0) && <div className="letter-options">
+              {(["space", "site"] as const).map(key => book[key].length > 0 &&
+                <button type="button" key={key} className="letter-cta" onClick={() => switchPart(key)}>
+                  <Icon name={key === "space" ? "cottage" : "public"} />
+                  {t(key === "space" ? "letter.fullSpace" : "letter.fullSite")}
+                </button>)}
+            </div>}
             {favorite && <p className="letter-aside">{favorite}</p>}
             {sticker && <img className="letter-sticker" alt={t("recap.sticker")} src={sticker.uri} />}
             {closing && book.report && book.report.personal_message_count > 0 && <button type="button" disabled={saving}
@@ -221,8 +229,7 @@ export function AnnualRecap({ name, spaceName, scope, onClose, token }: {
           onClick={() => setPlaying(!playing)}><Icon name={playing ? "pause" : "play_arrow"} /></button>}
         {shareable && <button type="button" onClick={() => setSharing(true)}><Icon name="share" />{t("letter.share")}</button>}
         {token || (closing && !book.space.length && !book.site.length) ? <button type="button" className="letter-cta" onClick={onClose}>{t("common.close")}</button> :
-          closing ? (["space", "site"] as const).map(key => book[key].length > 0 &&
-            <button type="button" key={key} className="letter-cta" onClick={() => switchPart(key)}>{t(key === "space" ? "letter.fullSpace" : "letter.fullSite")}</button>) :
+          closing ? null :
           last ? <button type="button" className="letter-cta" onClick={() => switchPart("main")}>{t("letter.mine")}<Icon name="undo" /></button> :
           <button type="button" className="letter-cta" aria-label={t(cover ? "recap.open" : "recap.next")} onClick={() => go(index + 1)}>
             {cover && t("recap.open")}<Icon name="arrow_forward" /></button>}
