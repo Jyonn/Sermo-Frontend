@@ -87,6 +87,7 @@ function groupFriends(rows: UserDTO[]) {
 }
 
 function formatLastSeen(user: UserDTO) {
+  if (user.presence_status === "gaming") return i18n.t("presence.gaming");
   if (user.presence_status === "busy") return i18n.t("presence.busy");
   if (user.is_alive) return i18n.t("presence.online");
   if (user.last_active_bucket === "day") return i18n.t("presence.withinDay");

@@ -1,4 +1,5 @@
-import {useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode} from 'react';
+import {useContext, useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode} from 'react';
+import {SeatContext} from './RoomSeats';
 import {ROOM_REACTIONS, type RoomReaction} from '../lib/gameQuickVoice';
 import {useI18n} from '../lib/language';
 import type {RoomReactionClip, useGameQuickVoice} from '../lib/useGameQuickVoice';
@@ -50,6 +51,17 @@ export function GameSeatReaction({player, children, self, side, interaction}: {
     }
   }
 
+  const controls = useContext(SeatContext);
+  const seat = controls?.table.seats.find(item => item.member.user_id === player.user_id);
+  if (controls && seat) {
+    const label = t('game.swapWith',{name:player.name});
+    return <span className="game-reaction-anchor" data-game-player={player.user_id}>
+      {self ? children : <button type="button" className="game-reaction-trigger" title={label} aria-label={label}
+        disabled={controls.busy || Boolean(controls.table.swap) || seat.offline}
+        onClick={() => controls.send({action:'seat',value:seat.position})}>{children}</button>}
+      <small className="room-seat-no">{seat.position+1}</small>
+    </span>;
+  }
   return <span ref={anchor} className="game-reaction-anchor" data-game-player={player.user_id} data-side={side}>
     {self || !interaction.enabled ? children : <>
       <button ref={trigger} type="button" className="game-reaction-trigger"

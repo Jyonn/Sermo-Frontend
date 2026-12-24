@@ -186,11 +186,13 @@
 :is(.landlord-room,.four-player-room) .game-table-hud {
   min-block-size: var(--overlay-control-size);
   padding-inline: calc(min(13vw,96px) + 15px) calc(var(--overlay-control-size) + 16px);
+  grid-template-columns: max-content minmax(0,1fr) auto;
 }
 .game-table-drawer:has(.game-room-header-controls > :nth-child(2)) .game-table-hud {
   padding-inline-end: calc(2 * var(--overlay-control-size) + 24px);
 }
-:is(.landlord-room,.four-player-room) .game-table-meta { padding-inline-start: 12px; border-inline-start: 1px solid var(--table-edge); }
+:is(.landlord-room,.four-player-room) .game-table-meta { grid-area: 1 / 2; justify-self: end; text-align: end; }
+.game-holdem .game-table-meta strong { display: none; }
 :is(.landlord-room,.four-player-room) .game-table-meta small { font-size: .72rem; }
 :is(.landlord-room,.four-player-room) .game-table-opening {
   padding: 2px 8px; background: #030f103d; border-radius: 10px;
@@ -199,13 +201,57 @@
 :is(.landlord-room,.four-player-room) .game-table-opening > span { min-height: 28px; }
 :is(.landlord-room,.four-player-room) .game-table-opening-cards .playing-card { font-size: .68rem; }
 :is(.landlord-room,.four-player-room) .game-table-opening-cards .playing-card::after { content: none; }
-:is(.landlord-room,.four-player-room) .game-table-meta-actions { gap: 4px; }
+:is(.landlord-room,.four-player-room) .game-table-meta-actions { grid-area: 1 / 1; justify-self: start; gap: 4px; }
+:is(.landlord-room,.four-player-room) .game-table-opening { grid-area: 1 / 3; }
+.game-table-hud .game-table-tools { gap: 4px; }
+.game-table-hud .game-table-meta-actions button { display: grid; place-items: center; }
+.game-table-hud .game-table-meta-actions .material-symbols-outlined { font-size: 18px; }
 :is(.landlord-room,.four-player-room) :is(.game-table-tools button,.game-table-meta-actions button,.table-trustee) {
   border-radius: 50%; border: 1px solid #fff6d032; background: #060c112b; color: var(--table-ink);
   min-height: 34px; min-width: 34px; padding: 0;
 }
-:is(.landlord-room,.four-player-room) .game-table-meta-actions > button:first-child {
-  border-radius: 16px; padding: 3px 10px; font-size: .77rem;
+.game-seat[data-offline] .game-reaction-anchor { filter: grayscale(1); opacity: .65; }
+.game-seat[data-offline] :is(.landlord-seat-copy small,.table-player-copy > span) { color: var(--table-muted); }
+.room-seat-no {
+  position: absolute;
+  inset: auto -5px -3px auto;
+  border-radius: 50%;
+  background: var(--table-bright, #f2cd85);
+  color: var(--table-shadow, #182321);
+  min-width: 16px;
+  text-align: center;
+  font: 750 11px/16px system-ui;
+  pointer-events: none;
+}
+.room-swap-pending {
+  position: absolute;
+  inset: calc(var(--drawer-control-top) + var(--overlay-control-size) + 8px) 50% auto auto;
+  transform: translateX(50%);
+  z-index: 8;
+  max-width: 65%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 15px;
+  color: var(--table-ink);
+  background: var(--table-shadow);
+  border: 1px solid var(--table-rim);
+  border-radius: 24px;
+  box-shadow: 0 5px 16px #0004;
+  font-size: 13px;
+  cursor: pointer;
+}
+.room-swap-pending b { color: var(--table-accent); flex: none; }
+.room-swap-pending span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.landlord-arena,.four-player-arena) button.is-empty { cursor: pointer; min-height: 38px; }
+:is(.landlord-arena,.four-player-arena) button.is-empty:is(:hover,:focus-visible) {
+  background: #fff1; border-color: var(--table-accent);
+}
+:is(.landlord-arena,.four-player-arena) button.is-empty small { font-size: .73rem; }
+@media (max-width: 650px) and (orientation: landscape), (max-height: 650px) and (orientation: portrait) {
+  .game-table-hud .game-table-opening small { display: none; }
+  :is(.landlord-room,.four-player-room) .game-table-meta-actions { gap: 2px; }
+  :is(.landlord-room,.four-player-room) .game-table-meta-actions button { min-width: 31px; min-height: 31px; }
 }
 .landlord-arena,.four-player-arena {
   position: relative;
@@ -409,7 +455,6 @@
   .table-poster { padding-inline: 10%; }
   .landlord-controls,.four-player-actions { max-width: calc(100% - 200px); gap: 5px; }
   .landlord-controls > button,.four-player-actions > button { padding-inline: 9px; }
-  .game-table-meta-actions > button:first-child { padding-inline: 6px; }
   :is(.landlord-room,.four-player-room) .game-table-meta { padding-inline-start: 6px; }
   .landlord-play-controls :is(.landlord-controls,.landlord-table-actions,.landlord-rematch) > .landlord-seat,.four-player-controls > .is-south { gap: 4px; padding-inline: 3px 5px; }
   .game-seat .game-seat-clock { font-size: .75rem; width: 25px; height: 25px; min-width: 25px; }

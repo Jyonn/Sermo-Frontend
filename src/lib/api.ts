@@ -992,7 +992,7 @@ export const api = {
   },
 
   heartbeat(signal?: AbortSignal) {
-    return withRequestDeadline(8_000, deadline => request<{ chat_date_magic?: ChatDateMagicWindow[] }>(
+    return withRequestDeadline(8_000, deadline => request<{ gaming?: boolean; chat_date_magic?: ChatDateMagicWindow[] }>(
       "/users/heartbeat", { auth: true, method: "POST", query: { chat_date_magic: 1 }, signal: deadline },
     ), signal);
   },

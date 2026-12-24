@@ -62,6 +62,7 @@ body:has([data-game-room]) .chat-sync-popup { z-index: 650; }
   }
   body:has(.game-table-drawer, .game-table-screen) :is(
     .sheet-backdrop:has(.chat-target-picker-sheet, .game-table-panel),
+    .confirm-dialog-backdrop:has(.room-swap-dialog),
     .settings-dialog-backdrop:has(.game-ranking, .rule-book)
   ) {
     inset: 50% auto auto 50%;

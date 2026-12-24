@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {ActivityLoadingState} from './ActivityLoadingState';
@@ -90,8 +91,8 @@ function DuelRoundHistory({match, t}: {match: DuelMatch; t: DuelTranslate}) {
   </section>;
 }
 
-export function NumberDuelActivity({activity, roomCode, shareRequest = 0, exitHandler, onMinimize, headerTarget, onExitRoom}: GameRoomHeaderTarget & {
-  activity: ActivityCampaignDTO; roomCode?: string; shareRequest?: number; exitHandler?: GameExitHandler; onMinimize?: () => void;
+export function NumberDuelActivity({activity, roomCode, exitHandler, onMinimize, headerTarget, onExitRoom}: GameRoomHeaderTarget & {
+  activity: ActivityCampaignDTO; roomCode?: string; exitHandler?: GameExitHandler; onMinimize?: () => void;
 }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -153,7 +154,6 @@ export function NumberDuelActivity({activity, roomCode, shareRequest = 0, exitHa
     return () => { alive.current = false; generation.current++; controller.abort(); clearInterval(poll); clearInterval(tick); document.removeEventListener("visibilitychange", resume); window.removeEventListener("online", resume); };
   }, [activity.key, roomCode]);
   useEffect(() => { const legacy = new URLSearchParams(location.search).get("room"); if (!roomCode && legacy && /^[A-Z2-9]{8}$/.test(legacy)) navigate(`/app/number-duel/${legacy}`, { replace: true }); }, [location.search, roomCode, navigate]);
-  useEffect(() => { if (shareRequest) void openShare(); }, [shareRequest]);
   useEffect(() => { setDigits(""); }, [match?.id, match?.status, match?.round]);
   useEffect(() => { setStake(match?.own_tier ?? 10); }, [match?.id, match?.own_tier]);
   const settled = match?.status === "finished";
@@ -254,17 +254,18 @@ export function NumberDuelActivity({activity, roomCode, shareRequest = 0, exitHa
 
   const myTurn = live && (secretStage ? !match?.own_secret : match?.status === 'playing' ? !myGuess : !match?.own_tier);
   const peerTurn = live && (secretStage ? !match?.opponent_locked : match?.status === 'playing' ? !opponentSubmitted : !match?.opponent_tier);
-  return <div className={`number-duel${match && roomCode ? ` is-${match.status}` : ''}`} data-game-room={inRoom ? '' : undefined}>
-    <div className="duel-topline">
+  const tools = <div className="duel-topline">
       {!roomCode && <time>{lobby?.ends_at ? `${date(activity.starts_at)} — ${date(lobby.ends_at)}` : t('duel.week')}</time>}
       <nav aria-label={t('duel.sections')}>
-        <button type="button" onClick={() => setSheet('rules')}>{t('duel.rulesShort')}</button>
-        <button type="button" onClick={() => setSheet('history')}>{t('duel.historyShort')}</button>
-        <button type="button" onClick={() => setSheet('leaders')} aria-label={t('landlord.ranking')}>{t('duel.leadersShort')}</button>
+        <button type="button" onClick={() => setSheet('rules')} aria-label={t('duel.rulesShort')}>{roomCode ? <span className="material-symbols-outlined" aria-hidden="true">menu_book</span> : t('duel.rulesShort')}</button>
+        <button type="button" onClick={() => setSheet('history')} aria-label={t('duel.historyShort')}>{roomCode ? <span className="material-symbols-outlined" aria-hidden="true">history</span> : t('duel.historyShort')}</button>
+        <button type="button" onClick={() => setSheet('leaders')} aria-label={t('landlord.ranking')}>{roomCode ? <span className="material-symbols-outlined" aria-hidden="true">emoji_events</span> : t('duel.leadersShort')}</button>
         {roomCode && match && <GameTableTools game="duel" active={live} cue={myTurn && seconds > 0 ? secretStage ? 'secret' : match.status === 'playing' ? 'guess' : null : null}
           token={`${match.id}:${match.round}`} quickVoice={quickVoice} />}
       </nav>
-    </div>
+    </div>;
+  return <div className={`number-duel${match && roomCode ? ` is-${match.status}` : ''}`} data-game-room={inRoom ? '' : undefined}>
+    {inRoom && headerTarget ? createPortal(tools,headerTarget) : tools}
     {offline && <p className="duel-notice" role="status">{t('duel.reconnecting')}<button type="button" onClick={() => void refresh()}>{t('duel.retry')}</button></p>}
     {error && !sheet && <p className="duel-error" role="alert">{error}<button aria-label={t('common.close')} type="button" onClick={() => setError('')}>×</button></p>}
 
@@ -307,7 +308,7 @@ export function NumberDuelActivity({activity, roomCode, shareRequest = 0, exitHa
           <div className={`duel-seat game-seat is-peer${peerTurn ? ' is-turn' : ''}`}>
             <GameQuickVoiceCaption message={quickVoice.messageFor(match.opponent?.user_id)} />
             <UserAvatar className="duel-player-avatar" name={match.opponent?.name ?? '?'} uri={match.opponent?.avatar_uri} cacheKey={match.opponent?.avatar_cache_key} />
-            <div><strong>{match.opponent?.name ?? t('duel.waitingPeer')}</strong><small>{match.opponent?.other_space && `${t('game.otherSpace')} · `}{peerSummary}</small></div>
+            <div><strong>{match.opponent?.name ?? t('duel.waitingPeer')}</strong><small>{!match.opponent_offline && match.opponent?.other_space && `${t('game.otherSpace')} · `}{match.opponent_offline ? [t('presence.offline'),match.opponent_trustee && t('landlord.trustee')].filter(Boolean).join(' · ') : peerSummary}</small></div>
             <GameSeatClock seconds={peerTurn ? seconds : null} />
           </div>
         </div>
@@ -315,6 +316,7 @@ export function NumberDuelActivity({activity, roomCode, shareRequest = 0, exitHa
       <div className={`duel-match-grid${match.status === 'playing' || (done && match.guesses.length) ? ' has-rounds' : ''}`}>
         {match.status === 'waiting' ? <section className="duel-waiting">
           <p>{t('duel.inviteHint')}</p>
+          <button className="duel-invite-friends" type="button" onClick={() => void openShare()}>{t('duel.invite')}</button>
         </section> : match.status === 'choosing' ? <section className="duel-tier-agreement">
           <div className="duel-tiers">
             {[10, 20, 50].map((value, index) => <button key={value} type="button" aria-pressed={stake === value}
@@ -360,7 +362,7 @@ export function NumberDuelActivity({activity, roomCode, shareRequest = 0, exitHa
       </footer>
     </>}
     {inRoom && match && <GameRoomHeader target={headerTarget} exit={exit} live={live} busy={busy}
-      onExitRoom={onExitRoom} onMinimize={onMinimize} onShare={() => void openShare()}
+      onExitRoom={onExitRoom} onMinimize={onMinimize}
       room={{activityKey:activity.key, code:match.code, game:'duel', title:activity.title,
         titleEn:activity.title_en, status:duelRoomStatus(match)}} />}
     <GameLeaderboard activityKey={activity.key} open={sheet === 'leaders'} onClose={() => setSheet(null)} scoredOnly />

@@ -236,8 +236,21 @@ export function useGameRoomMinimize(room: Room, onMinimize?: () => void) {
     acknowledge?.(activityKey, code);
   }, [acknowledge, activityKey, code]);
   if (!dock || !onMinimize || room.status.phase === 'closed') return undefined;
-  return () => {
-    dock.minimize(room);
-    onMinimize();
+  return (target: HTMLElement) => {
+    const panel = target.closest<HTMLElement>('.game-table-drawer, .duel-room-page');
+    const finish = () => {dock.minimize(room); onMinimize();};
+    if (!panel?.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return finish();
+    if (panel.dataset.minimizing) return;
+    panel.dataset.minimizing = 'true';
+    const rect = panel.getBoundingClientRect();
+    const chip = document.querySelector('.game-room-dock')?.getBoundingClientRect();
+    const x = (chip?.width ? chip.left + chip.width / 2 : 90) - rect.left - rect.width / 2;
+    const y = (chip?.height ? chip.top + chip.height / 2 : innerHeight - 120) - rect.top - rect.height / 2;
+    const motion = panel.animate([
+      {transform: getComputedStyle(panel).transform, opacity: 1},
+      {opacity: .94, offset: .57},
+      {transform: `translate(${x}px,${y}px) scale(.12)`, opacity: 0},
+    ], {duration: 300, easing: 'cubic-bezier(.32,0,.18,1)', fill: 'forwards'});
+    motion.onfinish = () => { if (target.isConnected) finish(); };
   };
 }

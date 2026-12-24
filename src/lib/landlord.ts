@@ -11,7 +11,10 @@ export interface LandlordMember {
   other_space?: boolean;
 }
 
+export type SeatMove = {action: 'seat'; value: number} | {action: 'swap'; value: boolean};
+
 export interface LandlordTableView {
+  swap?: {source: number; target: number} | null;
   mode?: 'classic' | 'no_shuffle';
   code: string;
   status: "waiting" | "bidding" | "doubling" | "playing" | "finished" | "abandoned";
@@ -26,7 +29,7 @@ export interface LandlordTableView {
   last_cards?: number[];
   hand: number[];
   ready_count: number;
-  seats: Array<{ position: number; member: LandlordMember; remaining: number; won: boolean; doubled: boolean | null; trustee: boolean; score: number; ready: boolean }>;
+  seats: Array<{ offline?: boolean; position: number; member: LandlordMember; remaining: number; won: boolean; doubled: boolean | null; trustee: boolean; score: number; ready: boolean }>;
   bottom_cards: number[];
   bids: Array<number | null>;
   moves: Array<{ cards: number[]; automatic: boolean } | null>;
@@ -57,7 +60,7 @@ interface LandlordTableAction {
 export type LandlordAction =
   | { action: "create" }
   | { action: "join"; code: string }
-  | (LandlordTableAction & ({ action: "bid"; value: number } | { action: "double" | "trustee"; value: boolean }
+  | (LandlordTableAction & (SeatMove | { action: "bid"; value: number } | { action: "double" | "trustee"; value: boolean }
     | { action: "mode"; value: 'classic' | 'no_shuffle' }
     | { action: "ready"; value: boolean; round: number; mode: LandlordTableView["mode"] } | { action: "start"; round: number }
     | { action: "play"; cards: number[] } | { action: "pass" } | { action: "leave"; round: number }));

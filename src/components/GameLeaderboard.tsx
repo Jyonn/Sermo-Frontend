@@ -40,9 +40,10 @@ function Ranking({activityKey, scoredOnly}: {activityKey: string; scoredOnly?: b
   return <div className="game-ranking">
     {data && <header>
       <span>{t('landlord.rankPolicy')}{scoredOnly && <small>{t('game.scoredRankPolicy')}</small>}</span>
-      <select aria-label={t('landlord.rankYear')} value={year ?? data.year} onChange={event => setYear(Number(event.target.value))}>
-        {data.years.map(value => <option key={value} value={value}>{t('landlord.yearLabel', {year:value})}</option>)}
-      </select>
+      <div className="game-rank-year" role="group" aria-label={t('landlord.rankYear')}>
+        {data.years.map(value => <button key={value} type="button" aria-pressed={value === (year ?? data.year)}
+          onClick={() => setYear(value)}>{t('landlord.yearLabel', {year:value})}</button>)}
+      </div>
     </header>}
     <div className="game-rank-tabs" role="group" aria-label={t('landlord.ranking')}>
       {(['points','win_rate'] as const).map(value => <button key={value} type="button" aria-pressed={metric === value} onClick={() => setMetric(value)}>

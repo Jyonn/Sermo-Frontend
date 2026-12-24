@@ -1,5 +1,5 @@
 import type {RoomVoiceSnapshot} from './gameQuickVoice';
-import type {LandlordMember} from './landlord';
+import type {LandlordMember, SeatMove} from './landlord';
 
 export type FourPlayerGame = 'shuangkou' | 'mahjong' | 'relay' | 'holdem';
 export type FourPlayerMode = 'classic' | 'firefight' | 'standard' | 'relay' | 'single' | 'holdem';
@@ -109,7 +109,8 @@ export interface FourPlayerTable {
   round: number;
   host: number;
   your_seat: number;
-  seats: Array<{position: number; member: LandlordMember; remaining: number; ready: boolean; trustee: boolean; score: number | null}>;
+  swap?: {source: number; target: number} | null;
+  seats: Array<{offline?: boolean; position: number; member: LandlordMember; remaining: number; ready: boolean; trustee: boolean; score: number | null}>;
   deadline: number | null;
   server_now: number;
   can_start: boolean;
@@ -122,6 +123,7 @@ export interface FourPlayerLobby {
 }
 
 export type GameMove =
+  | SeatMove
   | {action:'fold'|'check'|'call'}
   | {action:'raise'; amount:number}
   | {action: 'leave' | 'start' | 'pass'}

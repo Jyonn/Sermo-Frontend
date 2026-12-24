@@ -149,10 +149,17 @@ export function ActivityExperience({ activityKey, onClose, onMinimize }: {
 
   const drawerTitle = isVip ? t("vip.campaignTitle") : activity ? titleFor(activity) : t("activity.title");
   const tabletop = isTabletopGame(theme);
+  const requestClose = () => gameExit.current ? gameExit.current(onClose) : onClose();
+  function dismissTable() {
+    const minimize = gameHeader?.querySelector<HTMLButtonElement>('.game-room-minimize');
+    if (minimize && (gameHeader?.closest('.desktop-panel-layer') || matchMedia('(min-width: 768px)').matches)) {
+      minimize.click();
+    } else requestClose();
+  }
   const showLeading = activity && (tabletop || theme === "record-shop" || !builtIn);
   return <>
     <SideDrawer className={activityDrawerClassName(activityKey, theme)} contentUnderToolbar={builtIn} trapFocus historyMode="route" open
-      onClose={() => gameExit.current ? gameExit.current(onClose) : onClose()} title={drawerTitle}
+      onClose={requestClose} onBackdropClick={tabletop ? dismissTable : undefined} title={drawerTitle}
       titleAccessory={(activity?.edition ?? 1) > 1 ? <span className="activity-edition-label">{t("activity.edition", { count: activity?.edition })}</span> : undefined}
       titleLeading={showLeading ? <span className={tabletop ? "landlord-drawer-title" : theme === "record-shop" ? "record-shop-drawer-title" : "configured-activity-header-title"} aria-hidden="true"><ActivityTitle activity={activity} title={drawerTitle} /></span> : undefined}
       headerAction={activity || isVip ? <>

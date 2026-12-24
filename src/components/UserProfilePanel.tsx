@@ -225,6 +225,7 @@ export function UserProfilePanel({ userId, initialUser, initialIsFriend, onSynci
 
   const presence = useMemo(() => {
     if (!user) return "";
+    if (user.presence_status === "gaming") return t("presence.gaming");
     if (user.presence_status === "busy") return t("presence.busy");
     if (user.last_active_bucket === "day") return t("presence.withinDay");
     return user.is_alive ? t("profile.onlineNow") : user.last_heartbeat ? t("profile.lastActive", { time: formatRelativeTime(user.last_heartbeat) }) : t("profile.offline");

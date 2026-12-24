@@ -13,6 +13,7 @@ import {GameLeaderboard} from './GameLeaderboard';
 import {PlayingCard, PlayingCardStack, SelectableHand, playingCardRank} from './PlayingCards';
 import {GameTableTools, GameSeatClock, useGameExit, type GameExitHandler} from './GameTableControls';
 import {GameRoomHeader, type GameRoomHeaderTarget} from './GameRoomHeader';
+import {RoomSeats, OpenSeat} from './RoomSeats';
 import {GameQuickVoiceButton, GameQuickVoiceCaption} from './GameQuickVoice';
 import {GameReactionFlights, GameSeatReaction} from './GameSeatReactions';
 import {useGameQuickVoice} from '../lib/useGameQuickVoice';
@@ -33,7 +34,7 @@ function Seat({table, position, self = false, side, seconds, quickVoice}: {
 }) {
   const {t} = useI18n();
   const seat = table.seats.find(item => item.position === position);
-  if (!seat) return <div className="landlord-seat is-empty"><span className="landlord-seat-avatar">{icon('person_add')}</span><small>{t('landlord.openSeat')}</small></div>;
+  if (!seat) return <OpenSeat position={position} className="landlord-seat is-empty" />;
   const bid = table.bids[position];
   const move = table.moves[position];
   const finished = table.status === 'finished';
@@ -43,7 +44,7 @@ function Seat({table, position, self = false, side, seconds, quickVoice}: {
   const active = table.status === 'doubling' ? seat.doubled === null
     : (table.status === 'playing' || table.status === 'bidding') && position === table.turn;
   return <div className={`landlord-seat game-seat${active ? ' is-turn' : ''}${isLandlord ? ' is-landlord' : ''}${seat.ready ? ' is-ready' : ''}`}
-    data-low={(table.status === 'playing' && seat.remaining <= 2) || undefined}>
+    data-offline={seat.offline || undefined} data-low={(table.status === 'playing' && seat.remaining <= 2) || undefined}>
     <GameQuickVoiceCaption message={quickVoice.messageFor(seat.member.user_id)} />
     <div className="landlord-seat-portrait">
       <GameSeatReaction player={seat.member} self={self} side={side} interaction={quickVoice}>
@@ -54,7 +55,7 @@ function Seat({table, position, self = false, side, seconds, quickVoice}: {
     <GameSeatClock seconds={active && !self ? seconds : null} />
     <div className="landlord-seat-copy">
       <b>{self ? t('common.you') : seat.member.name}{position === table.host && <i className="landlord-host-mark" title={t('landlord.host')} aria-label={t('landlord.host')}>{icon('key')}</i>}</b>
-      <small>{[seat.member.other_space && t('game.otherSpace'), label, table.status === 'playing' && t('landlord.cardCount', {count: seat.remaining}), seat.trustee && t('landlord.trustee')].filter(Boolean).join(' · ')}</small>
+      <small>{[seat.offline && t('presence.offline'), seat.offline && seat.trustee && t('landlord.trustee'), seat.member.other_space && t('game.otherSpace'), label, table.status === 'playing' && t('landlord.cardCount', {count: seat.remaining}), !seat.offline && seat.trustee && t('landlord.trustee')].filter(Boolean).join(' · ')}</small>
     </div>
     {seat.doubled && ['doubling', 'playing'].includes(table.status) && <span className="landlord-passed" aria-label={t('landlord.double')}>×2</span>}
     {table.status === 'playing' && !active && move && !move.cards.length && <span className="landlord-passed">{t('landlord.pass')}</span>}
@@ -224,7 +225,9 @@ export function LandlordActivity({activity, exitHandler, onMinimize, headerTarge
   return <section className="landlord-activity" data-game-room={table && table.status !== 'abandoned' ? '' : undefined}>
     {!table ? <TableLobby game="landlord" activity={activity} title={title} lobby={lobby} busy={busy} failed={failed}
       create={() => void perform({action:'create'})} join={join} retry={() => setAttempt(value => value+1)}
-      rules={() => setDialog('rules')} ranking={openRanking} /> : <div className={`landlord-room is-${table.status}`}>
+      rules={() => setDialog('rules')} ranking={openRanking} /> : <RoomSeats table={table} busy={busy}
+      send={move => void perform({...move, code:table.code, version:table.version})}>
+      <div className={`landlord-room is-${table.status}`}>
       <div className="landlord-board">
         <header className="game-table-hud">
           <div className="game-table-meta">
@@ -241,9 +244,9 @@ export function LandlordActivity({activity, exitHandler, onMinimize, headerTarge
             </div>
           </div>}
           <div className="game-table-meta-actions">
-            <button className="landlord-text-button" type="button" onClick={() => setDialog('rules')}>{t('landlord.rules')}</button>
-            {table.status === 'finished' && <button className="landlord-text-button" type="button" onClick={openRanking}
-              aria-label={t('landlord.ranking')} title={t('landlord.ranking')}>{icon('emoji_events')}</button>}
+            <button className="landlord-text-button" type="button" onClick={() => setDialog('rules')} aria-label={t('landlord.rules')} title={t('landlord.rules')}>{icon('menu_book')}</button>
+            <button className="landlord-text-button" type="button" onClick={openRanking}
+              aria-label={t('landlord.ranking')} title={t('landlord.ranking')}>{icon('emoji_events')}</button>
             <GameTableTools game="landlord" active={table.status !== 'abandoned'} cue={remaining && myClock
               ? bidding ? 'bid' : doubling ? 'double' : table.must_pass ? 'blocked' : 'play' : null}
               token={table.deadline ?? undefined} roomSound={roomSound} quickVoice={quickVoice} />
@@ -316,6 +319,8 @@ export function LandlordActivity({activity, exitHandler, onMinimize, headerTarge
           <div className="landlord-rematch-main">
             <span className="landlord-choice">{t('landlord.readyCount', {count:table.seats.filter(seat => seat.ready).length})}</span>
             <div className="landlord-controls">
+              {canShareRoom && <button className="landlord-secondary" type="button"
+                onClick={() => setShareOpen(true)}>{t('duel.invite')}</button>}
               <button className={self?.ready ? 'landlord-secondary' : 'landlord-primary'} type="button" disabled={busy} aria-pressed={self?.ready ?? false}
                 onClick={() => void perform({action:'ready', code:table.code, version:table.version, round:table.round, mode:table.mode, value:!self?.ready})}>{t(self?.ready ? 'landlord.cancelReady' : 'landlord.readyUp')}</button>
               {table.your_seat === table.host && <button className="landlord-primary" type="button" disabled={busy || !table.can_start}
@@ -332,13 +337,13 @@ export function LandlordActivity({activity, exitHandler, onMinimize, headerTarge
       </div>
       <GameReactionFlights room={quickVoice.room} reactions={quickVoice.reactions} players={table.seats.map(seat => seat.member)} />
       <GameQuickVoiceButton game="landlord" voice={quickVoice} />
-    </div>}
+    </div></RoomSeats>}
     <SettingsDialog open={dialog === 'rules'} title={t('landlord.rules')} onClose={() => setDialog(null)}>
       <CardRuleGuide game="landlord" />
     </SettingsDialog>
     <GameLeaderboard activityKey={activity.key} open={dialog === 'ranking'} onClose={() => setDialog(null)} />
     {table && table.status !== 'abandoned' && <GameRoomHeader target={headerTarget} exit={exit} live={live} busy={busy}
-      onExitRoom={onExitRoom} onMinimize={onMinimize} onShare={canShareRoom ? () => setShareOpen(true) : undefined}
+      onExitRoom={onExitRoom} onMinimize={onMinimize}
       room={{activityKey:activity.key, code:table.code, game:'landlord', title:activity.title,
         titleEn:activity.title_en, status:cardTableStatus(table)}} />}
     {table && canShareRoom && <ChatSharePicker open={shareOpen} title={t('landlord.chooseChat')} onClose={() => setShareOpen(false)}

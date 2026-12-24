@@ -35,6 +35,11 @@
   cursor: pointer;
 }
 .duel-topline nav > button:hover { border-color: var(--duel-line); background: #213f42; }
+.duel-topline .material-symbols-outlined { font-size: 18px; }
+.number-duel .duel-invite-friends {
+  padding: 9px 18px; border-radius: 22px; border: 1px solid var(--duel-line);
+  color: #152f32; background: #cee7b7; font-weight: 700; cursor: pointer;
+}
 .duel-lobby-layout { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, .92fr); gap: 24px; align-items: stretch; }
 .duel-hero {
   position: relative;

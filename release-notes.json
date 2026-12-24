@@ -1,17 +1,21 @@
 {
-  "id": "2026.12.23.2",
-  "publishedAt": "2026-12-23",
+  "id": "2026.12.24.1",
+  "publishedAt": "2026-12-24",
   "locales": {
     "zh-CN": {
-      "title": "管理登录设备",
+      "title": "换座更方便，离桌更安心",
       "items": [
-        "在「账号与安全」查看当前和其他登录设备，确认后可单独移除不再使用的登录。"
+        "开局前可点空位换座，或点玩家头像申请互换。切换玩法保留准备状态。",
+        "牌桌支持一键最小化，好友能看到「游戏中」。离线 30 秒后，等待中的座位会释放，进行中的对局自动托管。",
+        "同一手机号在所有空间只能同时进入一个游戏房间。"
       ]
     },
     "en": {
-      "title": "Manage signed-in devices",
+      "title": "Easier seating and room controls",
       "items": [
-        "See your devices in Account & Security and sign out sessions you no longer use."
+        "Pick an empty seat or tap another player to request a swap. Changing modes keeps everyone ready.",
+        "Minimize in one tap and let friends see when you’re in a game. After 30 seconds offline, waiting seats are released and live play switches to auto.",
+        "Each phone number can join one game room at a time across all spaces."
       ]
     }
   }

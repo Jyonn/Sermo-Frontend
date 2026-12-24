@@ -2,6 +2,7 @@ import type {RoomVoiceSnapshot} from './gameQuickVoice';
 import type {LandlordMember} from './landlord';
 
 export interface DuelMatch {
+  opponent_offline?: boolean; opponent_trustee?: boolean;
   quick_voice?: RoomVoiceSnapshot;
   id: string; code: string; status: "waiting" | "choosing" | "secrets" | "playing" | "finished";
   tiers: number[]; own_tier: number | null; opponent_tier: number | null;

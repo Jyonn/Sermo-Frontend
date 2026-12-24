@@ -23,7 +23,7 @@
   --overlay-control-hover: #284b4b;
   margin-inline-start: auto;
 }
-.duel-room-back, .duel-room-share {
+.duel-room-back {
   display: grid;
   width: 42px;
   height: 42px;
@@ -36,7 +36,18 @@
   background: #102b30;
   cursor: pointer;
 }
-.duel-room-share { margin-inline-start: auto; }
+.duel-room-header .duel-topline nav { margin: 0; gap: 5px; }
+.duel-room-header .duel-topline nav button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  color: #f4f8e6;
+  background: #102b30;
+  border: 1px solid #c5daa66c;
+}
 .duel-room-header > .campaign-title-art { width: auto; max-width: 136px; height: 27px; object-fit: contain; filter: brightness(0) invert(94%) sepia(13%) saturate(460%); }
 .duel-room-header > .campaign-title-text { color: inherit; font-size: 20px; }
 .duel-room-surface {
@@ -57,8 +68,8 @@
 @media (any-pointer: coarse) and (max-width: 980px) {
   .duel-room-page { padding: var(--game-safe-top, 0px) var(--game-safe-right, 0px) 0 var(--game-safe-left, 0px); }
   .duel-room-header { min-height: 43px; padding-inline: 12px; }
-  .duel-room-back, .duel-room-share { width: 33px; height: 33px; }
-  .duel-room-back .material-symbols-outlined, .duel-room-share .material-symbols-outlined { font-size: 19px; }
+  .duel-room-back { width: 33px; height: 33px; }
+  .duel-room-back .material-symbols-outlined { font-size: 19px; }
   .duel-room-header > .campaign-title-art { height: 23px; }
   .duel-room-surface { width: 100%; border: 0; border-radius: 0; }
   .duel-room-surface .number-duel { padding-top: 2px; }

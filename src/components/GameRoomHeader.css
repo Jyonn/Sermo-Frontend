@@ -1,4 +1,6 @@
 .game-room-header-slot { display: contents; }
+[data-minimizing] { pointer-events: none; }
+.game-table-drawer:has(.game-room-header-controls) .drawer-floating-identity > :is(h2,.activity-edition-label) { display: none; }
 
 .game-room-header-controls {
   --room-popover-fill: #162f2a;
@@ -21,7 +23,7 @@
 }
 
 .game-table-drawer:has(.game-room-header-controls) :is(.drawer-surface-dismiss,.game-activity-share),
-.duel-room-header:has(.game-room-header-controls) :is(.duel-room-back,.duel-room-share) {
+.duel-room-header:has(.game-room-header-controls) .duel-room-back {
   display: none;
 }
 

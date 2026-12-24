@@ -30,6 +30,7 @@
 
 .chat-presence-dot.is-online { background: #24a46e; }
 .chat-presence-dot.is-busy { background: var(--presence-busy); }
+.chat-presence-dot.is-gaming { background: #30bb9b; }
 html[data-theme="dark"] .chat-presence-dot.is-online { background: #46cc92; }
 
 .chat-presence-calendar { width: 16px; height: 16px; border-radius: 4px; }

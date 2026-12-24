@@ -2,6 +2,7 @@ import type { Chat, PublicPresence } from "../types";
 
 export function avatarPresenceClass(status?: PublicPresence, online = false) {
   if (status === "busy") return " status-busy";
+  if (status === "gaming") return " status-online status-gaming";
   return (status ?? (online ? "online" : "offline")) === "online" ? " status-online" : "";
 }
 

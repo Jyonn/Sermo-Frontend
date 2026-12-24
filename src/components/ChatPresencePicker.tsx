@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import chronelleIcon from "../assets/chronelle-icon.png";
 import { ApiError, api } from "../lib/api";
+import { useAuth } from "../lib/auth";
 import { useInterfacePreferences, type PresenceMode } from "../lib/interfacePreferences";
 import { getActiveLocale, useI18n } from "../lib/language";
 import { usePageActive } from "../lib/pageActivity";
@@ -51,7 +52,8 @@ export function ChatPresencePicker({ health }: { health: "healthy" | "warning" |
   const remaining = resetsAt > now ? invisible?.remaining : undefined;
   const quotaExhausted = remaining === 0 && mode !== "invisible";
   const busyUntil = automaticBusyUntil ?? 0;
-  const displayMode = mode === "auto" ? (busyUntil > now ? "busy" : "online") : mode;
+  const {gaming} = useAuth();
+  const displayMode = gaming && mode !== "invisible" ? "gaming" : mode === "auto" ? (busyUntil > now ? "busy" : "online") : mode;
   const nextBoundary = Math.min(...[expiresAt, resetsAt, busyUntil].filter(boundary => boundary > now));
 
   useEffect(() => {
@@ -103,14 +105,14 @@ export function ChatPresencePicker({ health }: { health: "healthy" | "warning" |
     void choose(next);
   }
 
-  function marker(value: PresenceMode) {
+  function marker(value: PresenceMode | "gaming") {
     return value === "auto"
       ? <img className="chat-presence-calendar" src={chronelleIcon} alt="" />
       : <span className={`chat-presence-dot is-${value}`} aria-hidden="true" />;
   }
 
   const currentLabel = t(`presence.${displayMode}`);
-  const controlLabel = mode === "auto"
+  const controlLabel = mode === "auto" && !gaming
     ? t("presence.automaticState", { state: currentLabel })
     : currentLabel;
   const connectionLabel = health === "offline" ? t("chat.connectionOffline")
@@ -128,7 +130,7 @@ export function ChatPresencePicker({ health }: { health: "healthy" | "warning" |
       aria-haspopup="dialog" aria-controls={open ? panelId : undefined} aria-expanded={open}
       onClick={() => { setError(null); setNow(Date.now() / 1000); setOpen(value => !value); }}>
       {currentLabel}{marker(displayMode)}
-      {mode === "auto" && marker("auto")}
+      {mode === "auto" && !gaming && marker("auto")}
       {mode === "invisible" && <InvisiblePresenceCountdown />}
     </button>
     <ComposerActionsPopover open={open} anchor={anchor} label={t("presence.settings")} id={panelId}

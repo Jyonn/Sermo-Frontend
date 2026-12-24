@@ -67,7 +67,7 @@ export interface TinyUserDTO {
   group_chat_mute?: ChatMuteState;
 }
 
-export type PublicPresence = "online" | "offline" | "busy";
+export type PublicPresence = "online" | "offline" | "busy" | "gaming";
 
 export interface UserDTO extends TinyUserDTO {
   joined_at?: number;

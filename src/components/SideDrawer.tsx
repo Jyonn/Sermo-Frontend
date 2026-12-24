@@ -26,6 +26,7 @@ interface SideDrawerProps {
   actionBusy?: boolean;
   onAction?: () => void;
   onClose: () => void;
+  onBackdropClick?: () => void;
   closeRequestRef?: MutableRefObject<(() => void) | null>;
   children: ReactNode;
   historyKey?: string;
@@ -75,6 +76,7 @@ export function SideDrawer({
   actionBusy = false,
   onAction,
   onClose,
+  onBackdropClick,
   closeRequestRef,
   children,
   historyKey,
@@ -286,11 +288,11 @@ export function SideDrawer({
 
   return <OverlayScope root={surfaceRef}>
     {desktopPanel && panels?.floating && panels.topId === drawerId ? createPortal(
-      <div className={`desktop-panel-dismiss-mask${panels.detached ? " detached-drawer-mask" : ""}${backdropClassName ? ` ${backdropClassName}` : ""}`} style={{...backdropStyle, zIndex: overlayLevel ? overlayLevel - 1 : undefined}} onClick={requestClose} aria-hidden="true" />,
+      <div className={`desktop-panel-dismiss-mask${panels.detached ? " detached-drawer-mask" : ""}${backdropClassName ? ` ${backdropClassName}` : ""}`} style={{...backdropStyle, zIndex: overlayLevel ? overlayLevel - 1 : undefined}} onClick={onBackdropClick ?? requestClose} aria-hidden="true" />,
       document.body
     ) : null}
     {createPortal(
-    <div className={desktopPanel ? "desktop-panel-layer" : `drawer-backdrop${fullscreen ? " is-fullscreen-backdrop" : ""}${backdropClassName ? ` ${backdropClassName}` : ""}`} style={desktopPanel ? undefined : backdropStyle} hidden={desktopPanel && panels?.topId !== drawerId} onClick={desktopPanel ? undefined : requestClose} role="presentation">
+    <div className={desktopPanel ? "desktop-panel-layer" : `drawer-backdrop${fullscreen ? " is-fullscreen-backdrop" : ""}${backdropClassName ? ` ${backdropClassName}` : ""}`} style={desktopPanel ? undefined : backdropStyle} hidden={desktopPanel && panels?.topId !== drawerId} onClick={desktopPanel ? undefined : onBackdropClick ?? requestClose} role="presentation">
       <aside
         ref={surfaceRef}
         tabIndex={trapFocus ? -1 : undefined}

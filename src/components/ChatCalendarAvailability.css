@@ -11,6 +11,7 @@ html[data-theme="dark"] :is(.chat-calendar-trigger, .chat-calendar-popover).tone
 .chat-calendar-status-dot { position: absolute; right: 6px; bottom: 6px; width: 6px; height: 6px; border-radius: 50%; background: #4e8170; box-shadow: 0 0 0 2px var(--bg-canvas); }
 html[data-theme="dark"] .chat-calendar-status-dot { background: #90c6b0; }
 .chat-calendar-trigger .chat-calendar-status-dot.is-busy { background: var(--presence-busy); }
+.chat-calendar-trigger .chat-calendar-status-dot.is-gaming { background: #30bb9b; }
 .chat-calendar-popover {
   position: fixed;
   z-index: 320;

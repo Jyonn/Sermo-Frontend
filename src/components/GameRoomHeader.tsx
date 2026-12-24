@@ -12,7 +12,7 @@ export interface GameRoomHeaderTarget {
   onExitRoom?: () => void;
 }
 
-export function GameRoomHeader({target, room, exit, live, busy, onExitRoom, onMinimize, onShare}: {
+export function GameRoomHeader({target, room, exit, live, busy, onExitRoom, onMinimize}: {
   target?: HTMLElement | null;
   room: GameRoomDockEntry;
   exit: ReturnType<typeof useGameExit>;
@@ -20,7 +20,6 @@ export function GameRoomHeader({target, room, exit, live, busy, onExitRoom, onMi
   busy: boolean;
   onExitRoom?: () => void;
   onMinimize?: () => void;
-  onShare?: () => void;
 }) {
   const {t} = useI18n();
   const controls = useRef<HTMLDivElement>(null);
@@ -50,18 +49,18 @@ export function GameRoomHeader({target, room, exit, live, busy, onExitRoom, onMi
 
   if (!target) return null;
   return createPortal(<div className="game-room-header-controls" data-game={room.game} ref={controls}>
-    {onShare && <OverlayIconButton icon="share" aria-label={t('landlord.invite')} title={t('landlord.invite')}
-      disabled={busy} onClick={() => {close(false); onShare();}} />}
+    {minimize && <OverlayIconButton icon="close_fullscreen" className="game-room-minimize"
+      aria-label={t('game.minimizeAction')} title={t('game.minimizeAction')} disabled={busy}
+      onClick={() => {close(false); minimize(target);}} />}
     <OverlayIconButton icon="logout" className="game-room-exit-trigger" aria-label={label} title={label}
       aria-haspopup="dialog" aria-expanded={popoverOpen} aria-controls={popoverOpen ? id : undefined} disabled={busy}
       onClick={() => {if (popoverOpen) close(); else exit.request(onExitRoom);}} />
     {popoverOpen && <div className="game-room-exit-popover" ref={panel} id={id} role="dialog"
       aria-labelledby={`${id}-title`} aria-describedby={live ? `${id}-warning` : undefined}>
-      <strong id={`${id}-title`}>{label}</strong>
+      <strong id={`${id}-title`}>{t('game.leaveRoomConfirm')}</strong>
       {live && <p id={`${id}-warning`}>{t(room.game === 'holdem' ? 'holdem.leave' : 'game.forfeitConfirm')}</p>}
       <div className="game-room-exit-options">
         <button type="button" disabled={busy} onClick={() => close()}>{t('game.stay')}</button>
-        {minimize && <button type="button" disabled={busy} onClick={() => {exit.close(); minimize();}}>{t('game.minimizeAction')}</button>}
         <button type="button" className="game-room-exit-confirm" disabled={busy} onClick={() => void exit.confirm()}>
           {t('game.leaveAction')}
         </button>
