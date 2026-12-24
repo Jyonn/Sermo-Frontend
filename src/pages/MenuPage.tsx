@@ -98,7 +98,8 @@ import { PwaInstallSheet } from "../components/PwaInstallSheet";
 import { UpdateCheckDialog } from "../components/UpdateCheckDialog";
 import {SquareEntryDialog} from '../components/SquareEntryDialog';
 import {useSquareEntry} from '../lib/useSquareEntry';
-import {useInterfacePreferences, type OfflineDisplay} from '../lib/interfacePreferences';
+import {useInterfacePreferences} from '../lib/interfacePreferences';
+import {useOfflineDisplaySetting} from '../lib/useOfflineDisplaySetting';
 import { DEFAULT_GLASS_TRANSPARENCY, useGlassTransparency } from '../lib/glassBubbleTransparency';
 import { buildTabCacheScope, readTabCache, writeTabCache } from "../lib/tabCache";
 import { isStandalonePwa } from "../lib/pwaInstall";
@@ -447,9 +448,8 @@ export default function MenuPage() {
   const transparency = useGlassTransparency(preferenceScope);
   const [glassDraft, setGlassDraft] = useState<number>();
   const [glassOptionsOpen, setGlassOptionsOpen] = useState(false);
-  const offlineDisplay = interfacePreferences.offline_display ?? "exact";
-  const offlineDisplayNew = interfacePreferencesLoaded && !interfacePreferences.offline_display_seen;
-  const offlineDisplayDot = offlineDisplayNew
+  const offlineDisplay = useOfflineDisplaySetting();
+  const offlineDisplayDot = offlineDisplay.unseen
     ? <span className="update-available-dot" role="img" aria-label={t("presence.offlineDisplayNew")} />
     : null;
   const {theme:personalTheme,pending:themeNew}=usePersonalTheme();
@@ -3101,19 +3101,14 @@ export default function MenuPage() {
               disabled={!me || syncing}
               onChange={saveSquareCommentMode}
             />
-            <SettingSelect<OfflineDisplay>
-              label={t("presence.offlineDisplay")}
+            <SettingSelect
+              label={offlineDisplay.label}
               labelAdornment={offlineDisplayDot}
-              options={[
-                { value: "exact", label: t("presence.exact"), description: t("presence.exactHint") },
-                { value: "approximate", label: t("presence.approximate"), description: t("presence.approximateHint") },
-              ]}
-              value={offlineDisplay}
+              options={offlineDisplay.options}
+              value={offlineDisplay.value}
               disabled={!interfacePreferencesLoaded}
-              onOpen={() => {
-                if (offlineDisplayNew) void saveInterfacePreferences({ offline_display_seen: true }).catch(() => undefined);
-              }}
-              onChange={value => saveInterfacePreferences({ offline_display: value, offline_display_seen: true })}
+              onOpen={offlineDisplay.onOpen}
+              onChange={offlineDisplay.onChange}
             />
           </SettingGroup>
         </div>

@@ -2,7 +2,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import chronelleIcon from "../assets/chronelle-icon.png";
 import { ApiError, api } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { useInterfacePreferences, type PresenceMode } from "../lib/interfacePreferences";
+import { useInterfacePreferences, type OfflineDisplay, type PresenceMode } from "../lib/interfacePreferences";
+import { useOfflineDisplaySetting } from "../lib/useOfflineDisplaySetting";
 import { getActiveLocale, useI18n } from "../lib/language";
 import { usePageActive } from "../lib/pageActivity";
 import { ComposerActionsPopover } from "./ComposerActionsPopover";
@@ -37,6 +38,7 @@ function InvisiblePresenceCountdown() {
 export function ChatPresencePicker({ health }: { health: "healthy" | "warning" | "offline" }) {
   const { t } = useI18n();
   const { scope, preferences, invisible, automaticBusyUntil, loaded, refresh, save } = useInterfacePreferences();
+  const offlineDisplay = useOfflineDisplaySetting();
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [autoAvailable, setAutoAvailable] = useState(false);
@@ -78,11 +80,15 @@ export function ChatPresencePicker({ health }: { health: "healthy" | "warning" |
     return () => controller.abort();
   }, [open, scope, refresh]);
 
-  async function choose(next: PresenceMode) {
+  async function choose(next: PresenceMode | OfflineDisplay) {
     setSaving(true);
     setError(null);
     try {
-      if (next !== mode) await save({ presence_mode: next });
+      if (next === "exact" || next === "approximate") {
+        await offlineDisplay.onChange(next);
+      } else if (next !== mode) {
+        await save({ presence_mode: next });
+      }
       setOpen(false);
       setConfirming(false);
       anchor.current?.focus({ preventScroll: true });
@@ -135,7 +141,7 @@ export function ChatPresencePicker({ health }: { health: "healthy" | "warning" |
     </button>
     <ComposerActionsPopover open={open} anchor={anchor} label={t("presence.settings")} id={panelId}
       className="chat-presence-popover" onClose={() => setOpen(false)} centered fitViewport preferBelow>
-      <div className="chat-presence-options" aria-busy={saving}>
+      <div className="chat-presence-options" role="group" aria-label={t("presence.settings")} aria-busy={saving}>
         {options.map(option => <button type="button" key={option} aria-pressed={mode === option}
           aria-label={t(`presence.${option}`)}
           aria-describedby={option === "invisible" && invisibleHint ? `${panelId}-invisible` : undefined}
@@ -147,6 +153,19 @@ export function ChatPresencePicker({ health }: { health: "healthy" | "warning" |
           </span>
           {mode === option && <span className="material-symbols-outlined" aria-hidden="true">check</span>}
         </button>)}
+      </div>
+      <div className="chat-presence-options chat-presence-offline" role="group"
+        aria-labelledby={`${panelId}-offline`} aria-busy={saving}>
+        <strong id={`${panelId}-offline`}>{offlineDisplay.label}</strong>
+        {offlineDisplay.options.map(({ value, label, description }) => (
+          <button type="button" key={value} aria-pressed={offlineDisplay.value === value}
+            aria-label={label} aria-describedby={`${panelId}-${value}`}
+            disabled={saving} onClick={() => void choose(value)}>
+            <span className="material-symbols-outlined" aria-hidden="true">{value === "exact" ? "schedule" : "timelapse"}</span>
+            <span>{label}<small id={`${panelId}-${value}`}>{description}</small></span>
+            {offlineDisplay.value === value && <span className="material-symbols-outlined" aria-hidden="true">check</span>}
+          </button>
+        ))}
       </div>
       {error && <p role="alert">{t(error === "quota" ? "presence.invisibleLimit" : "patterns.actionFailed")}</p>}
     </ComposerActionsPopover>
