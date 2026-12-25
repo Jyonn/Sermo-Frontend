@@ -142,6 +142,7 @@ import { SideDrawer, drawerPathFromSearch } from "../components/SideDrawer";
 import { OverlayIconButton } from "../components/OverlayIconButton";
 import { SelectControl, SettingGroup, SettingRow, SettingSwitch } from "../components/SettingRow";
 import { BirthdayNameMark, PlainAvatar, UserAvatar } from "../components/UserAvatar";
+import { FriendActivityStatus } from "../components/FriendActivityStatus";
 import { StatementMessageCard } from "../components/StatementMessageCard";
 import { ActivityMessageCard } from "../components/ActivityMessageCard";
 import { UserProfilePanel } from "../components/UserProfilePanel";
@@ -7952,16 +7953,17 @@ function LiveChatsPage({
       : chat.type === "group" && chat.purpose !== "submission"
         ? chat.detail.members.map((member) => ({ name: member.name, uri: member.avatarUri, cacheKey: member.avatarCacheKey }))
         : undefined;
-    return <button
+    const peerId = chat.type === "direct" && !chat.submission ? chat.detail.members.find(member => !member.isSelf)?.userId : undefined;
+    return <div
       key={chat.id}
       className={`chat-item${chat.submission ? " submission-thread-row" : ""}${chat.pinned ? " is-pinned" : ""}${active ? " active" : ""}`}
-      onClick={() => navigate(chatPath(chat.id))}
-      type="button"
     >
+      <button type="button" className="chat-row-open" onClick={() => navigate(chatPath(chat.id))}
+        aria-labelledby={`chat-title-${chat.id} chat-preview-${chat.id} chat-meta-${chat.id}`} />
       <div className="avatar-wrap">
         <UserAvatar
           className={`avatar${!chat.submission ? avatarPresenceClass(chat.presence, chat.online) : ""}`}
-          userId={chat.type === "direct" && !chat.submission ? chat.detail.members.find(member => !member.isSelf)?.userId : undefined}
+          userId={peerId}
           groupMembers={avatarGroupMembers}
           name={chat.submission ? counterparts[0]?.name ?? chat.title : chat.title}
           uri={chat.submission ? counterparts[0]?.avatar_uri ?? chat.avatarUri : chat.avatarUri}
@@ -7972,22 +7974,23 @@ function LiveChatsPage({
       </div>
       <div className="chat-copy">
         <p className="chat-name">
-          <span><BirthdayNameMark userId={chat.type === 'direct' && !chat.submission ? chat.detail.members.find(member => !member.isSelf)?.userId : undefined}/>{chat.title}</span>
+          <span id={`chat-title-${chat.id}`}><BirthdayNameMark userId={peerId}/>{chat.title}</span>
           {!chat.submission && chat.official ? <AccountRoleBadge kind="official" /> : null}
           {!chat.submission && chat.operator ? <AccountRoleBadge kind="operator" /> : null}
+          {peerId && <FriendActivityStatus userId={peerId} compact/>}
         </p>
-        <div className="chat-preview">
+        <div className="chat-preview" id={`chat-preview-${chat.id}`}>
           {chat.hasUnreadMention && <span className="chat-mention-label">{t("chat.mentioned")}</span>}
           {badge && <ChatListPreviewLabel badge={badge} />}
           {previewText && <span className="chat-preview-text">{previewText}</span>}
         </div>
       </div>
-      <div className="chat-meta">
+      <div className="chat-meta" id={`chat-meta-${chat.id}`}>
         <div className="chat-time">{renderChatListTime(chat)}</div>
         {chat.submission ? <span className={`submission-thread-status is-${chat.submission.status}`}>{submissionStatusLabel(chat.submission.status)}</span> : null}
         {chat.pinned ? <span className="chat-pin-label">{t("chat.pinned")}</span> : null}
       </div>
-    </button>;
+    </div>;
   };
 
   const chatListNotices = !submissionMode ? <div className="chat-list-notices"><VerificationBanner hasPassword={Boolean(session?.user?.has_password)} verified={Boolean(session?.user?.verified)} /><BirthdayReminder /></div> : null;

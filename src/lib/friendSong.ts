@@ -14,10 +14,10 @@ const identifiers = {
   apple_music: /^https:\/\/music\.apple\.com\/[a-z]{2}\/song\/(\d+)$/,
 };
 
-export function friendSongInfo({provider, url, title, artists}: FriendSong): MusicProviderDataDTO {
+export function friendSongInfo({provider, url, title, artists, cover_url}: FriendSong): MusicProviderDataDTO {
   const id = provider === 'pocklo_music' ? pockloShareToken(url) : identifiers[provider]?.exec(url)?.[1];
   if (!id) throw new SongError(503);
-  return {provider, song_id: id, title, artists, canonical_url: url, audio_url: ''};
+  return {provider, song_id: id, title, artists, ...(cover_url ? {cover_url} : {}), canonical_url: url, audio_url: ''};
 }
 
 export function sharedSong(info: MusicProviderDataDTO, song: SongMetadata): MusicProviderDataDTO {

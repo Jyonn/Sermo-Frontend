@@ -16,6 +16,7 @@ import type { GameRanking, GameRankingMetric } from "./gameLeaderboard";
 import type { FourPlayerAction, FourPlayerLobby, FourPlayerTable } from "./tabletop";
 import type { SpaceFeatureKey } from "./spaceFeatureGrants";
 import { decodeChatList, type CompactChatList } from "./chatListTransport";
+import { beginChatActivities } from "./chatActivities";
 import { decodeCompact, type CompactPayload } from "./compactTransport";
 import type {
   ApiEnvelope,
@@ -1024,7 +1025,13 @@ export const api = {
   },
 
   getChats(signal?: AbortSignal, purpose: "normal" | "submission" = "normal", role?: "author" | "reviewer") {
-    return request<ChatDTO[] | CompactChatList>("/chats/", { auth: true, query: { format: "compact-v1", ...(purpose === "submission" ? { purpose, ...(role ? { role } : {}) } : {}) }, signal }).then(decodeChatList).then(rememberAvatarFrames);
+    const viewer = authConfig.getSession();
+    const publish = viewer && purpose === "normal" ? beginChatActivities(viewer.user.space_id, viewer.user.user_id) : null;
+    return request<ChatDTO[] | CompactChatList>("/chats/", { auth: true, cache: "no-store", query: { format: "compact-v1", ...(purpose === "submission" ? { purpose, ...(role ? { role } : {}) } : {}) }, signal }).then(decodeChatList).then(rows => {
+      const active = authConfig.getSession();
+      if (!signal?.aborted && viewer && active && sameSessionAccount(viewer, active)) publish?.(rows);
+      return rememberAvatarFrames(rows);
+    });
   },
 
   getSubmissionRecipients(signal?: AbortSignal) {
@@ -1287,7 +1294,7 @@ export const api = {
   },
 
   setListening(expectedScope: string, playback_id: string, track: Pick<import("../types").MusicProviderDataDTO,
-    "provider" | "song_id" | "title" | "artists" | "canonical_url"> | null) {
+    "provider" | "song_id" | "title" | "artists" | "canonical_url" | "cover_url"> | null) {
     return withRequestDeadline(8_000, signal => request("/users/me/presence/music", {
       auth: true, expectedScope, method: "POST", body: {playback_id, track}, signal, cache: "no-store",
     }));

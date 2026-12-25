@@ -64,7 +64,9 @@ export function useListeningPresence(music: MusicProviderDataDTO | null) {
     if (!scope || !music || !visible || !globalThis.crypto?.randomUUID) return;
     const playbackId = crypto.randomUUID();
     const {provider, song_id, title, artists, canonical_url} = music;
-    const track = {provider, song_id, title, artists, canonical_url};
+    const cover = provider !== 'pocklo_music' && music.cover_url?.startsWith('https://')
+      ? music.cover_url.split(/[?#]/, 1)[0] : undefined;
+    const track = {provider, song_id, title, artists, canonical_url, ...(cover ? {cover_url: cover} : {})};
     const report = (playing: boolean) => {
       queue.current = queue.current.then(async () => {
         await api.setListening(scope, playbackId, playing ? track : null);

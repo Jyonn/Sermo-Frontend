@@ -1,17 +1,19 @@
 {
-  "id": "2026.12.24.16",
-  "publishedAt": "2026-12-24",
+  "id": "2026.12.25.1",
+  "publishedAt": "2026-12-25",
   "locales": {
     "zh-CN": {
-      "title": "认识红中麻将",
+      "title": "看看好友在听什么、玩什么",
       "items": [
-        "在玩法里试试红中补牌和抓鸟计分。支持红中麻将的牌桌上，房主可以在开局前切换模式，大家无需重新准备。"
+        "聊天列表里点好友昵称旁的图标，就能查看歌曲封面、歌名和歌手，一起听歌或进入游戏大厅。",
+        "麻将房主开局前可切换经典和红中模式，保留大家的准备状态。玩法里新增红中补牌和抓鸟示例。"
       ]
     },
     "en": {
-      "title": "Explore Red Dragon Mahjong",
+      "title": "See what friends are listening to and playing",
       "items": [
-        "Try wild tiles and bird scoring in the rules guide. At supported tables, hosts can switch modes before each round without resetting ready players."
+        "Tap the icons beside a friend's name in Chats to see the cover, song and artist, listen together or open the game lobby.",
+        "Mahjong hosts can switch between Classic and Red Dragon before play without resetting ready players. See the guide for wild tiles and bird scoring."
       ]
     }
   }
