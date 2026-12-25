@@ -2,15 +2,12 @@ import {useRef, useState, useSyncExternalStore} from 'react';
 import type {FriendActivities} from '../types';
 import {chatActivities, subscribeChatActivities} from '../lib/chatActivities';
 import {useInterfacePreferences} from '../lib/interfacePreferences';
-import type {SongReference} from '../lib/pockloSong';
-import {useSongResource} from '../lib/pockloSongResource';
-import {libraryReference, type FriendSong} from '../lib/friendSong';
+import {friendSongPreview, type FriendSong} from '../lib/friendSong';
 import {letterCover} from '../lib/letterSoundtrack';
 import {useActivityOverlay} from '../lib/activityOverlay';
 import {useFriendActivities} from '../lib/friendActivities';
 import {useI18n} from '../lib/language';
-import {MusicShareCard} from './MusicShareCard';
-import {useListenTogether} from '../lib/musicPlayer';
+import {LinkPreviewCard} from './LinkPreviewCard';
 import {ComposerActionsPopover} from './ComposerActionsPopover';
 import './FriendActivityStatus.css';
 
@@ -29,36 +26,29 @@ function ProfileActivities({userId}: {userId: number}) {
 function StatusItems({activities: {game, music}, compact}: {activities: FriendActivities; compact: boolean}) {
   const {language, t} = useI18n();
   const openActivity = useActivityOverlay();
-  const listen = useListenTogether();
+
   if (!game && !music) return null;
   return <span className={compact ? 'friend-status-icons' : 'friend-status-list'}>
     {game && <ActivityItem key={game.key} compact={compact} kind="game"
       title={language.startsWith('zh') ? game.title : game.title_en || game.title}
       detail={t('presence.gaming')} onOpen={() => openActivity(game.key)} />}
     {music && <ActivityItem key={music.url} compact={compact} kind="music" music={music}
-      title={music.provider === 'frienden_music' ? t('letter.songTitle') : music.title}
-      onOpen={() => listen(music)} />}
+      title={music.provider === 'frienden_music' ? t('letter.songTitle') : music.title} />}
   </span>;
-}
-
-function LibraryCard({song, onOpen}: {song: SongReference; onOpen: () => void}) {
-  const {cover} = useSongResource(song);
-  return <MusicShareCard music={{...song, cover_url: cover}} onOpen={onOpen} together/>;
 }
 
 function ListeningCard({music, onOpen}: {music: FriendSong; onOpen: () => void}) {
   const {language, t} = useI18n();
-  const song = libraryReference(music);
-  if (song) return <LibraryCard song={song} onOpen={onOpen}/>;
-  const track = music.provider === 'frienden_music'
-    ? {...music, title: t('letter.songTitle'), cover_url: letterCover(language)} : music;
-  return <MusicShareCard music={track} onOpen={onOpen} together/>;
+  const preview = friendSongPreview(music.provider === 'frienden_music'
+    ? {...music, title: t('letter.songTitle'), cover_url: letterCover(language)} : music);
+  if (!preview) return <span role="status">{t('music.audioUnavailable')}</span>;
+  return <LinkPreviewCard preview={preview} onPlayerOpen={onOpen}/>;
 }
 
 function ActivityItem({compact, kind, title, detail, onOpen, music}: {
   music?: FriendSong;
   compact: boolean; kind: 'game' | 'music'; title: string; detail?: string;
-  onOpen: () => void;
+  onOpen?: () => void;
 }) {
   const {t} = useI18n();
   const anchor = useRef<HTMLButtonElement>(null);
@@ -66,7 +56,7 @@ function ActivityItem({compact, kind, title, detail, onOpen, music}: {
   const game = kind === 'game';
   const label = t(game ? 'presence.gaming' : 'presence.listening');
   const icon = <span aria-hidden="true" className="material-symbols-outlined">{game ? 'sports_esports' : 'headphones'}</span>;
-  const openItem = () => { setOpen(false); onOpen(); };
+  const openItem = () => { setOpen(false); onOpen?.(); };
   const row = music ? <ListeningCard music={music} onOpen={openItem}/> :
     <button className="friend-status-item is-game" type="button" onClick={openItem}>
       {icon}

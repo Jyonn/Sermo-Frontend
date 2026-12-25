@@ -24,6 +24,10 @@ test('a freshly opened share reuses metadata once and still checks access on res
  assert.deepEqual(calls,['playback','song']);
  player.stop();
 });
+test('a card without a lyrics payload still renders its song summary',()=>{
+ const {lyrics, ...summary} = meta;
+ assert.deepEqual(songPresentation(summary as SongMetadata).lyrics, {original:'',cues:[]});
+});
 test('fresh metadata replaces missing cached lyrics even without a version change',()=>{
  const stale={...ref,version:meta.version,lyrics:{original:'',cues:[]}};
  const fresh={...stale,...songPresentation(meta)};

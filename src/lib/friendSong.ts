@@ -1,4 +1,4 @@
-import type {FriendActivities, MusicProviderDataDTO} from '../types';
+import type {FriendActivities, LinkPreviewDTO, MusicProviderDataDTO} from '../types';
 import {isPockloSong, SongError, songPresentation, type SongMetadata} from './pockloSong.ts';
 import {pockloShareToken} from './pockloShare.ts';
 import {letterSongId, letterTrackUrl} from './letterSoundtrack.ts';
@@ -27,12 +27,23 @@ const identifiers = {
 export function friendSongInfo({provider, url, share_url, title, artists, cover_url, song_id, audio_url}: FriendSong): MusicProviderDataDTO {
   if (provider === 'frienden_music') {
     if (song_id !== letterSongId || url !== letterTrackUrl || audio_url !== letterTrackUrl) throw new SongError(503);
-    return {provider, song_id, title, artists, canonical_url: url, audio_url};
+    return {provider, song_id, title, artists, cover_url, canonical_url: url, audio_url};
   }
   const id = provider === 'pocklo_music' ? pockloShareToken(url) : identifiers[provider]?.exec(url)?.[1];
   if (!id) throw new SongError(503);
   return {provider, song_id: id, title, artists, ...(cover_url ? {cover_url} : {}), canonical_url: url,
     ...(provider !== 'pocklo_music' && share_url?.startsWith('https://') ? {share_url} : {}), audio_url: ''};
+}
+
+export function friendSongPreview(status: FriendSong): LinkPreviewDTO | null {
+  try {
+    const track = libraryReference(status) ?? friendSongInfo(status);
+    const provider_data = {...track, album: status.album, duration_ms: status.duration_ms};
+    return {status: 'ready', url: track.share_url || track.canonical_url, provider_data};
+  } catch (error) {
+    if (error instanceof SongError) return null;
+    throw error;
+  }
 }
 
 export function sharedSong(info: MusicProviderDataDTO, song: SongMetadata): MusicProviderDataDTO {

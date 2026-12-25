@@ -12,13 +12,15 @@ import {FeedMusicFocus, FeedPlaybackPosition, useFeedExpansion} from './SquareFe
 interface NeteaseMusicPreviewProps {
   music: MusicProviderDataDTO;
   source?: MusicSource;
+  onPlayerOpen?: () => void;
 }
 
-export function isMusicData(value: unknown): value is MusicProviderDataDTO {
+export function isMusicData(value: unknown, status = false): value is MusicProviderDataDTO {
   if(isPockloSong(value))return true;
   if (!value || typeof value !== "object") return false;
   const candidate = value as Partial<MusicProviderDataDTO>;
-  return ["netease_music", "qq_music", "kugou_music", "qishui_music", "apple_music", "kuwo_music"].includes(String(candidate.provider))
+  const statusTrack = status && (candidate.provider === 'frienden_music' || candidate.provider === 'pocklo_music');
+  return (statusTrack || ["netease_music", "qq_music", "kugou_music", "qishui_music", "apple_music", "kuwo_music"].includes(String(candidate.provider)))
     && ["number", "string"].includes(typeof candidate.song_id)
     && typeof candidate.title === "string"
     && typeof candidate.audio_url === "string"
@@ -26,9 +28,10 @@ export function isMusicData(value: unknown): value is MusicProviderDataDTO {
     && Array.isArray(candidate.artists);
 }
 
-export function MusicPreview({ music: supplied, source }: NeteaseMusicPreviewProps) {
+export function MusicPreview({ music: supplied, source, onPlayerOpen }: NeteaseMusicPreviewProps) {
   const player = useMusicPlayer();
-  const feed = useFeedExpansion();
+  const expansion = useFeedExpansion();
+  const feed = onPlayerOpen ? null : expansion;
   const cardId = useId();
   const focus = useContext(FeedMusicFocus);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -52,23 +55,25 @@ export function MusicPreview({ music: supplied, source }: NeteaseMusicPreviewPro
     if (feed) focus?.select(cardId);
     // Move the active controls between duplicate posts without pausing the song.
     if (!selected && active && player.playing) return;
-    player.play(music,source);
+    player.play(music, source, !!onPlayerOpen);
+    onPlayerOpen?.();
   };
   const showSong = () => {
-    if (feed && !playing && !audioUnavailable) togglePlayback();
+    if (onPlayerOpen || (feed && !playing && !audioUnavailable)) togglePlayback();
     else setDrawerOpen(true);
   };
   const seek = (value: number) => { if (!active) player.play(music,source); player.seek(value); };
 
   return (
     <>
-      <MusicShareCard music={music} active={active} playing={playing} disabled={audioUnavailable} feed={!!feed}
-        onPlay={togglePlayback} onSummary={showSong} onOpen={() => setDrawerOpen(true)}>
+      <MusicShareCard music={music} active={active} playing={playing} disabled={!onPlayerOpen && audioUnavailable}
+        feed={!!feed} together={!!onPlayerOpen}
+        onPlay={togglePlayback} onSummary={showSong} onOpen={onPlayerOpen ? showSong : () => setDrawerOpen(true)}>
         {feed && <FeedPlaybackPosition duration={duration} time={currentTime} onSeek={seek}
           disabled={!active || player.loading} error={audioUnavailable || (active && player.unavailable)}/>}
         <span className="netease-music-card-progress" style={{ "--music-progress": `${duration ? (currentTime / duration) * 100 : 0}%` } as CSSProperties} />
       </MusicShareCard>
-      <MusicPlayerDrawer
+      {!onPlayerOpen && <MusicPlayerDrawer
         audio={active ? player.audioRef : undefined}
         music={music}
         repeatOne={player.repeatOne} onToggleRepeat={player.toggleRepeat}
@@ -80,7 +85,7 @@ export function MusicPreview({ music: supplied, source }: NeteaseMusicPreviewPro
         unavailable={audioUnavailable || (active && player.unavailable)} songError={active ? player.songError : 0}
         metadataLoading={metadata.loading} metadataError={metadata.error ?? undefined}
         onToggle={togglePlayback} onSeek={seek}
-      />
+      />}
     </>
   );
 }

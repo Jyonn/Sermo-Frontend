@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.25.3",
+  "id": "2026.12.25.4",
   "publishedAt": "2026-12-25",
   "locales": {
     "zh-CN": {
-      "title": "从好友状态打开音乐分享",
+      "title": "在好友音乐卡片上查看自己的播放进度",
       "items": [
-        "好友的音乐状态和聊天共用歌曲卡片。点「一起听」可在站内播放曲库中可用的歌曲，也能打开好友分享的原始歌曲页。"
+        "好友音乐状态沿用聊天里的歌曲预览。正在听同一首歌时，卡片会显示你的播放进度，点开也不会从头播放。"
       ]
     },
     "en": {
-      "title": "Open music shares from a friend’s status",
+      "title": "See your playback progress on music status cards",
       "items": [
-        "Music status now uses the same card as chat. Tap Listen Together to play available library tracks in Frienden or open the original song page your friend shared."
+        "A friend’s music status now uses the chat song preview. If you’re playing the same track, the card shows your progress and opens without restarting it."
       ]
     }
   }

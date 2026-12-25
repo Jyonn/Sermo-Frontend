@@ -34,11 +34,26 @@ const READY_PREVIEW_TTL = 120_000;
 const cardPreviews = new ShareResourceCache<LinkPreviewDTO>(192);
 
 /** One link lifecycle and provider dispatcher for chat, shares, composers and feeds. */
-export const LinkPreviewCard=memo(function LinkPreviewCard({preview,url='',messageId,statementId,sending=false,fitMedia=false,presentation='card',onReplyMedia,bookSharer}:{preview?:LinkPreviewDTO|null;url?:string;messageId?:number|string;statementId?:number;sending?:boolean;fitMedia?:boolean;presentation?:'card'|'cover';onReplyMedia?:()=>void;bookSharer?:PagoraBookSharer}){
+type LinkPreviewCardProps = {
+  preview?: LinkPreviewDTO | null;
+  url?: string;
+  messageId?: number | string;
+  statementId?: number;
+  sending?: boolean;
+  fitMedia?: boolean;
+  presentation?: 'card' | 'cover';
+  onReplyMedia?: () => void;
+  bookSharer?: PagoraBookSharer;
+  /** A live status owns its preview only until the popover closes. */
+  onPlayerOpen?: () => void;
+};
+export const LinkPreviewCard=memo(function LinkPreviewCard({preview,url='',messageId,statementId,sending=false,fitMedia=false,
+  presentation='card',onReplyMedia,bookSharer,onPlayerOpen}: LinkPreviewCardProps){
   const {t}=useI18n(),active=usePageActive(),{session}=useAuth();
   const scope=session?`${session.user.space_id}:${session.user.user_id}`:'';
   const referenceUrl=url||preview?.url||'';
-  const key=scope&&referenceUrl?`${scope}|${referenceUrl}`:'';
+  // Never write short-lived listening snapshots into the message preview cache.
+  const key=!onPlayerOpen&&scope&&referenceUrl?`${scope}|${referenceUrl}`:'';
   const [updated,setUpdated]=useState<{key:string;value:LinkPreviewDTO;source:typeof preview}>();
   const [root,setRoot]=useState<HTMLElement|null>(null),[visible,setVisible]=useState(false);
   const network=updated?.key===key&&updated.source===preview ? updated.value : null;
@@ -98,11 +113,11 @@ export const LinkPreviewCard=memo(function LinkPreviewCard({preview,url='',messa
       visible={active&&visible} sending={sending} scope={scope} fitMedia={fitMedia} embeddedCover={presentation==='cover'} {...chatMedia}/>;
     const data=resolved?.provider_data;
     if(resolved?.status==='ready'){
-      if(isMusicData(data)){
-        const music = isPockloSong(data) ? data : {...data, share_url: referenceUrl || data.canonical_url};
+      if(isMusicData(data, !!onPlayerOpen)){
+        const music = isPockloSong(data) || onPlayerOpen ? data : {...data, share_url: referenceUrl || data.canonical_url};
         if(presentation==='cover')return <SquareMusicCover music={music} uri={data.cover_url||resolved.image_url||null} source={musicSource}/>;
-        if(isPockloSong(music))return <PockloSongCard reference={music} source={musicSource}/>;
-        return <MusicPreview music={music} source={musicSource}/>;
+        if(isPockloSong(music))return <PockloSongCard reference={music} source={musicSource} onPlayerOpen={onPlayerOpen}/>;
+        return <MusicPreview music={music} source={musicSource} onPlayerOpen={onPlayerOpen}/>;
       }
       if(isDouyinVideoData(data))return <DouyinVideoPreview previewId={resolved.preview_id} video={data} imageUrl={resolved.image_url} fitMedia={fitMedia} {...chatMedia}/>;
       if(isSocialMediaData(data))return <SocialMediaPreview media={data} previewId={resolved.preview_id} imageUrl={resolved.image_url} fitMedia={fitMedia} {...chatMedia}/>;

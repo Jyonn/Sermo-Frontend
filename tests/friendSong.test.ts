@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {friendSongInfo, libraryReference, sharedSong, ListeningLibrary, type FriendSong} from '../src/lib/friendSong.ts';
+import {friendSongInfo, friendSongPreview, libraryReference, sharedSong, ListeningLibrary, type FriendSong} from '../src/lib/friendSong.ts';
 import type {SongMetadata} from '../src/lib/pockloSong.ts';
 import {letterSongId, letterTrackUrl} from '../src/lib/letterSoundtrack.ts';
 
@@ -45,6 +45,25 @@ test('the original page is independent of song identity and playback credentials
   const reference = libraryReference({...library, song_id:file});
   assert.equal(reference?.song_id, file);
   assert.equal(reference?.audio_url, '');
+});
+
+test('presence builds a ready link card and never imports another player session', () => {
+  const share_url = 'https://y.music.163.com/m/song?id=42';
+  const status = {...song, provider:'netease_music' as const, url:info.canonical_url, share_url,
+    album:'Studio', duration_ms:12000, audio_url:'private', cover_url:'https://p1.music.126.net/a.jpg'};
+  const preview = friendSongPreview(status);
+  assert.equal(preview?.status, 'ready');
+  assert.equal(preview?.url, share_url);
+  assert.deepEqual(preview?.provider_data, {...info, album:'Studio', duration_ms:12000, share_url, cover_url:status.cover_url});
+  assert.equal(friendSongPreview({...status, url:'not-a-song'}), null);
+  const library = friendSongPreview({...song, provider:'pocklo_music', url:share.canonical_url, song_id:file});
+  assert.ok(library?.provider_data && 'schema' in library.provider_data && 'song_id' in library.provider_data);
+  assert.equal(library.provider_data.schema,'pocklo.song.v1');
+  assert.equal(library.provider_data.song_id, file);
+  const own = friendSongPreview({...song, provider:'frienden_music', url:letterTrackUrl, song_id:letterSongId,
+    audio_url:letterTrackUrl, cover_url:'/cover.webp'});
+  assert.ok(own?.provider_data && 'cover_url' in own.provider_data);
+  assert.equal(own.provider_data.cover_url, '/cover.webp');
 });
 
 test('only the known public recording can supply a direct player URL', () => {

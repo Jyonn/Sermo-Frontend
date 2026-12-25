@@ -34,7 +34,7 @@ export function MusicShareCard({music, onOpen, onPlay = onOpen, onSummary = onOp
         {cover ? <img alt="" src={cover} referrerPolicy={together ? 'no-referrer' : undefined}
           onError={() => setFailedCover(cover)}/> : <span className="material-symbols-outlined">music_note</span>}
       </span>
-      <span className="netease-music-play-icon material-symbols-outlined">{playing ? 'pause' : 'play_arrow'}</span>
+      <span className="netease-music-play-icon material-symbols-outlined">{playing ? (together ? 'graphic_eq' : 'pause') : 'play_arrow'}</span>
     </button>
     <button type="button" className="netease-music-summary" onClick={onSummary}>
       <strong title={music.title}>{music.title}</strong>
