@@ -1,4 +1,11 @@
 {
+  "game.moveSeat": "이동",
+  "game.unranked": "점수 제외",
+  "game.bot": "봇",
+  "game.botNumber": "봇 {{count}}",
+  "game.addBot": "봇 추가",
+  "game.removeBot": "{{count}}번 자리의 봇을 내보낼까요?",
+  "game.botPractice": "봇 대전 · 점수 제외",
   "letter.page.favorites": "자주 보낸 스티커",
   "letter.siteFavorite": "전체 인기 스티커 1위",
   "letter.spaceFavorite": "공간 인기 스티커 1위",

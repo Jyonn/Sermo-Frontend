@@ -18,7 +18,7 @@ export function Places({count,total}: {count:number;total:number}) {
 }
 
 export function WaitingTables({rooms, total, failed, busy, join, retry}: {
-  rooms?: Array<{code: string; host: LandlordMember; count: number; mode?: FourPlayerMode}>;
+  rooms?: Array<{code: string; host: LandlordMember; count: number; mode?: FourPlayerMode; bots?:number}>;
   total: number; failed?: boolean; busy: boolean;
   join: (code:string) => void; retry: () => void;
 }) {
@@ -38,6 +38,7 @@ export function WaitingTables({rooms, total, failed, busy, join, retry}: {
               {total === 2 ? `${room.count} / 2` : t(total === 3 ? 'landlord.seated' : total === 6 ? 'relay.seated' : 'tabletop.seated',{count:room.count})}
             </small>
             {room.host.other_space && <small className="table-room-origin">{t('game.otherSpace')}</small>}
+            {!!room.bots && <small className="room-practice">{t('game.botPractice')}</small>}
           </div>
           <button className="landlord-secondary" type="button" disabled={busy} onClick={() => join(room.code)}>
             {t('landlord.join')}{icon('chevron_right')}

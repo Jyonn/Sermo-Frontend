@@ -1,4 +1,11 @@
 {
+  "game.moveSeat": "换座",
+  "game.unranked": "不计分",
+  "game.bot": "机器人",
+  "game.botNumber": "机器人 {{count}}",
+  "game.addBot": "加入机器人",
+  "game.removeBot": "移除 {{count}} 号位的机器人？",
+  "game.botPractice": "机器人局 · 不计分",
   "letter.page.favorites": "最常替你说话的表情",
   "letter.siteFavorite": "全站最热表情",
   "letter.spaceFavorite": "空间最热表情",

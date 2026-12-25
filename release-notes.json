@@ -1,17 +1,19 @@
 {
-  "id": "2026.12.25.4",
+  "id": "2026.12.25.5",
   "publishedAt": "2026-12-25",
   "locales": {
     "zh-CN": {
-      "title": "在好友音乐卡片上查看自己的播放进度",
+      "title": "人没到齐，也能开局",
       "items": [
-        "好友音乐状态沿用聊天里的歌曲预览。正在听同一首歌时，卡片会显示你的播放进度，点开也不会从头播放。"
+        "点开牌桌空位，可以换座或加入机器人。数字交锋也支持和机器人练习。",
+        "有机器人的对局不计积分和胜率，不占每日计分次数。"
       ]
     },
     "en": {
-      "title": "See your playback progress on music status cards",
+      "title": "Play before everyone arrives",
       "items": [
-        "A friend’s music status now uses the chat song preview. If you’re playing the same track, the card shows your progress and opens without restarting it."
+        "Tap an empty seat to move or add a bot. You can also practice Number Duel against a bot.",
+        "Bot games do not affect points, win rates or daily ranked game limits."
       ]
     }
   }

@@ -1,4 +1,11 @@
 {
+  "game.moveSeat": "Moverme",
+  "game.unranked": "Sin puntos",
+  "game.bot": "Bot",
+  "game.botNumber": "Bot {{count}}",
+  "game.addBot": "Añadir bot",
+  "game.removeBot": "¿Quitar el bot del asiento {{count}}?",
+  "game.botPractice": "Con bots · Sin puntos",
   "letter.page.favorites": "Tus stickers favoritos",
   "letter.siteFavorite": "Sticker favorito de Frienden",
   "letter.spaceFavorite": "Sticker favorito del espacio",

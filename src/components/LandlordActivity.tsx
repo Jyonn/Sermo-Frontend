@@ -13,7 +13,7 @@ import {GameLeaderboard} from './GameLeaderboard';
 import {PlayingCard, PlayingCardStack, SelectableHand, playingCardRank} from './PlayingCards';
 import {GameTableTools, GameSeatClock, useGameExit, type GameExitHandler} from './GameTableControls';
 import {GameRoomHeader, type GameRoomHeaderTarget} from './GameRoomHeader';
-import {RoomSeats, OpenSeat} from './RoomSeats';
+import {BotAvatar, PracticeLabel, RoomSeats, OpenSeat, useBotNames} from './RoomSeats';
 import {GameQuickVoiceButton, GameQuickVoiceCaption} from './GameQuickVoice';
 import {GameReactionFlights, GameSeatReaction} from './GameSeatReactions';
 import {useGameQuickVoice} from '../lib/useGameQuickVoice';
@@ -48,7 +48,8 @@ function Seat({table, position, self = false, side, seconds, quickVoice}: {
     <GameQuickVoiceCaption message={quickVoice.messageFor(seat.member.user_id)} />
     <div className="landlord-seat-portrait">
       <GameSeatReaction player={seat.member} self={self} side={side} interaction={quickVoice}>
-        <UserAvatar className="landlord-seat-avatar" name={seat.member.name} uri={seat.member.avatar_uri} />
+        {seat.member.bot ? <BotAvatar className="landlord-seat-avatar" /> :
+          <UserAvatar className="landlord-seat-avatar" name={seat.member.name} uri={seat.member.avatar_uri} />}
       </GameSeatReaction>
       {isLandlord && <span className="landlord-role-seal">{icon('workspace_premium')}{t('landlord.landlord')}</span>}
     </div>
@@ -59,7 +60,7 @@ function Seat({table, position, self = false, side, seconds, quickVoice}: {
     </div>
     {seat.doubled && ['doubling', 'playing'].includes(table.status) && <span className="landlord-passed" aria-label={t('landlord.double')}>×2</span>}
     {table.status === 'playing' && !active && move && !move.cards.length && <span className="landlord-passed">{t('landlord.pass')}</span>}
-    {finished && seat.score !== 0 && <b className={`game-seat-score${seat.won ? ' is-victor' : ''}`}>{seat.score > 0 ? '+' : ''}{seat.score}</b>}
+    {finished && !table.practice && seat.score !== 0 && <b className={`game-seat-score${seat.won ? ' is-victor' : ''}`}>{seat.score > 0 ? '+' : ''}{seat.score}</b>}
   </div>;
 }
 
@@ -77,7 +78,8 @@ export function LandlordActivity({activity, exitHandler, onMinimize, headerTarge
   const invitation = new URLSearchParams(location.search).get(LANDLORD_ROOM_PARAM);
   const openedInvitation = useRef<string | null>(null);
   const [lobby, setLobby] = useState<LandlordLobby>();
-  const [table, setTable] = useState<LandlordTableView | null>(null);
+  const [rawTable, setTable] = useState<LandlordTableView | null>(null);
+  const table = useBotNames(rawTable);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -232,7 +234,7 @@ export function LandlordActivity({activity, exitHandler, onMinimize, headerTarge
         <header className="game-table-hud">
           <div className="game-table-meta">
             <strong>{t(table.mode === 'no_shuffle' ? 'landlord.noShuffle' : 'tabletop.classic')}</strong>
-            {table.round > 0 && <small>{t('landlord.round', {count:table.round})}
+            {table.seats.some(s => s.member.bot) ? <PracticeLabel /> : table.round > 0 && <small>{t('landlord.round', {count:table.round})}
               {table.base ? <span title={t('landlord.tableStakes', {base:table.base,multiplier:table.multiplier})}>
                 {' · '}{table.base} × {table.multiplier}
               </span> : null}</small>}
@@ -261,7 +263,7 @@ export function LandlordActivity({activity, exitHandler, onMinimize, headerTarge
           </> : <>
             {table.status === 'finished' ? <GameRoundResult key={table.round} result={!self?.score ? 'draw' : self.won ? 'win' : 'loss'}
               title={t(!self?.score ? 'landlord.prepareNext' : self.won ? 'landlord.win' : 'game.roundLost')}
-              detail={t(table.forfeited_position != null ? 'game.finishedByForfeit' : table.winner === table.landlord ? 'landlord.landlordWon' : 'landlord.farmersWon')}>
+              detail={t(table.practice ? 'game.botPractice' : table.forfeited_position != null ? 'game.finishedByForfeit' : table.winner === table.landlord ? 'landlord.landlordWon' : 'landlord.farmersWon')}>
               {table.spring && <GameMomentBadge art="spring" label={t(table.winner === table.landlord ? 'landlord.spring' : 'game.counterSpring')} />}
             </GameRoundResult> : <div className="table-turn" data-mine={myClock || undefined}>
               <GameSeatClock seconds={myClock ? remaining : null} />

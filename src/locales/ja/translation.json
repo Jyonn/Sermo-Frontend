@@ -1,4 +1,11 @@
 {
+  "game.moveSeat": "移動",
+  "game.unranked": "採点なし",
+  "game.bot": "ボット",
+  "game.botNumber": "ボット {{count}}",
+  "game.addBot": "ボットを追加",
+  "game.removeBot": "{{count}} 番席のボットを外しますか？",
+  "game.botPractice": "ボット対戦 · 採点なし",
   "letter.page.favorites": "よく使ったスタンプ",
   "letter.siteFavorite": "全体で一番人気のスタンプ",
   "letter.spaceFavorite": "スペースで一番人気のスタンプ",

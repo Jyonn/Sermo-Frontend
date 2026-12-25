@@ -5,15 +5,17 @@ export const LANDLORD_ART = "/activity/landlord/table.webp";
 export const LANDLORD_TITLE = "/activity/landlord/title.webp";
 
 export interface LandlordMember {
+  bot?: boolean;
   user_id: number;
   name: string;
   avatar_uri?: string;
   other_space?: boolean;
 }
 
-export type SeatMove = {action: 'seat'; value: number} | {action: 'swap'; value: boolean};
+export type SeatMove = {action: 'seat' | 'add_bot' | 'remove_bot'; value: number} | {action: 'swap'; value: boolean};
 
 export interface LandlordTableView {
+  practice?: boolean;
   swap?: {source: number; target: number} | null;
   mode?: 'classic' | 'no_shuffle';
   code: string;

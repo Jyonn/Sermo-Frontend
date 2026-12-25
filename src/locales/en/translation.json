@@ -1,4 +1,11 @@
 {
+  "game.moveSeat": "Move",
+  "game.unranked": "Unranked",
+  "game.bot": "Bot",
+  "game.botNumber": "Bot {{count}}",
+  "game.addBot": "Add bot",
+  "game.removeBot": "Remove the bot in seat {{count}}?",
+  "game.botPractice": "Bot game · Unranked",
   "letter.page.favorites": "Your favorite stickers",
   "letter.siteFavorite": "Top sticker on Frienden",
   "letter.spaceFavorite": "Top sticker in this space",

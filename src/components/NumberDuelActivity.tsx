@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import {ActivityLoadingState} from './ActivityLoadingState';
 import {ActivityTitle} from './ActivityCampaignCard';
+import {BotAvatar} from './RoomSeats';
 import {WaitingTables} from './WaitingTables';
 import { api, ApiError } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -117,7 +118,9 @@ export function NumberDuelActivity({activity, roomCode, exitHandler, onMinimize,
   const clockOffset = useRef(0);
   const mutation = useRef(false);
   const reads = useRef(0);
-  const match = lobby?.match ?? null;
+  const raw = lobby?.match ?? null;
+  const bot = raw?.practice_reason === 'bot';
+  const match = bot && raw.opponent ? {...raw, opponent:{...raw.opponent, name:t('game.bot')}} : raw;
   const quickVoice = useGameQuickVoice(activity.key, roomCode && match ? match.code : undefined, match?.quick_voice);
 
   function failure(cause: unknown) {
@@ -248,12 +251,12 @@ export function NumberDuelActivity({activity, roomCode, exitHandler, onMinimize,
   const yourSummary = secretStage ? t(match?.own_secret ? 'duel.secretLocked' : 'duel.thinking')
     : match?.status === 'playing' ? t(myGuess ? 'duel.submitted' : 'duel.thinking')
     : match?.own_tier ? t('duel.stake', {points:match.own_tier}) : t('duel.you');
-  const peerSummary = secretStage ? t(match?.opponent_locked ? 'duel.secretLocked' : 'duel.thinking')
+  const peerSummary = bot && done ? t('game.botPractice') : secretStage ? t(match?.opponent_locked ? 'duel.secretLocked' : 'duel.thinking')
     : match?.status === 'playing' ? t(opponentSubmitted ? 'duel.submitted' : 'duel.thinking')
     : match?.opponent_tier ? t('duel.stake', {points:match.opponent_tier}) : t('duel.tierPending');
 
   const myTurn = live && (secretStage ? !match?.own_secret : match?.status === 'playing' ? !myGuess : !match?.own_tier);
-  const peerTurn = live && (secretStage ? !match?.opponent_locked : match?.status === 'playing' ? !opponentSubmitted : !match?.opponent_tier);
+  const peerTurn = !bot && live && (secretStage ? !match?.opponent_locked : match?.status === 'playing' ? !opponentSubmitted : !match?.opponent_tier);
   const tools = <div className="duel-topline">
       {!roomCode && <time>{lobby?.ends_at ? `${date(activity.starts_at)} — ${date(lobby.ends_at)}` : t('duel.week')}</time>}
       <nav aria-label={t('duel.sections')}>
@@ -302,12 +305,12 @@ export function NumberDuelActivity({activity, roomCode, exitHandler, onMinimize,
         <div className="duel-versus">
           <header className="duel-match-heading">
             <h2>{stageTitle}</h2>
-            {done && <strong className={`duel-result-points${match.points < 0 ? ' is-loss' : ''}`}>{signedGrowthPoints(match.points)}</strong>}
+            {done && !bot && <strong className={`duel-result-points${match.points < 0 ? ' is-loss' : ''}`}>{signedGrowthPoints(match.points)}</strong>}
             {done && match.reason === 'forfeit' && match.outcome !== 'draw' && <small>{t('game.finishedByForfeit')}</small>}
           </header>
           <div className={`duel-seat game-seat is-peer${peerTurn ? ' is-turn' : ''}`}>
             <GameQuickVoiceCaption message={quickVoice.messageFor(match.opponent?.user_id)} />
-            <UserAvatar className="duel-player-avatar" name={match.opponent?.name ?? '?'} uri={match.opponent?.avatar_uri} cacheKey={match.opponent?.avatar_cache_key} />
+            {bot ? <BotAvatar className="duel-player-avatar" /> : <UserAvatar className="duel-player-avatar" name={match.opponent?.name ?? '?'} uri={match.opponent?.avatar_uri} cacheKey={match.opponent?.avatar_cache_key} />}
             <div><strong>{match.opponent?.name ?? t('duel.waitingPeer')}</strong><small>{!match.opponent_offline && match.opponent?.other_space && `${t('game.otherSpace')} · `}{match.opponent_offline ? [t('presence.offline'),match.opponent_trustee && t('landlord.trustee')].filter(Boolean).join(' · ') : peerSummary}</small></div>
             <GameSeatClock seconds={peerTurn ? seconds : null} />
           </div>
@@ -315,8 +318,13 @@ export function NumberDuelActivity({activity, roomCode, exitHandler, onMinimize,
       </div>
       <div className={`duel-match-grid${match.status === 'playing' || (done && match.guesses.length) ? ' has-rounds' : ''}`}>
         {match.status === 'waiting' ? <section className="duel-waiting">
-          <p>{t('duel.inviteHint')}</p>
-          <button className="duel-invite-friends" type="button" onClick={() => void openShare()}>{t('duel.invite')}</button>
+          <div className="duel-seat-options">
+            <button className="duel-invite-friends" type="button" onClick={() => void openShare()}>{t('duel.invite')}</button>
+            <button className="duel-add-bot" type="button" disabled={busy} onClick={() => void act('add_bot')}>
+              <span className="material-symbols-outlined" aria-hidden="true">smart_toy</span>{t('game.addBot')}
+            </button>
+          </div>
+          <p>{t('game.botPractice')}</p>
         </section> : match.status === 'choosing' ? <section className="duel-tier-agreement">
           <div className="duel-tiers">
             {[10, 20, 50].map((value, index) => <button key={value} type="button" aria-pressed={stake === value}
@@ -369,7 +377,7 @@ export function NumberDuelActivity({activity, roomCode, exitHandler, onMinimize,
     <BottomSheet open={sheet === "history"} className="game-table-panel" onClose={() => setSheet(null)} title={t('duel.history')}>
       <div className="duel-panel">
         {error ? <p className="duel-error" role="alert">{error}</p> : null}
-        {sheet === "history" ? lobby?.history.length ? <div className="duel-records">{lobby.history.map((row) => <button key={row.id} type="button" onClick={() => showMatch(row.code)}><span>{row.opponent || t("duel.waitingPeer")}<small>{row.other_space && `${t('game.otherSpace')} · `}{date(row.finished_at)}</small></span><b>{t(row.reason === "normal" || (row.reason === "forfeit" && row.outcome !== "draw") ? `duel.outcome.${row.outcome}` : "duel.cancelled")}</b><span className="material-symbols-outlined" aria-hidden="true">chevron_right</span></button>)}</div> : <p className="duel-empty">{t("duel.noHistory")}</p> : null}
+        {sheet === "history" ? lobby?.history.length ? <div className="duel-records">{lobby.history.map((row) => <button key={row.id} type="button" onClick={() => showMatch(row.code)}><span>{row.bot ? t('game.bot') : row.opponent || t("duel.waitingPeer")}<small>{row.other_space && `${t('game.otherSpace')} · `}{date(row.finished_at)}</small></span><b>{t(row.reason === "normal" || (row.reason === "forfeit" && row.outcome !== "draw") ? `duel.outcome.${row.outcome}` : "duel.cancelled")}</b><span className="material-symbols-outlined" aria-hidden="true">chevron_right</span></button>)}</div> : <p className="duel-empty">{t("duel.noHistory")}</p> : null}
       </div>
     </BottomSheet>
     <SettingsDialog open={sheet === "rules"} onClose={() => setSheet(null)} title={t("duel.rules")}><DuelRuleGuide /></SettingsDialog>

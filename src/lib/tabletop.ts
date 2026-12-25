@@ -103,6 +103,7 @@ export interface MahjongBoard extends Board {
 }
 
 export interface FourPlayerTable {
+  practice?: boolean;
   quick_voice?: RoomVoiceSnapshot;
   code: string;
   status: 'waiting' | 'playing' | 'finished' | 'abandoned';

@@ -19,7 +19,7 @@ export interface DuelLobby {
   active: boolean; eligible: boolean; ends_at: number | null; server_time: number;
   daily: { matches: number; points: number; match_limit: number };
   tiers: number[]; max_rounds: number; round_seconds: number; match: DuelMatch | null;
-  history: { id: string; code: string; opponent: string; other_space?: boolean; outcome: string; reason: string; finished_at: number }[];
+  history: { id: string; code: string; opponent: string; bot?: boolean; other_space?: boolean; outcome: string; reason: string; finished_at: number }[];
   leaders: { user_id: number; name: string; points: number }[];
 }
 export interface DuelInvitation { code: string; stake: number; name: string; other_space?: boolean }

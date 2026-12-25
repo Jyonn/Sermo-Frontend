@@ -7,7 +7,7 @@ import {GameTableArt} from './GameTableArt';
 import './GameSeatReactions.css';
 
 type Interaction = ReturnType<typeof useGameQuickVoice>;
-type Player = {user_id: number; name: string};
+type Player = {user_id: number; name: string; bot?: boolean};
 
 export function GameSeatReaction({player, children, self, side, interaction}: {
   player: Player; children: ReactNode; self: boolean; side?: 'right' | 'north'; interaction: Interaction;
@@ -54,16 +54,17 @@ export function GameSeatReaction({player, children, self, side, interaction}: {
   const controls = useContext(SeatContext);
   const seat = controls?.table.seats.find(item => item.member.user_id === player.user_id);
   if (controls && seat) {
-    const label = t('game.swapWith',{name:player.name});
+    const label = player.bot ? t('game.removeBot',{count:seat.position+1}) : t('game.swapWith',{name:player.name});
     return <span className="game-reaction-anchor" data-game-player={player.user_id}>
       {self ? children : <button type="button" className="game-reaction-trigger" title={label} aria-label={label}
         disabled={controls.busy || Boolean(controls.table.swap) || seat.offline}
-        onClick={() => controls.send({action:'seat',value:seat.position})}>{children}</button>}
+        aria-expanded={player.bot ? controls.selected === seat.position : undefined}
+        onClick={event => player.bot ? controls.choose(seat.position, event.currentTarget) : controls.send({action:'seat',value:seat.position})}>{children}</button>}
       <small className="room-seat-no">{seat.position+1}</small>
     </span>;
   }
   return <span ref={anchor} className="game-reaction-anchor" data-game-player={player.user_id} data-side={side}>
-    {self || !interaction.enabled ? children : <>
+    {self || player.bot || !interaction.enabled ? children : <>
       <button ref={trigger} type="button" className="game-reaction-trigger"
         aria-label={t('game.reaction.to', {name:player.name})} aria-expanded={open} aria-controls={open ? id : undefined}
         onClick={() => {setError(false); setOpen(value => !value);}}>{children}
