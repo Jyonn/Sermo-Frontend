@@ -1,10 +1,11 @@
-import type { ChatDTO } from "../types";
+import type { ChatDTO, FriendActivities } from "../types";
 
 interface RecordTable {
   schemas: string[][];
   rows: Array<[number, unknown[]]>;
 }
 export interface CompactChatList {
+  self_activities?: FriendActivities;
   format: "compact-v1";
   users: RecordTable;
   chats: RecordTable;

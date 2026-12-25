@@ -2,6 +2,7 @@ import {activityAsset} from "./activityAsset.ts";
 import type {SupportedLanguage} from "./i18n";
 
 const track = activityAsset("/activity/year-end-letter/letter-2026-v5.mp3");
+export const letterTrackUrl = track;
 export const letterSongId = "letter-2026-v5";
 
 export function letterCover(language: SupportedLanguage, size: 160 | 720 = 160) {

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {friendSongInfo, sharedSong, ListeningLibrary, type FriendSong} from '../src/lib/friendSong.ts';
 import type {SongMetadata} from '../src/lib/pockloSong.ts';
+import {letterSongId, letterTrackUrl} from '../src/lib/letterSoundtrack.ts';
 
 const song = {title:'Fixture', artists:['A']};
 const token = '01234567-0123-0123-0123-012345678901';
@@ -30,6 +31,13 @@ test('presence identifies a track, never an audio URL or arbitrary external page
   }
 });
 
+test('only the known public recording can supply a direct player URL', () => {
+  const own = {...song, provider: 'frienden_music' as const, song_id: letterSongId, url: letterTrackUrl, audio_url: letterTrackUrl};
+  assert.equal(friendSongInfo(own).audio_url, letterTrackUrl);
+  assert.throws(() => friendSongInfo({...own, audio_url: letterTrackUrl+'?private'}));
+  assert.equal(friendSongInfo({...song, provider:'netease_music', url:info.canonical_url, audio_url:'private'}).audio_url, '');
+});
+
 test('library shares use the actual file ID and do not retain signed URLs', () => {
   const ready = sharedSong(share,metadata);
   assert.equal(ready.song_id,file);
@@ -40,6 +48,8 @@ test('library shares use the actual file ID and do not retain signed URLs', () =
   assert.equal(library.find(share)?.cover_url,undefined);
   assert.equal(library.find(share)?.audio_url,'');
   assert.equal(library.find(info)?.song_id,file);
+  assert.equal(library.find({...info,title:' Fixture ',artists:['ａ']})?.song_id,file);
+  assert.equal(library.find({...info,title:'Fixture (Live)' }), undefined);
   assert.equal(library.find({...info,artists:['B']}),undefined);
   library.remember({...ready,canonical_url:'https://pocklo.jyonn.space/share/'+file});
   assert.equal(library.find(info),undefined);

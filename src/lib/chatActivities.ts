@@ -4,7 +4,7 @@ import type {ChatDTO, FriendActivities} from '../types';
 const empty: FriendActivities = {};
 const listeners = new Set<() => void>();
 let scope = '';
-let snapshot = new Map<number, FriendActivities>();
+let snapshot = new Map<number | 'self', FriendActivities>();
 let issued = 0;
 let applied = 0;
 let expiry: number | undefined;
@@ -14,17 +14,18 @@ export function subscribeChatActivities(listener: () => void) {
   return () => { listeners.delete(listener); };
 }
 
-export function chatActivities(account: string | null, peer: number) {
+export function chatActivities(account: string | null, peer: number | 'self') {
   return account === scope ? snapshot.get(peer) : undefined;
 }
 
 export function beginChatActivities(spaceId: number, userId: number) {
   const account = `${spaceId}:${userId}`;
   const sequence = ++issued;
-  return (rows: ChatDTO[]) => {
+  return (rows: ChatDTO[], own?: FriendActivities) => {
     if (sequence <= applied) return;
     applied = sequence;
-    const next = new Map<number, FriendActivities>();
+    const next = new Map<number | 'self', FriendActivities>();
+    if (own) next.set('self', own);
     for (const row of rows) {
       if (row.group || (row.purpose && row.purpose !== 'normal')) continue;
       const peer = row.members.find(member => member.user_id !== userId)?.user_id;

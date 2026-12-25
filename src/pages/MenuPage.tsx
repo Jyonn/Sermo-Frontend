@@ -100,6 +100,7 @@ import {SquareEntryDialog} from '../components/SquareEntryDialog';
 import {useSquareEntry} from '../lib/useSquareEntry';
 import {useInterfacePreferences} from '../lib/interfacePreferences';
 import {useOfflineDisplaySetting} from '../lib/useOfflineDisplaySetting';
+import {ActivityVisibilitySettings} from '../components/ActivityVisibilitySettings';
 import { DEFAULT_GLASS_TRANSPARENCY, useGlassTransparency } from '../lib/glassBubbleTransparency';
 import { buildTabCacheScope, readTabCache, writeTabCache } from "../lib/tabCache";
 import { isStandalonePwa } from "../lib/pwaInstall";
@@ -3107,6 +3108,7 @@ export default function MenuPage() {
               onOpen={offlineDisplay.onOpen}
               onChange={offlineDisplay.onChange}
             />
+            <ActivityVisibilitySettings/>
           </SettingGroup>
         </div>
       </SideDrawer>

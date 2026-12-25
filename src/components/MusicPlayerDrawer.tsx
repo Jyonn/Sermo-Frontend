@@ -92,6 +92,11 @@ export function MusicPlayerDrawer({audio, music, open, historyKey, onClose, onRo
       </div>
       {preparing || onLocalFile ? <div className="music-player-prepare">
         {preparing ? <span role="status">{t('media.buffering')}</span> : <>
+          {together && music.canonical_url && <a className="music-player-source music-share-page"
+            href={music.canonical_url} target="_blank" rel="noopener noreferrer">
+            <img src={brand.logo} alt=""/>{brand.name} · {t('content.openOriginal')}
+            <span className="material-symbols-outlined" aria-hidden="true">north_east</span>
+          </a>}
           <span role="status">{t(unavailable ? 'music.audioUnavailable' : 'music.localHint')}</span>
           <input type="file" hidden accept="audio/*" ref={localFile} onChange={event => {
             const file = event.currentTarget.files?.[0];

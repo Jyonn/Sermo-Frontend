@@ -1,8 +1,10 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import chronelleIcon from "../assets/chronelle-icon.png";
 import { ApiError } from "../lib/api";
 import { useNavigate } from "react-router-dom";
-import { SettingSwitch } from "./SettingRow";
+import { ActivityVisibilitySettings } from "./ActivityVisibilitySettings";
+import { chatActivities, subscribeChatActivities } from "../lib/chatActivities";
+import { useNowPlaying } from "../lib/musicPlayer";
 import { useInterfacePreferences, type OfflineDisplay, type PresenceMode } from "../lib/interfacePreferences";
 import { useOfflineDisplaySetting } from "../lib/useOfflineDisplaySetting";
 import { getActiveLocale, useI18n } from "../lib/language";
@@ -37,8 +39,10 @@ function InvisiblePresenceCountdown() {
 }
 
 export function ChatPresencePicker({ health }: { health: "healthy" | "warning" | "offline" }) {
-  const { t } = useI18n();
-  const { preferences, invisible, automaticBusyUntil, loaded, refresh, save, chronelleBound } = useInterfacePreferences();
+  const { t, language } = useI18n();
+  const { scope, preferences, invisible, automaticBusyUntil, loaded, refresh, save, chronelleBound } = useInterfacePreferences();
+  const own = useSyncExternalStore(subscribeChatActivities, () => chatActivities(scope, 'self'));
+  const local = useNowPlaying();
   const navigate = useNavigate();
   const offlineDisplay = useOfflineDisplaySetting();
   const [open, setOpen] = useState(false);
@@ -68,17 +72,25 @@ export function ChatPresencePicker({ health }: { health: "healthy" | "warning" |
     return () => window.clearTimeout(timer);
   }, [nextBoundary, refresh]);
 
-  async function toggle(key: "show_music_status" | "show_game_status", checked: boolean) {
-    setSaving(true);
-    setError(null);
-    try {
-      await save({ [key]: checked });
-    } catch {
-      setError("save");
-    } finally {
-      setSaving(false);
-    }
-  }
+  const visible = loaded && mode !== 'invisible';
+  const game = visible && preferences.show_game_status !== false ? own?.game : undefined;
+  const track = visible && preferences.show_music_status !== false ? (local === undefined ? own?.music : local) : null;
+  const gameName = game && (language.startsWith('zh') ? game.title : game.title_en || game.title);
+  const song = track?.provider === 'frienden_music' ? t('letter.songTitle') : track?.title;
+  const artists = track?.artists.join(' / ');
+  const activity = [
+    ...(gameName ? [{icon: 'sports_esports', main: t('presence.gaming'), extra: gameName}] : []),
+    ...(song ? [{icon: 'headphones', main: song, extra: artists}] : []),
+  ];
+  const active = usePageActive();
+  const [second, setSecond] = useState(false);
+  useEffect(() => {
+    setSecond(false);
+    if (!active || activity.length < 2) return;
+    const timer = window.setInterval(() => setSecond(value => !value), 4500);
+    return () => window.clearInterval(timer);
+  }, [active, activity.length, gameName, song]);
+  const details = activity.map(item => [item.main, item.extra].filter(Boolean).join(' - ')).join(' · ');
 
   async function choose(next: PresenceMode | OfflineDisplay) {
     setSaving(true);
@@ -131,13 +143,23 @@ export function ChatPresencePicker({ health }: { health: "healthy" | "warning" |
     : quotaExhausted ? t("presence.invisibleLimit")
     : remaining === undefined ? undefined : t("presence.invisibleRemaining", { count: remaining });
   return <>
-    <button type="button" className="chat-presence-trigger" ref={anchor} disabled={!loaded}
-      aria-label={`${t("presence.settings")}, ${controlLabel}`} title={connectionLabel}
+    <button type="button" className={`chat-presence-trigger${details ? ' has-activity' : ''}`} ref={anchor} disabled={!loaded}
+      aria-label={[`${t("presence.settings")}, ${controlLabel}`, details].filter(Boolean).join(', ')} title={connectionLabel || details || undefined}
       aria-haspopup="dialog" aria-controls={open ? panelId : undefined} aria-expanded={open}
       onClick={() => { setError(null); setNow(Date.now() / 1000); setOpen(value => !value); }}>
-      {currentLabel}{marker(displayMode)}
-      {mode === "auto" && marker("auto")}
-      {mode === "invisible" && <InvisiblePresenceCountdown />}
+      <span className="chat-presence-primary">
+        {currentLabel}{marker(displayMode)}
+        {mode === "auto" && marker("auto")}
+        {mode === "invisible" && <InvisiblePresenceCountdown />}
+      </span>
+      {details && <span className="chat-presence-activity" aria-hidden="true">
+        {activity.map((item, index) => <span key={item.icon}
+          className={index === (second && activity.length > 1 ? 1 : 0) ? 'is-current' : ''}>
+          <span className="material-symbols-outlined">{item.icon}</span>
+          <bdi>{item.main}</bdi>
+          {item.extra && <><span>-</span><bdi>{item.extra}</bdi></>}
+        </span>)}
+      </span>}
     </button>
     <ComposerActionsPopover open={open} anchor={anchor} label={t("presence.settings")} id={panelId}
       className="chat-presence-popover" onClose={() => setOpen(false)} centered fitViewport preferBelow>
@@ -155,15 +177,7 @@ export function ChatPresencePicker({ health }: { health: "healthy" | "warning" |
         </button>)}
       </div>
       <div className="chat-presence-sharing">
-        {(["show_game_status", "show_music_status"] as const).map(key => {
-          const label = t(key === "show_game_status" ? "presence.showGame" : "presence.showMusic");
-          return <div key={key}>
-            <span className="material-symbols-outlined" aria-hidden="true">{key === "show_game_status" ? "sports_esports" : "headphones"}</span>
-            <span>{label}</span>
-            <SettingSwitch checked={preferences[key] !== false} label={label} disabled={saving}
-              onChange={next => void toggle(key, next)} />
-          </div>;
-        })}
+        <ActivityVisibilitySettings compact disabled={saving}/>
       </div>
       <div className="chat-presence-offline" role="group"
         aria-labelledby={`${panelId}-offline`} aria-busy={saving}>

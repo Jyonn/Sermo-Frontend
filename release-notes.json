@@ -1,19 +1,21 @@
 {
-  "id": "2026.12.25.1",
+  "id": "2026.12.25.2",
   "publishedAt": "2026-12-25",
   "locales": {
     "zh-CN": {
-      "title": "看看好友在听什么、玩什么",
+      "title": "聊天顶部也能看到自己的动态",
       "items": [
-        "聊天列表里点好友昵称旁的图标，就能查看歌曲封面、歌名和歌手，一起听歌或进入游戏大厅。",
-        "麻将房主开局前可切换经典和红中模式，保留大家的准备状态。玩法里新增红中补牌和抓鸟示例。"
+        "进房间就会显示游戏中。听歌和游戏同时进行时，聊天顶部会轮流显示两条状态。在隐私设置和聊天顶部都能单独关闭。",
+        "修复部分网易云歌曲只显示平台图标的问题。好友播放友间年末来信的主题曲时，可以点开音乐状态直接一起听。",
+        "一起听会优先匹配本机和小兜曲库，找不到同一版本时也可直接打开好友分享的歌曲页面。"
       ]
     },
     "en": {
-      "title": "See what friends are listening to and playing",
+      "title": "See your own activity in Chats",
       "items": [
-        "Tap the icons beside a friend's name in Chats to see the cover, song and artist, listen together or open the game lobby.",
-        "Mahjong hosts can switch between Classic and Red Dragon before play without resetting ready players. See the guide for wild tiles and bird scoring."
+        "Your status now includes waiting rooms. When you’re playing and listening, Chats alternates between them. Turn either off in Privacy or the status menu.",
+        "Fixed missing covers for some NetEase songs. Tap a friend’s music status to play the Frienden year-end recording together.",
+        "Listen Together checks local and Pocklo tracks first. If no version matches, you can open the song page your friend shared."
       ]
     }
   }

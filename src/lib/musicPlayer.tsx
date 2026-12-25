@@ -36,6 +36,9 @@ type Player = {
 };
 
 const Context = createContext<Player | null>(null);
+// Keep the header independent of player progress updates.
+const NowPlayingContext = createContext<MusicProviderDataDTO | null | undefined>(undefined);
+export const useNowPlaying = () => useContext(NowPlayingContext);
 // Keep presence badges independent of the audio element's timeupdate renders.
 const ListenContext = createContext<((song: FriendSong) => void) | null>(null);
 export function useListenTogether() {
@@ -83,7 +86,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   useEffect(() => () => {
     if (soundtrackUrl?.startsWith("blob:")) URL.revokeObjectURL(soundtrackUrl);
   }, [soundtrackUrl]);
-  useListeningPresence(playing && !soundtrackUrl && owner.current === scope ? music : null);
+  useListeningPresence(playing && owner.current === scope ? music : null);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [unavailable, setUnavailable] = useState(false);
@@ -267,11 +270,17 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     }
   }, [music, playing, unavailable, library, scope]);
 
+  const soundtrackPlayer = useRef(playSoundtrack);
+  soundtrackPlayer.current = playSoundtrack;
   const listen = useMemo(() => (song: FriendSong) => {
     try {
       const info = friendSongInfo(song);
       const active = owner.current === scope ? currentMusic.current : null;
-      if (active && (active.canonical_url === info.canonical_url ||
+      if (info.provider === 'frienden_music') {
+        soundtrackPlayer.current(info.audio_url);
+        setRequest(null);
+        setTogether(true);
+      } else if (active && (active.canonical_url === info.canonical_url ||
           (info.provider !== 'pocklo_music' && sameMusic(active, info))) && !audio.current?.paused) {
         setTogether(true);
         setRequest(null);
@@ -313,7 +322,9 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
   const brand = music ? musicBrand(music.provider) : null;
 
   return <Context.Provider value={{ audioRef: audio, music, playing, time, duration, unavailable, songError, loading:playbackWait.visible&&playbackWait.phase!=='error', play, playSoundtrack, toggle, seek, close, repeatOne, toggleRepeat, openPlayer: () => setDrawerOpen(true) }}>
-    <ListenContext.Provider value={listen}>{children}</ListenContext.Provider>
+    <NowPlayingContext.Provider value={owner.current === scope && music ? (playing ? music : null) : undefined}>
+      <ListenContext.Provider value={listen}>{children}</ListenContext.Provider>
+    </NowPlayingContext.Provider>
     <audio ref={audio} loop={repeatOne && !!soundtrackUrl} src={music?.provider==='pocklo_music'?undefined:music?.audio_url || undefined} crossOrigin={music?.provider==='pocklo_music'?'anonymous':undefined} preload={music?.provider==='pocklo_music'?'metadata':'none'}
       onPlay={event => {claimMediaPlayback(event.currentTarget);setUnavailable(false)}} onPlaying={() => { setPlaying(true); playbackWait.ready(); }}
       onPause={event => { credit.current?.collect(event.currentTarget);setPlaying(false); playbackWait.stop(); }} onWaiting={playbackWait.waiting} onStalled={playbackWait.waiting}

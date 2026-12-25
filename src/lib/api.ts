@@ -1027,9 +1027,15 @@ export const api = {
   getChats(signal?: AbortSignal, purpose: "normal" | "submission" = "normal", role?: "author" | "reviewer") {
     const viewer = authConfig.getSession();
     const publish = viewer && purpose === "normal" ? beginChatActivities(viewer.user.space_id, viewer.user.user_id) : null;
-    return request<ChatDTO[] | CompactChatList>("/chats/", { auth: true, cache: "no-store", query: { format: "compact-v1", ...(purpose === "submission" ? { purpose, ...(role ? { role } : {}) } : {}) }, signal }).then(decodeChatList).then(rows => {
+    return request<ChatDTO[] | CompactChatList>("/chats/", {
+      auth: true, cache: "no-store", signal,
+      query: { format: "compact-v1", ...(purpose === "submission" ? { purpose, ...(role ? { role } : {}) } : { self_activities: 1 }) },
+    }).then(payload => {
+      const rows = decodeChatList(payload);
       const active = authConfig.getSession();
-      if (!signal?.aborted && viewer && active && sameSessionAccount(viewer, active)) publish?.(rows);
+      if (!signal?.aborted && viewer && active && sameSessionAccount(viewer, active)) {
+        publish?.(rows, Array.isArray(payload) ? undefined : payload.self_activities);
+      }
       return rememberAvatarFrames(rows);
     });
   },

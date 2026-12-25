@@ -1,10 +1,11 @@
 import type {FriendActivities, MusicProviderDataDTO} from '../types';
 import {isPockloSong, SongError, songPresentation, type SongMetadata} from './pockloSong.ts';
 import {pockloShareToken} from './pockloShare.ts';
+import {letterSongId, letterTrackUrl} from './letterSoundtrack.ts';
 
 export type FriendSong = NonNullable<FriendActivities['music']>;
 
-// Presence contains a public page identifier, never an audio source.
+// External activity identifies a page, never a transferable player session.
 const identifiers = {
   netease_music: /^https:\/\/music\.163\.com\/#\/song\?id=(\d+)$/,
   qq_music: /^https:\/\/y\.qq\.com\/n\/ryqq\/songDetail\/([\w-]+)$/,
@@ -14,7 +15,11 @@ const identifiers = {
   apple_music: /^https:\/\/music\.apple\.com\/[a-z]{2}\/song\/(\d+)$/,
 };
 
-export function friendSongInfo({provider, url, title, artists, cover_url}: FriendSong): MusicProviderDataDTO {
+export function friendSongInfo({provider, url, title, artists, cover_url, song_id, audio_url}: FriendSong): MusicProviderDataDTO {
+  if (provider === 'frienden_music') {
+    if (song_id !== letterSongId || url !== letterTrackUrl || audio_url !== letterTrackUrl) throw new SongError(503);
+    return {provider, song_id, title, artists, canonical_url: url, audio_url};
+  }
   const id = provider === 'pocklo_music' ? pockloShareToken(url) : identifiers[provider]?.exec(url)?.[1];
   if (!id) throw new SongError(503);
   return {provider, song_id: id, title, artists, ...(cover_url ? {cover_url} : {}), canonical_url: url, audio_url: ''};
@@ -26,6 +31,9 @@ export function sharedSong(info: MusicProviderDataDTO, song: SongMetadata): Musi
   if (!song.available) throw new SongError(410);
   return {...reference, ...songPresentation(song)};
 }
+
+const normal = (value: string) => value.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
+const credits = (artists: string[]) => JSON.stringify(artists.map(normal).sort());
 
 // Only remember files selected on this device and songs already played from
 // the connected file library. Reopen shares through SongSession for fresh access.
@@ -46,9 +54,10 @@ export class ListeningLibrary {
   find(info: MusicProviderDataDTO) {
     const exact = this.tracks.get(info.canonical_url);
     if (exact || info.provider === 'pocklo_music' || !info.artists.length) return exact;
+    const title = normal(info.title);
+    const artists = credits(info.artists);
     const matches = [...this.tracks.values()].filter(track =>
-      track.title === info.title && track.artists.length === info.artists.length
-      && track.artists.every((name, i) => name === info.artists[i]));
+      normal(track.title) === title && credits(track.artists) === artists);
     return matches.length === 1 ? matches[0] : undefined;
   }
 

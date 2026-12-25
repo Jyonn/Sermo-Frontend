@@ -48,6 +48,16 @@ test('a profile and responsive headers share one poll, released with the final v
   cleanups[2]();
 });
 
+test('padded artwork paths survive and credentials are omitted', async () => {
+  const {hooks, reports} = setup();
+  const cover = 'https://p1.music.126.net/token==/cover.jpg';
+  hooks.useListeningPresence({provider:'netease_music', title:'Fixture', artists:['A'], song_id:42,
+    cover_url: cover + '?param=100y100&token=secret', audio_url: 'blob:private'});
+  await flush();
+  assert.equal(reports[0][2].cover_url, cover);
+  assert.equal('audio_url' in reports[0][2], false);
+});
+
 test('listening shares metadata only while enabled, and sends a matching stop', async () => {
   const {hooks, account, reports, cleanups} = setup();
   const song = {provider:'qq_music', title:'Fixture', artists:['Artist'], song_id:'abcd', audio_url:'private', lyrics:{}, cover_url:'private'};

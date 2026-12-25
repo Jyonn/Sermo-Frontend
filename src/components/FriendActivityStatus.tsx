@@ -5,6 +5,7 @@ import {useInterfacePreferences} from '../lib/interfacePreferences';
 import {isPockloSong, type SongReference} from '../lib/pockloSong';
 import {useSongResource} from '../lib/pockloSongResource';
 import type {FriendSong} from '../lib/friendSong';
+import {letterCover} from '../lib/letterSoundtrack';
 import {useActivityOverlay} from '../lib/activityOverlay';
 import {useFriendActivities} from '../lib/friendActivities';
 import {useI18n} from '../lib/language';
@@ -34,7 +35,8 @@ function StatusItems({activities: {game, music}, compact}: {activities: FriendAc
     {game && <ActivityItem key={game.key} compact={compact} kind="game"
       title={language.startsWith('zh') ? game.title : game.title_en || game.title}
       detail={t('presence.gaming')} onOpen={() => openActivity(game.key)} />}
-    {music && <ActivityItem key={music.url} compact={compact} kind="music" music={music} title={music.title}
+    {music && <ActivityItem key={music.url} compact={compact} kind="music" music={music}
+      title={music.provider === 'frienden_music' ? t('letter.songTitle') : music.title}
       detail={music.artists.join(' / ') || musicBrand(music.provider).name} onOpen={() => listen(music)} />}
   </span>;
 }
@@ -53,6 +55,8 @@ function SharedArtwork({music, song}: {music: FriendSong; song: SongReference}) 
 }
 
 function TrackArt({music}: {music: FriendSong}) {
+  const {language} = useI18n();
+  if (music.provider === 'frienden_music') return <Artwork music={music} src={letterCover(language)}/>;
   const song = {...music, canonical_url: music.url, schema: 'pocklo.song.v1', audio_url: ''};
   return isPockloSong(song) ? <SharedArtwork music={music} song={song}/> : <Artwork music={music} src={music.cover_url}/>;
 }
