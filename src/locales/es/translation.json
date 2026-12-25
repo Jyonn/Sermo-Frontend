@@ -1,4 +1,5 @@
 {
+  "holdem.showHand": "Mostrar jugada",
   "game.moveSeat": "Moverme",
   "game.unranked": "Sin puntos",
   "game.bot": "Bot",

@@ -1,4 +1,5 @@
 {
+  "holdem.showHand": "显示牌型",
   "game.moveSeat": "换座",
   "game.unranked": "不计分",
   "game.bot": "机器人",

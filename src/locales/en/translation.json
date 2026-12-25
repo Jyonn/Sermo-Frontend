@@ -1,4 +1,5 @@
 {
+  "holdem.showHand": "Show hand rank",
   "game.moveSeat": "Move",
   "game.unranked": "Unranked",
   "game.bot": "Bot",

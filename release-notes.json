@@ -1,19 +1,17 @@
 {
-  "id": "2026.12.25.5",
+  "id": "2026.12.25.6",
   "publishedAt": "2026-12-25",
   "locales": {
     "zh-CN": {
-      "title": "人没到齐，也能开局",
+      "title": "德州扑克 · 我的最大牌型",
       "items": [
-        "点开牌桌空位，可以换座或加入机器人。数字交锋也支持和机器人练习。",
-        "有机器人的对局不计积分和胜率，不占每日计分次数。"
+        "点击底牌旁的「显示牌型」，随公共牌翻开查看自己的最佳组合。默认关闭，提示仅自己可见。"
       ]
     },
     "en": {
-      "title": "Play before everyone arrives",
+      "title": "Texas Hold’em · Your best hand",
       "items": [
-        "Tap an empty seat to move or add a bot. You can also practice Number Duel against a bot.",
-        "Bot games do not affect points, win rates or daily ranked game limits."
+        "Tap Show hand rank beside your cards to highlight your best hand as the board changes. This private hint is off by default."
       ]
     }
   }

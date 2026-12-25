@@ -1,4 +1,5 @@
 {
+  "holdem.showHand": "役を表示",
   "game.moveSeat": "移動",
   "game.unranked": "採点なし",
   "game.bot": "ボット",

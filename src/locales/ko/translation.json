@@ -1,4 +1,5 @@
 {
+  "holdem.showHand": "족보 보기",
   "game.moveSeat": "이동",
   "game.unranked": "점수 제외",
   "game.bot": "봇",

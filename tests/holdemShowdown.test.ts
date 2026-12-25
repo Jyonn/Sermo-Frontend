@@ -1,6 +1,22 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {orderedFive,showdownRows} from '../src/lib/holdemShowdown.ts';
+import {bestVisibleHand,orderedFive,showdownRows} from '../src/lib/holdemShowdown.ts';
+
+test('only evaluates dealt cards and updates a pair through the river', () => {
+  assert.equal(bestVisibleHand([], [0,4,8,12,16]),null);
+  assert.equal(bestVisibleHand([44,48],[])?.level,0);
+  const hole = [44,45];
+  assert.equal(bestVisibleHand(hole,[])?.level,1);
+  assert.equal(bestVisibleHand(hole,[46,20,5])?.level,3);
+  assert.equal(bestVisibleHand(hole,[46,20,5,21])?.level,6);
+  assert.deepEqual(bestVisibleHand(hole,[46,20,5,21,47]),{level:7,cards:[46,21,47,44,45]});
+});
+
+test('picks the highest straight, a board-only straight flush and the stronger of two trips', () => {
+  assert.deepEqual(bestVisibleHand([44,49],[0,4,8,13,30]),{level:4,cards:[0,4,8,13,49]});
+  assert.deepEqual(bestVisibleHand([1,2],[44,48,0,4,8]),{level:8,cards:[44,48,0,4,8]});
+  assert.deepEqual(bestVisibleHand([44,45],[4,5,6,46,20]),{level:6,cards:[5,6,46,44,45]});
+});
 
 const hand = (seat:number,level:number,five:number[]) => ({seat,level,five,cards:five.slice(0,2)});
 

@@ -1,8 +1,8 @@
-import {useState} from 'react';
+import {useMemo, useState} from 'react';
 import type {FourPlayerTable, GameMove, HoldemBoard, HoldemSettlement} from '../lib/tabletop';
 import {useI18n} from '../lib/language';
 import {PlayingCard} from './PlayingCards';
-import {showdownRows} from '../lib/holdemShowdown';
+import {bestVisibleHand, showdownRows} from '../lib/holdemShowdown';
 import {SettingsDialog} from './SettingsDialog';
 import './HoldemTable.css';
 
@@ -16,7 +16,33 @@ function BestFive({row}: {row:HoldemSettlement['showdown'][number]}) {
     <span key={card} data-hole={row.cards.includes(card) || undefined}><PlayingCard id={card} /></span>)}</span>;
 }
 
-export function HoldemCenter({board:b,table}: {board:HoldemBoard;table:FourPlayerTable}) {
+export function useHoldemHint(board:HoldemBoard|null,userId?:number,seat?:number) {
+  const key = userId == null ? null : `frienden.games.holdem.hint.${userId}`;
+  const [choice,setChoice] = useState<{key:string;enabled:boolean}>();
+  const enabled = useMemo(() => {
+    if (!key) return false;
+    if (choice?.key === key) return choice.enabled;
+    try { return localStorage.getItem(key) === 'on'; } catch { return false; }
+  },[key,choice]);
+  const toggle = () => {
+    if (!key) return;
+    setChoice({key,enabled:!enabled});
+    try { localStorage.setItem(key,enabled ? 'off' : 'on'); } catch { /* Play without storage. */ }
+  };
+  const best = useMemo(() => {
+    if (!enabled || board?.turn == null || seat == null || board.folded.includes(seat) || board.eliminated.includes(seat)) return null;
+    return bestVisibleHand(board.hand,board.community);
+  },[enabled,board,seat]);
+  return {enabled,toggle,best};
+}
+
+type Hint = ReturnType<typeof useHoldemHint>;
+
+function TableCard({id,best}: {id:number;best?:Hint['best']}) {
+  return <span className="holdem-face" data-best={best?.cards.includes(id)}><PlayingCard id={id} /></span>;
+}
+
+export function HoldemCenter({board:b,table,best}: {board:HoldemBoard;table:FourPlayerTable;best?:Hint['best']}) {
   const {t} = useI18n();
   const [history,setHistory] = useState<number|null>(null);
   const previous = history === b.previous?.hand_no;
@@ -39,7 +65,7 @@ export function HoldemCenter({board:b,table}: {board:HoldemBoard;table:FourPlaye
         <span className="holdem-total">{summary}</span>
         <span className="material-symbols-outlined" aria-label={t('holdem.history')}>history</span></span>
       <span className="holdem-board">{Array.from({length:5},(_,i) => b.community[i] == null
-        ? <i key={i}>♠</i> : <PlayingCard key={i} id={b.community[i]} />)}</span>
+        ? <i key={i}>♠</i> : <TableCard key={i} id={b.community[i]} best={best} />)}</span>
       {rows.length ? <span className="holdem-comparison" aria-live="polite">
         {rows.map(row => <span className="holdem-result" key={row.seat} data-win={row.wins.length > 0 || undefined}>
           <span className="holdem-result-label">
@@ -80,13 +106,21 @@ export function HoldemCenter({board:b,table}: {board:HoldemBoard;table:FourPlaye
   </>;
 }
 
-export function HoldemHand({board:b,seat,net}: {board:HoldemBoard;seat:number;net:number}) {
+export function HoldemHand({board:b,seat,net,hint}: {board:HoldemBoard;seat:number;net:number;hint:Hint}) {
   const {t} = useI18n();
   if (b.eliminated.includes(seat)) return <strong className="holdem-spectating">{t('holdem.spectate')}</strong>;
   return <div className="holdem-hand">
     <span>{t('holdem.stack')}<b>{b.chips[seat]}</b></span>
-    {b.hand.map(id => <PlayingCard key={id} id={id} />)}
+    {b.hand.map(id => <TableCard key={id} id={id} best={hint.best} />)}
     <span>{t(b.turn == null ? 'holdem.net' : 'holdem.bet')}<b>{b.turn == null ? (net > 0 ? '+' : '') + net : b.bets[seat]}</b></span>
+    <button type="button" className="holdem-hint" aria-pressed={hint.enabled} onClick={hint.toggle}
+      title={t('holdem.showHand')} aria-label={t('holdem.showHand')} aria-describedby="holdem-hint-value">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+        <path d="M8 19l-2 .5a2 2 0 0 1-2.4-1.6L1.5 6.6a2 2 0 0 1 1.6-2.3l8-1.6a2 2 0 0 1 2.4 1.6"/>
+        <rect x="9" y="6" width="12" height="16" rx="2"/><path d="m15 10 3 4-3 4-3-4Z" fill="currentColor" stroke="none"/>
+      </svg>
+      <span id="holdem-hint-value" aria-live="polite">{t(hint.best ? levels[hint.best.level] : 'holdem.showHand')}</span>
+    </button>
   </div>;
 }
 

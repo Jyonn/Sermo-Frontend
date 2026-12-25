@@ -66,13 +66,50 @@
   font-size: calc(var(--card-width) * .5); padding: 0;
 }
 .game-holdem :is(.holdem-board,.holdem-hand) .playing-card::after { display: none; }
-.holdem-hand { padding-top: 4px; }
-.holdem-hand > span:not(.playing-card) {
+.holdem-face { display: contents; }
+.holdem-face[data-best=true] .playing-card {
+  border-color: #84612a;
+  box-shadow: 0 0 0 2px var(--table-accent), 0 2px 10px #ffce7166;
+}
+.holdem-face[data-best=false] .playing-card { opacity: .72; }
+.holdem-hand { position: relative; padding-top: 4px; }
+.holdem-hand > span:not(.holdem-face) {
   width: 14cqw; text-align: center; color: var(--table-muted);
   font-size: clamp(.72rem,2cqh,.87rem);
 }
-.holdem-hand b { display: block; }
-.holdem-hand > span:not(.playing-card) b { color: var(--table-accent); font-size: 1.35em; }
+.holdem-hand b { display: block; color: var(--table-accent); font-size: 1.35em; }
+.holdem-hint {
+  position: absolute;
+  inset-inline-start: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: max-content;
+  max-width: 19cqw;
+  min-height: 38px;
+  padding: 4px clamp(6px,1.2cqw,14px);
+  border: 1px solid #f2edce59;
+  border-radius: 18px;
+  background: #071d1d80;
+  color: var(--table-ink);
+  font-size: clamp(12px,2cqh,14px);
+  font-weight: 600;
+  line-height: 1.15;
+  cursor: pointer;
+}
+.holdem-hint svg { flex: none; }
+.holdem-hint[aria-pressed=true] {
+  background: var(--table-accent);
+  color: #422d11;
+  border-color: #fff0c3;
+}
+.holdem-hint:active { transform: scale(.96); }
+@container club (width < 540px) {
+  .holdem-hint { padding-inline: 4px; max-width: 21cqw; }
+  .holdem-hint svg { display: none; }
+}
 .holdem-raise { display: flex; gap: 5px; width: min(54cqw,470px); align-items: center; }
 .holdem-raise input { min-width: 44px; flex: 1; accent-color: var(--table-accent); }
 .game-holdem .holdem-raise button:is(.landlord-primary,.landlord-secondary):not(.table-reset) { min-width: 32px; padding-inline: 9px; white-space: nowrap; }

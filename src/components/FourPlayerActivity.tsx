@@ -27,7 +27,7 @@ import {SettingsDialog} from './SettingsDialog';
 import {TableModePicker} from './TableModePicker';
 import {UserAvatar} from './UserAvatar';
 import {RelayHand, RelayTracks, RelayActions} from './RelayTable';
-import {HoldemCenter, HoldemActions, HoldemHand} from './HoldemTable';
+import {HoldemCenter, HoldemActions, HoldemHand, useHoldemHint} from './HoldemTable';
 import {HoldemRules, RelayRules} from './TableRuleGuides';
 import './FourPlayerActivity.css';
 
@@ -198,6 +198,7 @@ export function FourPlayerActivity({activity, game, exitHandler, onMinimize, hea
   const self = table?.seats.find(seat => seat.position === table.your_seat);
   const state = table?.status;
   const playing = state === 'playing';
+  const hint = useHoldemHint(playing ? poker : null,poker ? self?.member.user_id : undefined,table?.your_seat);
   const myTurn = Boolean(board && board.turn === table?.your_seat);
   const canAct = playing && !busy && !self?.trustee && seconds > 0;
   const cardGame = table?.mode === 'firefight' ? 'firefight' : 'classic';
@@ -316,14 +317,14 @@ export function FourPlayerActivity({activity, game, exitHandler, onMinimize, hea
               {cards && myClock && !cards.last.length && <LeadChoices game={cardGame} hand={cards.hand}
                 suggested={cards.suggested} selected={selectedCards} onSelect={setSelected} disabled={!canAct} />}
               {relay && <RelayTracks board={relay} table={table} selected={selected[0]} onCall={canAct ? send : undefined} onPlay={canAct && myTurn ? send : undefined} />}
-              {poker && <HoldemCenter board={poker} table={table} />}
+              {poker && <HoldemCenter board={poker} table={table} best={hint.best} />}
               {meld ? <MahjongCenter board={meld} table={table} face={focusFace} /> : cards && <ShuangkouCenter board={cards} table={table} />}
             </>}
         </div>
       </div>
       <div className="four-player-controls">
         {playing ? <>
-          {poker && <HoldemHand board={poker} seat={table.your_seat} net={self?.score ?? 0} />}
+          {poker && <HoldemHand board={poker} seat={table.your_seat} net={self?.score ?? 0} hint={hint} />}
           {relay && <RelayHand board={relay} selected={selected[0]} enabled={canAct && myTurn}
             onSelect={card => setSelected(selected[0] === card ? [] : [card])} />}
           {meld ? <div className="mahjong-hand" role="group" aria-label={t('landlord.yourHand')}>
