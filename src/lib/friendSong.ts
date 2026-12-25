@@ -5,6 +5,15 @@ import {letterSongId, letterTrackUrl} from './letterSoundtrack.ts';
 
 export type FriendSong = NonNullable<FriendActivities['music']>;
 
+export function libraryReference(music: FriendSong) {
+  if (music.provider !== 'pocklo_music' || !music.song_id) return null;
+  const ref: MusicProviderDataDTO = {
+    provider: music.provider, song_id: music.song_id, title: music.title, artists: music.artists,
+    canonical_url: music.url, schema: 'pocklo.song.v1', audio_url: '',
+  };
+  return isPockloSong(ref) ? ref : null;
+}
+
 // External activity identifies a page, never a transferable player session.
 const identifiers = {
   netease_music: /^https:\/\/music\.163\.com\/#\/song\?id=(\d+)$/,
@@ -15,14 +24,15 @@ const identifiers = {
   apple_music: /^https:\/\/music\.apple\.com\/[a-z]{2}\/song\/(\d+)$/,
 };
 
-export function friendSongInfo({provider, url, title, artists, cover_url, song_id, audio_url}: FriendSong): MusicProviderDataDTO {
+export function friendSongInfo({provider, url, share_url, title, artists, cover_url, song_id, audio_url}: FriendSong): MusicProviderDataDTO {
   if (provider === 'frienden_music') {
     if (song_id !== letterSongId || url !== letterTrackUrl || audio_url !== letterTrackUrl) throw new SongError(503);
     return {provider, song_id, title, artists, canonical_url: url, audio_url};
   }
   const id = provider === 'pocklo_music' ? pockloShareToken(url) : identifiers[provider]?.exec(url)?.[1];
   if (!id) throw new SongError(503);
-  return {provider, song_id: id, title, artists, ...(cover_url ? {cover_url} : {}), canonical_url: url, audio_url: ''};
+  return {provider, song_id: id, title, artists, ...(cover_url ? {cover_url} : {}), canonical_url: url,
+    ...(provider !== 'pocklo_music' && share_url?.startsWith('https://') ? {share_url} : {}), audio_url: ''};
 }
 
 export function sharedSong(info: MusicProviderDataDTO, song: SongMetadata): MusicProviderDataDTO {

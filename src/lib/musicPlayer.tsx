@@ -10,7 +10,7 @@ import { useI18n } from "./language";
 import {MusicPlayerDrawer} from '../components/MusicPlayerDrawer';
 import { usePlaybackWait } from "../components/MediaWaitFeedback";
 import {SongSession,isPockloSong,songLyrics,songPresentation,SongError,type SongMetadata} from './pockloSong';
-import {ListeningLibrary, friendSongInfo, sharedSong, type FriendSong} from './friendSong';
+import {ListeningLibrary, friendSongInfo, libraryReference, sharedSong, type FriendSong} from './friendSong';
 import {showToast} from './toast';
 import {fetchSong,useSongMetadata} from './pockloSongResource';
 import {musicLyrics} from './musicLyrics';
@@ -272,10 +272,13 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
 
   const soundtrackPlayer = useRef(playSoundtrack);
   soundtrackPlayer.current = playSoundtrack;
+  const playTrack = useRef(play);
+  playTrack.current = play;
   const listen = useMemo(() => (song: FriendSong) => {
     try {
       const info = friendSongInfo(song);
       const active = owner.current === scope ? currentMusic.current : null;
+      const available = libraryReference(song) ?? library.find(info);
       if (info.provider === 'frienden_music') {
         soundtrackPlayer.current(info.audio_url);
         setRequest(null);
@@ -284,6 +287,9 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
           (info.provider !== 'pocklo_music' && sameMusic(active, info))) && !audio.current?.paused) {
         setTogether(true);
         setRequest(null);
+      } else if (available) {
+        // Same player and SongSession as the share card, inside the tap gesture.
+        playTrack.current(available, undefined, true);
       } else {
         setRequest(info);
       }
@@ -291,15 +297,11 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
     } catch {
       showToast(t('music.audioUnavailable'), 'error');
     }
-  }, [scope, t]);
+  }, [scope, t, library]);
 
   useEffect(() => {
     if (!request || !drawerOpen || !scope) return;
-    const cached = library.find(request);
-    if (cached) {
-      play(cached, undefined, true);
-      return;
-    }
+    // Legacy Pocklo presence records have a share token but no file identifier.
     if (request.provider !== 'pocklo_music') return;
     const controller = new AbortController();
     const {signal} = controller;
@@ -314,7 +316,7 @@ export function MusicPlayerProvider({ children }: { children: ReactNode }) {
       setDrawerOpen(false);
     });
     return () => controller.abort();
-  }, [request, drawerOpen, library, scope]);
+  }, [request, drawerOpen, scope]);
   const drawerMusic = request ?? music;
   const localTarget = request?.provider === 'pocklo_music' ? null : request ??
     (unavailable && !soundtrackUrl && music?.audio_url?.startsWith('blob:') ? music : null);

@@ -1323,7 +1323,7 @@ export interface DouyinVideoDataDTO {
 
 export interface FriendActivities {
   game?: {key: string; title: string; title_en: string};
-  music?: {provider: MusicProviderDataDTO["provider"]; title: string; artists: string[]; url: string; cover_url?: string; song_id?: string; audio_url?: string};
+  music?: {provider: MusicProviderDataDTO["provider"]; title: string; artists: string[]; url: string; share_url?: string; cover_url?: string; song_id?: string; audio_url?: string};
 }
 
 export interface MusicProviderDataDTO {
@@ -1339,6 +1339,7 @@ export interface MusicProviderDataDTO {
   duration_ms?: number;
   audio_url: string;
   canonical_url: string;
+  share_url?: string;
   lyrics?: {
     cues?: {time_ms:number;text:string}[];
     original?: string;

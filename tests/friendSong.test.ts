@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {friendSongInfo, sharedSong, ListeningLibrary, type FriendSong} from '../src/lib/friendSong.ts';
+import {friendSongInfo, libraryReference, sharedSong, ListeningLibrary, type FriendSong} from '../src/lib/friendSong.ts';
 import type {SongMetadata} from '../src/lib/pockloSong.ts';
 import {letterSongId, letterTrackUrl} from '../src/lib/letterSoundtrack.ts';
 
@@ -29,6 +29,22 @@ test('presence identifies a track, never an audio URL or arbitrary external page
     assert.equal(track.audio_url,'');
     assert.throws(() => friendSongInfo({...song,provider,url:url.replace('https://','https://bad.test/')}));
   }
+});
+
+test('the original page is independent of song identity and playback credentials', () => {
+  const share_url = 'https://y.music.163.com/m/song?id=42';
+  const status = {...song, provider:'netease_music' as const, url:info.canonical_url, share_url, audio_url:'private'};
+  const track = friendSongInfo(status);
+  assert.equal(track.share_url, share_url);
+  assert.equal(track.canonical_url, info.canonical_url);
+  assert.equal(track.audio_url, '');
+  assert.equal(friendSongInfo({...status,share_url:'javascript:void(0)'}).share_url, undefined);
+  assert.equal(libraryReference({...status, song_id:file}), null);
+  const library = {...status, provider:'pocklo_music' as const, url:share.canonical_url};
+  assert.equal(libraryReference(library), null);
+  const reference = libraryReference({...library, song_id:file});
+  assert.equal(reference?.song_id, file);
+  assert.equal(reference?.audio_url, '');
 });
 
 test('only the known public recording can supply a direct player URL', () => {

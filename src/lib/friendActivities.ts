@@ -66,7 +66,8 @@ export function useListeningPresence(music: MusicProviderDataDTO | null) {
     const {provider, song_id, title, artists, canonical_url} = music;
     const cover = provider !== 'pocklo_music' && music.cover_url?.startsWith('https://')
       ? music.cover_url.split(/[?#]/, 1)[0] : undefined;
-    const track = {provider, song_id, title, artists, canonical_url, ...(cover ? {cover_url: cover} : {})};
+    const track = {provider, song_id, title, artists, canonical_url, ...(cover ? {cover_url: cover} : {}),
+      ...(music.share_url?.startsWith('https://') && music.share_url.length <= 2048 ? {share_url: music.share_url} : {})};
     const report = (playing: boolean) => {
       queue.current = queue.current.then(async () => {
         await api.setListening(scope, playbackId, playing ? track : null);

@@ -1,21 +1,17 @@
 {
-  "id": "2026.12.25.2",
+  "id": "2026.12.25.3",
   "publishedAt": "2026-12-25",
   "locales": {
     "zh-CN": {
-      "title": "聊天顶部也能看到自己的动态",
+      "title": "从好友状态打开音乐分享",
       "items": [
-        "进房间就会显示游戏中。听歌和游戏同时进行时，聊天顶部会轮流显示两条状态。在隐私设置和聊天顶部都能单独关闭。",
-        "修复部分网易云歌曲只显示平台图标的问题。好友播放友间年末来信的主题曲时，可以点开音乐状态直接一起听。",
-        "一起听会优先匹配本机和小兜曲库，找不到同一版本时也可直接打开好友分享的歌曲页面。"
+        "好友的音乐状态和聊天共用歌曲卡片。点「一起听」可在站内播放曲库中可用的歌曲，也能打开好友分享的原始歌曲页。"
       ]
     },
     "en": {
-      "title": "See your own activity in Chats",
+      "title": "Open music shares from a friend’s status",
       "items": [
-        "Your status now includes waiting rooms. When you’re playing and listening, Chats alternates between them. Turn either off in Privacy or the status menu.",
-        "Fixed missing covers for some NetEase songs. Tap a friend’s music status to play the Frienden year-end recording together.",
-        "Listen Together checks local and Pocklo tracks first. If no version matches, you can open the song page your friend shared."
+        "Music status now uses the same card as chat. Tap Listen Together to play available library tracks in Frienden or open the original song page your friend shared."
       ]
     }
   }

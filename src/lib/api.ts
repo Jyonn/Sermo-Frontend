@@ -1300,7 +1300,7 @@ export const api = {
   },
 
   setListening(expectedScope: string, playback_id: string, track: Pick<import("../types").MusicProviderDataDTO,
-    "provider" | "song_id" | "title" | "artists" | "canonical_url" | "cover_url"> | null) {
+    "provider" | "song_id" | "title" | "artists" | "canonical_url" | "share_url" | "cover_url"> | null) {
     return withRequestDeadline(8_000, signal => request("/users/me/presence/music", {
       auth: true, expectedScope, method: "POST", body: {playback_id, track}, signal, cache: "no-store",
     }));

@@ -98,9 +98,12 @@ export const LinkPreviewCard=memo(function LinkPreviewCard({preview,url='',messa
       visible={active&&visible} sending={sending} scope={scope} fitMedia={fitMedia} embeddedCover={presentation==='cover'} {...chatMedia}/>;
     const data=resolved?.provider_data;
     if(resolved?.status==='ready'){
-      if(presentation==='cover'&&isMusicData(data))return <SquareMusicCover music={data} uri={data.cover_url||resolved.image_url||null} source={musicSource}/>;
-      if(isPockloSong(data))return <PockloSongCard reference={data} source={musicSource}/>;
-      if(isMusicData(data))return <MusicPreview music={data} source={musicSource}/>;
+      if(isMusicData(data)){
+        const music = isPockloSong(data) ? data : {...data, share_url: referenceUrl || data.canonical_url};
+        if(presentation==='cover')return <SquareMusicCover music={music} uri={data.cover_url||resolved.image_url||null} source={musicSource}/>;
+        if(isPockloSong(music))return <PockloSongCard reference={music} source={musicSource}/>;
+        return <MusicPreview music={music} source={musicSource}/>;
+      }
       if(isDouyinVideoData(data))return <DouyinVideoPreview previewId={resolved.preview_id} video={data} imageUrl={resolved.image_url} fitMedia={fitMedia} {...chatMedia}/>;
       if(isSocialMediaData(data))return <SocialMediaPreview media={data} previewId={resolved.preview_id} imageUrl={resolved.image_url} fitMedia={fitMedia} {...chatMedia}/>;
       if(isStillfolioCollection(data))return <StillfolioPreview collection={data} previewId={resolved.preview_id}/>;

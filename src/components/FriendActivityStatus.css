@@ -18,7 +18,7 @@
   font-size: 19px;
 }
 .friend-status-icon.is-game, .friend-status-item.is-game { --activity-accent: #19b28b; }
-.friend-status-icon.is-music, .friend-status-item.is-music { --activity-accent: #ec708c; }
+.friend-status-icon.is-music { --activity-accent: #ec708c; }
 .friend-status-icon { width: 26px; height: 26px; }
 .friend-status-icon .material-symbols-outlined { font-size: 17px; }
 .friend-status-icon:is(:hover, [aria-expanded=true]) { background: color-mix(in srgb, var(--activity-accent) 30%, transparent); }
@@ -45,26 +45,19 @@
 .friend-status-copy small { opacity: .8; font-size: .73rem; }
 .friend-status-action { display: inline-flex; align-items: center; font-size: .76rem; font-weight: 650; }
 .friend-status-action .material-symbols-outlined { font-size: 16px; }
-.friend-status-item.is-music { padding: 8px 11px 8px 8px; gap: 11px; }
-.friend-track-art {
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
-  object-fit: cover;
-  box-shadow: 0 2px 6px #0002;
-}
-.friend-track-art.is-placeholder { box-sizing: border-box; padding: 9px; background: #fff; object-fit: contain; }
 .friend-status-copy > * { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.is-music > .friend-status-action {
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  color: white;
-  background: #b03559;
-  border-radius: 50%;
-  box-shadow: inset 0 1px 1px #fff4, 0 2px 6px #94224430;
+.netease-music-card.is-together {
+  grid-template-columns: 46px minmax(0, 1fr);
+  padding: 9px;
+  border-radius: 16px;
+  gap: 4px 10px;
+  box-shadow: none;
+  cursor: pointer;
 }
-.is-music > .friend-status-action .material-symbols-outlined { font-size: 22px; font-variation-settings: "FILL" 1; }
+.netease-music-card.is-together .netease-music-play { width: 46px; height: 46px; }
+.netease-music-card.is-together .netease-music-play-icon { width: 26px; height: 26px; font-size: 19px; }
+.netease-music-card.is-together .netease-music-source > span:nth-last-child(2) { margin-inline-start: auto; }
+.netease-music-card.is-together .netease-music-source .material-symbols-outlined { font-size: 15px; }
 .chat-name .friend-status-icons { margin-inline-start: 6px; }
 .chat-name .friend-status-icon { width: 23px; height: 23px; }
 .chat-name .friend-status-icon .material-symbols-outlined { font-size: 16px; }

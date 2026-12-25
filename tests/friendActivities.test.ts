@@ -51,10 +51,12 @@ test('a profile and responsive headers share one poll, released with the final v
 test('padded artwork paths survive and credentials are omitted', async () => {
   const {hooks, reports} = setup();
   const cover = 'https://p1.music.126.net/token==/cover.jpg';
+  const share_url = 'https://y.music.163.com/m/song?id=42';
   hooks.useListeningPresence({provider:'netease_music', title:'Fixture', artists:['A'], song_id:42,
-    cover_url: cover + '?param=100y100&token=secret', audio_url: 'blob:private'});
+    cover_url: cover + '?param=100y100&token=secret', audio_url: 'blob:private', share_url});
   await flush();
   assert.equal(reports[0][2].cover_url, cover);
+  assert.equal(reports[0][2].share_url, share_url);
   assert.equal('audio_url' in reports[0][2], false);
 });
 
