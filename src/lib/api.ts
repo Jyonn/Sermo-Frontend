@@ -28,6 +28,7 @@ import type {
   AuthSession,
   AccountSwitchTicketDTO,
   ChatDTO,
+  ChatSyncStateDTO,
   ChatPreferenceDTO,
   ChatMessageDTO,
   ChatHistoryRecoveryStatusDTO,
@@ -1179,11 +1180,13 @@ export const api = {
     });
   },
 
-  markChatRead(chat_id: number) {
-    return request<{ last_read_at: number }>("/chats/read", {
+  markChatRead(chat_id: number, through: number, signal?: AbortSignal, expectedScope?: string) {
+    return request<ChatSyncStateDTO>("/chats/read", {
       method: "POST",
       auth: true,
-      query: { chat_id },
+      query: { chat_id, through },
+      expectedScope,
+      signal,
     });
   },
 
@@ -1328,12 +1331,12 @@ export const api = {
     return request<import('./chatQuickActionSync').ShortcutSnapshot>('/users/me/chat-quick-actions', {auth:true, expectedScope:scope, method:'POST', body});
   },
 
-  createMessageUpload(kind: MessageMediaKind, file_name: string, content_type?: string, file_size?: number, content_hash?: string, expectedScope?: string) {
+  createMessageUpload(kind: MessageMediaKind, file_name: string, content_type?: string, file_size?: number, content_hash?: string, expectedScope?: string, client_message_id?: string) {
     return request<MessageUploadDTO>("/messages/upload", {
       method: "POST",
       auth: true,
       expectedScope,
-      body: { kind, file_name, content_type, file_size, content_hash },
+      body: { kind, file_name, content_type, file_size, content_hash, client_message_id },
     });
   },
 

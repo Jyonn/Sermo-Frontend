@@ -1,4 +1,12 @@
 {
+  "outbox.name": "发件箱",
+  "outbox.pending": "待发送",
+  "outbox.offline": "联网后发送",
+  "outbox.paused": "需要确认",
+  "outbox.sending": "正在发送",
+  "outbox.note": "按会话顺序发送。超过 30 分钟需确认，待发内容保留 7 天。",
+  "outbox.remove": "取消发送",
+  "outbox.error": "操作未完成，请重试",
   "holdem.showHand": "显示牌型",
   "game.moveSeat": "换座",
   "game.unranked": "不计分",

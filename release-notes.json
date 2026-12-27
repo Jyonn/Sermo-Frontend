@@ -1,17 +1,19 @@
 {
-  "id": "2026.12.25.6",
-  "publishedAt": "2026-12-25",
+  "id": "2026.12.27.1",
+  "publishedAt": "2026-12-27",
   "locales": {
     "zh-CN": {
-      "title": "德州扑克 · 我的最大牌型",
+      "title": "弱网下也能安心聊天",
       "items": [
-        "点击底牌旁的「显示牌型」，随公共牌翻开查看自己的最佳组合。默认关闭，提示仅自己可见。"
+        "普通消息断网可暂存，恢复后按顺序发送。发件箱支持重试和取消。",
+        "跨设备同步已读进度，翻看历史时保留新消息提醒。"
       ]
     },
     "en": {
-      "title": "Texas Hold’em · Your best hand",
+      "title": "More reliable chats",
       "items": [
-        "Tap Show hand rank beside your cards to highlight your best hand as the board changes. This private hint is off by default."
+        "Regular messages can wait offline. Retry or cancel them in the outbox.",
+        "Read progress syncs across devices while new messages stay unread as you browse history."
       ]
     }
   }

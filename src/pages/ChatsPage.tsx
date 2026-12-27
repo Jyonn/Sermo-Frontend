@@ -178,6 +178,11 @@ import { copyText, formatRelativeTime } from "../lib/presentation";
 import { normalizeStableResourceUri, resolveStableResourceUri } from "../lib/stableResource";
 import { useGroupSquareEnabled } from "../lib/spaceFeatures";
 import { usePageActive } from "../lib/pageActivity";
+import { getGestureLockScope } from "../lib/gestureLock";
+import { latestReceiptTarget, readFields } from "../lib/chatRead";
+import { useChatRead } from "../lib/useChatRead";
+import { OUTBOX_EVENT, queueDelivery, removeDelivery } from "../lib/chatOutbox";
+import { ChatOutboxStatus } from "../components/ChatOutboxStatus";
 import { mapChatMessageDTO, messageKindFromType } from "../lib/chatMessageMapper";
 import { mergeBgmEntranceMessages } from "../lib/bgmEntrance";
 import { showToast } from "../lib/toast";
@@ -886,14 +891,6 @@ function previewFromMessage(message: Pick<ChatMessage, "kind" | "text" | "mentio
   }
   const text = message.kind === "text" ? chatPreviewMentionText(message.text, message.mentions ?? []) : message.text;
   return previewFromKind(message.kind, text);
-}
-
-function clearChatUnread(chats: Chat[], chatId: number) {
-  const index = chats.findIndex((chat) => chat.id === chatId && (chat.unread !== 0 || chat.hasUnreadMention));
-  if (index === -1) return chats;
-  const next = chats.slice();
-  next[index] = { ...chats[index], unread: 0, hasUnreadMention: false };
-  return next;
 }
 
 function referenceBubbleArtist(message?: ChatMessage) {
@@ -2474,6 +2471,8 @@ function mapChat(chat: ChatDTO, currentUserId: number): Chat {
     time: formatChatListTime(lastActivity),
     lastActivity,
     unread: chat.unread_count ?? 0,
+    readAt: chat.last_read_at,
+    readThrough: chat.last_read_message_id,
     online: chat.group ? false : Boolean(peer?.is_alive),
     presence: chat.group ? undefined : presence,
     verified: Boolean(peer?.verified),
@@ -3171,6 +3170,35 @@ function LiveChatsPage({
   }, [emojiUsageCacheKey]);
   const currentUserName = session?.user.name ?? t("common.me");
   const baseCacheScope = session ? buildChatCacheScope(session.user.space_id, session.user.user_id) : null;
+  useEffect(() => {
+    if (!baseCacheScope) return;
+    const onProgress = (event: Event) => {
+      const {scope,id,progress} = (event as CustomEvent).detail;
+      if (scope !== baseCacheScope) return;
+      if (progress === 1) finishSendTask("upload:"+id);
+      else updateSendTask("upload:"+id,progress);
+    };
+    const onRemove = (event: Event) => {
+      const id = (event as CustomEvent).detail;
+      if (!id) return;
+      const entry = Object.entries(messagesByChatRef.current).find(([,rows]) => rows.some(row => row.clientId===id && row.status==="pending"));
+      if (!entry) return;
+      const chatId = Number(entry[0]);
+      const removed = entry[1].find(row=>row.clientId===id);
+      if (removed?.localPreviewUri && localObjectUrlsRef.current.delete(removed.localPreviewUri)) releaseLocalMedia(removed.localPreviewUri);
+      setMessages(current=>({...current,[chatId]:(current[chatId]??[]).filter(row=>row.clientId!==id || row.status!=="pending")}));
+      const last = entry[1].filter(row=>row.clientId!==id).slice(-1)[0];
+      setChats(current=>sortChats(current.map(chat=>chat.id!==chatId || chat.previewMessageId!==id ? chat :
+        last ? {...chat,...chatListPreview(last),lastActivity:last.createdAt,time:last.time} :
+        {...chat,preview:"",previewBadge:null,previewMessageId:undefined})));
+    };
+    window.addEventListener(OUTBOX_EVENT,onRemove);
+    window.addEventListener("frienden:upload-progress",onProgress);
+    return () => {
+      window.removeEventListener(OUTBOX_EVENT,onRemove);
+      window.removeEventListener("frienden:upload-progress",onProgress);
+    };
+  },[baseCacheScope]);
   const discovery = useComposerDiscovery(baseCacheScope);
   const cacheScope = baseCacheScope ? (submissionMode ? `${baseCacheScope}:submission:${submissionView}` : baseCacheScope) : null;
   const replaceChatsFromServer = (rows: ChatDTO[]) => {
@@ -3678,7 +3706,6 @@ function LiveChatsPage({
   );
   const submissionStatusLabel = (status?: SubmissionStatus) => status ? t(`submission.status.${status}` as TranslationKey) : "";
   const selectedChatId = selectedChat && selectedChat.id > 0 ? selectedChat.id : null;
-  const selectedChatHasUnread = Boolean(selectedChat && (selectedChat.unread !== 0 || selectedChat.hasUnreadMention));
   useEffect(() => {
     setOpenInviteChatId(null);
     setReturnedOpenInvite(null);
@@ -4559,9 +4586,6 @@ function LiveChatsPage({
         const hasOlder = rows.length > MESSAGE_PAGE_SIZE;
         setHasOlderMessages(hasOlder);
         restoreScroll(true);
-        void api.markChatRead(selectedChatId).then(() => {
-          setChats((currentChats) => clearChatUnread(currentChats, selectedChatId));
-        });
       } catch (apiError) {
         if (initialBottomAnchorRef.current === selectedChatId) {
           initialBottomAnchorRef.current = null;
@@ -4698,11 +4722,11 @@ function LiveChatsPage({
     stickToBottomRef.current = true;
   }, [selectedChat, selectedMessages.length]);
 
-  useEffect(() => {
-    if (selectedChatId && selectedChatHasUnread) {
-      setChats((currentChats) => clearChatUnread(currentChats, selectedChatId));
-    }
-  }, [selectedChatId, selectedChatHasUnread]);
+  const receiptTarget = useMemo(() => latestReceiptTarget(selectedMessages),[selectedMessages]);
+  useChatRead(messageScrollRef, newMessageNoticeKey, getGestureLockScope(session), selectedChatId,
+    pageActive && !hasNewerMessages ? receiptTarget : null, state => {
+      setChats(current => current.map(chat => chat.id === state.chat_id ? {...chat,...readFields(chat,state)} : chat));
+    });
 
   useEffect(() => {
     setMessageMenu(null);
@@ -5346,11 +5370,6 @@ function LiveChatsPage({
           if (!missing.length) return current;
           return { ...current, [chatId]: mergeMessages(replace ? existing.filter(message => typeof message.id !== "number") : existing, missing) };
         });
-        if (repair.missing.some(message => message.from === "other")) {
-          void api.markChatRead(chatId).then(() => {
-            setChats(current => clearChatUnread(current, chatId));
-          }).catch(() => undefined);
-        }
         return;
       }
       if (!detail.items.length && !detail.removed?.length && !detail.chatStates?.length) return;
@@ -5406,25 +5425,13 @@ function LiveChatsPage({
             return {
               ...chat,
               ...latestChatListPreview(incoming ?? [], chat, formatChatListTime),
-              unread: chat.id === selectedChat?.id
-                ? 0
-                : readState?.unread_count ?? chat.unread,
+              ...readFields(chat,readState),
               unreadBadgeMuted: readState?.unread_badge_muted ?? chat.unreadBadgeMuted,
-              hasUnreadMention: chat.id === selectedChat?.id ? false : readState?.has_unread_mention ?? chat.hasUnreadMention,
             };
           })
         )
       );
 
-      if (!selectedChat) return;
-      const selectedIncoming = grouped.get(selectedChat.id);
-      if (!selectedIncoming?.length) return;
-
-      if (selectedIncoming.some((item) => !item.updated&&item.message.from === "other")) {
-        void api.markChatRead(selectedChat.id).then(() => {
-          setChats((currentChats) => clearChatUnread(currentChats, selectedChat.id));
-        });
-      }
     };
 
     window.addEventListener(CHAT_SYNC_EVENT, handleSync as EventListener);
@@ -6057,6 +6064,13 @@ function LiveChatsPage({
         navigate(`/app/submissions/${createdChat.id}?view=author`, { replace: true, state: null });
         return;
       }
+      if (baseCacheScope && !submissionMode && selectedChat.purpose!=="submission" && !anonymousLease &&
+        await queueDelivery({scope:baseCacheScope,chatId:selectedChat.id,id:optimisticMessage.clientId,
+          type:MESSAGE_TYPE_TEXT,content:message,replyId:reply?.message_id,mentions:mentionUserIds,
+          excerpt:reply?.excerpt ? {offset:reply.excerpt.offset,text:reply.content} : undefined})) {
+        void syncEmojiUsage();
+        return true;
+      }
       const created = await sendComposerMessage(selectedChat.id, MESSAGE_TYPE_TEXT, message, optimisticMessage.clientId, {
         identity: anonymousLease, replyTo: reply, mentions: mentionUserIds,
       });
@@ -6237,7 +6251,8 @@ function LiveChatsPage({
     kind: MessageMediaKind,
     file: File,
     extraPayload: Partial<ChatMessagePayloadDTO> = {},
-    liveReceipt?:string
+    liveReceipt?:string,
+    editorClientId?:string
   ) => {
     if (!selectedChat || groupPersona.pending) return false;
     if (anonymousChat && kind !== "image" && kind !== "file") {
@@ -6248,7 +6263,7 @@ function LiveChatsPage({
     const createdAt = Math.floor(Date.now() / 1000);
     const objectUrl = URL.createObjectURL(file);
     localObjectUrlsRef.current.add(objectUrl);
-    const clientId = `temp:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
+    const clientId = editorClientId ?? `temp:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
     const pendingMessage: ChatMessage = {
       id: clientId,
       clientId,
@@ -6293,6 +6308,9 @@ function LiveChatsPage({
 
     if(liveReceipt)pendingLiveReceipts.current.set(pendingMessage.clientId,liveReceipt);
     try {
+      if (baseCacheScope && !submissionMode && selectedChat.purpose!=="submission" && !anonymousLease && !liveReceipt &&
+        await queueDelivery({scope:baseCacheScope,chatId:selectedChat.id,id:clientId,type:messageTypeFromKind(kind),
+          media:kind,duration:extraPayload.duration_seconds,content:""},file)) return true;
       const upload = await uploadMessageMedia(file, kind, (progress) => {
         updateSendTask(pendingMessage.clientId, 0.05 + progress * 0.84);
       }, extraPayload.duration_seconds, baseCacheScope ?? undefined);
@@ -6377,6 +6395,9 @@ function LiveChatsPage({
     updateSendTask(clientId, 0.4);
 
     try {
+      if (baseCacheScope && !submissionMode && selectedChat.purpose!=="submission" && !anonymousLease &&
+        await queueDelivery({scope:baseCacheScope,chatId:selectedChat.id,id:clientId,type:MESSAGE_TYPE_FILE,
+          resource:asset.resource_id,filename:asset.file_name,content:""})) return;
       const created = await sendComposerMessage(
         selectedChat.id,
         MESSAGE_TYPE_FILE,
@@ -6736,6 +6757,10 @@ function LiveChatsPage({
       throw new Error("Photo conversation is unavailable");
     }
     const {chatId, scope, identity} = photoEditor;
+    if (!flash && !identity && !anonymousLease && scope===baseCacheScope && !submissionMode && selectedChat.purpose!=="submission") {
+      if (!await sendUploadedMediaMessage("image",file,{},undefined,clientId)) throw new Error(t("upload.failed"));
+      return;
+    }
     let created: ChatMessageDTO;
     if (flash && !identity) {
       created = await api.sendFlashImage(chatId, file, clientId, scope);
@@ -7420,6 +7445,7 @@ function LiveChatsPage({
 
     if (typeof messageMenu.message.id !== "number") {
       const removedMessage = messageMenu.message;
+      if (removedMessage.status==="pending" && baseCacheScope && !await removeDelivery(baseCacheScope,removedMessage.clientId).catch(()=>true)) return;
       if (removedMessage.status === "pending") cancelledSendIdsRef.current.add(removedMessage.clientId);
       setMessages((current) => ({
         ...current,
@@ -7496,7 +7522,11 @@ function LiveChatsPage({
     try {
       setMessageDeleteState("deleting");
       const deletedRemoteIds = remoteIds.length ? (await api.deleteMessages(remoteIds)).deleted_message_ids : [];
-      const deletedTargets = targets.filter(message => typeof message.id !== "number" || deletedRemoteIds.includes(message.id));
+      const committing = new Set<string>();
+      if (baseCacheScope) for (const message of targets) {
+        if (message.status==="pending" && !await removeDelivery(baseCacheScope,message.clientId).catch(()=>true)) committing.add(message.clientId);
+      }
+      const deletedTargets = targets.filter(message => !committing.has(message.clientId) && (typeof message.id !== "number" || deletedRemoteIds.includes(message.id)));
       const deletedClientIds = new Set(deletedTargets.map(message => message.clientId));
       if(selectedChat)window.dispatchEvent(new CustomEvent(GROUP_COPY_REMOVED,{detail:{chatId:selectedChat.id,ids:deletedRemoteIds}}));
 
@@ -8013,6 +8043,7 @@ function LiveChatsPage({
       {personalTheme!=='liquid-glass' ? chatListNotices : null}
 
       <div className="chat-list-screen-body">
+        {!submissionMode && baseCacheScope && <ChatOutboxStatus key={baseCacheScope} scope={baseCacheScope} chats={chats}/>}
         {personalTheme==='liquid-glass' ? chatListNotices : null}
         <div className="chat-list">
           {filteredChats.map((chat) => renderChatItem(chat, chat.id === selectedChat?.id))}
@@ -8529,6 +8560,7 @@ function LiveChatsPage({
                 style={{ "--mention-selection-accent": mentionSelectionAccent(pendingMessageAppearance.chatBubbleStyle) } as CSSProperties}
               >
                 {newMessagesButton}
+                {!submissionMode && !newMessageCount && baseCacheScope && selectedChat && <ChatOutboxStatus key={baseCacheScope+":"+selectedChat.id} scope={baseCacheScope} chats={chats} chatId={selectedChat.id}/>}
                 {anonymousLease ? (
                   <button className="chat-composer-identity" type="button" aria-haspopup="dialog" disabled={composerBusy || groupPersona.pending}
                     aria-label={`${t("composer.anonymousAccount")} · ${anonymousPersonaName(anonymousLease.persona, i18n.language)}`}

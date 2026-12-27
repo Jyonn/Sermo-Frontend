@@ -19,6 +19,8 @@ import { UserAvatar } from "./UserAvatar";
 import { GAME_NAVIGATION_EVENT } from "../lib/gameNavigation";
 import { useSpaceFeatures } from "../lib/spaceFeatures";
 import { usePageActive } from "../lib/pageActivity";
+import {runOutbox} from '../lib/chatOutbox';
+import { readFields } from "../lib/chatRead";
 import { mapChatMessageDTO } from "../lib/chatMessageMapper";
 import { emitAccountStateChanged } from "../lib/accountStateSync";
 import { emitFriendRequestsUpdated } from "../lib/friendRequestBadge";
@@ -104,6 +106,8 @@ function mapChat(chat: ChatDTO, currentUserId: number): Chat {
     time: formatChatListTime(lastActivity),
     lastActivity,
     unread: chat.unread_count ?? 0,
+    readAt: chat.last_read_at,
+    readThrough: chat.last_read_message_id,
     online: chat.group ? false : Boolean(peer?.is_alive),
     presence: chat.group ? undefined : presence,
     verified: Boolean(peer?.verified),
@@ -233,6 +237,10 @@ export function GlobalMessageSync() {
   const sessionUserId = session?.user.user_id ?? null;
   const sessionAccessToken = session?.accessToken ?? null;
   const scope = session ? buildChatCacheScope(session.user.space_id, session.user.user_id) : null;
+  useEffect(() => {
+    if (scope && sessionUserId && features.ready && features.chatEnabled && pageActive)
+      return runOutbox(scope,sessionUserId);
+  },[scope,sessionUserId,features.ready,features.chatEnabled,pageActive]);
   const gestureScope = getGestureLockScope(session);
   const activeChatId = useMemo(() => {
     const matched = matchPath("/app/chats/:chatId", location.pathname) ?? matchPath("/app/submissions/:chatId", location.pathname);
@@ -364,9 +372,11 @@ export function GlobalMessageSync() {
         let shortcutsChanged = false;
         let friendsChanged = false;
         let friendRequestsChanged = false;
+        const receipts = new Map<number, ChatSyncStateDTO>();
 
         while (hasMore && loopCount < 5) {
           const response = await api.getUserStateEventsSync({ after: cursor, limit: SYNC_LIMIT });
+          for (const state of response.read_states ?? []) receipts.set(state.chat_id, state);
           response.events.forEach((event) => {
             chatsChanged ||= event.kind === "chats.changed";
             shortcutsChanged ||= event.kind === 'chat_shortcuts.changed';
@@ -401,6 +411,12 @@ export function GlobalMessageSync() {
           emitFriendRequestsUpdated(requestRows.incoming.filter((request) => request.status === 0).length);
         }
 
+        if (receipts.size && !cancelled) {
+          const list = chatCache.getChatList(scope)?.chats;
+          if (list) void chatCache.persistChatList(scope,list.map(chat => receipts.has(chat.id)
+            ? {...chat, ...readFields(chat,receipts.get(chat.id))} : chat));
+          emitChatSync({scope,afterMessageId:cursorRef.current ?? 0,items:[],removed:[],chatStates:[...receipts.values()]});
+        }
         if (cursor !== (stateCursorRef.current ?? afterStateEventId)) {
           stateCursorRef.current = cursor;
           setAfterStateEventId(cursor);
@@ -507,11 +523,8 @@ export function GlobalMessageSync() {
           return {
             ...chat,
             ...latestChatListPreview(incoming ?? [], chat, formatChatListTime),
-            unread: chat.id === activeChatId
-              ? 0
-              : readState?.unread_count ?? chat.unread,
+            ...readFields(chat,readState),
             unreadBadgeMuted: readState?.unread_badge_muted ?? chat.unreadBadgeMuted,
-            hasUnreadMention: chat.id === activeChatId ? false : readState?.has_unread_mention ?? chat.hasUnreadMention,
           };
         })
       );
@@ -695,9 +708,6 @@ export function GlobalMessageSync() {
         });
         playWebReminderSound();
 
-        if (!gaming && activeChatId && items.some((item) => item.chatId === activeChatId && item.message.from === "other")) {
-          void api.markChatRead(activeChatId);
-        }
       } catch (error) {
         if (cancelled) return;
         recordChatHealth(scope, false);

@@ -914,6 +914,7 @@ export interface AvatarUploadDTO {
 }
 
 export interface MessageUploadDTO {
+  resumable?: boolean;
   kind: MessageMediaKind;
   upload_token: string;
   upload_url: string;
@@ -1712,7 +1713,7 @@ export interface MessageEventSyncBaselineDTO {
   next_after: number;
 }
 
-export type UserStateEventKind = "chats.changed" | "friends.changed" | "friend_requests.changed" | "chat_shortcuts.changed";
+export type UserStateEventKind = "chat.read" | "chats.changed" | "friends.changed" | "friend_requests.changed" | "chat_shortcuts.changed";
 
 export interface UserStateEventDTO {
   event_id: number;
@@ -1722,6 +1723,7 @@ export interface UserStateEventDTO {
 }
 
 export interface UserStateEventSyncResponseDTO {
+  read_states?: ChatSyncStateDTO[];
   events: UserStateEventDTO[];
   next_after: number;
   has_more: boolean;
@@ -1732,6 +1734,7 @@ export interface UserStateEventSyncBaselineDTO {
 }
 
 export interface ChatSyncStateDTO {
+  last_read_message_id?: number | null;
   chat_id: number;
   unread_count: number;
   last_read_at: number | null;
@@ -1740,6 +1743,7 @@ export interface ChatSyncStateDTO {
 }
 
 export interface ChatDTO {
+  last_read_message_id?: number | null;
   activities?: FriendActivities;
   chat_id: number;
   chat_type: number;
@@ -1848,6 +1852,8 @@ export interface ChatDetail {
 }
 
 export interface Chat {
+  readThrough?: number | null;
+  readAt?: number | null;
   signature?: string;
   id: number;
   title: string;

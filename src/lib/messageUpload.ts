@@ -50,6 +50,8 @@ export function uploadFormData(url: string, formData: FormData, onProgress?: (pr
   return new Promise<void>((resolve, reject) => {
     const request = new XMLHttpRequest();
     request.open("POST", url);
+    request.timeout = 15 * 60_000;
+    request.addEventListener("timeout", () => reject(new MessageUploadError(i18n.t("upload.failed"))));
     request.upload.addEventListener("progress", (event) => {
       if (!event.lengthComputable) return;
       onProgress?.(Math.min(1, event.loaded / event.total));
@@ -76,25 +78,64 @@ export function uploadFormData(url: string, formData: FormData, onProgress?: (pr
   });
 }
 
-export async function uploadMessageMedia(file: File, kind: MessageMediaKind, onProgress?: (progress: number) => void, durationSeconds?: number, expectedScope?: string) {
+const PART_BYTES = 4 * 1024 * 1024;
+export async function uploadMessageMedia(file: File, kind: MessageMediaKind, onProgress?: (progress: number) => void, durationSeconds?: number, expectedScope?: string, clientId?:string) {
   validateMessageMediaFile(file, kind);
   const contentHash = kind === "video" || kind === "file" ? await sha256File(file) : "";
   onProgress?.(0.02);
-  const upload = await api.createMessageUpload(kind, file.name, file.type, file.size, contentHash, expectedScope);
+  const upload = await api.createMessageUpload(kind, file.name, file.type, file.size, contentHash, expectedScope,
+    contentHash && file.size > PART_BYTES ? clientId : undefined);
   if (upload.instant && upload.resource) {
     onProgress?.(1);
     return { ...upload, key: "", resource: upload.resource };
   }
-  const formData = new FormData();
-  formData.set("token", upload.upload_token);
-  formData.set("key", upload.key);
-  formData.set("file", file);
-  await uploadFormData(upload.upload_url, formData, onProgress);
+  if (upload.resumable) {
+    const {upload:transfer}=await import("qiniu-js");
+    await new Promise<void>((resolve,reject)=>{
+      const reset=()=>{
+        clearTimeout(timer);
+        timer=window.setTimeout(()=>{
+          subscription.unsubscribe();
+          reject(new MessageUploadError(i18n.t("upload.failed")));
+        },90_000);
+      };
+      let timer=0;
+      const subscription=transfer(file,upload.key,upload.upload_token,{fname:file.name,mimeType:file.type||undefined},{
+        uphost:new URL(upload.upload_url).host,upprotocol:"https",chunkSize:4,concurrentRequestLimit:2,
+        retryCount:1,disableStatisticsReport:true,
+      }).subscribe({
+        next(progress){reset();onProgress?.(progress.total.percent/100);},
+        error(error){
+          clearTimeout(timer);
+          // A previous completion can lose its response. Only the write-once
+          // key for this exact account, client id and digest can be reused.
+          if ("code" in error && error.code===614) resolve();
+          else reject(error);
+        },
+        complete(){clearTimeout(timer);resolve();},
+      });
+      reset();
+    });
+  } else {
+    const formData = new FormData();
+    formData.set("token", upload.upload_token);
+    formData.set("key", upload.key);
+    formData.set("file", file);
+    await uploadFormData(upload.upload_url, formData, onProgress);
+  }
   const finalized = await api.finalizeCloudResource(kind, upload.key, file.name, file.type, file.size, contentHash, durationSeconds, expectedScope);
   return { ...upload, resource: finalized.resource };
 }
 
 async function sha256File(file: File) {
+  if(file.size>PART_BYTES){
+    const {sha256}=await import('@noble/hashes/sha2.js');
+    const hash=sha256.create();
+    for(let start=0;start<file.size;start+=PART_BYTES){
+      hash.update(new Uint8Array(await file.slice(start,start+PART_BYTES).arrayBuffer()));
+    }
+    return Array.from(hash.digest(),byte=>byte.toString(16).padStart(2,"0")).join("");
+  }
   const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }

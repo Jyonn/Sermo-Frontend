@@ -1,0 +1,15 @@
+.chat-queue,.chat-queue-list button {
+  display:flex;align-items:center;gap:6px;padding:8px 14px;min-height:36px;
+  border-radius:99px;border:1px solid color-mix(in srgb,currentColor 16%,transparent);
+  color:inherit;background:color-mix(in srgb,currentColor 6%,transparent);font-size:13px;
+}
+.chat-queue { margin:6px auto; }
+.chat-queue.in-thread {
+  position:absolute;bottom:100%;left:50%;transform:translateX(-50%);z-index:4;white-space:nowrap;
+  background:var(--surface,Canvas);color:var(--text,CanvasText);box-shadow:0 4px 20px #0002;
+}
+.chat-queue-list {overflow:auto;max-height:60dvh;padding:6px 14px 16px;line-height:1.5}
+.chat-queue-list article {display:grid;gap:6px;padding-block:12px;border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent)}
+.chat-queue-list article :is(strong,span) {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-queue-list footer {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.chat-queue-list small {margin-inline-end:auto;opacity:.8}

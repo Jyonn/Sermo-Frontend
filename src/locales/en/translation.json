@@ -1,4 +1,12 @@
 {
+  "outbox.name": "Outbox",
+  "outbox.pending": "Queued",
+  "outbox.offline": "Waiting for connection",
+  "outbox.paused": "Review to send",
+  "outbox.sending": "Sending",
+  "outbox.note": "Sent in order per chat. Confirm after 30 minutes. Unsent items expire in 7 days.",
+  "outbox.remove": "Discard",
+  "outbox.error": "Could not update. Try again.",
   "holdem.showHand": "Show hand rank",
   "game.moveSeat": "Move",
   "game.unranked": "Unranked",
