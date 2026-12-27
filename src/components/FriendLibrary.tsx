@@ -5,6 +5,7 @@ import {matchingFavorites,originalPath,type Favorite,type Together,type Memory} 
 import {useI18n,type TranslationKey} from '../lib/language';
 import {useSwitch} from '../lib/operations';
 import {SideDrawer} from './SideDrawer';
+import {migrateSavedPosts} from './SquareSavedPosts';
 import './FriendLibrary.css';
 
 function Glyph({name}:{name:string}){
@@ -38,6 +39,7 @@ export function Favorites({scope,close}:{scope:string;close:()=>void}){
     const seq=++revision.current;
     fail(false);setBusy(true);
     try{
+      if(!before)await migrateSavedPosts(scope).catch(()=>{});
       const page=await api.favorites(scope,before);
       if(revision.current!==seq)return;
       setEntries(prev=>before?[...prev,...page.items]:page.items);
@@ -94,15 +96,53 @@ export function Relationship({scope,peer,name}:{scope:string;peer:number;name:st
   const [open,setOpen]=useState(false);
   const enabled=useSwitch(scope,'relationships');
   const profile=useSwitch(scope,'profile');
-  if(!enabled||!profile)return null;
+  if(!enabled&&!profile)return null;
   return <>
-    <button type="button" className="relationship-entry" onClick={()=>setOpen(true)}>
+    {profile&&<ContactNote peer={peer} scope={scope}/>}
+    {enabled&&<button type="button" className="relationship-entry" onClick={()=>setOpen(true)}>
       <Glyph name="diversity_1"/><strong>{t('lib.together')}</strong><Glyph name="chevron_right"/>
-    </button>
-    <SideDrawer showTitle title={name+' · '+t('lib.together')} open={open} historyMode="route" onClose={()=>setOpen(false)}>
+    </button>}
+    <SideDrawer showTitle title={name+' · '+t('lib.together')} open={enabled&&open} historyMode="route" onClose={()=>setOpen(false)}>
       {open&&<TogetherPanel scope={scope} peer={peer} close={()=>setOpen(false)}/>}
     </SideDrawer>
   </>;
+}
+
+function ContactNote({scope,peer}:{scope:string;peer:number}){
+  const {t}=useI18n();
+  const [row,set]=useState<{note:string;tags:string[]}>();
+  const [edit,toggle]=useState(false);
+  const [busy,save]=useState(false);
+  const [failed,fail]=useState(false);
+  const [revision,reload]=useState(0);
+  useEffect(()=>{
+    let active=true;
+    api.contact(scope,peer).then(v=>{if(active){set(v);fail(false);}}).catch(()=>{if(active)fail(true);});
+    return ()=>{active=false;};
+  },[scope,peer,revision]);
+  return <div className="profile-annotations">
+    {!edit&&<button className="note-label" type="button" disabled={!row&&!failed} onClick={()=>row?toggle(true):reload(n=>n+1)}>
+      <Glyph name="edit_note"/><span>{row?.note||t(failed?'common.retry':'lib.personal')}</span>
+      {row?.tags.map(tag=><small key={tag}>#{tag}</small>)}
+    </button>}
+    {edit&&row&&<form className="friend-library" onSubmit={async e=>{
+      e.preventDefault();
+      const data=new FormData(e.currentTarget);
+      const tags=String(data.get('tags')).split(/[,，\s]+/).filter(Boolean);
+      save(true);
+      try{
+        set(await api.contact(scope,peer,{note:String(data.get('note')),tags}));
+        fail(false);toggle(false);
+      }catch{fail(true);}finally{save(false);}
+    }}>
+      <small>{t('lib.personal')}</small>
+      <textarea maxLength={300} aria-label={t('lib.personal')} name="note" defaultValue={row.note}/>
+      <input name="tags" defaultValue={row.tags.join(' ')} placeholder={t('lib.tagHint')} aria-label={t('lib.tagHint')}/>
+      {failed&&<small role="alert">{t('lib.error')}</small>}
+      <footer><button disabled={busy} type="button" onClick={()=>toggle(false)}>{t('common.cancel')}</button>
+        <button disabled={busy} type="submit">{t('common.save')}</button></footer>
+    </form>}
+  </div>;
 }
 
 function TogetherPanel({scope,peer,close}:{scope:string;peer:number;close:()=>void}){
@@ -167,6 +207,7 @@ function TogetherPanel({scope,peer,close}:{scope:string;peer:number;close:()=>vo
         <div className="library-tabs">{Object.keys(data.counts).map(k=><button key={k} aria-pressed={kind===k} onClick={()=>show(k)}>{t((k==='photo'?'lib.visual':'lib.'+k) as TranslationKey)} · {data.counts[k]}</button>)}</div>
         {!moments.length&&<p>{t('lib.unfilled')}</p>}
         {moments.map(row=><button className="library-original" key={row.id} onClick={()=>jump(row.id)}>
+          {row.thumbnail&&<img className="memory-thumb" loading="lazy" alt="" src={row.thumbnail} onError={e=>e.currentTarget.hidden=true}/>}
           <span>{row.text||new Date(row.at*1000).toLocaleString()}</span><Glyph name="arrow_outward"/>
         </button>)}
       </>}

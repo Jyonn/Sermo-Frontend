@@ -9,7 +9,7 @@ export type Favorite={source:RefSource;id:number;tags:string[];note:string;avail
   category?:string;text?:string;chat?:number};
 export type Memory={id:number;kind:'date'|'task'|'note';title:string;done:boolean;mine:boolean;day:string};
 export type Together={since:number;entries:Memory[];chat:number|null;count?:number;first?:number;first_id?:number;
-  counts:Record<string,number>;moments:Array<{id:number;category:string;at:number;text:string}>};
+  counts:Record<string,number>;moments:Array<{id:number;category:string;at:number;text:string;thumbnail?:string}>};
 export function originalPath(chat:number,id:number){
   return '/app/chats/'+chat+'?locate='+id;
 }

@@ -7,6 +7,7 @@ import type { ChatWeatherCity, ChatWeatherReply, HomeCity, WeatherCondition } fr
 import type { ChatDateMagicWindow } from "./chatDateMagic";
 import { rememberAvatarFrames } from "./avatarFrameCache";
 import { mergeSessionUser } from "./sessionUser";
+import {readWithRetry} from './reliableRead';
 import { sameSessionAccount, sessionRenewalId, withRequestDeadline } from "./sessionRenewal";
 import {applySquareSync,rememberSquareResponse,squareSyncRevision,type SquareSyncResult} from './squareSync';
 import {buildTabCacheScope} from './tabCache';
@@ -331,6 +332,9 @@ export async function getDetachedOAuthAdminStatus(session: AuthSession, signal?:
 }
 
 function requestCore<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  if(options.method==='POST'&&(path==='/messages/upload'||path==='/messages/'&&options.expectedScope)){
+    return withRequestDeadline(45000,signal=>executeRequest<T>(path,{...options,signal}),options.signal);
+  }
   if ((options.method ?? "GET") !== "GET") return executeRequest<T>(path, options);
   return withRequestDeadline(20_000, signal => executeRequest<T>(path, { ...options, signal }), options.signal);
 }
@@ -377,13 +381,12 @@ async function executeRequest<T>(path: string, options: RequestOptions): Promise
     headers.set("Authorization", `Bearer ${platformAdminSession.accessToken}`);
   }
 
-  const response = await fetch(`${API_BASE_URL}${withQuery(path, query)}`, {
-    method,
-    headers,
-    body: requestBody,
-    signal,
-    cache: options.cache,
-  });
+  const response = await readWithRetry(path,method,()=>{
+    if(auth&&session&&method==='GET')currentAccountSession(session);
+    return fetch(`${API_BASE_URL}${withQuery(path, query)}`,{
+      method,headers,body:requestBody,signal,cache:options.cache,
+    });
+  },signal);
 
   if (response.status === 401 && adminAuth) {
     adminAuthConfig.setSession(null);
@@ -469,7 +472,10 @@ function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
     getRequestsInFlight.set(requestKey, shared);
   }
 
-  return waitForSharedRequest(shared, signal);
+  return waitForSharedRequest(shared, signal).then(result=>{
+    if(auth&&expectedSession)currentAccountSession(expectedSession);
+    return result;
+  });
 }
 
 const chronelleOrigins = new Set(["https://chronelle.jyonn.space", "https://chronelle.6-79.cn"]);
@@ -503,6 +509,7 @@ async function requestChronelleChatWrite<T>(path: string, body: unknown, expecte
 }
 
 export interface LoginDevice {
+  alias?:string;
   id: string;
   current: boolean;
   client: string;
@@ -512,6 +519,19 @@ export interface LoginDevice {
 }
 
 export const api = {
+  contact(scope:string,id:number,body?:{note:string;tags:string[]}){
+    return request<{note:string;tags:string[]}>('/friends/contact/'+id,
+      {auth:true,expectedScope:scope,method:body?'POST':'GET',body,cache:'no-store'});
+  },
+  club(scope:string){
+    return request<import('./club').Club>('/activities/club/space',{auth:true,expectedScope:scope,cache:'no-store'});
+  },
+  clubStats(scope:string,key:string){
+    return request<import('./club').Stats>('/activities/club/space',{auth:true,expectedScope:scope,query:{key},cache:'no-store'});
+  },
+  reserve(scope:string,body:import('./club').Reservation){
+    return request<unknown>('/activities/club/space',{auth:true,expectedScope:scope,method:'POST',body});
+  },
   actionInbox(scope:string){
     return request<{items:import('./library').InboxRow[]}>('/friends/inbox',{auth:true,expectedScope:scope});
   },
@@ -1042,6 +1062,16 @@ export const api = {
 
   removeLoginDevice(id: string, expectedScope: string) {
     return request("/users/me/login-devices/" + encodeURIComponent(id), {method: "DELETE", auth: true, expectedScope});
+  },
+  removeOtherDevices(expectedScope:string){
+    return request('/users/me/login-devices',{method:'DELETE',auth:true,expectedScope});
+  },
+  renameLogin(expectedScope:string,id:string,alias:string){
+    return request('/users/me/login-devices',{method:'POST',auth:true,expectedScope,body:{id,alias}});
+  },
+  quietHours(expectedScope:string,body?:import('./routine').Hours|{enabled:false}){
+    return request<{quiet:Partial<import('./routine').Hours>}>('/users/me/quiet-hours',
+      {method:body?'POST':'GET',auth:true,expectedScope,body,cache:'no-store'});
   },
 
   logout(refresh: string, renewalId?: string) {

@@ -86,6 +86,11 @@ import {CallShortcutDiscoveryMarker,useCallShortcutDiscovery} from '../lib/callS
 import { getWebReminderPreferences, mapWebReminderPreferences, setWebReminderPreferences, type WebReminderPreferences } from "../lib/webReminderPreferences";
 import { getGestureLockScope } from "../lib/gestureLock";
 import { LoginDevicesDrawer } from "../components/LoginDevicesDrawer";
+import {QuietHours} from '../components/QuietHours';
+import {StorageSettings} from '../components/StorageSettings';
+import {ComposerGames} from '../components/ComposerGames';
+import {useActivityOverlay} from '../lib/activityOverlay';
+import {useSwitch} from '../lib/operations';
 import { useGestureLockAfterMinutes } from "../lib/useGestureLockAfterMinutes";
 import { HeaderSyncIndicator } from "../components/HeaderSyncIndicator";
 import { ForwardArrowIcon } from "../components/ForwardArrowIcon";
@@ -678,6 +683,9 @@ export default function MenuPage() {
   const pwaGrowthClaimedRef = useRef(false);
   const accountSwitcherRouteHandledRef = useRef(false);
   const cacheScope = buildTabCacheScope(session?.user.space_id, currentUserId);
+  const clubEnabled=useSwitch(cacheScope,'club');
+  const openClubGame=useActivityOverlay();
+  const [clubOpen,showClub]=useState(false);
   const [squareEntry, setSquareEntry] = useSquareEntry();
   const hasPassword = Boolean(me?.has_password ?? session?.user.has_password);
   useEffect(() => {
@@ -2423,6 +2431,7 @@ export default function MenuPage() {
         <div className="detail-list menu-category-details">
           <SettingGroup>
             {!standalonePwa && <SettingRow title={t("pwa.installDesktop")} onClick={() => setPwaInstallSheetOpen(true)} />}
+            {generalMenuOpen&&<StorageSettings/>}
             <SettingRow title={<span className="menu-update-label">{t("update.check")}<UpdateAvailableDot /></span>}
               value={updateStatus} onClick={openUpdateCheck} />
           </SettingGroup>
@@ -2455,6 +2464,8 @@ export default function MenuPage() {
         <div className="more-apps-drawer menu-settings-section">
           <SettingGroup>
             <SettingRow title={t("activity.title")} onClick={() => setActivitiesOpen(true)} />
+            {clubEnabled&&<SettingRow title={t('gc.title')} onClick={()=>showClub(true)}/>}
+            {cacheScope&&clubEnabled&&clubOpen&&moreAppsOpen&&<ComposerGames key={cacheScope} scope={cacheScope} onClose={()=>showClub(false)} onOpen={openClubGame}/>}
           </SettingGroup>
           <section className="more-apps-group" aria-label={t("apps.externalGroup")}>
             <h2>{t("apps.externalGroup")}</h2>
@@ -3325,6 +3336,7 @@ export default function MenuPage() {
       <SignatureSettings key={`signature:${webPushAccountRef.current}`} open={signatureOpen} onOpen={()=>setSignatureOpen(true)} value={me?.signature??session?.user.signature??''} onClose={()=>setSignatureOpen(false)} onSave={async signature=>{const account=webPushAccountRef.current;const payload=await api.updateUserSignature(signature);if(account!==webPushAccountRef.current||payload.user_id!==currentUserId)throw new Error(t('webPush.accountChanged'));setMe(current=>current?{...current,signature:payload.signature}:current);patchSessionUser({signature:payload.signature});showToast(t('signature.saved'));}}/>
       <SideDrawer historyKey="notifications" onRouteOpen={() => setChannelsDrawerOpen(true)} open={channelsDrawerOpen} onClose={() => setChannelsDrawerOpen(false)} title={t("menu.notifications")} showTitle>
         <div className="notification-routing-drawer menu-settings-section">
+          {channelsDrawerOpen&&cacheScope&&<QuietHours key={cacheScope} scope={cacheScope}/>}
           <DrawerTabs label={t("menu.notifications")} value={notificationSettingsMode} onChange={setNotificationSettingsMode} items={[{ value: "type", label: t("notification.byType") }, { value: "channel", label: t("notification.byChannel") }]} />
           {!hasPassword ? <p>{t("menu.passwordReminder")}</p> : topicLoad === "failed" ? <button type="button" className="ghost-button" onClick={() => setTopicRetry(count => count + 1)}>{t("common.retry")}</button>
             : !spaceFeatures.ready || topicLoad === "busy" ? <ContentLoader label={t('common.loading')} rows={2}/> : notificationSettingsMode === "channel" ? (

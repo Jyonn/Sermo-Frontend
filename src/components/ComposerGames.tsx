@@ -6,6 +6,8 @@ import { ActivityLoadingState } from "./ActivityLoadingState";
 import { FeedbackState } from "./FeedbackState";
 import { SettingsDialog } from "./SettingsDialog";
 import "./ComposerGames.css";
+import {useSwitch} from '../lib/operations';
+import {GameClub} from './GameClub';
 
 export function ComposerGames({ scope, onClose, onOpen }: {
   scope: string; onClose: () => void; onOpen: (key: string) => void;
@@ -13,6 +15,8 @@ export function ComposerGames({ scope, onClose, onOpen }: {
   const { t, language } = useI18n();
   const { items: catalog, failed, loading, refresh } = useActivityCatalog(scope, undefined, "games");
   const [tick, setTick] = useState(0);
+  const enabled=useSwitch(scope,'club');
+  const [tab,setTab]=useState<'lobby'|'calendar'|'history'>('lobby');
   const now = Date.now();
   const items = catalog.filter(item => item.ends_at == null || item.ends_at * 1000 > now);
   const nextEnd = Math.min(...items.map(item => item.ends_at == null ? Infinity : item.ends_at * 1000));
@@ -21,8 +25,9 @@ export function ComposerGames({ scope, onClose, onOpen }: {
     const timer = window.setTimeout(() => setTick(value => value + 1), Math.min(60000, Math.max(0, nextEnd - Date.now())));
     return () => window.clearTimeout(timer);
   }, [nextEnd, tick]);
-  return <SettingsDialog open title={t("composer.games")} onClose={onClose} className="composer-games">
-    {items.length ? <div className="composer-game-list">
+  return <SettingsDialog open title={t(enabled?'gc.title':'composer.games')} onClose={onClose} className="composer-games">
+    {enabled&&<GameClub key={scope} scope={scope} games={items} tab={tab} onTab={setTab} onPlay={key=>{onClose();onOpen(key);}}/>}
+    {items.length ? enabled&&tab!=='lobby'?null:<div className="composer-game-list">
       {items.map(item => {
         const game = item.theme || item.original_key || item.key;
         const duel = game === "number_duel" || game === "number-duel-2026";

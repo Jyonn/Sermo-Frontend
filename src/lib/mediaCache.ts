@@ -5,6 +5,10 @@ const thumbnails = new Map<string, HTMLCanvasElement>();
 const THUMBNAIL_CACHE_LIMIT = 96;
 const THUMBNAIL_PIXEL_LIMIT = 160;
 
+export function clearThumbnails(){
+  thumbnails.clear();
+}
+
 export function readMediaThumbnail(uri: string) {
   const cached = thumbnails.get(uri);
   if (cached) {

@@ -314,6 +314,21 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("message", (event) => {
+  if (event.data?.type === "LOCAL_MEDIA" && event.ports[0]) {
+    const reply = event.ports[0];
+    event.waitUntil((async () => {
+      if (event.data.clear === "media") {
+        await caches.delete(MEDIA_CACHE_NAME);
+        await withMediaStore("readwrite", store => store.clear());
+      } else if (event.data.clear === "activity") {
+        await caches.delete(ACTIVITY_MEDIA_CACHE);
+      }
+      const entries = await listMediaEntries();
+      const activities = await (await caches.open(ACTIVITY_MEDIA_CACHE)).keys();
+      reply.postMessage({count: entries.length, bytes: entries.reduce((a,e)=>a+Number(e.size||0),0), activities: activities.length});
+    })().catch(()=>reply.postMessage(null)));
+    return;
+  }
   // Compatibility for old clients during their explicitly requested upgrade.
   if (event.data?.type === "GET_RELEASE") event.waitUntil(fetch('https://api.sermo.jyonn.space/frontend/releases',{cache:'no-store'}).then(response=>response.json()).then(value=>event.ports[0]?.postMessage({release:value.body?.sources?.find(source=>source.origin===self.location.origin)?.releaseId??null})).catch(()=>event.ports[0]?.postMessage({release:null})));
   if (event.data?.type === "SKIP_WAITING") self.skipWaiting();

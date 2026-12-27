@@ -26,8 +26,12 @@ export function LoginDevicesDrawer({scope,open,onOpen,onClose}: {
   const [target,choose] = useState<LoginDevice | null>(null);
   const [removing,setRemoving] = useState(false);
   const [removeFailed,setRemoveFailed] = useState(false);
+  const [alias,edit]=useState<LoginDevice|null>(null);
+  const [all,chooseAll]=useState(false);
   useEffect(() => {
     if (!open) {
+      edit(null);
+      chooseAll(false);
       choose(null);
       setDevices([]);
       setLoading(true);
@@ -63,8 +67,9 @@ export function LoginDevicesDrawer({scope,open,onOpen,onClose}: {
   }
 
   const date = new Intl.DateTimeFormat(locale,{dateStyle:'medium',timeStyle:'short'});
-  const name = (row: LoginDevice) => row.client || t('devices.unknown');
+  const name = (row: LoginDevice) => row.alias || row.client || t('devices.unknown');
   const details = (row: LoginDevice) => <>
+    {row.alias&&<span>{row.client}</span>}
     {row.site && <span>{row.site}</span>}
     {row.login_at != null && <span>{t('devices.since',{time:date.format(row.login_at*1000)})}</span>}
     <span>{t('devices.verified',{time:date.format(row.verified_at*1000)})}</span>
@@ -77,9 +82,9 @@ export function LoginDevicesDrawer({scope,open,onOpen,onClose}: {
       <SettingGroup>{rows.map(row => <SettingRow key={row.id}
         icon={<span className="material-symbols-outlined" aria-hidden="true">{deviceIcon(row.client)}</span>}
         title={name(row)} description={details(row)}
-        trailing={current ? null : <button className="device-remove" type="button"
+        trailing={<div className="device-tools"><button aria-label={t('devices.alias')} type="button" disabled={loading||removing} className="material-symbols-outlined" onClick={()=>edit({...row,alias:row.alias||''})}>edit</button>{!current&&<button className="device-remove" type="button"
           aria-label={t('devices.confirm',{name:name(row)})} disabled={loading || removing}
-          onClick={() => { setRemoveFailed(false); choose(row); }}>{t('common.remove')}</button>}/>)}</SettingGroup>
+          onClick={() => { setRemoveFailed(false); choose(row); }}>{t('common.remove')}</button>}</div>}/>)}</SettingGroup>
     </section>;
   };
   return <SideDrawer open={open} historyKey="login-devices" onRouteOpen={onOpen} onClose={onClose}
@@ -95,6 +100,7 @@ export function LoginDevicesDrawer({scope,open,onOpen,onClose}: {
         </div> : <>
           {devices.every(row => row.current) && <p role="status">{t('devices.only')}</p>}
           <p>{t('devices.note')}</p>
+          {devices.some(d=>!d.current)&&<button className="device-remove" disabled={loading||removing} onClick={()=>chooseAll(true)}>{t('devices.all')}</button>}
         </>}
     </div>
     {target && <ConfirmDialog className="login-device-confirm" open={open} title={t('devices.confirm',{name:name(target)})}
@@ -102,6 +108,21 @@ export function LoginDevicesDrawer({scope,open,onOpen,onClose}: {
       onConfirm={remove} onClose={() => choose(null)}>
       <div className="device-confirm">{details(target)}</div>
       {removeFailed && <p role="alert">{t('devices.removeFailed')}</p>}
+    </ConfirmDialog>}
+    {all&&<ConfirmDialog open danger title={t('devices.all')} description={t('devices.allHint')} busy={removing}
+      confirmLabel={t('common.remove')} onClose={()=>chooseAll(false)} onConfirm={async()=>{
+        setRemoving(true);
+        try{await api.removeOtherDevices(scope);chooseAll(false);refresh(n=>n+1);}
+        catch{showToast(t('devices.removeFailed'),'error');}finally{setRemoving(false);}
+      }}/>}
+    {alias&&<ConfirmDialog open title={t('devices.alias')} busy={removing} confirmLabel={t('common.save')}
+      onClose={()=>edit(null)} onConfirm={async()=>{
+        setRemoving(true);
+        try{await api.renameLogin(scope,alias.id,alias.alias||'');edit(null);refresh(n=>n+1);}
+        catch{showToast(t('lib.error'),'error');}finally{setRemoving(false);}
+      }}>
+        <input className="device-alias" value={alias.alias} placeholder={alias.client} maxLength={32}
+          aria-label={t('devices.alias')} onChange={e=>edit({...alias,alias:e.target.value})}/>
     </ConfirmDialog>}
   </SideDrawer>;
 }

@@ -14,6 +14,19 @@ function readIds(key: string) {
   } catch { return []; }
 }
 
+const imports=new Map<string,Promise<void>>();
+export function migrateSavedPosts(scope:string){
+  const key='square:saved:'+scope;
+  const transfer=async()=>{
+    if(localStorage.getItem(key+':migrated'))return;
+    const legacy=readIds(key);
+    for(let i=0;i<legacy.length;i+=100)await api.importPosts(scope,legacy.slice(i,i+100));
+    localStorage.setItem(key+':migrated','1');
+  };
+  if(!imports.has(scope))imports.set(scope,transfer().finally(()=>imports.delete(scope)));
+  return imports.get(scope)!;
+}
+
 // Store references only. Fetch each visible row with the viewer's current permissions.
 export function useSavedPosts(scope: string | null) {
   const cloud=useSwitch(scope,'favorites');
@@ -33,11 +46,7 @@ export function useSavedPosts(scope: string | null) {
     let active=true,serial=0;
     const sync=async()=>{
       const revision=++serial;
-      const legacy=readIds(key);
-      if(legacy.length&&!localStorage.getItem(key+':migrated')){
-        for(let i=0;i<legacy.length;i+=100)await api.importPosts(scope,legacy.slice(i,i+100));
-        localStorage.setItem(key+':migrated','1');
-      }
+      await migrateSavedPosts(scope).catch(()=>{});
       if(!active)return;
       const snapshot=await api.savedPosts(scope);
       if(active&&revision===serial){

@@ -20,6 +20,8 @@ import { GAME_NAVIGATION_EVENT } from "../lib/gameNavigation";
 import { useSpaceFeatures } from "../lib/spaceFeatures";
 import { usePageActive } from "../lib/pageActivity";
 import {updateSwitches} from '../lib/operations';
+import {newDevice,quiet,notifyOnce} from '../lib/routine';
+import {showToast} from '../lib/toast';
 import {runOutbox} from '../lib/chatOutbox';
 import { readFields } from "../lib/chatRead";
 import { mapChatMessageDTO } from "../lib/chatMessageMapper";
@@ -341,6 +343,7 @@ export function GlobalMessageSync() {
         const baseline = await api.getUserStateEventsSyncBaseline(controller.signal);
         if (cancelled) return;
         updateSwitches(scope,baseline.features);
+        if(newDevice(scope,baseline.routine))showToast(i18n.t('devices.new'));
         const cursor = Math.max(0, baseline.next_after);
         stateCursorRef.current = cursor;
         setAfterStateEventId(cursor);
@@ -381,6 +384,7 @@ export function GlobalMessageSync() {
           const response = await api.getUserStateEventsSync({ after: cursor, limit: SYNC_LIMIT });
           if(cancelled)return;
           updateSwitches(scope,response.features);
+          if(newDevice(scope,response.routine))showToast(i18n.t('devices.new'));
           for (const state of response.read_states ?? []) receipts.set(state.chat_id, state);
           response.events.forEach((event) => {
             chatsChanged ||= event.kind === "chats.changed";
@@ -569,9 +573,9 @@ export function GlobalMessageSync() {
           && previousPresence?.get(chat.id) === false && chat.onlineReminderEnabled);
         presenceBaselineRef.current = new Map(freshChats.map(chat => [chat.id, chat.online]));
         void chatCache.persistChatList(scope, freshChats, "server");
-        if (!newlyOnline || accessSuppressed || isGestureAccessSuppressed(gestureScope)) return;
+        if (!newlyOnline || accessSuppressed || isGestureAccessSuppressed(gestureScope)||quiet(scope)) return;
         setPopup({ chatId: newlyOnline.id, title: newlyOnline.title, preview: i18n.t("presence.justOnline"), count: 1, avatarUri: newlyOnline.avatarUri });
-        playWebReminderSound();
+        notifyOnce(scope,'presence:'+newlyOnline.id+':'+Math.floor(Date.now()/30000),playWebReminderSound);
       } catch {
         // Presence refresh is independent of message delivery.
       }
@@ -698,7 +702,7 @@ export function GlobalMessageSync() {
             (item.message.createdAt===readState.last_read_at && typeof item.message.id==='number' &&
               readState.last_read_message_id!=null && item.message.id>readState.last_read_message_id);
         });
-        if (!otherChatItems.length) return;
+        if (!otherChatItems.length||quiet(scope)) return;
         if (accessSuppressed || isGestureAccessSuppressed(gestureScope)) {
           setPopup(null);
           return;
@@ -716,7 +720,7 @@ export function GlobalMessageSync() {
           count: otherChatItems.length,
           avatarUri: uniqueChatIds.size === 1 ? chat?.avatarUri ?? latest.message.avatarUri : undefined,
         });
-        playWebReminderSound();
+        notifyOnce(scope,'message:'+latest.chatId+':'+latest.message.id,playWebReminderSound);
 
       } catch (error) {
         if (cancelled) return;

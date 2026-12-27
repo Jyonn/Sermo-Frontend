@@ -1,0 +1,13 @@
+.composer-games .game-club{padding:0 2px 12px;overflow:visible}
+.game-club .library-tabs{gap:4px}
+.game-club .library-tabs button{flex:1;min-height:38px;padding:6px 9px}
+.game-club .library-tabs .gc-refresh{flex:0 0 36px;padding:0}
+.game-club .gc-main{font-weight:650;background:linear-gradient(120deg,#42b08d26,#e3af5324);padding:11px}
+.game-club :is(time,small){font-size:13px}
+.game-club .gc-result{display:flex;align-items:center;gap:10px;padding:4px 8px;font-size:14px;font-variant-numeric:tabular-nums}
+.game-club .gc-result>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.game-club .gc-result small{display:block}
+.game-club .gc-face{height:32px;width:32px;border-radius:12px}
+.game-club form{padding:12px;box-shadow:inset 0 0 0 1px #81818145;border-radius:16px}
+.game-club form label{display:grid;gap:6px;font-size:13px;min-width:0}
+.game-club .member-avatar-stack{min-width:0;flex-wrap:wrap}

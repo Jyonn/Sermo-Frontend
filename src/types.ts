@@ -1724,6 +1724,7 @@ export interface UserStateEventDTO {
 }
 
 export interface UserStateEventSyncResponseDTO {
+  routine?:import('./lib/routine').Routine;
   features?:import('./lib/operations').Switches;
   read_states?: ChatSyncStateDTO[];
   events: UserStateEventDTO[];
@@ -1732,6 +1733,7 @@ export interface UserStateEventSyncResponseDTO {
 }
 
 export interface UserStateEventSyncBaselineDTO {
+  routine?:import('./lib/routine').Routine;
   features?:import('./lib/operations').Switches;
   next_after: number;
 }

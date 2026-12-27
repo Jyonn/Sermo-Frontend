@@ -1,3 +1,10 @@
+.device-tools{display:flex;align-items:center}
+.device-tools .material-symbols-outlined{background:none;border:none;color:inherit;font-size:19px;padding:8px}
+.device-alias,.routine-panel input{background:transparent;color:inherit;border:1px solid #80808061;border-radius:14px;font-size:16px;padding:10px;max-width:100%;min-width:0}
+.routine-panel{padding:12px 14px;border:1px solid #8883;border-radius:18px;margin-block-end:12px}
+.routine-panel summary{cursor:pointer;font-weight:600}
+.routine-panel form{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding-block-start:10px}
+.routine-panel small{flex-basis:100%;line-height:1.6;color:var(--text-muted)}
 .login-devices h3, .login-devices p, .device-confirm {
   color: var(--text-muted);
   font-size: .82rem;
