@@ -1,3 +1,4 @@
+import {reportFault} from './lib/operations';
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
@@ -129,6 +130,8 @@ async function renderApp() {
 }
 
 installGameHistoryGuard();
+window.addEventListener('error',event=>reportFault(event.error,'script'));
+window.addEventListener('unhandledrejection',event=>reportFault(event.reason,'promise'));
 void renderApp();
 
 if (import.meta.env.PROD) {

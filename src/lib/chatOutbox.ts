@@ -1,3 +1,4 @@
+import {allowed} from './operations';
 import {api, ApiError} from './api';
 import {mapChatMessageDTO} from './chatMessageMapper';
 import {emitChatSync} from './chatSync';
@@ -86,6 +87,7 @@ async function update(job:OutboxItem, fields:Partial<OutboxItem>|null, unlessSen
 // The blob and its envelope commit atomically. No bearer tokens, anonymous
 // identities, flash images or live transcript receipts belong in this store.
 export async function queueDelivery(data:Outgoing,file?:File) {
+  if(!allowed(data.scope,'outbox') && !await listOutbox(data.scope).then(rows=>rows.some(row=>row.chatId===data.chatId)).catch(()=>false))return false;
   if (file && data.media) validateMessageMediaFile(file,data.media);
   const job:OutboxItem = {...data,filename:file?.name ?? data.filename,queuedAt:Date.now(),attempts:0,retryAt:0};
   try {

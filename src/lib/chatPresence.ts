@@ -22,11 +22,14 @@ export function applyChatMetadata(chats: Chat[], snapshot: Chat[]): Chat[] {
     });
     const subtitle = chat.type === "direct" ? fresh.subtitle : chat.subtitle;
     const signature = chat.type === "direct" ? fresh.signature ?? chat.signature : chat.signature;
-    if (!membersChanged && chat.online === fresh.online && chat.presence === fresh.presence && chat.subtitle === subtitle && chat.signature === signature) return chat;
+    if (!membersChanged && chat.online === fresh.online && chat.presence === fresh.presence && chat.subtitle === subtitle && chat.signature === signature &&
+      chat.pinned===fresh.pinned && JSON.stringify(chat.organizer)===JSON.stringify(fresh.organizer)) return chat;
     changed = true;
     return {
       ...chat,
       online: fresh.online,
+      organizer:fresh.organizer,
+      pinned:fresh.pinned,
       presence: fresh.presence,
       subtitle,
       signature,

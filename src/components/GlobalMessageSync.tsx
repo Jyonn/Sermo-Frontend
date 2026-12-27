@@ -19,6 +19,7 @@ import { UserAvatar } from "./UserAvatar";
 import { GAME_NAVIGATION_EVENT } from "../lib/gameNavigation";
 import { useSpaceFeatures } from "../lib/spaceFeatures";
 import { usePageActive } from "../lib/pageActivity";
+import {updateSwitches} from '../lib/operations';
 import {runOutbox} from '../lib/chatOutbox';
 import { readFields } from "../lib/chatRead";
 import { mapChatMessageDTO } from "../lib/chatMessageMapper";
@@ -117,6 +118,7 @@ function mapChat(chat: ChatDTO, currentUserId: number): Chat {
     type: chat.group ? "group" : "direct",
     isOwner,
     pinned: Boolean(chat.pinned),
+    organizer:chat.organizer,
     onlineReminderEnabled: Boolean(chat.online_reminder_enabled),
     notificationsMuted: Boolean(chat.notifications_muted),
     unreadBadgeMuted: Boolean(chat.unread_badge_muted),
@@ -338,6 +340,7 @@ export function GlobalMessageSync() {
       try {
         const baseline = await api.getUserStateEventsSyncBaseline(controller.signal);
         if (cancelled) return;
+        updateSwitches(scope,baseline.features);
         const cursor = Math.max(0, baseline.next_after);
         stateCursorRef.current = cursor;
         setAfterStateEventId(cursor);
@@ -376,6 +379,8 @@ export function GlobalMessageSync() {
 
         while (hasMore && loopCount < 5) {
           const response = await api.getUserStateEventsSync({ after: cursor, limit: SYNC_LIMIT });
+          if(cancelled)return;
+          updateSwitches(scope,response.features);
           for (const state of response.read_states ?? []) receipts.set(state.chat_id, state);
           response.events.forEach((event) => {
             chatsChanged ||= event.kind === "chats.changed";
@@ -682,11 +687,16 @@ export function GlobalMessageSync() {
         queueCacheWork(items, removed, allChatStates, removedIds);
 
         const gaming = Boolean(document.querySelector('[data-game-room]'));
+        const byId = new Map(chatCache.getChatList(scope)?.chats.map(row=>[row.id,row]));
         const otherChatItems = items.filter((item) => {
+          const pref=byId.get(item.chatId);
+          if(pref?.notificationsMuted || (pref?.organizer?.snoozed_until??0)>Date.now()/1000)return false;
           if ((!gaming && item.chatId === activeChatId) || item.message.from !== "other" || item.message.kind === "system" || item.message.kind === "voice_call") return false;
           const readState = allChatStates.get(item.chatId);
           if (!readState || readState.unread_count <= 0) return false;
-          return readState.last_read_at === null || item.message.createdAt > readState.last_read_at;
+          return readState.last_read_at === null || item.message.createdAt > readState.last_read_at ||
+            (item.message.createdAt===readState.last_read_at && typeof item.message.id==='number' &&
+              readState.last_read_message_id!=null && item.message.id>readState.last_read_message_id);
         });
         if (!otherChatItems.length) return;
         if (accessSuppressed || isGestureAccessSuppressed(gestureScope)) {

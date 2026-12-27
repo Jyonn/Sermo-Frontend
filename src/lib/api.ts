@@ -1,3 +1,4 @@
+import {allowed,type ClientFault,type Operations,type SwitchKey,type SwitchRule} from './operations';
 import type { MessageExcerpt } from "../types";
 import {videoQualityRequest, type VideoQualityTarget} from './chatVideoQuality';
 import { createResearchApi } from "./researchApi";
@@ -1180,6 +1181,10 @@ export const api = {
     });
   },
 
+  organize(scope:string,ids:number[],action:string,value:unknown,through:Record<number,number>){
+    return request<{items:Array<ChatSyncStateDTO & {organizer?:import('../types').Organization;pinned?:boolean}>}>(
+      '/chats/organizer',{method:'POST',auth:true,expectedScope:scope,body:{ids,action,value,through}});
+  },
   markChatRead(chat_id: number, through: number, signal?: AbortSignal, expectedScope?: string) {
     return request<ChatSyncStateDTO>("/chats/read", {
       method: "POST",
@@ -2503,6 +2508,18 @@ export const api = {
   },
   getPlatformDebugReports() {
     return request<{ items: Array<{ report_id: number; user_id: number; user_name: string; space: string; created_at: number; entry_count: number; kind?: "update" | "layout" }> }>("/platform-admin/debug-reports", { platformAdminAuth: true });
+  },
+  reportFault(body:ClientFault){
+    const user=authConfig.getSession()?.user;
+    if(!user)return;
+    const expectedScope=user.space_id+":"+user.user_id;
+    if(allowed(expectedScope,'faults'))return request<void>('/platform-admin/operations/fault',{auth:true,method:'POST',body,expectedScope});
+  },
+  getOperations(hours:number){
+    return request<Operations>('/platform-admin/operations',{platformAdminAuth:true,query:{hours}});
+  },
+  saveSwitch(key:SwitchKey,rule:SwitchRule){
+    return request<SwitchRule>('/platform-admin/operations/switches',{method:'POST',platformAdminAuth:true,body:{key,...rule}});
   },
   getPlatformDebugReport(reportId: number) {
     return request<{ report_id: number; report: { generatedAt: string; entries: unknown[] } }>(`/platform-admin/debug-reports/${reportId}`, { platformAdminAuth: true });

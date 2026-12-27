@@ -1,0 +1,13 @@
+.organizer,.organizer>div,.organizer-options{display:flex;gap:6px;align-items:center;min-width:0}
+.organizer{padding:4px 10px;flex-shrink:0}
+.organizer>div{overflow-x:auto;scrollbar-width:none;flex:1}
+.organizer button,.organizer-options :is(input,button){background:transparent;color:inherit;border:0;padding:8px 12px;border-radius:24px;white-space:nowrap;font-size:13px;min-height:36px}
+.organizer button.material-symbols-outlined{font-size:20px}
+.organizer [aria-pressed=true],.organizer-options :is(input,button){background:color-mix(in srgb,currentColor 9%,transparent);font-weight:600}
+.organizer-options{flex-wrap:wrap;border:0;padding:8px 12px 20px;max-height:60dvh;overflow:auto}
+.organizer-options strong{flex-basis:100%;font-size:13px;margin-block:10px 4px}
+.organizer-options input{min-width:100px;flex:1}
+.organizer-options button{max-width:100%;text-overflow:ellipsis;overflow:hidden}
+.organizer-options :disabled{opacity:.5}
+.chat-item .organizer-mark{font-size:16px;vertical-align:middle;color:var(--accent,currentColor);flex-shrink:0}
+.chat-item[data-organizing=true]{background:color-mix(in srgb,currentColor 10%,transparent)}

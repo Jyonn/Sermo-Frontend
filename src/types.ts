@@ -633,6 +633,7 @@ export interface PlatformMessageDeliveryDTO {
 }
 
 export interface PlatformMessageDeliveryAuditDTO {
+  trace?:{accepted_at:number;client_reference?:string;events:Array<{id:number;event:string;at:number}>;members:number;read_cursors:number};
   message: {
     message_id: number;
     chat_id: number;
@@ -1723,6 +1724,7 @@ export interface UserStateEventDTO {
 }
 
 export interface UserStateEventSyncResponseDTO {
+  features?:import('./lib/operations').Switches;
   read_states?: ChatSyncStateDTO[];
   events: UserStateEventDTO[];
   next_after: number;
@@ -1730,6 +1732,7 @@ export interface UserStateEventSyncResponseDTO {
 }
 
 export interface UserStateEventSyncBaselineDTO {
+  features?:import('./lib/operations').Switches;
   next_after: number;
 }
 
@@ -1742,7 +1745,9 @@ export interface ChatSyncStateDTO {
   has_unread_mention?: boolean;
 }
 
+export type Organization={priority:boolean;archived:boolean;snoozed_until:number;folder:string};
 export interface ChatDTO {
+  organizer?: Organization|null;
   last_read_message_id?: number | null;
   activities?: FriendActivities;
   chat_id: number;
@@ -1852,6 +1857,7 @@ export interface ChatDetail {
 }
 
 export interface Chat {
+  organizer?: Organization|null;
   readThrough?: number | null;
   readAt?: number | null;
   signature?: string;

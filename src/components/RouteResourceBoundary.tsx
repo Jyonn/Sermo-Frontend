@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import {reportFault} from '../lib/operations';
 import { useLocation } from "react-router-dom";
 
 import { isRouteResourceLoadError } from "../lib/routeResources";
@@ -27,6 +28,7 @@ class RouteResourceErrorBoundary extends Component<BoundaryProps, BoundaryState>
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
+    reportFault(error,isRouteResourceLoadError(error)?'chunk':'render');
     const message = isRouteResourceLoadError(error) ? "[sermo:route-resource] load-failed" : "[sermo:route] render-failed";
     console.error(message, { error, componentStack: info.componentStack });
   }

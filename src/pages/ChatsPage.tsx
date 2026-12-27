@@ -182,6 +182,7 @@ import { getGestureLockScope } from "../lib/gestureLock";
 import { latestReceiptTarget, readFields } from "../lib/chatRead";
 import { useChatRead } from "../lib/useChatRead";
 import { OUTBOX_EVENT, queueDelivery, removeDelivery } from "../lib/chatOutbox";
+import {useOrganizer} from "../components/ChatOrganizer";
 import { ChatOutboxStatus } from "../components/ChatOutboxStatus";
 import { mapChatMessageDTO, messageKindFromType } from "../lib/chatMessageMapper";
 import { mergeBgmEntranceMessages } from "../lib/bgmEntrance";
@@ -2487,6 +2488,7 @@ function mapChat(chat: ChatDTO, currentUserId: number): Chat {
     isOwner,
     isSpaceGroup: Boolean(chat.is_space_group),
     pinned: Boolean(chat.pinned),
+    organizer:chat.organizer,
     onlineReminderEnabled: Boolean(chat.online_reminder_enabled),
     notificationsMuted: Boolean(chat.notifications_muted),
     unreadBadgeMuted: Boolean(chat.unread_badge_muted),
@@ -5486,9 +5488,18 @@ function LiveChatsPage({
     if (submissionStatusFilter === "all" || (submissionStatusCounts[submissionStatusFilter] ?? 0) > 0) return;
     setSubmissionStatusFilter("all");
   }, [chats, submissionStatusFilter]);
+  const listDrafts = useMemo(()=>{
+    const result=new Map<number,string>();
+    if(cacheScope&&!submissionMode)for(const chat of chats){
+      const text=readChatDraft(cacheScope,chat.id);
+      if(text.trim())result.set(chat.id,text);
+    }
+    return result;
+  },[chats,cacheScope,submissionMode,selectedChatId]);
+  const organizer=useOrganizer(submissionMode?null:baseCacheScope,chats,setChats,listDrafts);
   const filteredChats = submissionMode && submissionStatusFilter !== "all"
     ? chats.filter((chat) => chat.submission?.status === submissionStatusFilter)
-    : chats;
+    : organizer.rows;
   const detailMembers = selectedChat?.detail.members ?? [];
   const submissionAuthorIds = new Set((selectedChat?.submission?.authors?.length ? selectedChat.submission.authors : selectedChat?.submission ? [selectedChat.submission.author] : []).map((member) => member.user_id));
   const submissionReviewerIds = new Set((selectedChat?.submission?.reviewers?.length ? selectedChat.submission.reviewers : selectedChat?.submission ? [selectedChat.submission.recipient] : []).map((member) => member.user_id));
@@ -7976,8 +7987,9 @@ function LiveChatsPage({
   const renderChatItem = (chat: Chat, active: boolean) => {
     const counterparts = chat.submissionCounterparts ?? [];
     const counterpartNames = counterparts.map((member) => member.name).join(t("common.nameSeparator"));
-    const badge = chat.previewBadge;
-    const previewText = [chat.submission && counterpartNames, !badge && chat.preview].filter(Boolean).join(" · ");
+    const pendingDraft=active?null:listDrafts.get(chat.id);
+    const badge = pendingDraft?null:chat.previewBadge;
+    const previewText = pendingDraft||[chat.submission && counterpartNames, !badge && chat.preview].filter(Boolean).join(" · ");
     const avatarGroupMembers = chat.submission && counterparts.length > 1
       ? counterparts.map((member) => ({ name: member.name, uri: member.avatar_uri, cacheKey: member.avatar_cache_key }))
       : chat.type === "group" && chat.purpose !== "submission"
@@ -7986,9 +7998,12 @@ function LiveChatsPage({
     const peerId = chat.type === "direct" && !chat.submission ? chat.detail.members.find(member => !member.isSelf)?.userId : undefined;
     return <div
       key={chat.id}
+      data-organizing={organizer.selected?.includes(chat.id)}
       className={`chat-item${chat.submission ? " submission-thread-row" : ""}${chat.pinned ? " is-pinned" : ""}${active ? " active" : ""}`}
     >
-      <button type="button" className="chat-row-open" onClick={() => navigate(chatPath(chat.id))}
+      <button type="button" className="chat-row-open" onClick={() => organizer.selected?organizer.toggle(chat.id):navigate(chatPath(chat.id))}
+        aria-pressed={organizer.selected?.includes(chat.id)}
+        onContextMenu={event=>{if(organizer.edit){event.preventDefault();organizer.edit(chat.id);}}}
         aria-labelledby={`chat-title-${chat.id} chat-preview-${chat.id} chat-meta-${chat.id}`} />
       <div className="avatar-wrap">
         <UserAvatar
@@ -8004,12 +8019,16 @@ function LiveChatsPage({
       </div>
       <div className="chat-copy">
         <p className="chat-name">
+          {organizer.selected&&<span className="organizer-mark material-symbols-outlined">{organizer.selected.includes(chat.id)?"check_circle":"radio_button_unchecked"}</span>}
+          {chat.organizer?.priority&&<span className="organizer-mark material-symbols-outlined">star</span>}
+          {(chat.organizer?.snoozed_until??0)>Date.now()/1000&&<span className="organizer-mark material-symbols-outlined">notifications_paused</span>}
           <span id={`chat-title-${chat.id}`}><BirthdayNameMark userId={peerId}/>{chat.title}</span>
           {!chat.submission && chat.official ? <AccountRoleBadge kind="official" /> : null}
           {!chat.submission && chat.operator ? <AccountRoleBadge kind="operator" /> : null}
           {peerId && <FriendActivityStatus userId={peerId} compact/>}
         </p>
         <div className="chat-preview" id={`chat-preview-${chat.id}`}>
+          {pendingDraft&&<span className="chat-mention-label">{t("organizer.drafts")}</span>}
           {chat.hasUnreadMention && <span className="chat-mention-label">{t("chat.mentioned")}</span>}
           {badge && <ChatListPreviewLabel badge={badge} />}
           {previewText && <span className="chat-preview-text">{previewText}</span>}
@@ -8043,12 +8062,15 @@ function LiveChatsPage({
       {personalTheme!=='liquid-glass' ? chatListNotices : null}
 
       <div className="chat-list-screen-body">
+        {organizer.toolbar}
         {!submissionMode && baseCacheScope && <ChatOutboxStatus key={baseCacheScope} scope={baseCacheScope} chats={chats}/>}
         {personalTheme==='liquid-glass' ? chatListNotices : null}
         <div className="chat-list">
           {filteredChats.map((chat) => renderChatItem(chat, chat.id === selectedChat?.id))}
         </div>
-        {!filteredChats.length && viewState === "ready" ? (
+        {!filteredChats.length && viewState === "ready" && (organizer.filtered||(!submissionMode&&chats.length>0)) ? (
+          <QuietState icon="forum" title={t("organizer.empty")} />
+        ) : !filteredChats.length && viewState === "ready" ? (
           <QuietState
             icon={submissionMode ? "outbox" : "chat_bubble"}
             title={submissionMode && submissionStatusFilter !== "all" ? t("submission.filterEmpty") : submissionMode ? t("submission.empty") : t("chat.empty")}

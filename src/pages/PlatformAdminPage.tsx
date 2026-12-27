@@ -1,3 +1,4 @@
+import {OperationsCenter} from '../components/OperationsCenter';
 import QRCode from "qrcode";
 import {ResourceWorkspace} from '../components/ResourceWorkspace';
 import { useSearchParams } from "react-router-dom";
@@ -318,6 +319,12 @@ function DeliveryAudit({ value }: { value: PlatformMessageDeliveryAuditDTO | nul
   if (!value) return <div className="platform-delivery-loading"><i /><strong>正在还原投递链路</strong><span>正在关联事件、收件人与渠道记录</span></div>;
   const { totals } = value;
   return <div className="platform-delivery-audit">
+    {value.trace&&<section className="ops-trace">
+      <strong>{t('ops.trace')} · {value.trace.client_reference??'#'+value.message.message_id}</strong>
+      <span>{t('ops.received')} {new Date(value.trace.accepted_at*1000).toLocaleString()}</span>
+      {value.trace.events.map(event=><span key={event.id}>{event.event} #{event.id} · {new Date(event.at*1000).toLocaleTimeString()}</span>)}
+      <span>{t('ops.read')} {value.trace.read_cursors}/{value.trace.members}</span>
+    </section>}
     <section className="platform-delivery-hero"><div><span>MESSAGE #{value.message.message_id}</span><h2>{value.message.preview || "多媒体消息"}</h2><p>{value.message.sender.name} · {new Date(value.message.created_at * 1000).toLocaleString()}</p></div><div className={totals.failed ? "has-failure" : ""}><strong>{totals.sent}/{totals.deliveries}</strong><span>{t('webPush.serviceAccepted')}</span></div></section>
     <section className="platform-delivery-summary"><span><strong>{totals.recipients}</strong>收件人</span><span><strong>{totals.pending}</strong>等待</span><span><strong>{totals.failed}</strong>失败</span><span><strong>{totals.skipped}</strong>跳过</span></section>
     {value.recipients.length ? <div className="platform-recipient-list">{value.recipients.map((recipient) => <section className="platform-recipient" key={recipient.event_id}><header><UserAvatar className="platform-delivery-avatar" name={recipient.user.name} uri={recipient.user.avatar_uri} /><div><strong>{recipient.user.name}</strong><span>事件 #{recipient.event_id} · {new Date(recipient.event_created_at * 1000).toLocaleTimeString()}</span></div></header>{recipient.deliveries.length ? <div className="platform-delivery-lanes">{recipient.deliveries.map((delivery) => { const meta = deliveryMeta[delivery.channel]; const delay = delivery.attempted_at ? Math.max(0, delivery.attempted_at - recipient.event_created_at) : null; return <article className={`platform-delivery-lane is-${delivery.client_error&&!delivery.notification_submitted_at?'failed':delivery.status}`} key={`${delivery.channel}-${delivery.delivery_id}`}><span className="material-symbols-outlined">{meta.icon}</span><div><strong>{meta.label}<DeliveryStage delivery={delivery}/></strong><p>{delivery.attempted_at ? `${new Date(delivery.attempted_at * 1000).toLocaleString()} · +${delay?.toFixed(2)}s` : "尚未尝试"}</p>{delivery.client_error?<code>{delivery.client_error}</code>:null}{delivery.detail ? <code>{delivery.detail}</code> : null}{delivery.subscription ? <small>{delivery.subscription.origin} · {delivery.subscription.digest} · {delivery.subscription.user_agent || "设备信息未记录"}</small> : null}</div><i /></article>; })}</div> : <div className="platform-delivery-empty">没有生成渠道投递记录</div>}</section>)}</div> : <div className="platform-delivery-zero"><span className="material-symbols-outlined">notifications_off</span><strong>这条消息没有通知事件</strong><p>可能没有其他接收人、属于系统消息，或发送时通知已被屏蔽。</p></div>}
@@ -639,6 +646,7 @@ function PlatformAdminConsole() {
       </section>}
 
       {section === "debug" && <section className="management-list-page">
+        <OperationsCenter/>
         <ManagementToolbar description={t("management.debugRetention")}>
           <button className="ghost-button" disabled={debugLoading} onClick={() => void loadDebugReports()} type="button">{t("management.refresh")}</button>
         </ManagementToolbar>
