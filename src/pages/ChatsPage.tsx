@@ -182,6 +182,7 @@ import { getGestureLockScope } from "../lib/gestureLock";
 import { latestReceiptTarget, readFields } from "../lib/chatRead";
 import { useChatRead } from "../lib/useChatRead";
 import { OUTBOX_EVENT, queueDelivery, removeDelivery } from "../lib/chatOutbox";
+import {useSwitch} from "../lib/operations";
 import {useOrganizer} from "../components/ChatOrganizer";
 import { ChatOutboxStatus } from "../components/ChatOutboxStatus";
 import { mapChatMessageDTO, messageKindFromType } from "../lib/chatMessageMapper";
@@ -3172,6 +3173,7 @@ function LiveChatsPage({
   }, [emojiUsageCacheKey]);
   const currentUserName = session?.user.name ?? t("common.me");
   const baseCacheScope = session ? buildChatCacheScope(session.user.space_id, session.user.user_id) : null;
+  const favoritesEnabled=useSwitch(baseCacheScope,'favorites');
   useEffect(() => {
     if (!baseCacheScope) return;
     const onProgress = (event: Event) => {
@@ -4158,6 +4160,18 @@ function LiveChatsPage({
       window.removeEventListener("sermo:reveal-message", reveal);
     };
   }, [currentUserId, selectedChat?.id]);
+
+  const located=useRef("");
+  useEffect(()=>{
+    const messageId=Number(new URLSearchParams(location.search).get("locate"));
+    if(!selectedChat||!Number.isSafeInteger(messageId)||messageId<=0||located.current===location.key||viewState!=="ready")return;
+    const chatId=selectedChat.id;
+    const timer=setTimeout(()=>{
+      located.current=location.key;
+      window.dispatchEvent(new CustomEvent("sermo:reveal-message",{detail:{chatId,messageId}}));
+    },150);
+    return ()=>clearTimeout(timer);
+  },[location.key,location.search,selectedChat?.id,viewState]);
 
   const redirectToChatListWithNotice = (message: string, blockedChatId?: number) => {
     setDetailsSheetOpen(false);
@@ -10045,8 +10059,18 @@ function LiveChatsPage({
           >
             {!messageMenu.selection?.adjusted && <MessageLockAttribution users={pinnedMessages.find(pin => pin.message.message_id === messageMenu.message.id)?.pinned_by_users ?? []}/>}
             {(() => {
+              const sourceId=messageMenu.message.id;
+              const favorite=favoritesEnabled&&baseCacheScope&&!submissionMode&&typeof sourceId==='number'&&
+                !['flash_image','system','voice_call','official_notice'].includes(messageMenu.message.kind)?
+                <button key="save-ref" className="message-context-button" type="button" onClick={()=>{
+                  const part=messageMenu.selection;
+                  setMessageMenu(null);
+                  void api.favorite(baseCacheScope,'chat',sourceId,part?.adjusted?{excerpt:{start:part.offset,length:Array.from(part.text).length}}:{whole:true})
+                    .then(()=>showToast(t('lib.saved'))).catch(()=>showToast(t('lib.error'),'error'));
+                }}><span className="material-symbols-outlined" aria-hidden="true">bookmark_add</span>{t('lib.save')}</button>:null;
               if (messageMenu.selection?.adjusted) return (
                 <div className="message-context-actions is-text-only">
+                  {favorite}
                   <button className="message-context-button" type="button" onClick={() => void copyMessageText()}>
                     <span className="material-symbols-outlined" aria-hidden="true">content_copy</span>
                     {t("common.copy")}
@@ -10074,6 +10098,7 @@ function LiveChatsPage({
               );
               const primaryActions: ReactNode[] = [];
               const secondaryActions: ReactNode[] = [];
+              if(favorite)secondaryActions.push(favorite);
               const hasLinkCard = messageMenu.message.kind === "text" && Boolean(
                 extractFirstMessageUrl(messageMenu.message.payload?.text ?? messageMenu.message.text)
                 || messageMenu.message.payload?.link_preview?.url

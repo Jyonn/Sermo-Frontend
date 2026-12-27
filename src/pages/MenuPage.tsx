@@ -9,6 +9,7 @@ import {ActivityDirectory} from '../components/ActivityDirectory';
 import { DrawerTabs } from "../components/DrawerTabs";
 import { notificationCategoriesForSpace, notificationTopicLabels, type NotificationTopic } from '../lib/notificationCategories';
 import { SignatureSettings } from '../components/SignatureSettings';
+import {FavoritesButton} from "../components/FriendLibrary";
 import "./MenuSections.css";
 import { ContactChannelIcon } from "../components/ContactChannelIcon";
 import { VerificationCodeInput } from "../components/VerificationCodeInput";
@@ -2314,6 +2315,7 @@ export default function MenuPage() {
       <section className="page-stack">
         <TabPageHeader
           title={t("menu.title")}
+          actions={cacheScope&&<FavoritesButton key={cacheScope} scope={cacheScope}/>}
           syncing={syncing}
           status={!isDesktopViewport ? (
             <button

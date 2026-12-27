@@ -1,0 +1,22 @@
+.relationship-entry,.friend-library :is(footer,header,button),.library-tabs{display:flex;align-items:center;gap:8px}
+.relationship-entry,.friend-library button,.friend-library article,.friend-library :is(input:not([type=checkbox]),textarea){
+  color:inherit;border-radius:18px;background:color-mix(in srgb,currentColor 5%,transparent);border:1px solid color-mix(in srgb,currentColor 10%,transparent)}
+.relationship-entry{width:100%;padding:12px 14px;margin-top:14px;font-size:14px;backdrop-filter:blur(12px)}
+.relationship-entry strong,.friend-library footer>span{flex:1;text-align:start;overflow-wrap:anywhere}
+.friend-library,.friend-library article,.friend-library form{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-content:start}
+.friend-library{padding:14px 16px calc(24px + env(safe-area-inset-bottom));overflow:auto;min-height:0}
+.friend-library article{padding:15px;border-radius:20px}
+.friend-library button{min-height:36px;font-size:13px;padding:6px 12px;white-space:nowrap;justify-content:center}
+.friend-library button:disabled{opacity:.55}
+.friend-library header,.friend-library footer{justify-content:space-between}
+.friend-library footer{flex-wrap:wrap}
+.friend-library .library-original{white-space:normal;overflow-wrap:anywhere;justify-content:space-between;font-size:15px;line-height:1.6;text-align:start}
+.friend-library .library-original>span:first-child{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+.friend-library :is(input:not([type=checkbox]),textarea){min-width:0;width:100%;padding:10px 14px;font-size:16px}
+.friend-library footer input:not([type=checkbox]){flex:1}
+.friend-library :is(small,p){opacity:.75;overflow-wrap:anywhere;margin:0;line-height:1.6}
+.library-tabs{overflow-x:auto;scrollbar-width:none}
+.library-tabs [aria-pressed=true]{color:white;background:#296352}
+.friend-library .relationship-hero{background:linear-gradient(126deg,#54bf9729,#f6ae602d);padding:20px}
+.relationship-hero strong{font-size:22px}
+.friend-library .material-symbols-outlined{font-size:18px}

@@ -16,6 +16,7 @@ import { emitFriendRequestsUpdated } from "../lib/friendRequestBadge";
 import { formatRelativeTime } from "../lib/presentation";
 import { VerificationBanner } from "../components/VerificationBanner";
 import { AccountRoleBadge } from "../components/AccountRoleBadge";
+import {ActionInbox} from '../components/ActionInbox';
 import { TabPageHeader } from "../components/TabPageHeader";
 import { buildTabCacheScope, readTabCache, writeTabCache } from "../lib/tabCache";
 import type { AppViewState, ChatDTO, FriendshipRequestDTO, UserDTO } from "../types";
@@ -152,6 +153,7 @@ function ContactsDirectory({ cacheScope, session }: { cacheScope: string | null;
   });
   const [requestSheetOpen, setRequestSheetOpen] = useState(false);
   const [requestDrawerTab, setRequestDrawerTab] = useState<"incoming" | "outgoing">("incoming");
+  const [refreshToken,refreshContacts]=useState(0);
   const [groupSheetOpen, setGroupSheetOpen] = useState(false);
   const [profileDrawerUserId, setProfileDrawerUserId] = useState<number | null>(null);
   const [, setProfileSyncing] = useState(false);
@@ -204,7 +206,7 @@ function ContactsDirectory({ cacheScope, session }: { cacheScope: string | null;
     });
 
     return () => controller.abort();
-  }, [cacheScope, cached]);
+  }, [cacheScope, cached, refreshToken]);
 
   useEffect(() => {
     if (viewState !== "ready") return;
@@ -276,6 +278,7 @@ function ContactsDirectory({ cacheScope, session }: { cacheScope: string | null;
       <section className="page-stack">
         <TabPageHeader title={t("contacts.title")} syncing={syncing} actions={<button aria-label={t("friendSearch.title")} className="tab-header-action" onClick={() => setAddFriendOpen(true)} type="button"><span className="material-symbols-outlined">person_add</span></button>} />
         <div className="tab-page-body">
+          {cacheScope&&<ActionInbox scope={cacheScope} key={cacheScope} refresh={()=>refreshContacts(n=>n+1)}/>}
         <VerificationBanner hasPassword={Boolean(session?.user?.has_password)} verified={Boolean(session?.user?.verified)} />
 
         <section className="list-section">

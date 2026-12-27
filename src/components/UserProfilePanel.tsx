@@ -10,6 +10,7 @@ import { ImageLightbox } from "./ImageLightbox";
 import { SideDrawer } from "./SideDrawer";
 import {ReferenceShareButton} from './ReferenceShareButton';
 import { UserAvatar } from "./UserAvatar";
+import {Relationship} from "./FriendLibrary";
 import { UserProfileCard } from "./UserProfileCard";
 import { MusicProfilePresentation } from "./MusicProfilePresentation";
 import { visibleProfileCardTheme } from "../lib/musicProfileCards";
@@ -410,6 +411,7 @@ export function UserProfilePanel({ userId, initialUser, initialIsFriend, onSynci
       />
 
       {isFriend === true && !isSelf && <FriendActivityStatus key={userId} userId={userId} />}
+      {isFriend===true&&!isSelf&&!preview&&cacheScope&&<Relationship key={cacheScope+':'+userId} scope={cacheScope} peer={userId} name={user.name}/>}
       {(!isSelf || squareEnabled) && <div className="user-profile-primary-actions">
         {!isSelf && isFriend === true ? (
           <button className="user-profile-action is-primary" disabled={preview} onClick={() => void openChat()} type="button">

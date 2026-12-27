@@ -1,3 +1,5 @@
+import {useSwitch} from '../lib/operations';
+import {showToast} from '../lib/toast';
 import {useEffect, useState} from 'react';
 import {api} from '../lib/api';
 import {useI18n} from '../lib/language';
@@ -14,6 +16,8 @@ function readIds(key: string) {
 
 // Store references only. Fetch each visible row with the viewer's current permissions.
 export function useSavedPosts(scope: string | null) {
+  const cloud=useSwitch(scope,'favorites');
+  const {t}=useI18n();
   const key = 'square:saved:' + scope;
   const [state, setState] = useState(() => ({key, ids: readIds(key)}));
   const ids = state.key === key ? state.ids : readIds(key);
@@ -24,8 +28,37 @@ export function useSavedPosts(scope: string | null) {
     window.addEventListener('storage', sync);
     return () => window.removeEventListener('storage', sync);
   }, [key]);
-  const toggle = (id: number) => {
+  useEffect(()=>{
+    if(!scope||!cloud)return;
+    let active=true,serial=0;
+    const sync=async()=>{
+      const revision=++serial;
+      const legacy=readIds(key);
+      if(legacy.length&&!localStorage.getItem(key+':migrated')){
+        for(let i=0;i<legacy.length;i+=100)await api.importPosts(scope,legacy.slice(i,i+100));
+        localStorage.setItem(key+':migrated','1');
+      }
+      if(!active)return;
+      const snapshot=await api.savedPosts(scope);
+      if(active&&revision===serial){
+        setState({key,ids:snapshot.ids});
+        localStorage.setItem(key,JSON.stringify(snapshot.ids));
+      }
+    };
+    const reload=()=>void sync().catch(()=>{});
+    reload();
+    window.addEventListener('frienden:favorites',reload);
+    return ()=>{active=false;window.removeEventListener('frienden:favorites',reload);};
+  },[key,scope,cloud]);
+  const toggle = async (id: number) => {
     if (!scope) return;
+    if(cloud){
+      try{
+        await api.favorite(scope,'post',id,{remove:ids.includes(id)});
+        window.dispatchEvent(new Event('frienden:favorites'));
+      }catch{showToast(t('lib.error'),'error');}
+      return;
+    }
     const next = ids.includes(id) ? ids.filter(x => x !== id) : [id, ...ids];
     try {localStorage.setItem(key, JSON.stringify(next));} catch { /* Retain in this session. */ }
     setState({key, ids: next});

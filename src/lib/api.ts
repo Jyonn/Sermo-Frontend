@@ -512,6 +512,32 @@ export interface LoginDevice {
 }
 
 export const api = {
+  actionInbox(scope:string){
+    return request<{items:import('./library').InboxRow[]}>('/friends/inbox',{auth:true,expectedScope:scope});
+  },
+  respondInbox(scope:string,kind:string,id:number,accept:boolean){
+    return request<unknown>(kind==='friend'?'/friends/requests/respond':'/chats/group/invite/respond',{
+      auth:true,expectedScope:scope,method:'POST',query:kind==='friend'?{user_id:id}:{chat_id:id},body:{accept:accept?1:0}});
+  },
+  favorites(scope:string,before?:number){
+    return request<{items:import('./library').Favorite[];before:number|null}>('/friends/favorites',
+      {auth:true,expectedScope:scope,query:{before}});
+  },
+  savedPosts(scope:string){
+    return request<{ids:number[]}>('/friends/favorites',{auth:true,expectedScope:scope,query:{posts:1}});
+  },
+  importPosts(scope:string,ids:number[]){
+    return request<{ids:number[]}>('/friends/favorites',{auth:true,method:'POST',expectedScope:scope,body:{import_posts:ids}});
+  },
+  favorite(scope:string,source:'chat'|'post',id:number,fields:{note?:string;tags?:string[];excerpt?:{start:number;length:number};remove?:boolean;whole?:boolean}={}){
+    return request<import('./library').Favorite>('/friends/favorites',{auth:true,method:'POST',expectedScope:scope,body:{source,id,...fields}});
+  },
+  together(scope:string,peer:number){
+    return request<import('./library').Together>('/friends/together/'+peer,{auth:true,expectedScope:scope});
+  },
+  writeMemory(scope:string,peer:number,body:Record<string,unknown>){
+    return request<import('./library').Memory>('/friends/together/'+peer,{auth:true,method:'POST',body,expectedScope:scope});
+  },
   issueAnonymousPersona(target: { chat_id: number; rotate?: 1 } | { statement_id: number }, expectedScope: string) {
     return request<import("../types").AnonymousPersonaLease>("/users/me/anonymous-identity", {
       method: "POST", auth: true, expectedScope, body: target,
