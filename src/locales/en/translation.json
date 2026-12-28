@@ -3739,7 +3739,6 @@
   "contacts.userDetails": "User details",
   "presence.online": "Online",
   "presence.invisible": "Invisible",
-  "presence.legacyConfirm": "This uses one of your weekly Invisible sessions and lasts up to 12 hours.",
   "presence.invisibleRemaining": "{{time}} left this week",
   "presence.invisibleLimit": "Weekly time used up",
   "presence.invisibleUntil": "Ends {{time}}",

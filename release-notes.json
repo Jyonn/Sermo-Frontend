@@ -1,19 +1,17 @@
 {
-  "id": "2026.12.28.4",
+  "id": "2026.12.28.5",
   "publishedAt": "2026-12-28",
   "locales": {
     "zh-CN": {
-      "title": "更清楚的隐身额度",
+      "title": "隐身切换更简洁",
       "items": [
-        "状态面板移除剩余次数提示，按时长显示新规额度。",
-        "首次开启时，用两行箭头说明进入和退出隐身的消耗。"
+        "移除旧版的次数确认弹窗。首次开启时查看每周 24 小时额度说明，之后可直接切换。"
       ]
     },
     "en": {
-      "title": "Invisible time at a glance",
+      "title": "Simpler Invisible mode",
       "items": [
-        "The status panel shows available time under the new policy and no longer displays a session count.",
-        "Two simple rows show what it costs to enter and leave Invisible mode."
+        "Removed the old session confirmation. Review the 24-hour weekly allowance once, then switch directly."
       ]
     }
   }

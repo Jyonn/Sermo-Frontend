@@ -140,7 +140,7 @@ export function ChatPresencePicker({ health }: { health: "healthy" | "warning" |
   }
 
   function selectOption(next: PresenceMode) {
-    if (next === "invisible" && mode !== "invisible" && (!timed || !preferences.invisible_hours_seen)) {
+    if (next === "invisible" && mode !== "invisible" && timed && !preferences.invisible_hours_seen) {
       setError(null);
       setOpen(false);
       setConfirming(true);
@@ -228,16 +228,15 @@ export function ChatPresencePicker({ health }: { health: "healthy" | "warning" |
       </div>
       {error && <p role="alert">{t(error === "quota" ? "presence.invisibleLimit" : "patterns.actionFailed")}</p>}
     </ComposerActionsPopover>
-    <ConfirmDialog open={confirming} className="invisible-dialog"
-      title={timed ? t("presence.confirmInvisible",{hours:weekly/3600}) : t("presence.enableInvisible")}
-      description={timed ? undefined : t("presence.legacyConfirm")}
+    <ConfirmDialog open={confirming && timed} className="invisible-dialog"
+      title={t("presence.confirmInvisible", {hours: weekly / 3600})}
       confirmLabel={t("presence.enableInvisible")} busy={saving} confirmDisabled={quotaExhausted || error === "quota"}
       onClose={() => {
         setConfirming(false);
         anchor.current?.focus({ preventScroll: true });
       }}
       onConfirm={() => void choose("invisible")}>
-      {timed && <InvisibleRules cost={cost}/>}
+      <InvisibleRules cost={cost}/>
       {error && <p className="chat-presence-confirm-error" role="alert">{t(error === "quota" ? "presence.invisibleLimit" : "patterns.actionFailed")}</p>}
     </ConfirmDialog>
   </>;
