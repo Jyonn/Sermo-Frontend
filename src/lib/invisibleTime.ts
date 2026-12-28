@@ -8,9 +8,10 @@ export function formatInvisibleTime(seconds: number, locale: string) {
   return [hours && unit(hours, "hour"), minutes && unit(minutes, "minute")].filter(Boolean).join(" ");
 }
 
-export function invisibleExample(weeklySeconds: number, exitSeconds: number) {
-  const total = weeklySeconds / 3600;
-  const elapsed = Math.min(3, total);
-  const fee = Math.min(exitSeconds / 3600, total - elapsed);
-  return {total, elapsed, fee, left: total - elapsed - fee};
+// A legacy count is never a duration. Wait for an updated snapshot at rollover.
+export function weeklyInvisibleBalance(
+  quota: {remaining_seconds?: number; resets_at: number} | undefined,
+  now: number,
+) {
+  return quota && quota.resets_at > now ? quota.remaining_seconds : undefined;
 }

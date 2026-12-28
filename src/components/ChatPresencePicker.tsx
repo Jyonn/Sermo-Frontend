@@ -11,32 +11,28 @@ import { getActiveLocale, useI18n } from "../lib/language";
 import { usePageActive } from "../lib/pageActivity";
 import { ComposerActionsPopover } from "./ComposerActionsPopover";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { formatInvisibleTime, invisibleExample } from "../lib/invisibleTime";
+import { formatInvisibleTime, weeklyInvisibleBalance } from "../lib/invisibleTime";
 import "./ChatPresencePicker.css";
 
 const modes = ["online", "invisible", "busy", "auto"] as const;
 
-function InvisibleRules({weekly, cost}: {weekly: number; cost: number}) {
+function InvisibleRules({cost}: {cost: number}) {
   const { t } = useI18n();
-  const { total, elapsed, fee, left } = invisibleExample(weekly, cost);
+  const state = (mode: "online" | "invisible") => (
+    <span className="invisible-state">
+      <span className={`chat-presence-dot is-${mode}`} aria-hidden="true" />
+      {t(`presence.${mode}`)}
+    </span>
+  );
   return <div className="invisible-rules">
-    <ul>
-      <li><span className="material-symbols-outlined" aria-hidden="true">visibility_off</span>{t("presence.freeEntry")}</li>
-      <li><span className="material-symbols-outlined" aria-hidden="true">schedule</span>{t("presence.elapsed")}</li>
-      <li><span className="material-symbols-outlined" aria-hidden="true">logout</span>{t("presence.exitCost", {hours:cost/3600})}</li>
-    </ul>
-    <div className="invisible-example">
-      <strong>{t("presence.example", {hours:elapsed})}</strong>
-      <div className="invisible-meter" aria-hidden="true">
-        {Array.from({length:total}, (_,i)=><i key={i} className={i<elapsed?"elapsed":i<elapsed+fee?"fee":"left"}/>)}
+    {(["online", "invisible"] as const).map(from => (
+      <div className="invisible-rule" key={from}>
+        {state(from)}
+        <span className="invisible-arrow">→</span>
+        {state(from === "online" ? "invisible" : "online")}
+        <strong>{from === "online" ? t("presence.freeEntry") : t("presence.fee", {hours:cost/3600})}</strong>
       </div>
-      <div className="invisible-legend">
-        <span className="elapsed">{t("presence.spent", {hours:elapsed})}</span>
-        <span className="fee">{t("presence.fee", {hours:fee})}</span>
-        <span className="left">{t("presence.left", {hours:left})}</span>
-      </div>
-    </div>
-    <small>{t("presence.weeklyReset")}</small>
+    ))}
   </div>;
 }
 
@@ -85,7 +81,7 @@ export function ChatPresencePicker({ health }: { health: "healthy" | "warning" |
   const timed = invisible?.remaining_seconds !== undefined;
   const weekly = invisible?.weekly_seconds ?? 86400;
   const cost = invisible?.exit_cost_seconds ?? 7200;
-  const remaining = resetsAt > now ? (invisible?.remaining_seconds ?? invisible?.remaining) : undefined;
+  const remaining = weeklyInvisibleBalance(invisible, now);
   const quotaExhausted = remaining === 0 && mode !== "invisible";
   const busyUntil = automaticBusyUntil ?? 0;
   const displayMode = mode === "auto" ? (busyUntil > now ? "busy" : "online") : mode;
@@ -172,13 +168,13 @@ export function ChatPresencePicker({ health }: { health: "healthy" | "warning" |
       }).format(expiresAt * 1000) })
     : quotaExhausted ? t("presence.invisibleLimit")
     : remaining === undefined ? undefined
-    : !timed ? t("presence.legacyRemaining", {count:remaining})
     : t("presence.invisibleRemaining", { time: formatInvisibleTime(remaining, getActiveLocale()) });
   return <>
     <button type="button" className={`chat-presence-trigger${details ? ' has-activity' : ''}`} ref={anchor} disabled={!loaded}
       aria-label={[`${t("presence.settings")}, ${controlLabel}`, details].filter(Boolean).join(', ')} title={connectionLabel || details || undefined}
       aria-haspopup="dialog" aria-controls={open ? panelId : undefined} aria-expanded={open}
-      onClick={() => { setError(null); setNow(Date.now() / 1000); setOpen(value => !value); }}>
+      onClick={() => { setError(null); setNow(Date.now() / 1000); setOpen(value => !value);
+        if (!open && !timed) void refresh().catch(() => undefined); }}>
       <span className="chat-presence-primary">
         {currentLabel}{marker(displayMode)}
         {mode === "auto" && marker("auto")}
@@ -241,7 +237,7 @@ export function ChatPresencePicker({ health }: { health: "healthy" | "warning" |
         anchor.current?.focus({ preventScroll: true });
       }}
       onConfirm={() => void choose("invisible")}>
-      {timed && <InvisibleRules weekly={weekly} cost={cost}/>}
+      {timed && <InvisibleRules cost={cost}/>}
       {error && <p className="chat-presence-confirm-error" role="alert">{t(error === "quota" ? "presence.invisibleLimit" : "patterns.actionFailed")}</p>}
     </ConfirmDialog>
   </>;

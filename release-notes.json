@@ -1,19 +1,19 @@
 {
-  "id": "2026.12.28.3",
+  "id": "2026.12.28.4",
   "publishedAt": "2026-12-28",
   "locales": {
     "zh-CN": {
-      "title": "每周 24 小时隐身额度",
+      "title": "更清楚的隐身额度",
       "items": [
-        "开启隐身免费，按实际隐身时长扣减，主动切换到其他状态额外扣 2 小时。",
-        "看到首次开启图解后，新规则即对你的账号生效。每周一零点（北京时间）重置。"
+        "状态面板移除剩余次数提示，按时长显示新规额度。",
+        "首次开启时，用两行箭头说明进入和退出隐身的消耗。"
       ]
     },
     "en": {
-      "title": "24 hours of Invisible time per week",
+      "title": "Invisible time at a glance",
       "items": [
-        "Go invisible for free. Time counts down while invisible, and switching to another status costs 2 extra hours.",
-        "The new rules apply when the illustrated guide appears. Time resets Monday at midnight (UTC+8)."
+        "The status panel shows available time under the new policy and no longer displays a session count.",
+        "Two simple rows show what it costs to enter and leave Invisible mode."
       ]
     }
   }

@@ -1,10 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {formatInvisibleTime, invisibleExample} from '../src/lib/invisibleTime.ts';
+import {formatInvisibleTime, weeklyInvisibleBalance} from '../src/lib/invisibleTime.ts';
 
-test('the visual breakdown uses the quota policy and never spends beyond the balance',()=>{
-  assert.deepEqual(invisibleExample(86400,7200),{total:24,elapsed:3,fee:2,left:19});
-  assert.deepEqual(invisibleExample(14400,7200),{total:4,elapsed:3,fee:1,left:0});
+test('only the current weekly balance in seconds is shown, never a count from older servers',()=>{
+  const legacy={remaining:2,resets_at:500};
+  assert.equal(weeklyInvisibleBalance(legacy,100),undefined);
+  assert.equal(weeklyInvisibleBalance({...legacy,remaining_seconds:86400},100),86400);
+  assert.equal(weeklyInvisibleBalance({...legacy,remaining_seconds:0},100),0);
+  assert.equal(weeklyInvisibleBalance({...legacy,remaining_seconds:0},500),undefined);
 });
 test('time remaining is localized down to the last second',()=>{
   assert.equal(formatInvisibleTime(86400,'en-US'),'24h');

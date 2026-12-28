@@ -41,7 +41,6 @@ export interface InterfacePreferencesSnapshot {
   automatic_busy_until?: number | null;
   chronelle_bound?: boolean;
   invisible?: {
-    remaining?: number; // Older servers report openings instead of time.
     remaining_seconds?: number;
     weekly_seconds?: number;
     exit_cost_seconds?: number;
@@ -118,7 +117,6 @@ export function InterfacePreferencesProvider({children}: {children: ReactNode}) 
         if (data.revision < previous.data.revision || (data.revision === previous.data.revision &&
           previous.data.chronelle_bound === data.chronelle_bound &&
           previous.data.automatic_busy_until === data.automatic_busy_until &&
-          quota?.remaining === data.invisible?.remaining &&
           quota?.remaining_seconds === data.invisible?.remaining_seconds &&
           quota?.weekly_seconds === data.invisible?.weekly_seconds &&
           quota?.exit_cost_seconds === data.invisible?.exit_cost_seconds &&
