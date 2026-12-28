@@ -11,7 +11,7 @@ import { getActiveLocale, useI18n } from "../lib/language";
 import { usePageActive } from "../lib/pageActivity";
 import { ComposerActionsPopover } from "./ComposerActionsPopover";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { formatInvisibleTime, weeklyInvisibleBalance } from "../lib/invisibleTime";
+import { formatInvisibleTime, weeklyInvisibleBalance, rememberInvisibleExit, skipsInvisibleExit } from "../lib/invisibleTime";
 import "./ChatPresencePicker.css";
 
 const modes = ["online", "invisible", "busy", "auto"] as const;
@@ -67,7 +67,8 @@ export function ChatPresencePicker({ health }: { health: "healthy" | "warning" |
   const navigate = useNavigate();
   const offlineDisplay = useOfflineDisplaySetting();
   const [open, setOpen] = useState(false);
-  const [confirming, setConfirming] = useState(false);
+  const [pending, setPending] = useState<PresenceMode | null>(null);
+  const exitTarget = pending && pending !== "invisible" ? pending : null;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<"quota" | "save" | null>(null);
   const [now, setNow] = useState(() => Date.now() / 1000);
@@ -116,20 +117,35 @@ export function ChatPresencePicker({ health }: { health: "healthy" | "warning" |
   }, [active, activity.length, gameName, song]);
   const details = activity.map(item => [item.main, item.extra].filter(Boolean).join(' - ')).join(' · ');
 
-  async function choose(next: PresenceMode | OfflineDisplay) {
+  useEffect(() => {
+    if (!saving && exitTarget && mode !== "invisible") setPending(null);
+  }, [exitTarget, mode, saving]);
+
+  function closePrompt() {
+    setPending(null);
+    setError(null);
+    anchor.current?.focus({ preventScroll: true });
+  }
+
+  async function choose(next: PresenceMode | OfflineDisplay, skipReminder = false) {
     setSaving(true);
     setError(null);
     try {
       if (next === "exact" || next === "approximate") {
         await offlineDisplay.onChange(next);
       } else if (next !== mode) {
-        await save(next === "invisible" && confirming && timed
-          ? { presence_mode: next, invisible_hours_seen: true }
-          : { presence_mode: next });
+        const leaving = mode === "invisible" && next !== "invisible";
+        const remember = leaving && (skipReminder || skipsInvisibleExit(scope));
+        const sync = remember && invisible?.supports_exit_preference && !preferences.skip_invisible_exit_confirm;
+        await save({
+          presence_mode: next,
+          ...(next === "invisible" && pending === next && timed && { invisible_hours_seen: true }),
+          ...(sync && { skip_invisible_exit_confirm: true }),
+        });
+        if (skipReminder && leaving && !sync) rememberInvisibleExit(scope);
       }
       setOpen(false);
-      setConfirming(false);
-      anchor.current?.focus({ preventScroll: true });
+      closePrompt();
     } catch (err) {
       const quotaError = err instanceof ApiError && err.identifier === "PRESENCE@WEEKLY_LIMIT";
       setError(quotaError ? "quota" : "save");
@@ -140,10 +156,13 @@ export function ChatPresencePicker({ health }: { health: "healthy" | "warning" |
   }
 
   function selectOption(next: PresenceMode) {
-    if (next === "invisible" && mode !== "invisible" && timed && !preferences.invisible_hours_seen) {
+    const entering = next === "invisible" && mode !== "invisible";
+    const leaving = mode === "invisible" && next !== "invisible";
+    if ((entering && timed && !preferences.invisible_hours_seen) ||
+        (leaving && !preferences.skip_invisible_exit_confirm && !skipsInvisibleExit(scope))) {
       setError(null);
       setOpen(false);
-      setConfirming(true);
+      setPending(next);
       return;
     }
     void choose(next);
@@ -204,10 +223,6 @@ export function ChatPresencePicker({ health }: { health: "healthy" | "warning" |
           <span className="material-symbols-outlined chat-presence-check" aria-hidden="true">check</span>
         </button>)}
       </div>
-      {timed && mode === "invisible" && <small className="invisible-exit-hint">
-        <span className="material-symbols-outlined" aria-hidden="true">info</span>
-        {t("presence.exitCost", {hours:cost/3600})}
-      </small>}
       <div className="chat-presence-sharing">
         <ActivityVisibilitySettings compact disabled={saving}/>
       </div>
@@ -228,16 +243,22 @@ export function ChatPresencePicker({ health }: { health: "healthy" | "warning" |
       </div>
       {error && <p role="alert">{t(error === "quota" ? "presence.invisibleLimit" : "patterns.actionFailed")}</p>}
     </ComposerActionsPopover>
-    <ConfirmDialog open={confirming && timed} className="invisible-dialog"
+    <ConfirmDialog open={pending === "invisible" && timed} className="invisible-dialog"
       title={t("presence.confirmInvisible", {hours: weekly / 3600})}
       confirmLabel={t("presence.enableInvisible")} busy={saving} confirmDisabled={quotaExhausted || error === "quota"}
-      onClose={() => {
-        setConfirming(false);
-        anchor.current?.focus({ preventScroll: true });
-      }}
+      onClose={closePrompt}
       onConfirm={() => void choose("invisible")}>
       <InvisibleRules cost={cost}/>
       {error && <p className="chat-presence-confirm-error" role="alert">{t(error === "quota" ? "presence.invisibleLimit" : "patterns.actionFailed")}</p>}
     </ConfirmDialog>
+    {exitTarget && <ConfirmDialog open className="invisible-dialog invisible-exit-dialog"
+      title={t("presence.exitTitle", { status: t(`presence.${exitTarget}`) })}
+      description={t("presence.exitCost", { hours: cost / 3600 })}
+      confirmLabel={t("presence.exitConfirm")}
+      busy={saving} onClose={closePrompt}
+      onConfirm={() => void choose(exitTarget)}
+      alternateConfirm={{ label: t("presence.exitSkip"), onConfirm: () => void choose(exitTarget, true) }}>
+      {error && <p className="chat-presence-confirm-error" role="alert">{t("patterns.actionFailed")}</p>}
+    </ConfirmDialog>}
   </>;
 }

@@ -11,6 +11,7 @@ interface ConfirmDialogProps {
   title: string;
   description?: string;
   confirmLabel?: string;
+  alternateConfirm?: { label: string; onConfirm: () => void };
   cancelLabel?: string;
   busy?: boolean;
   confirmDisabled?: boolean;
@@ -30,6 +31,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
+  alternateConfirm,
   cancelLabel,
   busy = false,
   confirmDisabled = false,
@@ -69,6 +71,11 @@ export function ConfirmDialog({
           <button className={danger ? "danger-button" : warning ? "warning-button" : "button"} disabled={busy || confirmDisabled} onClick={onConfirm} type="button">
             {busy ? `${t("common.loading")}...` : confirmLabel ?? t("common.confirm")}
           </button>
+          {alternateConfirm && (
+            <button className="confirm-dialog-alternate" type="button" disabled={busy || confirmDisabled} onClick={alternateConfirm.onConfirm}>
+              {alternateConfirm.label}
+            </button>
+          )}
         </div>
       </section>
     </div>,

@@ -43,10 +43,30 @@
 .invisible-arrow { font-size: 1.1rem; color: var(--text-muted); }
 .invisible-rule strong { text-align: end; font-weight: 600; }
 .invisible-rule:first-child strong { color: color-mix(in srgb, #159b74 68%, var(--text-primary)); }
-.invisible-exit-hint { color: var(--text-secondary); font-size: .76rem; }
-.invisible-exit-hint { padding:6px 10px; line-height:1.45; gap:6px; }
-.invisible-exit-hint .material-symbols-outlined { font-size:16px; }
 .invisible-dialog .confirm-dialog-actions { flex-wrap:wrap; }
+.invisible-exit-dialog .confirm-dialog-copy p { font-size: .9rem; }
+.invisible-exit-dialog .confirm-dialog-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.invisible-exit-dialog .confirm-dialog-actions > button {
+  min-height: 44px;
+  white-space: normal;
+  padding-inline: 8px;
+}
+.invisible-exit-dialog .confirm-dialog-alternate {
+  grid-column: 1 / -1;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: .84rem;
+  font-weight: 500;
+  border: none;
+  border-radius: 20px;
+}
+.invisible-exit-dialog .confirm-dialog-alternate:hover:enabled {
+  background: var(--control-hover);
+}
 
 .chat-presence-primary { display: inline-flex; align-items: center; gap: 7px; line-height: 16px; }
 .chat-presence-trigger.has-activity {

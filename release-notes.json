@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.28.5",
+  "id": "2026.12.28.6",
   "publishedAt": "2026-12-28",
   "locales": {
     "zh-CN": {
-      "title": "隐身切换更简洁",
+      "title": "退出隐身前再确认",
       "items": [
-        "移除旧版的次数确认弹窗。首次开启时查看每周 24 小时额度说明，之后可直接切换。"
+        "切换到在线、忙碌或自动前，会提醒你额外扣除的隐身时长。可选择以后不再提醒。"
       ]
     },
     "en": {
-      "title": "Simpler Invisible mode",
+      "title": "Confirm before leaving Invisible mode",
       "items": [
-        "Removed the old session confirmation. Review the 24-hour weekly allowance once, then switch directly."
+        "Review the extra time cost before switching to Online, Busy or Auto. You can also choose not to be asked again."
       ]
     }
   }

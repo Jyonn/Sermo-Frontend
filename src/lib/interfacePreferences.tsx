@@ -16,6 +16,7 @@ export interface InterfacePreferences {
   offline_display_seen?: true;
   annual_letter_2026_seen?: true;
   invisible_hours_seen?: true;
+  skip_invisible_exit_confirm?: true;
   presence_mode?: PresenceMode;
   show_music_status?: boolean;
   show_game_status?: boolean;
@@ -44,6 +45,7 @@ export interface InterfacePreferencesSnapshot {
     remaining_seconds?: number;
     weekly_seconds?: number;
     exit_cost_seconds?: number;
+    supports_exit_preference?: boolean;
     resets_at: number;
     expires_at: number | null;
   };
@@ -118,6 +120,7 @@ export function InterfacePreferencesProvider({children}: {children: ReactNode}) 
           previous.data.chronelle_bound === data.chronelle_bound &&
           previous.data.automatic_busy_until === data.automatic_busy_until &&
           quota?.remaining_seconds === data.invisible?.remaining_seconds &&
+          quota?.supports_exit_preference === data.invisible?.supports_exit_preference &&
           quota?.weekly_seconds === data.invisible?.weekly_seconds &&
           quota?.exit_cost_seconds === data.invisible?.exit_cost_seconds &&
           quota?.resets_at === data.invisible?.resets_at &&

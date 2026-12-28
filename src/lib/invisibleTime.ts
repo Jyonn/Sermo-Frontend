@@ -8,6 +8,23 @@ export function formatInvisibleTime(seconds: number, locale: string) {
   return [hours && unit(hours, "hour"), minutes && unit(minutes, "minute")].filter(Boolean).join(" ");
 }
 
+// Keep an account-local choice while a server without preference sync is in use.
+const sessionChoices = new Set<string>();
+const exitKey = (scope: string) => "frienden:skip-invisible-exit:" + scope;
+
+export function skipsInvisibleExit(scope: string | null) {
+  if (!scope) return false;
+  if (sessionChoices.has(scope)) return true;
+  try { return localStorage.getItem(exitKey(scope)) === "1"; }
+  catch { return false; }
+}
+
+export function rememberInvisibleExit(scope: string | null) {
+  if (!scope) return;
+  try { localStorage.setItem(exitKey(scope), "1"); }
+  catch { sessionChoices.add(scope); }
+}
+
 // A legacy count is never a duration. Wait for an updated snapshot at rollover.
 export function weeklyInvisibleBalance(
   quota: {remaining_seconds?: number; resets_at: number} | undefined,
