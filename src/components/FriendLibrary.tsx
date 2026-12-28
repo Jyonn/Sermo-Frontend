@@ -1,14 +1,16 @@
 import {useEffect,useRef,useState} from 'react';
 import {useNavigate} from 'react-router-dom';
 import {api} from '../lib/api';
-import {matchingFavorites,originalPath,type Favorite,type Together,type Memory} from '../lib/library';
+import {matchingFavorites,originalPath,type Favorite,type Together,type Memory,type Moment,momentLabel,friendshipDays} from '../lib/library';
 import {useI18n,type TranslationKey} from '../lib/language';
 import {useSwitch} from '../lib/operations';
 import {UserAvatar} from './UserAvatar';
 import {QuietState} from './BoundaryState';
 import {SideDrawer} from './SideDrawer';
 import {migrateSavedPosts} from './SquareSavedPosts';
+import {DatePickerField} from './DatePickerField';
 import './FriendLibrary.css';
+import './RelationshipSpace.css';
 
 const symbols:Record<string,string>={photo:'image',video:'videocam',text:'chat_bubble',music:'music_note',
   audio:'mic',file:'description',link:'link',place:'location_on',post:'explore',sticker:'mood',card:'badge'};
@@ -119,7 +121,7 @@ export function Relationship({scope,peer,...pair}:Pair & {scope:string;peer:numb
       <PairPortrait {...pair}/><strong>{t('lib.together')}</strong><Glyph name="chevron_right"/>
     </button>}
     <SideDrawer className="library-drawer" showTitle title={t('lib.together')} open={enabled&&open} historyMode="route" onClose={()=>setOpen(false)}>
-      {open&&<TogetherPanel {...pair} scope={scope} peer={peer} close={()=>setOpen(false)}/>}
+      {open&&<TogetherPanel key={scope+":"+peer} {...pair} scope={scope} peer={peer} close={()=>setOpen(false)}/>}
     </SideDrawer>
   </>;
 }
@@ -161,77 +163,206 @@ function ContactNote({scope,peer}:{scope:string;peer:number}){
   </div>;
 }
 
+type Group = Moment['category'] | Memory['kind'];
+const journals = ['task','date','note'] as const;
+const icons:Record<string,string> = {...symbols, task:'checklist', date:'calendar_month', note:'edit_note'};
+
+function MemoryImage({row}: {row:Moment}){
+  return <span className="pair-image">
+    <Glyph name={icons[row.category]}/>
+    {row.thumbnail && <img key={row.thumbnail} loading="lazy" alt="" src={row.thumbnail}
+      referrerPolicy="no-referrer" onError={e=>e.currentTarget.hidden=true}/>}
+    {row.video && <Glyph name="play_arrow"/>}
+  </span>;
+}
+
 function TogetherPanel({scope,peer,close,...pair}:Pair & {scope:string;peer:number;close:()=>void}){
-  const {t}=useI18n();
+  const {t,language}=useI18n();
   const navigate=useNavigate();
   const [data,set]=useState<Together>();
   const [failure,fail]=useState(false);
-  const [busy,save]=useState(false);
+  const [busy,save]=useState(true);
   const [tick,reload]=useState(0);
-  const [tab,select]=useState<Memory['kind']>('task');
-  const [kind,show]=useState('');
+  const [group,select]=useState<Group>();
+  const [finished,finish]=useState<Partial<Record<Group,boolean>>>({});
   useEffect(()=>{
     let active=true;
+    save(true);
     fail(false);
-    api.together(scope,peer).then(value=>{if(active)set(value);}).catch(()=>{if(active)fail(true);});
+    api.together(scope,peer).then(value=>{
+      if(active){set(value);finish({});}
+    }).catch(()=>{if(active)fail(true);}).finally(()=>{if(active)save(false);});
     return ()=>{active=false;};
   },[scope,peer,tick]);
-  const edit=async(fields:Record<string,unknown>,form?:HTMLFormElement)=>{
+
+  const jump=(id:number)=>{if(data?.chat){close();navigate(originalPath(data.chat,id));}};
+  const labels={task:t('lib.task'),date:t('lib.date'),note:t('lib.memo'),photo:t('lib.visual'),
+    place:t('lib.place'),music:t('lib.music')};
+  const number=(value:number)=>value.toLocaleString(language);
+  const date=(at:number)=>new Date(at*1000).toLocaleDateString(language,{year:'numeric',month:'short',day:'numeric'});
+  const title=(row:Moment)=>momentLabel(row,t(row.category==='music'?'pair.song':'pair.location'));
+  const retry=<button className="pair-action" disabled={busy} onClick={()=>reload(n=>n+1)}>{t('lib.error')} · {t('common.retry')}</button>;
+  if(!data)return <div className="pair-space">{failure?retry:<progress/>}</div>;
+
+  const photos=data.moments.filter(row=>row.category==='photo');
+  const detail=group==='place'||group==='music'||group==='photo'?group:null;
+  const moments=data.moments.filter(row=>row.category===detail);
+  const more=async()=>{
+    if(!detail||busy||!moments.length)return;
+    save(true);fail(false);
+    try{
+      const page=await api.moreMoments(scope,peer,detail,moments[moments.length-1].id);
+      // Older servers return the entire summary when they do not recognize the cursor.
+      if(typeof page.more!=='boolean'){
+        finish(prev=>({...prev,[detail]:true}));
+        return;
+      }
+      set(prev=>prev&&({...prev,moments:[...prev.moments,...page.moments]}));
+      finish(prev=>({...prev,[detail]:!page.more}));
+    }catch{fail(true);}finally{save(false);}
+  };
+  const count=(key:Group)=><span className="pair-count">{number(data.counts[key]||0)}<Glyph name="chevron_right"/></span>;
+  const first=data.first_id;
+  const canPage=detail && !(finished[detail] ?? (moments.length>=data.counts[detail]));
+  return <div className="pair-space">
+    <div className="pair-summary">
+      <svg viewBox="0 0 160 90" aria-hidden="true" fill="none" stroke="currentColor">
+        <path d="M1 86C41 80 96 53 91 29S51 38 81 53Q112 68 162 13" strokeDasharray="3 4"/>
+        <path d="M126 23q8 0 8-10 0 10 8 10-8 0-8 10 0-10-8-10Z" fill="currentColor"/>
+      </svg>
+      <div className="pair-line">
+        <PairPortrait {...pair}/>
+        <div className="pair-copy">
+          <strong>{pair.me?.name||t('pair.mine')} <i>·</i> {pair.name}</strong>
+          <small>{t('pair.since',{date:date(data.since)})}</small>
+        </div>
+        <button className="pair-icon" disabled={busy} aria-label={t('management.refresh')} onClick={()=>reload(n=>n+1)}><Glyph name="refresh"/></button>
+      </div>
+      <div className="pair-stats">
+        <div><b>{number(friendshipDays(data.since))}</b><small>{t('pair.day')}</small></div>
+        {!!data.chat&&<div><b>{number(data.count??0)}</b><small>{t('pair.messages')}</small></div>}
+        {!!first&&<button className="pair-first" onClick={()=>jump(first)}>{t('lib.first')}<Glyph name="arrow_outward"/></button>}
+      </div>
+    </div>
+    {failure&&!group&&retry}
+    {!!data.chat&&<section>
+      <h3>{t('lib.memories')}</h3>
+      <button className="pair-album" disabled={busy} onClick={()=>select('photo')}>
+        <span className="pair-line"><strong>{labels.photo}</strong>{count('photo')}</span>
+        {!!photos.length&&<span className="pair-strip">{photos.slice(0,5).map(row=><MemoryImage key={row.id} row={row}/>)}</span>}
+      </button>
+      {(['place','music'] as const).map(key=>{
+        const latest=data.moments.find(m=>m.category===key);
+        return <button className={'pair-line pair-row is-'+key} key={key} disabled={busy} onClick={()=>select(key)}>
+          {latest?.thumbnail?<MemoryImage row={latest}/>:<span className="pair-mark"><Glyph name={icons[key]}/></span>}
+          <span className="pair-copy"><strong>{labels[key]}</strong>
+            {latest&&<small>{[title(latest),latest.artist].filter(Boolean).join(' · ')}</small>}
+          </span>{count(key)}
+        </button>;
+      })}
+    </section>}
+    <section>
+      <h3>{t('pair.records')}<small><Glyph name="lock"/>{t('lib.shared')}</small></h3>
+      <div className="pair-journal">
+        {journals.map(key=>{
+          const rows=data.entries.filter(row=>row.kind===key);
+          const preview=key==='task'?rows.find(r=>!r.done)??rows[0]:rows[0];
+          return <button key={key} disabled={busy} className={'pair-line pair-row is-'+key} onClick={()=>select(key)}>
+            <span className="pair-mark"><Glyph name={icons[key]}/></span>
+            <span className="pair-copy"><strong>{labels[key]}</strong>
+              {preview&&<small>{preview.day&&preview.day+' · '}{preview.title}</small>}
+            </span>
+            <span className="pair-count">{rows.length||null}<Glyph name="chevron_right"/></span>
+          </button>;
+        })}
+      </div>
+    </section>
+    <SideDrawer className="library-drawer" showTitle historyMode="route" open={!!group} title={group?labels[group]:''}
+      onClose={()=>{select(undefined);fail(false);}}>
+      {group&&<div className="pair-space">
+        {detail?<>
+          <div className={detail==='photo'?'pair-grid':'pair-list'}>
+            {moments.map(row=>{
+              const when=date(row.at)+' · '+new Date(row.at*1000).toLocaleTimeString(language,{hour:'2-digit',minute:'2-digit'});
+              const label=detail==='photo'?t(row.video?'lib.video':'lib.photo'):title(row);
+              return <button className={'pair-line pair-row is-'+detail} key={row.id} onClick={()=>jump(row.id)}
+                aria-label={[label,when,t('pair.open')].join(' · ')}>
+                <MemoryImage row={row}/>
+                {detail!=='photo'&&<>
+                  <span className="pair-copy"><strong>{label}</strong><small>{row.artist&&row.artist+' · '}{when}</small></span>
+                  <Glyph name="arrow_outward"/>
+                </>}
+              </button>;
+            })}
+          </div>
+          {!moments.length&&<p className="pair-empty">{t('lib.unfilled')}</p>}
+          {canPage&&<button className="pair-action" disabled={busy} onClick={more}>
+            {busy?<progress/>:t(failure?'common.retry':'lib.more')}
+          </button>}
+        </>:journals.map(kind=>kind===group&&<Journal key={kind} kind={kind} rows={data.entries.filter(r=>r.kind===kind)}
+          scope={scope} peer={peer} friend={pair.name} update={(item,id)=>set(prev=>prev&&({...prev,entries:!item?
+            prev.entries.filter(r=>r.id!==id):id?prev.entries.map(r=>r.id===id?item:r):[item,...prev.entries]}))}/>)}
+      </div>}
+    </SideDrawer>
+  </div>;
+}
+
+function Journal({scope,peer,kind,rows,friend,update}:{
+  scope:string;peer:number;kind:Memory['kind'];rows:Memory[];friend:string;
+  update:(item:Memory|null,id?:number)=>void;
+}){
+  const {t,language}=useI18n();
+  const [editor,show]=useState(false);
+  const [title,write]=useState('');
+  const [day,pick]=useState('');
+  const [removing,confirm]=useState<number>();
+  const [busy,save]=useState(false);
+  const [failed,fail]=useState(false);
+  const add=t(kind==='date'?'pair.addDate':kind==='task'?'pair.addTask':'pair.addNote');
+  const hint=t(kind==='date'?'pair.dateHint':kind==='task'?'pair.taskHint':'pair.noteHint');
+  const valid=title.trim()&&(kind!=='date'||day);
+  const reset=()=>{show(false);write('');pick('');fail(false);};
+  const edit=async(fields:{id?:number;remove?:true;done?:boolean;title?:string;kind?:string;day?:string})=>{
+    if(busy)return;
     save(true);fail(false);
     try{
       const item=await api.writeMemory(scope,peer,fields);
-      set(prev=>prev&&({...prev,entries:fields.remove?prev.entries.filter(r=>r.id!==fields.id):
-        fields.id?prev.entries.map(r=>r.id===item.id?item:r):[item,...prev.entries]}));
-      form?.reset();
-    }catch{fail(true);}
-    finally{save(false);}
+      update(fields.remove?null:item,fields.id);
+      if(!fields.id)reset();
+      confirm(undefined);
+    }catch{fail(true);}finally{save(false);}
   };
-  const jump=(id:number)=>{if(data?.chat){close();navigate(originalPath(data.chat,id));}};
-  const labels={task:t('lib.task'),date:t('lib.date'),note:t('lib.memo')};
-  const current=kind||data?.moments[0]?.category||'photo';
-  const moments=data?.moments.filter(row=>row.category===current)??[];
-  const entries=data?.entries.filter(row=>row.kind===tab)??[];
-  return <div className="friend-library pair-library">
-    {failure&&<button onClick={()=>reload(tick+1)}>{t('lib.error')} · {t('common.retry')}</button>}
-    {!data&&!failure&&<progress/>}
-    {data&&<>
-      <article className="relationship-hero">
-        <PairPortrait {...pair}/>
-        <span className="pair-name">{pair.me?.name} · {pair.name}</span>
-        <header><strong>{t('lib.days',{count:Math.max(1,1+Math.floor((Date.now()/1000-data.since)/86400))})}</strong>
-          <button className="pair-refresh library-icon" aria-label={t('management.refresh')} onClick={()=>reload(tick+1)}><Glyph name="refresh"/></button></header>
-        <small>{new Date(data.since*1000).toLocaleDateString()} · {t('lib.count',{count:data.count??0})}</small>
-        {data.first_id&&<button className="first-memory" onClick={()=>jump(data.first_id!)}>{t('lib.first')} <Glyph name="arrow_outward"/></button>}
-      </article>
-      <div className="library-tabs">{(['task','date','note'] as const).map(k=><button key={k} aria-pressed={tab===k} onClick={()=>select(k)}>{labels[k]}</button>)}</div>
-      <article className="pair-log">
-        <small><Glyph name="lock"/>{t('lib.shared')}</small>
-        {entries.map(row=><footer className="memory-entry" key={row.id}>
-          {row.kind==='task'&&<input aria-label={row.title} type="checkbox" checked={row.done} disabled={busy} onChange={()=>void edit({id:row.id,done:!row.done})}/>}
-          <span>{row.day&&<time>{row.day}</time>} {row.done?<s>{row.title}</s>:row.title}</span>
-          {row.mine&&<button className="library-icon" aria-label={t('lib.delete')} disabled={busy} onClick={()=>void edit({id:row.id,remove:true})}><Glyph name="delete"/></button>}
-        </footer>)}
-        <form key={tab} onSubmit={event=>{
-          event.preventDefault();const form=event.currentTarget;
-          const fields=new FormData(form);
-          void edit({title:fields.get('title'),kind:tab,day:fields.get('day')},form);
-        }}>
-          {tab==='date'&&<input type="date" required name="day" aria-label={t('lib.date')}/>}
-          <footer><input required name="title" maxLength={100} placeholder={t('lib.written')} aria-label={labels[tab]}/>
-            <button className="library-icon memory-add" aria-label={t('lib.add')} disabled={busy}><Glyph name="add"/></button></footer>
-        </form>
-      </article>
-      {!!data.chat&&<>
-        <strong className="memory-heading">{t('lib.memories')}</strong>
-        <div className="library-tabs">{Object.keys(data.counts).map(k=><button key={k} aria-pressed={current===k} onClick={()=>show(k)}>{t((k==='photo'?'lib.visual':'lib.'+k) as TranslationKey)} · {data.counts[k]}</button>)}</div>
-        {!moments.length&&<p>{t('lib.unfilled')}</p>}
-        <div className={current==='photo'?'memory-album':'memory-links'}>
-        {moments.map(row=><button className="library-original" aria-label={row.text||new Date(row.at*1000).toLocaleString()} key={row.id} onClick={()=>jump(row.id)}>
-          <span>{row.text||new Date(row.at*1000).toLocaleString()}</span>
-          {row.thumbnail&&<img className="memory-thumb" loading="lazy" alt="" src={row.thumbnail} onError={e=>e.currentTarget.hidden=true}/>}
-          <Glyph name="arrow_outward"/>
-        </button>)}</div>
-      </>}
-    </>}
-  </div>;
+  return <>
+    {editor?<form className="pair-editor" noValidate onSubmit={e=>{
+      e.preventDefault();
+      if(valid)void edit({kind,title:title.trim(),day});
+    }}>
+      <label>{add}
+        <input autoFocus maxLength={100} value={title} disabled={busy} placeholder={hint} onChange={e=>write(e.target.value)}/>
+      </label>
+      {kind==='date'&&<DatePickerField label={t('lib.date')} value={day} onChange={pick} required/>}
+      <div className="pair-line">
+        <button type="button" disabled={busy} onClick={reset}>{t('common.cancel')}</button>
+        <button type="submit" disabled={!valid||busy}>{t('common.save')}</button>
+      </div>
+    </form>:<button className="pair-action" disabled={busy} onClick={()=>{show(true);confirm(undefined);}}><Glyph name="add"/>{add}</button>}
+    {failed&&<p role="alert">{t('lib.error')}</p>}
+    {!rows.length&&!editor&&<p className="pair-empty">{hint}</p>}
+    {kind==='task'&&!!rows.length&&<small>{t('pair.progress',{done:rows.filter(r=>r.done).length,total:rows.length})}</small>}
+    {rows.map(row=><div className="pair-entry" key={row.id}>
+      <div className="pair-line">
+        {kind==='task'&&<input type="checkbox" checked={row.done} disabled={busy} aria-label={row.title} onChange={()=>void edit({id:row.id,done:!row.done})}/>}
+        <div className="pair-copy">
+          {row.day&&<time dateTime={row.day}>{new Date(row.day+'T00:00:00').toLocaleDateString(language,{dateStyle:'long'})}</time>}
+          {row.done?<s>{row.title}</s>:row.title}
+          <small>{row.mine?t('pair.mine'):friend}</small>
+        </div>
+        {row.mine&&<button className="pair-icon" disabled={busy} aria-label={t('lib.delete')} onClick={()=>confirm(removing===row.id?undefined:row.id)}><Glyph name="delete"/></button>}
+      </div>
+      {removing===row.id&&<div className="pair-line pair-remove">
+        <button disabled={busy} onClick={()=>confirm(undefined)}>{t('common.cancel')}</button>
+        <button disabled={busy} onClick={()=>void edit({id:row.id,remove:true})}>{t('pair.remove')}</button>
+      </div>}
+    </div>)}
+  </>;
 }

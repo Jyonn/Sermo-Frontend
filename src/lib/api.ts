@@ -549,6 +549,9 @@ export const api = {
   together(scope:string,peer:number){
     return request<import('./library').Together>('/friends/together/'+peer,{auth:true,expectedScope:scope});
   },
+  moreMoments(scope:string,peer:number,category:import('./library').Moment['category'],before:number){
+    return request<{moments:import('./library').Moment[];more:boolean}>('/friends/together/'+peer+'?category='+category+'&before='+before,{auth:true,expectedScope:scope});
+  },
   writeMemory(scope:string,peer:number,body:Record<string,unknown>){
     return request<import('./library').Memory>('/friends/together/'+peer,{auth:true,method:'POST',body,expectedScope:scope});
   },
