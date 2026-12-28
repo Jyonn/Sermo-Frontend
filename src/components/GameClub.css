@@ -1,13 +1,17 @@
-.composer-games .game-club{padding:0 2px 12px;overflow:visible}
-.game-club .library-tabs{gap:4px}
-.game-club .library-tabs button{flex:1;min-height:38px;padding:6px 9px}
-.game-club .library-tabs .gc-refresh{flex:0 0 36px;padding:0}
-.game-club .gc-main{font-weight:650;background:linear-gradient(120deg,#42b08d26,#e3af5324);padding:11px}
-.game-club :is(time,small){font-size:13px}
-.game-club .gc-result{display:flex;align-items:center;gap:10px;padding:4px 8px;font-size:14px;font-variant-numeric:tabular-nums}
-.game-club .gc-result>span{flex:1;min-width:0;overflow-wrap:anywhere}
-.game-club .gc-result small{display:block}
-.game-club .gc-face{height:32px;width:32px;border-radius:12px}
-.game-club form{padding:12px;box-shadow:inset 0 0 0 1px #81818145;border-radius:16px}
-.game-club form label{display:grid;gap:6px;font-size:13px;min-width:0}
-.game-club .member-avatar-stack{min-width:0;flex-wrap:wrap}
+.game-club{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:4px}
+.game-club .club-return{display:flex;align-items:center;gap:8px;background:color-mix(in srgb,var(--brand-primary) 12%,transparent);color:inherit;border:1px solid var(--line-soft);border-radius:24px;padding:10px 14px;font-size:14px}
+.club-return span:nth-child(3){flex:1;text-align:end;font-size:13px}
+.club-stage{touch-action:pan-y pinch-zoom;overflow:hidden;border-radius:20px}
+.club-stage .campaign-card .campaign-card-copy :is(small,span){font-size:clamp(11px,3.1cqw,15px)}
+.club-selector{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:4px;background:color-mix(in srgb,currentColor 5%,transparent);border-radius:22px}
+.club-selector button{display:grid;place-items:center;gap:7px;flex:1 0 66px;border:none;background:none;color:var(--text-secondary);padding:9px 4px;border-radius:18px;font-size:12px;line-height:1.3;white-space:nowrap}
+.club-selector button span{width:42px;aspect-ratio:1;border-radius:15px;background-size:cover;background-position:83% center;box-shadow:inset 0 0 0 1px #fff3}
+.club-selector button[aria-pressed=true]{background:var(--surface);box-shadow:inset 0 1px 2px #fff5,0 2px 8px #10161020;color:var(--text-primary);font-weight:700}
+@media(prefers-reduced-motion:no-preference){
+  .club-stage .campaign-card{animation:club-in .23s ease-out}
+  .club-selector button{transition:background .18s,box-shadow .18s}
+}
+@keyframes club-in{from{opacity:.45;transform:scale(.98)}}
+.club-selector{container-type:inline-size}
+.club-selector button{flex-basis:clamp(62px,19cqw,90px)}
+.club-selector button:focus-visible{outline-offset:-2px}

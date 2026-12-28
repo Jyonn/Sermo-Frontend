@@ -1,25 +1,21 @@
 {
-  "id": "2026.12.27.1",
-  "publishedAt": "2026-12-27",
+  "id": "2026.12.28.1",
+  "publishedAt": "2026-12-28",
   "locales": {
     "zh-CN": {
-      "title": "更稳定的聊天，和好友一起约局",
+      "title": "更清爽的聊天与游戏大厅",
       "items": [
-        "普通消息断网可暂存，恢复后按顺序发送。发件箱支持重试和取消。",
-        "跨设备同步已读进度，支持会话分组、置顶、归档和批量管理。",
-        "通讯新增待办，菜单可查看消息与广场收藏，好友名片可写私人备注或进入关系空间。",
-        "游戏俱乐部支持约局、候补、回到牌桌和查看战绩。",
-        "新增每日免打扰、设备备注和本机缓存管理，部分大文件支持断点续传。"
+        "聊天列表移除分类栏，左滑会话可归档或移出归档。",
+        "广场不再单列收藏，统一从菜单查看。收藏和关系空间焕新。",
+        "游戏大厅支持滑动选游戏，移除空间约局和战绩分页。"
       ]
     },
     "en": {
-      "title": "More reliable chats and a club for game nights",
+      "title": "Simpler chats and game lobby",
       "items": [
-        "Regular messages can wait offline. Retry or cancel them in the outbox.",
-        "Read progress syncs across devices. Organize, pin, archive or manage chats in bulk.",
-        "Catch up on requests in Contacts. Save messages and posts, keep private notes or open a shared space with a friend.",
-        "Schedule games, join a waitlist, resume play and check your record in Game club.",
-        "Set quiet hours, name devices and manage local caches. Eligible large uploads can resume."
+        "Swipe left to archive or restore a chat without category tabs.",
+        "Find all saved items in Menu. Saved items and friendship spaces have a fresh layout.",
+        "Swipe to pick a game. Space reservations and the results tab have been removed."
       ]
     }
   }

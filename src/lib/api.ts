@@ -526,12 +526,6 @@ export const api = {
   club(scope:string){
     return request<import('./club').Club>('/activities/club/space',{auth:true,expectedScope:scope,cache:'no-store'});
   },
-  clubStats(scope:string,key:string){
-    return request<import('./club').Stats>('/activities/club/space',{auth:true,expectedScope:scope,query:{key},cache:'no-store'});
-  },
-  reserve(scope:string,body:import('./club').Reservation){
-    return request<unknown>('/activities/club/space',{auth:true,expectedScope:scope,method:'POST',body});
-  },
   actionInbox(scope:string){
     return request<{items:import('./library').InboxRow[]}>('/friends/inbox',{auth:true,expectedScope:scope});
   },

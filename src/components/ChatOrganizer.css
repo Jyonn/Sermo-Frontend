@@ -11,3 +11,15 @@
 .organizer-options :disabled{opacity:.5}
 .chat-item .organizer-mark{font-size:16px;vertical-align:middle;color:var(--accent,currentColor);flex-shrink:0}
 .chat-item[data-organizing=true]{background:color-mix(in srgb,currentColor 10%,transparent)}
+.organizer:empty{display:none}
+.organizer .archive-entry{display:flex;align-items:center;gap:8px;width:100%;color:var(--text-secondary);min-height:42px}
+.archive-entry small{margin-inline-start:auto;font-variant-numeric:tabular-nums}
+.archive-entry .material-symbols-outlined{font-size:19px}
+.chat-item[data-archive-swipe]{touch-action:pan-y pinch-zoom;overflow:clip}
+.chat-item[data-revealed=true]>:is(.chat-row-open,.chat-copy,.chat-meta,.avatar-wrap){translate:-88px 0}
+.chat-item .archive-action{position:absolute;right:2px;top:4px;bottom:4px;width:80px;display:grid;justify-items:center;align-content:center;gap:3px;color:var(--text-primary);background:color-mix(in srgb,var(--brand-primary) 18%,transparent);border:1px solid var(--line-soft);border-radius:16px;font-size:12px;z-index:3}
+@media(prefers-reduced-motion:no-preference){
+  .chat-item[data-archive-swipe]>:is(.chat-copy,.chat-meta,.avatar-wrap){transition:translate .2s ease-out}
+  .chat-item .archive-action{animation:archive-enter .18s ease-out}
+}
+@keyframes archive-enter{from{opacity:0;translate:75% 0}}

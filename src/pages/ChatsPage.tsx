@@ -5510,7 +5510,7 @@ function LiveChatsPage({
     }
     return result;
   },[chats,cacheScope,submissionMode,selectedChatId]);
-  const organizer=useOrganizer(submissionMode?null:baseCacheScope,chats,setChats,listDrafts);
+  const organizer=useOrganizer(submissionMode?null:baseCacheScope,chats,setChats);
   const filteredChats = submissionMode && submissionStatusFilter !== "all"
     ? chats.filter((chat) => chat.submission?.status === submissionStatusFilter)
     : organizer.rows;
@@ -8013,6 +8013,7 @@ function LiveChatsPage({
     return <div
       key={chat.id}
       data-organizing={organizer.selected?.includes(chat.id)}
+      {...organizer.swipeProps(chat)}
       className={`chat-item${chat.submission ? " submission-thread-row" : ""}${chat.pinned ? " is-pinned" : ""}${active ? " active" : ""}`}
     >
       <button type="button" className="chat-row-open" onClick={() => organizer.selected?organizer.toggle(chat.id):navigate(chatPath(chat.id))}
@@ -8053,6 +8054,7 @@ function LiveChatsPage({
         {chat.submission ? <span className={`submission-thread-status is-${chat.submission.status}`}>{submissionStatusLabel(chat.submission.status)}</span> : null}
         {chat.pinned ? <span className="chat-pin-label">{t("chat.pinned")}</span> : null}
       </div>
+      {organizer.archiveAction(chat)}
     </div>;
   };
 

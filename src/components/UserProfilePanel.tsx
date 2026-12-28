@@ -411,7 +411,8 @@ export function UserProfilePanel({ userId, initialUser, initialIsFriend, onSynci
       />
 
       {isFriend === true && !isSelf && <FriendActivityStatus key={userId} userId={userId} />}
-      {isFriend===true&&!isSelf&&!preview&&cacheScope&&<Relationship key={cacheScope+':'+userId} scope={cacheScope} peer={userId} name={user.name}/>}
+      {isFriend===true&&!isSelf&&!preview&&cacheScope&&<Relationship key={cacheScope+':'+userId} scope={cacheScope} peer={userId} name={user.name}
+        avatar={user.avatar_uri} me={session?.user}/>}
       {(!isSelf || squareEnabled) && <div className="user-profile-primary-actions">
         {!isSelf && isFriend === true ? (
           <button className="user-profile-action is-primary" disabled={preview} onClick={() => void openChat()} type="button">

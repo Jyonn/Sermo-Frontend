@@ -35,7 +35,7 @@ import { ScrollToTopButton } from "../components/ScrollToTopButton";
 import { SideDrawer, drawerPathFromSearch } from "../components/SideDrawer";
 import {ReaderAction, SquarePostReader, formatImageFileSize, type PostEntry} from "../components/SquarePostReader";
 import {SquareMediaAction} from "../components/SquareFeedAttachment";
-import {SquareSavedPosts, useSavedPosts} from "../components/SquareSavedPosts";
+import {useSavedPosts} from "../components/SquareSavedPosts";
 import {SquareFeedHeader} from "../components/SquareFeedHeader";
 import {SlidingGlassSelection} from "../components/SlidingGlassSelection";
 import {SquareActivityTile} from "../components/SquareActivityTile";
@@ -619,7 +619,6 @@ export default function SquarePage() {
   const positions = useRef(new Map<string, number>());
   const mediaIndices = useRef(new Map<number, number>());
   const saved = useSavedPosts(cacheScope);
-  const [savedOpen, setSavedOpen] = useState(false);
   const [chatRecordGallery, setChatRecordGallery] = useState<{ uris: string[]; index: number; metadata: Array<ImageMetadataDTO | null> } | null>(null);
   const [chatRecordVideo, setChatRecordVideo] = useState<{ uri: string; metadata: VideoMetadataDTO | null } | null>(null);
   const [chatRecordLocation, setChatRecordLocation] = useState<{
@@ -2090,7 +2089,6 @@ export default function SquarePage() {
               <button aria-label={freshLabel(activityTabLabel, activitiesFresh)} aria-selected={activityTab} className={activityTab?"is-active":""} onClick={() => selectFeedTab("activities")} role="tab" type="button">{activityTabLabel}{activitiesFresh ? <span className="square-fresh-dot" aria-hidden="true" /> : null}</button>
               {features.squareExploreEnabled ? <button aria-label={freshLabel(exploreTabLabel, feedFresh.all)} aria-selected={isFeedTab && feedMode === "all"} className={isFeedTab && feedMode === "all" ? "is-active" : ""} onClick={() => selectFeedTab("all")} role="tab" type="button">{exploreTabLabel}{feedFresh.all ? <span className="square-fresh-dot" aria-hidden="true" /> : null}</button> : null}
               <button aria-label={freshLabel(friendsTabLabel, feedFresh.friends)} aria-selected={isFeedTab && feedMode === "friends"} className={isFeedTab && feedMode === "friends" ? "is-active" : ""} onClick={() => selectFeedTab("friends")} role="tab" type="button">{friendsTabLabel}{feedFresh.friends ? <span className="square-fresh-dot" aria-hidden="true" /> : null}</button>
-              <button type="button" aria-haspopup="dialog" onClick={() => setSavedOpen(true)}>{t('square.saved')}</button>
               <button aria-selected={isFeedTab && feedMode === "mine"} className={isFeedTab && feedMode === "mine" ? "is-active" : ""} onClick={() => { setSpecialChannel(null); setFeedMode("mine"); }} role="tab" type="button">{t("square.feedMine")}</button>
               {profileFeedUserId ? <span className={`square-feed-user-tab${isFeedTab && feedMode === "user" ? " is-active" : ""}`}><button aria-selected={isFeedTab && feedMode === "user"} onClick={() => { setSpecialChannel(null); setFeedMode("user"); }} role="tab" title={profileFeedUserName} type="button">{profileFeedUserName}</button><button aria-label={t("square.closeUserFeed", { name: profileFeedUserName })} className="square-feed-user-close" onClick={() => { const next = new URLSearchParams(searchParams); next.delete("user_id"); next.delete("user_name"); setSearchParams(next, { replace: true }); setFeedMode(current=>current==='user'?'friends':current); }} type="button"><span className="material-symbols-outlined">close</span></button></span> : null}
             </div>
@@ -2370,8 +2368,6 @@ export default function SquarePage() {
         canInteract={canPublish} onLike={() => activeCommentStatement && void toggleStatementLike(activeCommentStatement)}
         renderPost={(hasStage, onComment) => activeCommentStatement && renderFeedStatement(activeCommentStatement, true, false, hasStage, onComment)}
         discussion={discussionContent} composer={commentComposer} error={commentLoadError} retry={() => setCommentReload(n => n + 1)}/>}
-      <SquareSavedPosts open={savedOpen} onClose={() => setSavedOpen(false)} ids={saved.ids} onRemove={saved.toggle}
-        onOpen={id => {setSavedOpen(false); openStatement(id);}}/>
       {qqProfileUser ? <QqUserDialog onClose={() => setQqProfileUser(null)} user={qqProfileUser} /> : null}
 
       <ConfirmDialog
