@@ -1,19 +1,19 @@
 {
-  "id": "2026.12.28.2",
+  "id": "2026.12.28.3",
   "publishedAt": "2026-12-28",
   "locales": {
     "zh-CN": {
-      "title": "翻看你们的关系空间",
+      "title": "每周 24 小时隐身额度",
       "items": [
-        "聊天回忆按影像、地点和音乐整理，可以继续翻看更早的记录，点开直达原消息。",
-        "共同清单、纪念日和便签分开收纳，添加时再展开编辑。"
+        "开启隐身免费，按实际隐身时长扣减，主动切换到其他状态额外扣 2 小时。",
+        "首次开启时可查看图解，每周一零点（北京时间）重置。"
       ]
     },
     "en": {
-      "title": "Rediscover your shared space",
+      "title": "24 hours of Invisible time per week",
       "items": [
-        "Browse photos, videos, places and music, load older memories and jump to the original message.",
-        "Checklists, special dates and notes each have their own space. Open the editor when you want to add something."
+        "Go invisible for free. Time counts down while invisible, and switching to another status costs 2 extra hours.",
+        "See the illustrated guide the first time you switch. Time resets Monday at midnight (UTC+8)."
       ]
     }
   }

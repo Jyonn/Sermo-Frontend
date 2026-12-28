@@ -15,6 +15,7 @@ export interface InterfacePreferences {
   offline_display?: OfflineDisplay;
   offline_display_seen?: true;
   annual_letter_2026_seen?: true;
+  invisible_hours_seen?: true;
   presence_mode?: PresenceMode;
   show_music_status?: boolean;
   show_game_status?: boolean;
@@ -40,7 +41,9 @@ export interface InterfacePreferencesSnapshot {
   automatic_busy_until?: number | null;
   chronelle_bound?: boolean;
   invisible?: {
-    remaining: number;
+    remaining_seconds: number;
+    weekly_seconds: number;
+    exit_cost_seconds: number;
     resets_at: number;
     expires_at: number | null;
   };
@@ -114,7 +117,10 @@ export function InterfacePreferencesProvider({children}: {children: ReactNode}) 
         if (data.revision < previous.data.revision || (data.revision === previous.data.revision &&
           previous.data.chronelle_bound === data.chronelle_bound &&
           previous.data.automatic_busy_until === data.automatic_busy_until &&
-          quota?.remaining === data.invisible?.remaining && quota?.resets_at === data.invisible?.resets_at &&
+          quota?.remaining_seconds === data.invisible?.remaining_seconds &&
+          quota?.weekly_seconds === data.invisible?.weekly_seconds &&
+          quota?.exit_cost_seconds === data.invisible?.exit_cost_seconds &&
+          quota?.resets_at === data.invisible?.resets_at &&
           quota?.expires_at === data.invisible?.expires_at)) return previous;
       }
       return {scope: account, data};
