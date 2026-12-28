@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
-import { cachedAvatarFrame, subscribeAvatarFrames } from "../lib/avatarFrameCache";
+import { currentAvatarFrame, subscribeAvatarFrames } from "../lib/avatarFrameCache";
 const spiderFrame = "https://api.sermo.jyonn.space/resources/assets/86/display/83de29044d1c4221b1a112452e9b61692a6e74fbc23fbe334ce736be7aaf9c3c";
 import { avatarResourceKey, loadAvatarSource, peekAvatarSource, preloadAvatar } from "../lib/avatarCache";
 import { forgetStableResourceUri, resolveStableResourceUri } from "../lib/stableResource";
@@ -21,6 +21,7 @@ interface UserAvatarProps {
   cacheKey?: string | null;
   className: string;
   groupMembers?: GroupAvatarMember[] | null;
+  /** Explicit override for previews, historical transcripts and plain avatars. */
   frame?: AvatarFrameStyle;
   surface?: "person" | "space";
 }
@@ -111,7 +112,7 @@ function groupLayoutClass(count: number) {
 
 export function UserAvatar({ userId, name, uri, cacheKey, className, groupMembers, frame, surface = "person" }: UserAvatarProps) {
   const birthday = usePublicBirthday(userId);
-  const cachedFrame = useSyncExternalStore(subscribeAvatarFrames, () => cachedAvatarFrame(userId), () => undefined);
+  const liveFrame = useSyncExternalStore(subscribeAvatarFrames, () => currentAvatarFrame(userId), () => undefined);
   const normalizedGroupMembers = useMemo(() => normalizeGroupMembers(groupMembers), [groupMembers]);
   const canShowGroup = normalizedGroupMembers.length >= 2;
   const singleSource = normalizedGroupMembers.length === 1 ? normalizedGroupMembers[0] : null;
@@ -120,7 +121,7 @@ export function UserAvatar({ userId, name, uri, cacheKey, className, groupMember
   const sourceCacheKey = singleSource?.cacheKey ?? cacheKey;
   const { source, failed, setFailed } = useCachedAvatar(sourceUri, sourceCacheKey);
   const canShowImage = Boolean(source) && !failed;
-  const resolvedFrame = frame ?? cachedFrame ?? "none";
+  const resolvedFrame = frame ?? liveFrame ?? "none";
   const normalizedFrame = supportedAvatarFrames.has(resolvedFrame) ? resolvedFrame : "none";
   const hasFrame = normalizedFrame !== "none";
   const frameArt = useFrameArt(normalizedFrame);

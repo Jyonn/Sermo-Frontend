@@ -1884,6 +1884,7 @@ const MessageGroupBlock = memo(function MessageGroupBlock({
   showAuthor,
   showSelfAuthor = false,
   showSelfAvatar = false,
+  liveAvatarFrame = false,
   selfAvatarFrame,
   selfAvatarName,
   selfAvatarUri,
@@ -1975,7 +1976,7 @@ const MessageGroupBlock = memo(function MessageGroupBlock({
     <UserAvatar
       className="avatar message-avatar"
       userId={group.messages[0]?.userId}
-      frame={group.from === "self" ? selfAvatarFrame : group.avatarFrameStyle}
+      frame={liveAvatarFrame ? undefined : group.from === "self" ? selfAvatarFrame : group.avatarFrameStyle}
       name={group.from === "self" ? selfAvatarName ?? "" : group.name}
       uri={group.from === "self" ? selfAvatarUri : group.avatarUri}
       cacheKey={group.from === "self" ? undefined : group.avatarCacheKey}
@@ -2112,6 +2113,7 @@ const MessageGroupBlock = memo(function MessageGroupBlock({
   prev.showAuthor === next.showAuthor
   && prev.showSelfAuthor === next.showSelfAuthor
   && prev.showSelfAvatar === next.showSelfAvatar
+  && prev.liveAvatarFrame === next.liveAvatarFrame
   && prev.onOpenSelfProfile === next.onOpenSelfProfile
   && prev.selfAvatarFrame === next.selfAvatarFrame
   && prev.selfAvatarName === next.selfAvatarName
@@ -2306,6 +2308,7 @@ interface MessageGroupBlockProps {
   showAuthor: boolean;
   showSelfAuthor?: boolean;
   showSelfAvatar?: boolean;
+  liveAvatarFrame?: boolean;
   selfAvatarFrame?: ChatMessage["avatarFrameStyle"];
   selfAvatarName?: string;
   selfAvatarUri?: string;
@@ -8028,7 +8031,7 @@ function LiveChatsPage({
           name={chat.submission ? counterparts[0]?.name ?? chat.title : chat.title}
           uri={chat.submission ? counterparts[0]?.avatar_uri ?? chat.avatarUri : chat.avatarUri}
           cacheKey={chat.submission ? counterparts[0]?.avatar_cache_key ?? chat.avatarCacheKey : chat.avatarCacheKey}
-          frame={chat.submission ? "none" : chat.avatarFrameStyle}
+          frame={chat.submission ? "none" : undefined}
         />
         {chat.unread ? <span className={`small-badge chat-list-unread${chat.submission ? " is-submission-dot" : ""}${chat.unreadBadgeMuted ? " is-muted" : ""}`}>{chat.submission || chat.unreadBadgeMuted ? "" : chat.unread > 99 ? "99+" : chat.unread}</span> : null}
       </div>
@@ -8534,7 +8537,7 @@ function LiveChatsPage({
                       selectionMode={messageSelectionMode}
                       showAuthor={Boolean(selectedChat?.type === "group")}
                       showSelfAvatar={currentUserMe?.show_self_avatar ?? true}
-                      selfAvatarFrame={currentUserMe?.avatar_frame_style ?? session?.user.avatar_frame_style}
+                      liveAvatarFrame
                       selfAvatarName={currentUserName}
                       selfAvatarUri={currentUserMe?.avatar_uri ?? session?.user.avatar_uri}
                       selfIsPermanentVip={currentUserIsPermanentVip}

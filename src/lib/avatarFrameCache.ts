@@ -1,11 +1,13 @@
 import type { AvatarFrameStyle } from '../types';
 import {rememberPublicBirthday} from './publicBirthday.ts';
 
-const KEY = 'sermo:user-avatar-frames:v1';
+// v1 mixed send-time snapshots with current profile settings.
+const KEY = 'sermo:user-avatar-frames:v2';
 const MAX_ENTRIES = 1200;
 const MAX_AGE = 30 * 24 * 60 * 60 * 1000;
 const styles = new Set<AvatarFrameStyle>(['none','orbit','aurora','polaroid','papercut','mechanical','niko-run','fufu-wave','spider-web','explorer-conan']);
-type Entry = { frame: AvatarFrameStyle; at: number };
+type Entry = { frame: AvatarFrameStyle; at: number; revision?: number };
+let issued = 0;
 let entries: Map<number, Entry> | undefined;
 const listeners = new Set<() => void>();
 let pending = false;
@@ -32,39 +34,68 @@ export function cachedAvatarFrame(userId?: number): AvatarFrameStyle | undefined
   return entry && Date.now() - entry.at < MAX_AGE ? entry.frame : undefined;
 }
 
+// A different device may have changed the frame since our last visit.
+// Only use disk as an offline fallback until this page has seen a live profile.
+export function currentAvatarFrame(userId?: number): AvatarFrameStyle | undefined {
+  if (!userId) return undefined;
+  const entry = read().get(userId);
+  if (entry?.revision) return entry.frame;
+  return globalThis.navigator?.onLine === false ? cachedAvatarFrame(userId) : undefined;
+}
+
 export const subscribeAvatarFrames = (listener: () => void) => {
   listeners.add(listener);
   return () => { listeners.delete(listener); };
 };
 
-// Observe complete server user records; omitted fields must not erase a known frame.
-export function rememberAvatarFrames<T>(payload: T): T {
+export function beginAvatarFrameUpdate() {
+  const revision = ++issued;
+  return <T>(payload: T) => rememberAvatarFrames(payload, revision);
+}
+
+export function rememberAvatarFrames<T>(payload: T, revision = ++issued): T {
   const cache = read();
   let changed = false;
   let touched = false;
-  const visit = (value: unknown) => {
+  const visit = (value: unknown, historical = false) => {
     if (!value || typeof value !== 'object') return;
-    if (Array.isArray(value)) { value.forEach(visit); return; }
+    if (Array.isArray(value)) { value.forEach(item => visit(item, historical)); return; }
     const row = value as Record<string, unknown>;
+    // Packed records have no parent context. Observe them after decoding.
+    if (row.format === 'compact-v1') return;
     rememberPublicBirthday(row);
+    // Message._dictify_user overlays the sender's appearance at send time.
+    // Preserve it for transcripts, never promote it to a current profile.
+    const snapshot = historical || ('message_id' in row && 'user' in row)
+      || ('sent_at' in row && 'author' in row);
     const id = row.user_id;
     const frame = row.avatar_frame_style as AvatarFrameStyle;
-    if (typeof id === 'number' && Number.isSafeInteger(id) && id > 0 && styles.has(frame)) {
+    if (!snapshot && typeof id === 'number' && Number.isSafeInteger(id) && id > 0 && styles.has(frame)
+      && (cache.get(id)?.revision ?? 0) <= revision) {
       const previous = cache.get(id);
-      changed ||= previous?.frame !== frame;
+      changed ||= !previous?.revision || previous.frame !== frame;
       cache.delete(id);
-      cache.set(id, { frame, at: Date.now() });
+      cache.set(id, { frame, at: Date.now(), revision });
       touched = true;
     }
-    Object.values(row).forEach(visit);
+    for (const [key, child] of Object.entries(row)) visit(child, snapshot || key === 'last_message');
   };
   visit(payload);
-  while (cache.size > MAX_ENTRIES) cache.delete(cache.keys().next().value!);
+  // Bound long-running sessions without evicting members of the same large roster.
+  while (touched && cache.size > MAX_ENTRIES) {
+    const oldest = cache.keys().next().value!;
+    if (cache.get(oldest)?.revision === revision) break;
+    cache.delete(oldest);
+    changed = true;
+  }
   if (touched && !pending) {
     pending = true;
     queueMicrotask(() => {
       pending = false;
-      try { localStorage.setItem(KEY, JSON.stringify([...cache])); } catch { /* Best effort. */ }
+      try {
+        const recent = [...cache].slice(-MAX_ENTRIES).map(([id, { frame, at }]) => [id, { frame, at }]);
+        localStorage.setItem(KEY, JSON.stringify(recent));
+      } catch { /* Best effort. */ }
     });
   }
   if (changed) listeners.forEach(listener => listener());

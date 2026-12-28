@@ -5,7 +5,7 @@ import { createResearchApi } from "./researchApi";
 import { isRecordShopReferenceArtist } from "./recordShopReferenceTheme";
 import type { ChatWeatherCity, ChatWeatherReply, HomeCity, WeatherCondition } from "./cityWeather";
 import type { ChatDateMagicWindow } from "./chatDateMagic";
-import { rememberAvatarFrames } from "./avatarFrameCache";
+import { beginAvatarFrameUpdate, rememberAvatarFrames } from "./avatarFrameCache";
 import { mergeSessionUser } from "./sessionUser";
 import {readWithRetry} from './reliableRead';
 import { sameSessionAccount, sessionRenewalId, withRequestDeadline } from "./sessionRenewal";
@@ -340,6 +340,7 @@ function requestCore<T>(path: string, options: RequestOptions = {}): Promise<T> 
 }
 
 async function executeRequest<T>(path: string, options: RequestOptions): Promise<T> {
+  const observeFrames = path === "/users/me/personalization" ? rememberAvatarFrames : beginAvatarFrameUpdate();
   const { method = "GET", body, query, auth = false, adminAuth = false, platformAdminAuth = false, retryOn401 = true, signal, responseFormat = "envelope" } = options;
   const parseResponse = responseFormat === "oauth" ? parseOAuthResponse<T> : async (response: Response) => {
     if (responseFormat !== "image") return parseEnvelope<T>(response);
@@ -420,10 +421,10 @@ async function executeRequest<T>(path: string, options: RequestOptions): Promise
     const retryResponse = await fetch(`${API_BASE_URL}${withQuery(path, query)}`, {
       method, headers, body: requestBody, signal, cache: options.cache,
     });
-    return parseResponse(retryResponse).then(rememberAvatarFrames).then(rememberSquare).catch(rememberSquareError);
+    return parseResponse(retryResponse).then(observeFrames).then(rememberSquare).catch(rememberSquareError);
   }
 
-  return parseResponse(response).then(rememberAvatarFrames).then(rememberSquare).catch(rememberSquareError);
+  return parseResponse(response).then(observeFrames).then(rememberSquare).catch(rememberSquareError);
 }
 
 function waitForSharedRequest<T>(shared: Promise<T>, signal?: AbortSignal): Promise<T> {
@@ -1080,6 +1081,7 @@ export const api = {
   },
 
   getChats(signal?: AbortSignal, purpose: "normal" | "submission" = "normal", role?: "author" | "reviewer") {
+    const observeFrames = beginAvatarFrameUpdate();
     const viewer = authConfig.getSession();
     const publish = viewer && purpose === "normal" ? beginChatActivities(viewer.user.space_id, viewer.user.user_id) : null;
     return request<ChatDTO[] | CompactChatList>("/chats/", {
@@ -1091,7 +1093,7 @@ export const api = {
       if (!signal?.aborted && viewer && active && sameSessionAccount(viewer, active)) {
         publish?.(rows, Array.isArray(payload) ? undefined : payload.self_activities);
       }
-      return rememberAvatarFrames(rows);
+      return observeFrames(rows);
     });
   },
 
@@ -2082,11 +2084,12 @@ export const api = {
   },
 
   getUserMe(signal?: AbortSignal) {
+    const observeFrames = beginAvatarFrameUpdate();
     return request<UserMeDTO | CompactPayload>("/users/me", {
       auth: true,
       query: { format: "compact-v1" },
       signal,
-    }).then(payload => decodeCompact<UserMeDTO>(payload, "user-me"));
+    }).then(payload => observeFrames(decodeCompact<UserMeDTO>(payload, "user-me")));
   },
 
   getPersonalPermissionQuotas(signal: AbortSignal, expectedScope: string) {

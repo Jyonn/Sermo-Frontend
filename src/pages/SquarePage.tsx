@@ -393,7 +393,7 @@ function StatementCard({ statement, canInteract, cardRef, chatBackgroundTheme, c
         <button className={`square-statement-avatar-button${statement.is_anonymous ? " is-anonymous" : ""}`} disabled={statement.is_anonymous} onClick={(event) => { event.stopPropagation(); if (!statement.is_anonymous) onOpenProfile(); }} ref={avatarRef} type="button">
           {statement.is_anonymous ? <span className="square-anonymous-avatar"><span className="material-symbols-outlined">person</span></span> : <UserAvatar
             className="square-statement-avatar"
-            frame={statement.user.avatar_frame_style}
+            userId={statement.user.user_id}
             name={statement.user.name}
             uri={statement.user.avatar_uri}
           />}
@@ -1941,7 +1941,7 @@ export default function SquarePage() {
     ? anonymousPersonaName(replyTarget.user.anonymous_persona, language)
     : replyTarget?.is_anonymous ? t("square.anonymousUser") : replyTarget?.user.name;
   const commentComposer = canPublish ? <CommentComposer onSubmit={(event) => { event.preventDefault(); submitTextComment(); }}>
-    {editingComment?.source.is_anonymous ? <span className="square-anonymous-avatar square-comment-avatar"><span className="material-symbols-outlined">person</span></span> : <UserAvatar className="square-comment-avatar" frame={currentUser?.avatar_frame_style} name={currentUser?.name || ""} uri={currentUser?.avatar_uri} />}
+    {editingComment?.source.is_anonymous ? <span className="square-anonymous-avatar square-comment-avatar"><span className="material-symbols-outlined">person</span></span> : <UserAvatar className="square-comment-avatar" userId={currentUser?.user_id} name={currentUser?.name || ""} uri={currentUser?.avatar_uri} />}
     <div className="square-comment-composer-main">
       {editingComment && <>
         <button className="square-reply-target" disabled={commentSending} onClick={() => { setCommentEdit(null); setCommentMentionSearch(null); setCommentEmojiOpen(false); }} type="button"
@@ -1975,7 +1975,7 @@ export default function SquarePage() {
             value={commentText}
           />
           {commentMentionSearch !== null && commentMentionCandidates.length ? <div className="composer-mention-picker" role="listbox" aria-label={t("square.mentionFriends")}>
-            {commentMentionCandidates.map((friend) => <button key={friend.user_id} onClick={() => selectCommentMention(friend)} onMouseDown={(event) => event.preventDefault()} role="option" type="button"><UserAvatar className="composer-mention-avatar" frame={friend.avatar_frame_style} name={friend.name} uri={friend.avatar_uri} /><span>{friend.name}</span></button>)}
+            {commentMentionCandidates.map((friend) => <button key={friend.user_id} onClick={() => selectCommentMention(friend)} onMouseDown={(event) => event.preventDefault()} role="option" type="button"><UserAvatar className="composer-mention-avatar" userId={friend.user_id} name={friend.name} uri={friend.avatar_uri} /><span>{friend.name}</span></button>)}
           </div> : null}
         </>}
         inputAccessory={<button ref={commentEmojiAnchor} aria-expanded={commentEmojiOpen} aria-haspopup="dialog"
@@ -2169,7 +2169,7 @@ export default function SquarePage() {
           {!hasFeedFilters && feedMode === "all" && pinnedStatement ? (
             <button className="square-pinned-banner" onClick={() => openStatementDrawer(pinnedStatement.statement_id)} type="button">
               <span className="square-pinned-mark"><span className="material-symbols-outlined">keep</span></span>
-              <UserAvatar className="square-pinned-avatar" frame={pinnedStatement.user.avatar_frame_style} name={pinnedStatement.user.name} uri={pinnedStatement.user.avatar_uri} />
+              <UserAvatar className="square-pinned-avatar" userId={pinnedStatement.user.user_id} name={pinnedStatement.user.name} uri={pinnedStatement.user.avatar_uri} />
               <span className="square-pinned-copy"><small>{t("square.pinnedStatement")}</small><strong>{pinnedStatement.text || t("square.mediaStatement")}</strong></span>
               <span className="material-symbols-outlined">chevron_right</span>
             </button>
@@ -2243,7 +2243,7 @@ export default function SquarePage() {
                 }}
                 type="button"
               >
-                {anonymousActor ? <span className="square-anonymous-avatar square-notification-avatar"><span className="material-symbols-outlined">person</span></span> : <UserAvatar className="square-notification-avatar" frame={event.actor?.avatar_frame_style} name={actor} uri={event.actor?.avatar_uri} />}
+                {anonymousActor ? <span className="square-anonymous-avatar square-notification-avatar"><span className="material-symbols-outlined">person</span></span> : <UserAvatar className="square-notification-avatar" userId={event.actor?.user_id} name={actor} uri={event.actor?.avatar_uri} />}
                 <span><strong>{label}</strong>{removed && event.payload.statement_excerpt ? <small className="square-notification-excerpt">“{event.payload.statement_excerpt}”</small> : null}<small>{formatStatementTime(event.created_at, language)}</small></span>
                 <span className="material-symbols-outlined">{removed ? "info" : "chevron_right"}</span>
               </button>

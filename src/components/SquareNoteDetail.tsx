@@ -85,7 +85,7 @@ export function SquareNoteDetail(p:Props){
   return <article className={`square-reader${p.panel?' is-panel':''}${photos.length?' has-gallery':''}`}>
     <SquareNoteDetailHeader panel={p.panel} onDismiss={p.onBack}>
       <button className="square-reader-author" disabled={s.is_anonymous} onClick={p.onProfile} type="button">
-        {s.is_anonymous ? <span className="material-symbols-outlined">person</span> : <UserAvatar className="square-reader-avatar" name={s.user.name} uri={s.user.avatar_uri} frame={s.user.avatar_frame_style} />}
+        {s.is_anonymous ? <span className="material-symbols-outlined">person</span> : <UserAvatar className="square-reader-avatar" name={s.user.name} uri={s.user.avatar_uri} userId={s.user.user_id} />}
         <strong>{s.is_anonymous ? t('square.anonymousUser') : s.user.name}</strong>
         {!s.is_anonymous && s.user.official ? <AccountRoleBadge kind="official" /> : null}
       </button>

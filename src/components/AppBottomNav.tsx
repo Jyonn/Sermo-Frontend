@@ -302,7 +302,6 @@ export function AppBottomNav() {
           className="mini-avatar"
           userId={session.user.user_id}
           cacheKey={session.user.avatar_cache_key}
-          frame={session.user.avatar_frame_style}
           name={session.user.name}
           uri={session.user.avatar_uri}
         />

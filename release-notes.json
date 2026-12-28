@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.28.6",
+  "id": "2026.12.28.7",
   "publishedAt": "2026-12-28",
   "locales": {
     "zh-CN": {
-      "title": "退出隐身前再确认",
+      "title": "头像框显示更稳定",
       "items": [
-        "切换到在线、忙碌或自动前，会提醒你额外扣除的隐身时长。可选择以后不再提醒。"
+        "修复了刷新后会短暂显示旧头像框的问题。查看历史消息也不会改变当前佩戴的头像框。"
       ]
     },
     "en": {
-      "title": "Confirm before leaving Invisible mode",
+      "title": "More consistent avatar frames",
       "items": [
-        "Review the extra time cost before switching to Online, Busy or Auto. You can also choose not to be asked again."
+        "Fixed a flash of the previous avatar frame on reload. Browsing older messages no longer changes your current frame."
       ]
     }
   }

@@ -22,7 +22,7 @@ export function ChatConversationIdentity({chat,submissionStatus,inlineAvatar=fal
     <UserAvatar userId={peerId}
       className={`avatar${!inlineAvatar && direct ? avatarPresenceClass(status) : ''}`}
       groupMembers={group ? chat.detail.members.map(member => ({name:member.name,uri:member.avatarUri})) : undefined}
-      name={chat.title} uri={chat.avatarUri} cacheKey={chat.avatarCacheKey} frame={chat.avatarFrameStyle}/>
+      name={chat.title} uri={chat.avatarUri} cacheKey={chat.avatarCacheKey} frame={direct ? undefined : chat.avatarFrameStyle}/>
     {inlineAvatar && presenceDot}
   </div>;
   const profileAction = peerId && onOpenProfile ? (

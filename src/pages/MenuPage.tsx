@@ -2343,7 +2343,7 @@ export default function MenuPage() {
         <div className="tab-page-body">
         <div className="menu-profile-card">
           <button className="profile-avatar-button menu-profile-avatar" onClick={() => setAvatarDialogOpen(true)} type="button">
-            <UserAvatar className="avatar-large" frame={me?.avatar_frame_style} name={session?.user.name ?? t("brand.user")} uri={me?.avatar_uri ?? session?.user.avatar_uri} />
+            <UserAvatar className="avatar-large" userId={session?.user.user_id} name={session?.user.name ?? t("brand.user")} uri={me?.avatar_uri ?? session?.user.avatar_uri} />
           </button>
           <div className="row-main menu-profile-copy">
             <button className="menu-profile-heading menu-profile-identity-button" onClick={() => setBasicDrawerOpen(true)} type="button"
