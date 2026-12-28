@@ -3737,6 +3737,8 @@
   "contacts.userDetails": "用户详情",
   "presence.online": "在线",
   "presence.invisible": "隐身",
+  "presence.legacyRemaining": "本周剩余 {{count}} 次",
+  "presence.legacyConfirm": "开启将消耗本周 1 次隐身次数，最多持续 12 小时。",
   "presence.invisibleRemaining": "本周剩余 {{time}}",
   "presence.invisibleLimit": "本周额度已用完",
   "presence.invisibleUntil": "{{time}} 结束",

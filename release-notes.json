@@ -6,14 +6,14 @@
       "title": "每周 24 小时隐身额度",
       "items": [
         "开启隐身免费，按实际隐身时长扣减，主动切换到其他状态额外扣 2 小时。",
-        "首次开启时可查看图解，每周一零点（北京时间）重置。"
+        "看到首次开启图解后，新规则即对你的账号生效。每周一零点（北京时间）重置。"
       ]
     },
     "en": {
       "title": "24 hours of Invisible time per week",
       "items": [
         "Go invisible for free. Time counts down while invisible, and switching to another status costs 2 extra hours.",
-        "See the illustrated guide the first time you switch. Time resets Monday at midnight (UTC+8)."
+        "The new rules apply when the illustrated guide appears. Time resets Monday at midnight (UTC+8)."
       ]
     }
   }

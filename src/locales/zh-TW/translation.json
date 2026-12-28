@@ -2682,6 +2682,8 @@
   "contacts.userDetails": "使用者詳情",
   "presence.online": "線上",
   "presence.invisible": "隱身",
+  "presence.legacyRemaining": "本週剩餘 {{count}} 次",
+  "presence.legacyConfirm": "開啟將消耗本週 1 次隱身次數，最多持續 12 小時。",
   "presence.invisibleRemaining": "本週剩餘 {{time}}",
   "presence.invisibleLimit": "本週額度已用完",
   "presence.invisibleUntil": "{{time}} 結束",
