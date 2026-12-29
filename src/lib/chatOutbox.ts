@@ -1,3 +1,4 @@
+import {storeAttachment, restoreAttachment} from './outboxFile';
 import {allowed} from './operations';
 import {api, ApiError} from './api';
 import {mapChatMessageDTO} from './chatMessageMapper';
@@ -12,7 +13,7 @@ export type Outgoing = {
   replyId?:number; mentions?:number[]; excerpt?:MessageExcerpt;
   media?:MessageMediaKind; duration?:number; resource?:number; filename?:string;
 };
-export type OutboxItem = Outgoing & Delivery;
+export type OutboxItem = Outgoing & Delivery & { missingFile?: boolean; rejection?: string };
 export const OUTBOX_EVENT = 'frienden:outbox';
 const changes = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(OUTBOX_EVENT) : null;
 function changed(id?:string) {
@@ -86,14 +87,25 @@ async function update(job:OutboxItem, fields:Partial<OutboxItem>|null, unlessSen
 
 // The blob and its envelope commit atomically. No bearer tokens, anonymous
 // identities, flash images or live transcript receipts belong in this store.
-export async function queueDelivery(data:Outgoing,file?:File) {
+// Preserve selection order while image bytes are being read.
+const enqueueing = new Map<string, Promise<boolean>>();
+export function queueDelivery(data:Outgoing,file?:File) {
+  const key = data.scope + ':' + data.chatId;
+  const previous = enqueueing.get(key);
+  const queued = (previous ?? Promise.resolve()).catch(()=>undefined).then(()=>enqueue(data,file))
+    .finally(()=>{ if (enqueueing.get(key) === queued) enqueueing.delete(key); });
+  enqueueing.set(key,queued);
+  return queued;
+}
+async function enqueue(data:Outgoing,file?:File) {
   if(!allowed(data.scope,'outbox') && !await listOutbox(data.scope).then(rows=>rows.some(row=>row.chatId===data.chatId)).catch(()=>false))return false;
   if (file && data.media) validateMessageMediaFile(file,data.media);
   const job:OutboxItem = {...data,filename:file?.name ?? data.filename,queuedAt:Date.now(),attempts:0,retryAt:0};
   try {
+    const attachment = file && await storeAttachment(file, data.media === 'image');
     await write((jobs,files) => {
       jobs.add(job);
-      if (file) files.add(file,job.id);
+      if (attachment) files.add(attachment,job.id);
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === 'ConstraintError') {
@@ -115,25 +127,25 @@ export async function removeDelivery(scope:string,id:string) {
   return true;
 }
 export async function retryDelivery(job:OutboxItem) {
-  await update(job,{queuedAt:Date.now(),paused:false,retryAt:0,attempts:0},true);
+  await update(job,{queuedAt:Date.now(),paused:false,rejection:undefined,retryAt:0,attempts:0},true);
   notify();
 }
 
 async function send(job:OutboxItem,active:()=>boolean):Promise<ChatMessageDTO|undefined> {
   if (job.media && !job.resource) {
     const db = await open();
-    const file:File = await result(db.transaction('files').objectStore('files').get(job.id));
+    const file = restoreAttachment(await result(db.transaction('files').objectStore('files').get(job.id)),job.filename);
     if (!active()) return;
     if (!file) {
-      await update(job,{paused:true});
+      await update(job,{paused:true,missingFile:true});
       notify();
       return;
     }
     const upload = await uploadMessageMedia(file,job.media,progress=>{
-      window.dispatchEvent(new CustomEvent('frienden:upload-progress',{detail:{scope:job.scope,id:job.id,progress}}));
+      window.dispatchEvent(new CustomEvent('frienden:upload-progress',{detail:{scope:job.scope,id:job.id,progress:Math.min(.9,progress*.9)}}));
     },job.duration,job.scope,job.id);
     job.resource = upload.resource.resource_id;
-    await update(job,{resource:job.resource});
+    if (!await update(job,{resource:job.resource})) return;
   }
   if (!active() || !await update(job,{sendingUntil:Date.now()+60_000},true)) return;
   if (!active()) {
@@ -147,6 +159,7 @@ async function send(job:OutboxItem,active:()=>boolean):Promise<ChatMessageDTO|un
 export function runOutbox(scope:string, userId:number) {
   let stopped = false, timer = 0, busy = false, dirty = false;
   const active = () => !stopped && navigator.onLine && !isGestureAccessSuppressed(scope);
+  const inFlight = new Set<number>();
   const drain = async () => {
     if (!active()) return;
     const rows = await listOutbox(scope);
@@ -155,22 +168,33 @@ export function runOutbox(scope:string, userId:number) {
     }
     const ready = readyDeliveries(rows,scope,Date.now());
     for (const row of ready) {
-      if (!active()) break;
-      const job = await find(row.id);
-      if (!job || job.scope !== scope || job.paused) continue;
-      try {
-        const created = await send(job,active);
-        if (!created) continue;
-        await update(job,null);
-        const message = mapChatMessageDTO(created,userId);
-        emitChatSync({scope,afterMessageId:0,items:[{chatId:job.chatId,message}],removed:[],chatStates:[]});
-        notify();
-      } catch (error) {
-        await update(job,{sendingUntil:0,...(active()?backoff(job,Date.now(),error instanceof ApiError ? error.status : undefined):{})});
-        notify();
-      } finally {
-        if (job.media) window.dispatchEvent(new CustomEvent('frienden:upload-progress',{detail:{scope,id:job.id,progress:1}}));
-      }
+      if (!active() || inFlight.size >= 3) break;
+      if (inFlight.has(row.chatId)) continue;
+      inFlight.add(row.chatId);
+      const deliver = async () => {
+        const job = await find(row.id);
+        if (!active() || !job || !readyDeliveries([job],scope,Date.now()).length) return;
+        let sent = false;
+        try {
+          const created = await send(job,active);
+          if (!created) return;
+          sent = true;
+          await update(job,null);
+          const message = mapChatMessageDTO(created,userId);
+          emitChatSync({scope,afterMessageId:0,items:[{chatId:job.chatId,message}],removed:[],chatStates:[]});
+          notify();
+        } catch (error) {
+          await update(job,{sendingUntil:0,rejection:error instanceof ApiError ? error.message.slice(0,120) : undefined,...(active()?backoff(job,Date.now(),error instanceof ApiError ? error.status : undefined):{})});
+          notify();
+        } finally {
+          if (job.media) window.dispatchEvent(new CustomEvent('frienden:upload-progress',{detail:{scope,id:job.id,progress:sent?1:null}}));
+        }
+      };
+      // Never hold an account-wide lock during a slow file transfer.
+      const transfer = navigator.locks
+        ? navigator.locks.request('frienden:delivery:'+scope+':'+row.chatId, {ifAvailable:true}, lock=>lock ? deliver() : undefined)
+        : deliver();
+      void transfer.catch(()=>undefined).finally(()=>{inFlight.delete(row.chatId);});
     }
     return rows.length;
   };
@@ -183,7 +207,7 @@ export function runOutbox(scope:string, userId:number) {
       dirty=false;
       let pending:number|undefined;
       try {
-        pending = navigator.locks ? await navigator.locks.request('frienden:delivery:'+scope,drain) : await drain();
+        pending = await drain();
       } catch { pending=1; }
       finally {
         busy=false;

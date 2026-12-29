@@ -2,7 +2,7 @@ import {useEffect,useState} from 'react';
 import type {Chat} from '../types';
 import {useI18n} from '../lib/language';
 import {OUTBOX_EVENT,listOutbox,removeDelivery,retryDelivery,type OutboxItem} from '../lib/chatOutbox';
-import {needsConfirmation} from '../lib/outboxPolicy';
+import {needsConfirmation,showDelivery} from '../lib/outboxPolicy';
 import {SettingsDialog} from './SettingsDialog';
 import './ChatOutboxStatus.css';
 
@@ -20,10 +20,10 @@ export function ChatOutboxStatus({scope,chats,chatId}:{scope:string;chats:Chat[]
       if(version!==revision)return;
       const now=Date.now();
       const items=rows.filter(job=>!chatId || job.chatId===chatId);
-      const visible=items.filter(job=>open || !navigator.onLine || job.paused || now-job.queuedAt>=1200);
+      const visible=items.filter(job=>open || showDelivery(job,now,navigator.onLine));
       setJobs(visible);
       if(!items.length)setOpen(false);
-      else timer=window.setTimeout(refresh,visible.length<items.length?1200:5000);
+      else timer=window.setTimeout(refresh,visible.length<items.length?2000:5000);
     };
     const events=[OUTBOX_EVENT,'online','offline'];
     events.forEach(event=>window.addEventListener(event,refresh));
@@ -42,9 +42,9 @@ export function ChatOutboxStatus({scope,chats,chatId}:{scope:string;chats:Chat[]
     }catch{setFailed(true);}
   };
   return <>
-    <button type="button" className={'chat-queue'+(chatId?' in-thread':'')} onClick={()=>{setFailed(false);setOpen(true);}}>
-      <span aria-hidden="true" className="material-symbols-outlined">{paused?'error_outline':'outbox'}</span>
-      {label} · {jobs.length}
+    <button type="button" aria-label={t('outbox.name')+' · '+label+' · '+jobs.length} title={label} className={'chat-queue'+(chatId?' in-thread':'')+(paused?' needs-action':'')} onClick={()=>{setFailed(false);setOpen(true);}}>
+      <span aria-hidden="true" className="material-symbols-outlined">{paused?'error_outline':navigator.onLine?'schedule':'cloud_off'}</span>
+      {paused && label} {jobs.length}
     </button>
     <SettingsDialog open={open} title={t('outbox.name')} onClose={()=>setOpen(false)}>
       <div className="chat-queue-list">
@@ -56,10 +56,11 @@ export function ChatOutboxStatus({scope,chats,chatId}:{scope:string;chats:Chat[]
           return <article key={job.id}>
             <strong>{chats.find(chat=>chat.id===job.chatId)?.title??'#'+job.chatId}</strong>
             <span>{job.filename||job.content}</span>
+            {job.missingFile?<small>{t('outbox.missing')}</small>:held && job.rejection?<small>{job.rejection}</small>:null}
             <footer>
               <small>{sending?t('outbox.sending'):held?t('outbox.paused'):t('outbox.pending')}</small>
               {!sending&&<button type="button" onClick={()=>void change(job,true)}>{t('outbox.remove')}</button>}
-              {!sending&&held&&<button type="button" onClick={()=>void change(job)}>{t('common.retry')}</button>}
+              {!sending&&held&&!job.missingFile&&<button type="button" onClick={()=>void change(job)}>{t('common.retry')}</button>}
             </footer>
           </article>;
         })}

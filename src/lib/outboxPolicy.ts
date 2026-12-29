@@ -9,6 +9,12 @@ export function needsConfirmation(job:Delivery,now:number) {
   return job.paused || now - job.queuedAt >= CONFIRM_AFTER;
 }
 
+export function showDelivery(job:Delivery, now:number, online:boolean) {
+  if (needsConfirmation(job,now)) return true;
+  if (!online) return now-job.queuedAt >= 1500;
+  return job.attempts > 0 ? now-job.queuedAt >= 8000 : now-job.queuedAt >= 30_000;
+}
+
 // Only the first outstanding message in each conversation is eligible.
 export function readyDeliveries<T extends Delivery>(rows:T[],scope:string,now:number) {
   const first = new Map<number,T>();

@@ -3182,7 +3182,12 @@ function LiveChatsPage({
     const onProgress = (event: Event) => {
       const {scope,id,progress} = (event as CustomEvent).detail;
       if (scope !== baseCacheScope) return;
-      if (progress === 1) finishSendTask("upload:"+id);
+      if (progress === null) setSendTasks(current => {
+        const next = {...current};
+        delete next["upload:"+id];
+        return next;
+      });
+      else if (progress === 1) finishSendTask("upload:"+id);
       else updateSendTask("upload:"+id,progress);
     };
     const onRemove = (event: Event) => {
@@ -6036,10 +6041,9 @@ function LiveChatsPage({
       optimisticMessage.anonymousPersona = anonymousLease.persona;
     }
     const readableMessage = readableMentionText(message, optimisticMentions);
-
+    let queued = false;
     try {
       setSendState("sending");
-      updateSendTask(optimisticMessage.clientId, 0.12);
       if (DEBUG_CHAT_SEND) {
         console.log("[chat] submit start", {
           chatId: selectedChat.id,
@@ -6096,9 +6100,11 @@ function LiveChatsPage({
         await queueDelivery({scope:baseCacheScope,chatId:selectedChat.id,id:optimisticMessage.clientId,
           type:MESSAGE_TYPE_TEXT,content:message,replyId:reply?.message_id,mentions:mentionUserIds,
           excerpt:reply?.excerpt ? {offset:reply.excerpt.offset,text:reply.content} : undefined})) {
+        queued = true;
         void syncEmojiUsage();
         return true;
       }
+      updateSendTask(optimisticMessage.clientId, 0.12);
       const created = await sendComposerMessage(selectedChat.id, MESSAGE_TYPE_TEXT, message, optimisticMessage.clientId, {
         identity: anonymousLease, replyTo: reply, mentions: mentionUserIds,
       });
@@ -6148,7 +6154,7 @@ function LiveChatsPage({
       }
       void syncEmojiUsage();
     } finally {
-      finishSendTask(optimisticMessage.clientId);
+      if (!queued) finishSendTask(optimisticMessage.clientId);
       setSendState("idle");
     }
     // The chat owns this message now, including retries for failed deliveries.
@@ -6325,7 +6331,7 @@ function LiveChatsPage({
     );
     stickToBottomRef.current = true;
     triggerMessageEntrance(pendingMessage.clientId, referenceBubbleArtist(pendingMessage) ? 620 : undefined);
-    updateSendTask(pendingMessage.clientId, 0.03);
+    let queued = false;
 
     if (kind === "image" || kind === "video") void readLocalMediaSize(objectUrl, kind).then(size => {
       if (!size || !localObjectUrlsRef.current.has(objectUrl)) return;
@@ -6338,7 +6344,11 @@ function LiveChatsPage({
     try {
       if (baseCacheScope && !submissionMode && selectedChat.purpose!=="submission" && !anonymousLease && !liveReceipt &&
         await queueDelivery({scope:baseCacheScope,chatId:selectedChat.id,id:clientId,type:messageTypeFromKind(kind),
-          media:kind,duration:extraPayload.duration_seconds,content:""},file)) return true;
+          media:kind,duration:extraPayload.duration_seconds,content:""},file)) {
+        queued = true;
+        return true;
+      }
+      updateSendTask(pendingMessage.clientId, 0.03);
       const upload = await uploadMessageMedia(file, kind, (progress) => {
         updateSendTask(pendingMessage.clientId, 0.05 + progress * 0.84);
       }, extraPayload.duration_seconds, baseCacheScope ?? undefined);
@@ -6380,7 +6390,7 @@ function LiveChatsPage({
           delete next[pendingMessage.clientId];
           return next;
         });
-      } else {
+      } else if (!queued) {
         finishSendTask(pendingMessage.clientId);
       }
     }

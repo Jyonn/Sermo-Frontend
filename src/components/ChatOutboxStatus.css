@@ -1,13 +1,22 @@
-.chat-queue,.chat-queue-list button {
+.chat-queue-list button {
   display:flex;align-items:center;gap:6px;padding:8px 14px;min-height:36px;
   border-radius:99px;border:1px solid color-mix(in srgb,currentColor 16%,transparent);
   color:inherit;background:color-mix(in srgb,currentColor 6%,transparent);font-size:13px;
 }
-.chat-queue { margin:6px auto; }
-.chat-queue.in-thread {
-  position:absolute;bottom:100%;left:50%;transform:translateX(-50%);z-index:4;white-space:nowrap;
-  background:var(--surface,Canvas);color:var(--text,CanvasText);box-shadow:0 4px 20px #0002;
+:is(.composer,.chat-list-screen-body) > .chat-queue {
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;align-self:flex-end;
+  margin:0 12px 0 auto;padding:0 9px;min-height:32px;min-width:42px;
+  font-size:12px;font-weight:500;line-height:1;white-space:nowrap;
+  border:0;border-radius:18px;color:var(--text-secondary);background:transparent;box-shadow:none;
 }
+.chat-queue .material-symbols-outlined{font-size:16px}
+.composer > .chat-queue.in-thread {
+  position:absolute;bottom:calc(100% + 5px);right:0;z-index:4;
+  color:var(--text-primary);background:var(--glass-overlay-fill,var(--bg-surface));
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+}
+:is(.composer,.chat-list-screen-body) > .chat-queue.needs-action{color:color-mix(in srgb,var(--text-primary) 72%,#db8231)}
+.chat-queue-list article small{overflow-wrap:anywhere}
 .chat-queue-list {overflow:auto;max-height:60dvh;padding:6px 14px 16px;line-height:1.5}
 .chat-queue-list article {display:grid;gap:6px;padding-block:12px;border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent)}
 .chat-queue-list article :is(strong,span) {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

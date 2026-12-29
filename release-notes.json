@@ -1,17 +1,19 @@
 {
-  "id": "2026.12.28.7",
-  "publishedAt": "2026-12-28",
+  "id": "2026.12.29.1",
+  "publishedAt": "2026-12-29",
   "locales": {
     "zh-CN": {
-      "title": "头像框显示更稳定",
+      "title": "轻一点的发件箱，属于两个人的日历",
       "items": [
-        "修复了刷新后会短暂显示旧头像框的问题。查看历史消息也不会改变当前佩戴的头像框。"
+        "正常发送时收起发件箱提示，改善图片重试，减少慢上传对其他会话的影响。",
+        "关系空间精简了布局，纪念日按倒计时排列，方便查看下一个重要日子。"
       ]
     },
     "en": {
-      "title": "More consistent avatar frames",
+      "title": "A quieter outbox and a calendar for two",
       "items": [
-        "Fixed a flash of the previous avatar frame on reload. Browsing older messages no longer changes your current frame."
+        "Routine sends stay quiet. Photo retries are more reliable and slow uploads interfere less with other chats.",
+        "A simpler shared space puts your next special date first, with a countdown to each anniversary."
       ]
     }
   }

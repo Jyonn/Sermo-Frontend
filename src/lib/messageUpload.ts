@@ -51,6 +51,13 @@ export function uploadFormData(url: string, formData: FormData, onProgress?: (pr
     const request = new XMLHttpRequest();
     request.open("POST", url);
     request.timeout = 15 * 60_000;
+    let stall: number;
+    const heartbeat = () => {
+      clearTimeout(stall);
+      stall = window.setTimeout(() => request.abort(), 60_000);
+    };
+    request.addEventListener("loadend", () => clearTimeout(stall));
+    request.upload.addEventListener("progress", heartbeat);
     request.addEventListener("timeout", () => reject(new MessageUploadError(i18n.t("upload.failed"))));
     request.upload.addEventListener("progress", (event) => {
       if (!event.lengthComputable) return;
@@ -75,6 +82,7 @@ export function uploadFormData(url: string, formData: FormData, onProgress?: (pr
     request.addEventListener("error", () => reject(new MessageUploadError(i18n.t("upload.failed"))));
     request.addEventListener("abort", () => reject(new MessageUploadError(i18n.t("upload.cancelled"))));
     request.send(formData);
+    heartbeat();
   });
 }
 
