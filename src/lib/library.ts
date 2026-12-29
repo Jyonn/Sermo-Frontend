@@ -21,10 +21,28 @@ export function anniversary(day:string,today:string){
   if(next<today)next=occurrence(year+1);
   return {next,remaining:(Date.parse(next)-Date.parse(today))/86400000,years:Number(next.slice(0,4))-Number(day.slice(0,4))};
 }
-export function monthDays(month:string){
-  const start=new Date(month+'-01T00:00:00Z');
-  const last=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+1,0)).getUTCDate();
-  return {offset:(start.getUTCDay()+6)%7,days:Array.from({length:last},(_,i)=>month+'-'+String(i+1).padStart(2,'0'))};
+export function chatPeriod(rows:ChatDay[],start:string,end:string){
+  const byDay=new Map(rows.map(row=>[row.day,row]));
+  const days:ChatDay[]=[];
+  let peak=0,active=0,mine=0,total=0,scale=1;
+  for(let at=Date.parse(start);at<=Date.parse(end);at+=86400000){
+    const day=new Date(at).toISOString().slice(0,10);
+    const row=byDay.get(day)??{day,mine:0,total:0};
+    if(!days.length||row.total>=days[peak].total)peak=days.length;
+    days.push(row);
+    if(row.total)active++;
+    mine+=row.mine;
+    total+=row.total;
+    scale=Math.max(scale,row.mine,row.total-row.mine);
+  }
+  return {days,peak,active,mine,total,scale};
+}
+export function chatMonth(rows:ChatDay[],month:string,since:string,today:string){
+  const start=month+'-01';
+  const next=new Date(start);
+  next.setUTCMonth(next.getUTCMonth()+1);
+  const end=new Date(next.getTime()-86400000).toISOString().slice(0,10);
+  return chatPeriod(rows,start<since?since:start,end>today?today:end);
 }
 export function friendshipDays(since:number,now=new Date()){
   const day=(date:Date)=>Date.UTC(date.getFullYear(),date.getMonth(),date.getDate());

@@ -1,19 +1,19 @@
 {
-  "id": "2026.12.29.1",
+  "id": "2026.12.29.2",
   "publishedAt": "2026-12-29",
   "locales": {
     "zh-CN": {
-      "title": "轻一点的发件箱，属于两个人的日历",
+      "title": "看看两个人的聊天节奏",
       "items": [
-        "正常发送时收起发件箱提示，改善图片重试，减少慢上传对其他会话的影响。",
-        "关系空间精简了布局，纪念日按倒计时排列，方便查看下一个重要日子。"
+        "聊天足迹分两色展示彼此的消息量，点开可按月浏览，滑动查看每天的往来。",
+        "纪念日、好友备注和收藏在独立面板中编辑，返回时保留浏览位置。"
       ]
     },
     "en": {
-      "title": "A quieter outbox and a calendar for two",
+      "title": "Your conversations at a glance",
       "items": [
-        "Routine sends stay quiet. Photo retries are more reliable and slow uploads interfere less with other chats.",
-        "A simpler shared space puts your next special date first, with a countdown to each anniversary."
+        "See both sides of your chats in two colors. Open a month and slide through daily message counts.",
+        "Edit special dates, private notes and saved items in separate panels without losing your place."
       ]
     }
   }

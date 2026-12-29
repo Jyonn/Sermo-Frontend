@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {friendshipDays,anniversary,monthDays,shanghaiDay,matchingFavorites,inboxGroup,originalPath,type Favorite} from '../src/lib/library.ts';
+import {friendshipDays,anniversary,chatPeriod,chatMonth,shanghaiDay,matchingFavorites,inboxGroup,originalPath,type Favorite} from '../src/lib/library.ts';
 test('search includes tags and notes, filters and routes original messages',()=>{
  const rows=[{tags:['文献'],note:'Review',category:'link'}] as Favorite[];
  assert.equal(matchingFavorites(rows,'all','文献 review').length,1);
@@ -25,8 +25,16 @@ test('anniversaries roll over at calendar boundaries and observe leap days on Fe
  assert.equal(anniversary('2027-01-01','2026-12-31').remaining,1);
  assert.equal(anniversary('2030-02-10','2026-01-30').years,0);
 });
-test('calendar dates match server midnight and weeks start on Monday',()=>{
+test('chat periods keep quiet days, use a shared scale and distinguish both participants',()=>{
  assert.equal(shanghaiDay(Date.parse('2024-02-28T16:00:00Z')),'2024-02-29');
- assert.equal(monthDays('2024-02').days.length,29);
- assert.equal(monthDays('2024-01').offset,0);
+ const range=chatPeriod([{day:'2024-02-28',mine:2,total:12},{day:'2024-03-01',mine:7,total:12}],'2024-02-28','2024-03-01');
+ assert.deepEqual(range.days[1],{day:'2024-02-29',mine:0,total:0});
+ assert.deepEqual([range.mine,range.total,range.peak,range.active,range.scale],[9,24,2,2,10]);
+});
+test('monthly browsing excludes dates before friendship or after today',()=>{
+ const rows=[{day:'2025-01-01',mine:1,total:1}];
+ assert.equal(chatMonth(rows,'2024-12','2024-12-30','2025-01-01').days.length,2);
+ assert.deepEqual(chatMonth(rows,'2025-01','2024-12-30','2025-01-01').days,rows);
+ const empty=chatMonth([],'2024-02','2023-01-01','2025-02-01');
+ assert.deepEqual([empty.days.length,empty.scale,empty.total],[29,1,0]);
 });
