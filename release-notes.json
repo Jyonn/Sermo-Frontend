@@ -1,19 +1,19 @@
 {
-  "id": "2026.12.29.2",
-  "publishedAt": "2026-12-29",
+  "id": "2026.12.30.1",
+  "publishedAt": "2026-12-30",
   "locales": {
     "zh-CN": {
-      "title": "看看两个人的聊天节奏",
+      "title": "你们最常在几点聊天？",
       "items": [
-        "聊天足迹分两色展示彼此的消息量，点开可按月浏览，滑动查看每天的往来。",
-        "纪念日、好友备注和收藏在独立面板中编辑，返回时保留浏览位置。"
+        "在关系空间查看聊天生物钟、一周分布、谁先开口和最长畅聊。",
+        "看看彼此的消息类型和最常用的表情包，可切换近 30 天、近 90 天、今年或全部时间。"
       ]
     },
     "en": {
-      "title": "Your conversations at a glance",
+      "title": "When do you chat most?",
       "items": [
-        "See both sides of your chats in two colors. Open a month and slide through daily message counts.",
-        "Edit special dates, private notes and saved items in separate panels without losing your place."
+        "Explore your busiest hours and weekdays, who starts each conversation and your longest chats.",
+        "Compare message types and favorite stickers over 30 days, 90 days, this year or all time."
       ]
     }
   }

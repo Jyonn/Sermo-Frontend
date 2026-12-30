@@ -9,7 +9,7 @@ import {QuietState} from './BoundaryState';
 import {SideDrawer} from './SideDrawer';
 import {migrateSavedPosts} from './SquareSavedPosts';
 import {DatePickerField} from './DatePickerField';
-import {ChatFootprints} from './ChatFootprints';
+import {ChatStatistics} from './ChatStatistics';
 import {BottomSheet} from './BottomSheet';
 import {ConfirmDialog} from './ConfirmDialog';
 import './FriendLibrary.css';
@@ -219,10 +219,10 @@ function TogetherPanel({scope,peer,close,...pair}:Pair & {scope:string;peer:numb
       </div>
     </div>
     {failure&&retry}
+    {!!data.chat&&!!data.count&&data.hours&&<ChatStatistics key={tick} hours={data.hours} scope={scope} peer={peer} people={pair}/>}
     <Dates scope={scope} peer={peer} friend={pair.name} since={since} today={today}
       editable={!!data.daily} loading={busy} rows={data.entries}
       update={(item,id)=>set(prev=>prev&&({...prev,entries:[...(item?[item]:[]),...prev.entries.filter(row=>row.id!==id)]}))}/>
-    {data.chat&&data.daily?<ChatFootprints rows={data.daily} today={today} since={since} people={pair}/>:null}
   </div>;
 }
 

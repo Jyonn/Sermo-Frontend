@@ -548,7 +548,10 @@ export const api = {
     return request<import('./library').Favorite>('/friends/favorites',{auth:true,method:'POST',expectedScope:scope,body:{source,id,...fields}});
   },
   together(scope:string,peer:number){
-    return request<import('./library').Together>('/friends/together/'+peer,{auth:true,expectedScope:scope});
+    return request<import('./library').Together>('/friends/together/'+peer+'?overview=1',{auth:true,expectedScope:scope});
+  },
+  chatStats(scope:string,peer:number,period:import('./library').StatsPeriod){
+    return request<import('./library').ChatStats>('/friends/together/'+peer+'?stats='+period,{auth:true,expectedScope:scope});
   },
   writeMemory(scope:string,peer:number,body:Record<string,unknown>){
     return request<import('./library').Memory>('/friends/together/'+peer,{auth:true,method:'POST',body,expectedScope:scope});
