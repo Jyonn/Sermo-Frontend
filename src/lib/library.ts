@@ -47,7 +47,7 @@ export function friendshipDays(since:number,now=new Date()){
   const day=(date:Date)=>Date.UTC(date.getFullYear(),date.getMonth(),date.getDate());
   return Math.max(1,1+(day(now)-day(new Date(since*1000)))/86400000);
 }
-export type Together={since:number;entries:Memory[];chat:number|null;count?:number;first?:number;first_id?:number;
+export type Together={since:number;announces_dates?:boolean;entries:Memory[];chat:number|null;count?:number;first?:number;first_id?:number;
   hours?:Counts[];daily?:unknown[]};
 export function originalPath(chat:number,id:number){
   return '/app/chats/'+chat+'?locate='+id;

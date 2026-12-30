@@ -1,6 +1,6 @@
 {
-  "lib.personal": "Private note · Only you",
-  "lib.tagHint": "Up to 8 tags separated by spaces",
+  "pair.announce": "Saving will share the name and date in your private chat.",
+  "message.system.anniversarySuffix": " added an anniversary “{{title}}” · {{day}}",
   "cache.local": "Local cache",
   "cache.hint": "Clearing applies to all accounts on this site in this browser. Chats, drafts, outgoing messages and cloud files stay intact.",
   "cache.media": "Photos and media",

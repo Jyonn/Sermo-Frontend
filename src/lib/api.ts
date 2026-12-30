@@ -520,10 +520,6 @@ export interface LoginDevice {
 }
 
 export const api = {
-  contact(scope:string,id:number,body?:{note:string;tags:string[]}){
-    return request<{note:string;tags:string[]}>('/friends/contact/'+id,
-      {auth:true,expectedScope:scope,method:body?'POST':'GET',body,cache:'no-store'});
-  },
   club(scope:string){
     return request<import('./club').Club>('/activities/club/space',{auth:true,expectedScope:scope,cache:'no-store'});
   },

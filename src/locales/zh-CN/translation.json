@@ -1,6 +1,6 @@
 {
-  "lib.personal": "私人备注 · 仅自己可见",
-  "lib.tagHint": "标签以空格分隔，最多 8 个",
+  "pair.announce": "保存后会在你们的私聊中提示纪念日名称和日期。",
+  "message.system.anniversarySuffix": " 添加了纪念日「{{title}}」 · {{day}}",
   "cache.local": "本机缓存",
   "cache.hint": "清理会影响此站点在本浏览器中的所有账号。消息、草稿、发件箱及云端文件不受影响。",
   "cache.media": "图片与影音",

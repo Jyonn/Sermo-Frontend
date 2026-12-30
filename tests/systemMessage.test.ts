@@ -1,16 +1,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {systemMessageParts,type SystemPart} from '../src/lib/systemMessage.ts';
+import {newestChatActivity} from '../src/lib/chatSync.ts';
 import type {ChatMessage} from '../src/types.ts';
 const t=(key:string,values:Record<string,unknown>={})=>({
   'common.me':'我','message.system.footprintsShared':'{{actor}} 已向 {{target}} 公开足迹。','message.system.thisChat':'本会话','bgm.entranceMessage':'{{actor}} 出场',
   'message.system.messagePinned':'{{actor}} 锁定了{{message}}','message.system.messageUnpinned':'{{actor}} 取消锁定了{{message}}',
+  'message.system.anniversarySuffix':' 添加了纪念日「{{title}}」 · {{day}}',
   'message.system.linkedMessage':'一条消息',
   'chat.request.cityShared':'{{actor}} 已分享城市 · {{invitation}}','weather.chat.requestLabel':'城市请求',
   'chat.request.joined':'{{actor}} 加入了{{invitation}}','chronelle.openInvite.card':'公开邀约',
 }[key]??key).replace(/\{\{(\w+)\}\}/g,(_,name)=>String(values[name]));
 const isUser = (part: SystemPart) => typeof part !== 'string' && 'userId' in part;
 const message={userId:1,name:'Alice',from:'self',text:'Alice shared their footprint map with this chat',payload:{kind:'system',event:'travel_map_shared',actor_user_id:1}} as ChatMessage;
+test('an anniversary updates the chat preview and links only its author',()=>{
+  const notice: ChatMessage = {...message,kind:'system',createdAt:42,payload:{
+    kind:'system',event:'anniversary_added',actor_user_id:1,anniversary_title:'<@2> <#3>',anniversary_day:'2024-02-29',
+  }};
+  for(const viewerId of [1,2]) {
+    assert.deepEqual(systemMessageParts(notice,{viewerId},t),[
+      {userId:1,name:viewerId===1?'我':'Alice',self:viewerId===1},
+      ' 添加了纪念日「<@2> <#3>」 · 2024-02-29',
+    ]);
+  }
+  assert.equal(newestChatActivity([{chatId:1,message:notice}],40),notice);
+  assert.equal(newestChatActivity([{chatId:1,message:notice,updated:true}],40),undefined);
+});
 test('direct footprint messages identify the actual destination for each viewer',()=>{
   const actor=systemMessageParts(message,{viewerId:1,peer:{user_id:2,name:'Bob'}},t).filter(isUser);
   assert.deepEqual(actor,[{userId:1,name:'我',self:true},{userId:2,name:'Bob',self:false}]);

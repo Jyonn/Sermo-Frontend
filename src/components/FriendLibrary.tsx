@@ -117,55 +117,15 @@ export function Relationship({scope,peer,...pair}:Pair & {scope:string;peer:numb
   const {t}=useI18n();
   const [open,setOpen]=useState(false);
   const enabled=useSwitch(scope,'relationships');
-  const profile=useSwitch(scope,'profile');
-  if(!enabled&&!profile)return null;
+  if(!enabled)return null;
   return <>
-    {profile&&<ContactNote peer={peer} scope={scope}/>}
-    {enabled&&<button type="button" className="relationship-entry" onClick={()=>setOpen(true)}>
+    <button type="button" className="relationship-entry" onClick={()=>setOpen(true)}>
       <PairPortrait {...pair}/><strong>{t('lib.together')}</strong><Glyph name="chevron_right"/>
-    </button>}
-    <SideDrawer className="library-drawer relationship-drawer" showTitle title={t('lib.together')} open={enabled&&open} historyMode="route" onClose={()=>setOpen(false)}>
+    </button>
+    <SideDrawer className="library-drawer relationship-drawer" showTitle title={t('lib.together')} open={open} historyMode="route" onClose={()=>setOpen(false)}>
       {open&&<TogetherPanel key={scope+":"+peer} {...pair} scope={scope} peer={peer} close={()=>setOpen(false)}/>}
     </SideDrawer>
   </>;
-}
-
-function ContactNote({scope,peer}:{scope:string;peer:number}){
-  const {t}=useI18n();
-  const [row,set]=useState<{note:string;tags:string[]}>();
-  const [edit,toggle]=useState(false);
-  const [busy,save]=useState(false);
-  const [failed,fail]=useState(false);
-  const [revision,reload]=useState(0);
-  useEffect(()=>{
-    let active=true;
-    api.contact(scope,peer).then(v=>{if(active){set(v);fail(false);}}).catch(()=>{if(active)fail(true);});
-    return ()=>{active=false;};
-  },[scope,peer,revision]);
-  return <div className="profile-annotations">
-    <button className="note-label" type="button" disabled={!row&&!failed} onClick={()=>{fail(false);if(row)toggle(true);else reload(n=>n+1);}}>
-      <Glyph name="edit_note"/><span>{row?.note||t(failed?'common.retry':'lib.personal')}</span>
-      {row?.tags.map(tag=><small key={tag}>#{tag}</small>)}
-    </button>
-    <BottomSheet className="pair-sheet" open={edit&&!!row} title={t('lib.personal')} onClose={()=>{if(!busy)toggle(false);}}>
-    {edit&&row&&<form className="friend-library" onSubmit={async e=>{
-      e.preventDefault();
-      const data=new FormData(e.currentTarget);
-      const tags=String(data.get('tags')).split(/[,，\s]+/).filter(Boolean);
-      save(true);
-      try{
-        set(await api.contact(scope,peer,{note:String(data.get('note')),tags}));
-        fail(false);toggle(false);
-      }catch{fail(true);}finally{save(false);}
-    }}>
-      <textarea maxLength={300} aria-label={t('lib.personal')} name="note" defaultValue={row.note}/>
-      <input name="tags" defaultValue={row.tags.join(' ')} placeholder={t('lib.tagHint')} aria-label={t('lib.tagHint')}/>
-      {failed&&<small role="alert">{t('lib.error')}</small>}
-      <footer><button disabled={busy} type="button" onClick={()=>toggle(false)}>{t('common.cancel')}</button>
-        <button disabled={busy} type="submit">{t('common.save')}</button></footer>
-    </form>}
-    </BottomSheet>
-  </div>;
 }
 
 function TogetherPanel({scope,peer,close,...pair}:Pair & {scope:string;peer:number;close:()=>void}){
@@ -220,14 +180,14 @@ function TogetherPanel({scope,peer,close,...pair}:Pair & {scope:string;peer:numb
     </div>
     {failure&&retry}
     {!!data.chat&&!!data.count&&data.hours&&<ChatStatistics key={tick} hours={data.hours} scope={scope} peer={peer} people={pair}/>}
-    <Dates scope={scope} peer={peer} friend={pair.name} since={since} today={today}
+    <Dates announce={!!data.announces_dates} scope={scope} peer={peer} friend={pair.name} since={since} today={today}
       editable={!!data.daily} loading={busy} rows={data.entries}
       update={(item,id)=>set(prev=>prev&&({...prev,entries:[...(item?[item]:[]),...prev.entries.filter(row=>row.id!==id)]}))}/>
   </div>;
 }
 
-function Dates({scope,peer,rows,friend,since,today,update,editable,loading}:{
-  scope:string;peer:number;rows:Memory[];friend:string;since:string;today:string;loading:boolean;editable:boolean;
+function Dates({announce,scope,peer,rows,friend,since,today,update,editable,loading}:{
+  scope:string;peer:number;rows:Memory[];friend:string;since:string;today:string;loading:boolean;editable:boolean;announce:boolean;
   update:(item:Memory|null,id?:number)=>void;
 }){
   const {t,language}=useI18n();
@@ -282,7 +242,7 @@ function Dates({scope,peer,rows,friend,since,today,update,editable,loading}:{
           </label>
           <DatePickerField label={t('lib.date')} value={draft.day} onChange={day=>edit({...draft,day})} required/>
         </>:<strong>{draft.title}</strong>}
-        <small className="pair-privacy"><Glyph name="lock"/>{t('lib.shared')}</small>
+        <small className="pair-privacy"><Glyph name={!draft.id&&announce?'chat_bubble':'lock'}/>{t(!draft.id&&announce?'pair.announce':'lib.shared')}</small>
         {failed&&<small role="alert">{t('lib.error')}</small>}
         <div className="pair-line">
           {draft.id&&<button className="pair-remove" type="button" disabled={busy||loading} onClick={()=>confirm(true)}>{t('lib.delete')}</button>}

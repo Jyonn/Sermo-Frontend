@@ -1398,6 +1398,8 @@ export interface ChatMessagePayloadDTO {
   event?: string;
   actor_user_id?: number;
   actor_name?: string;
+  anniversary_title?: string;
+  anniversary_day?: string;
   reference_text?: string;
   reference_users?: Array<{user_id:number;name:string}>;
   target_message_id?: number;

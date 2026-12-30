@@ -45,6 +45,13 @@ export function systemMessageParts(
   if (viewer !== undefined && !users.has(viewer)) users.set(viewer, t("common.me"));
 
   const event = payload?.event;
+  if (event === "anniversary_added" && actor && payload?.anniversary_title && payload.anniversary_day) {
+    // Keep the user-entered title literal, even when it contains mention tokens.
+    return [
+      {userId: actor, name: actor === viewer ? t("common.me") : users.get(actor) ?? "", self: actor === viewer},
+      t("message.system.anniversarySuffix", {title: payload.anniversary_title, day: payload.anniversary_day}),
+    ];
+  }
   const target = payload?.target_message_id;
   const linkTarget = (event === "message_pinned" || event === "message_unpinned" || event === "invitation_response") &&
     typeof target === "number" && Number.isSafeInteger(target) && target > 0 ? target : undefined;

@@ -137,6 +137,9 @@ function describeMessage({ kind, payload }: PreviewMessage, text: string, label:
       return (status === "shared" && payload?.weather_city_name) || i18n.t(`weather.chat.${status}`);
     }
     case "system":
+      if (payload?.event === "anniversary_added" && payload.anniversary_title && payload.anniversary_day) {
+        return `${payload.anniversary_title} · ${payload.anniversary_day}`;
+      }
       if (payload?.event === "invitation_response" && payload.actor_name) {
         return invitationResponseText(payload, payload.actor_name, (key, values) => i18n.t(key as TranslationKey, values));
       }
@@ -157,6 +160,8 @@ export function chatListPreview(message: PreviewMessage): Preview {
     tag = ["chronelle.openInvite.card", "event_available"];
   } else if (kind === "submission_invite" && payload?.invitation?.project) {
     tag = ["research.invitation", "science"];
+  } else if (kind === "system" && payload?.event === "anniversary_added") {
+    tag = ["lib.date", "calendar_month"];
   } else if (kind === "system" && payload?.event === "invitation_response") {
     tag = ["chat.request.responseLabel", payload.invitation_outcome === "declined" ? "close" : "check"];
   } else if (kind === "activity" && (payload?.table_room_code || payload?.landlord_room_code || payload?.room_code || payload?.duel_room)) {

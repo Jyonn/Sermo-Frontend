@@ -1,7 +1,3 @@
-.profile-annotations .note-label{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;background:none;border:0;color:inherit;text-align:start;font-size:13px;padding:9px 3px;line-height:1.55;max-width:100%;overflow-wrap:anywhere}
-.profile-annotations .note-label small{font-size:12px;background:#8882;border-radius:12px;padding:3px 8px}
-.profile-annotations .note-label .material-symbols-outlined{font-size:19px}
-.profile-annotations .friend-library{padding:12px 0}
 .memory-thumb{width:54px;height:54px;object-fit:cover;border-radius:11px}
 .relationship-entry,.friend-library :is(footer,header,button),.library-tabs{display:flex;align-items:center;gap:8px}
 .relationship-entry,.friend-library button,.friend-library article,.friend-library :is(input:not([type=checkbox]),textarea){
