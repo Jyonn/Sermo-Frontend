@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.31.4",
+  "id": "2026.12.31.5",
   "publishedAt": "2026-12-31",
   "locales": {
     "zh-CN": {
-      "title": "视频清晰度选择更简洁",
+      "title": "在友间一起迎接 2027",
       "items": [
-        "聊天和广场视频转码时只显示原画，原画过期后只显示标准画质。"
+        "北京时间 12 月 31 日晚 8 点起可提前缓存跨年短片《碰个满怀》，零点相见。"
       ]
     },
     "en": {
-      "title": "Simpler video quality choices",
+      "title": "Welcome 2027 with Frienden",
       "items": [
-        "Videos in chats and Square show only Original while processing and only standard quality after the original expires."
+        "A New Year Hug preloads from 8 PM on December 31 and premieres at midnight, Beijing time."
       ]
     }
   }

@@ -1,4 +1,8 @@
 {
+  "newYearFilm.title": "Un abrazo de Año Nuevo · Frienden 2027",
+  "newYearFilm.enter": "Entrar en Frienden 2027",
+  "newYearFilm.later": "Ver más tarde",
+  "newYearFilm.error": "No se pudo reproducir el corto. Inténtalo de nuevo o míralo más tarde.",
   "profile.founderMedal": "Medalla de Fundador {{year}}",
   "profile.founderMedalName": "Medalla de Fundador",
   "profile.founderHonored": "A quienes fundaron Frienden",

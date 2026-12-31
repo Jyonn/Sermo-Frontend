@@ -5,7 +5,7 @@ const mobileDockSelector = ".app-mobile-nav .app-nav-routes";
 const dialogSurfaces = `:is([role="dialog"], [role="alertdialog"], dialog[open]):not(
   :is(.side-drawer, .action-sheet, .annual-recap, .birthday-welcome, .growth-celebration,
       .photo-editor-discard, .pocklo-picker-overlay, .record-shop-album, .voice-live-overlay,
-      .voice-screen, .v3-md-immersive)
+      .voice-screen, .v3-md-immersive, .new-year-film)
 )`;
 const themeRoles = {
   overlay: `${dialogSurfaces}, .action-sheet-group, .request-status-modal, .pocklo-picker-status,

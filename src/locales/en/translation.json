@@ -1,4 +1,8 @@
 {
+  "newYearFilm.title": "A New Year Hug · Frienden 2027",
+  "newYearFilm.enter": "Enter Frienden 2027",
+  "newYearFilm.later": "Watch later",
+  "newYearFilm.error": "The film couldn’t play. Try again or watch later.",
   "pair.announce": "Saving will share the name and date in your private chat.",
   "message.system.anniversarySuffix": " added an anniversary “{{title}}” · {{day}}",
   "cache.local": "Local cache",

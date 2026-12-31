@@ -1,4 +1,8 @@
 {
+  "newYearFilm.title": "새해의 포옹 · Frienden 2027",
+  "newYearFilm.enter": "Frienden 2027 시작하기",
+  "newYearFilm.later": "나중에 보기",
+  "newYearFilm.error": "영상을 재생할 수 없어요. 다시 시도하거나 나중에 시청해 주세요.",
   "profile.founderMedal": "{{year}}년 창립자 메달",
   "profile.founderMedalName": "창립자 메달",
   "profile.founderHonored": "창립자님께",

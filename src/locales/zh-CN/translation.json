@@ -1,4 +1,8 @@
 {
+  "newYearFilm.title": "碰个满怀 · 友间 2027",
+  "newYearFilm.enter": "进入友间 2027",
+  "newYearFilm.later": "稍后再看",
+  "newYearFilm.error": "短片暂时无法播放，请重试或稍后再看。",
   "pair.announce": "保存后会在你们的私聊中提示纪念日名称和日期。",
   "message.system.anniversarySuffix": " 添加了纪念日「{{title}}」 · {{day}}",
   "cache.local": "本机缓存",

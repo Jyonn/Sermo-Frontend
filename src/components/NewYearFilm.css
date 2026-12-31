@@ -1,0 +1,117 @@
+.new-year-film {
+  --film-ink: #211c26;
+  --film-yellow: #ffbb08;
+  --film-foot: max(20px, env(safe-area-inset-bottom));
+  position: fixed;
+  inset: 0;
+  z-index: 1600;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  outline: none;
+  background: #0c0b0f;
+  color: #fff6df;
+  transition: background-color 440ms ease;
+}
+.new-year-film[data-state="finished"] { background-color: var(--film-ink); }
+.new-year-film-stage {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  transition: inset 480ms cubic-bezier(.19,1,.27,1);
+}
+.new-year-film-stage video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 100cqw;
+  max-height: 100cqh;
+  object-fit: contain;
+  transition: border-radius 360ms ease;
+}
+.new-year-film[data-layout="portrait"] video { width: min(100cqw, 56.25cqh); height: min(100cqh, 177.778cqw); }
+.new-year-film[data-layout="landscape"] video { width: min(100cqw, 177.778cqh); height: min(100cqh, 56.25cqw); }
+.new-year-film[data-state="finished"] .new-year-film-stage {
+  inset: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+    calc(72px + var(--film-foot)) max(14px, env(safe-area-inset-left));
+}
+.new-year-film[data-state="finished"] video { border-radius: 18px; }
+.new-year-film button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  appearance: none;
+  font: inherit;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+  color: inherit;
+  background: transparent;
+  box-shadow: none;
+  touch-action: manipulation;
+}
+.new-year-film button:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.new-year-film .new-year-film-toggle { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 0; }
+.new-year-film .new-year-film-toggle:focus-visible { outline-offset: -5px; }
+.new-year-film .new-year-film-tool, .new-year-film-toggle .material-symbols-outlined {
+  border: 1px solid rgb(255 246 223 / 42%);
+  border-radius: 999px;
+  background: rgb(25 22 31 / 70%);
+  color: #fffbf0;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.new-year-film .new-year-film-tool {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 14px);
+  left: calc(env(safe-area-inset-left) + 16px);
+  min-width: 42px;
+  height: 42px;
+  padding: 0 10px;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.new-year-film-tool .material-symbols-outlined { font-size: 20px; }
+.new-year-film .new-year-film-tool.is-close { left: auto; right: calc(env(safe-area-inset-right) + 16px); }
+.new-year-film-toggle .material-symbols-outlined { padding: 14px; font-size: 36px; }
+.new-year-film-loader {
+  width: 30px;
+  height: 30px;
+  border: 3px solid rgb(255 246 223 / 28%);
+  border-top-color: var(--film-yellow);
+  border-radius: 50%;
+  animation: new-year-wait .85s linear infinite, new-year-appear .25s .4s both;
+}
+.new-year-film-error { position: relative; display: grid; justify-items: center; gap: 22px; padding: 28px; }
+.new-year-film[data-state="failed"] video { visibility: hidden; }
+.new-year-film .new-year-film-action {
+  min-width: 178px;
+  height: 50px;
+  gap: 14px;
+  padding-inline: 26px;
+  background: var(--film-yellow);
+  color: var(--film-ink);
+  border-radius: 999px;
+  box-shadow: 0 4px 0 #b46914;
+  font-size: 17px;
+  font-weight: 800;
+}
+.new-year-film > .new-year-film-action {
+  position: absolute;
+  bottom: var(--film-foot);
+  animation: new-year-enter 460ms 100ms cubic-bezier(.2,.86,.22,1.16) both;
+}
+.new-year-film .new-year-film-action:focus-visible { outline-color: #fff6df; }
+.new-year-film .new-year-film-action:active { box-shadow: 0 1px 0 #b46914; translate: 0 3px; }
+@keyframes new-year-wait { to { transform: rotate(1turn); } }
+@keyframes new-year-appear { from { opacity: 0; } }
+@keyframes new-year-enter { from { opacity: 0; transform: translateY(22px); } }
+@media (prefers-reduced-motion: reduce) {
+  .new-year-film, .new-year-film-stage, .new-year-film-stage video { transition: none; }
+  .new-year-film > .new-year-film-action, .new-year-film-loader { animation: none; }
+}

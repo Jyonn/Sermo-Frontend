@@ -41,7 +41,7 @@ function useThemeState(){
     });
   }
   return {
-    scope,theme,unlocks,pending,loaded,
+    scope,theme,unlocks,pending,loaded,serverClock:clock,
     hasSavedTheme: Boolean(preferences.personal_theme),
     liquidGlassMaterial,
     birthdayMaterialAvailable: Boolean(birthdayToken),

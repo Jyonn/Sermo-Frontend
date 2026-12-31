@@ -41,6 +41,7 @@ const OfficialLoginPage = lazy(() => import("./pages/OfficialLoginPage"));
 const AccountSwitchPage = lazy(() => import("./pages/AccountSwitchPage"));
 const PwaAccountEntryPage = lazy(() => import("./pages/PwaAccountEntryPage"));
 const BirthdayExperience = lazy(() => import("./components/BirthdayExperience").then(module => ({ default: module.BirthdayExperience })));
+const NewYearOpening = lazy(() => import("./components/NewYearOpening"));
 const GlobalVoiceCalls = lazy(() => import("./components/GlobalVoiceCalls").then(module => ({ default: module.GlobalVoiceCalls })));
 const RecordShopDiscoveries = lazy(() => import("./components/RecordShopAlbum").then(module => ({ default: module.RecordShopDiscoveries })));
 const GlobalChatLayoutDiagnostics = lazy(() => import("./components/GlobalChatLayoutDiagnostics").then(module => ({ default: module.GlobalChatLayoutDiagnostics })));
@@ -73,6 +74,7 @@ function OptionalAppFeature({ children }: { children: ReactNode }) {
 function UnlockedApp({ celebrationId }: { celebrationId?: string | null }) {
   return <>
     <Outlet />
+    <OptionalAppFeature><NewYearOpening /></OptionalAppFeature>
     {celebrationId && <OptionalAppFeature><BirthdayExperience key={celebrationId}/></OptionalAppFeature>}
   </>;
 }
