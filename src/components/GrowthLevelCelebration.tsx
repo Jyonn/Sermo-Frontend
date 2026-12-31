@@ -168,7 +168,10 @@ export function GrowthLevelCelebration() {
       <div className="founder-ceremony-emblem" aria-hidden="true"><FounderMedalArtwork /></div>
       <small>{t("profile.founderHonored")}</small>
       <h1 id="founder-ceremony-title">{t("profile.founderMedal", { year: pendingFounderYear })}</h1>
-      <p>{session?.user.name}</p><p>{t("profile.founderThanks")}</p>
+      <p>{session?.user.name}{!!growth?.founder_medal_points && (
+        <strong className="founder-growth">{t("profile.founderReward", { points: growth.founder_medal_points })}</strong>
+      )}</p>
+      <p>{t("profile.founderThanks")}</p>
     </main>
     <footer className="growth-ceremony-footer">{error ? <p role="alert">{error}</p> : null}<button ref={actionRef} type="button" disabled={acknowledging} onClick={() => {
       if (acknowledging) return;

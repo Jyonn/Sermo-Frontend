@@ -19,6 +19,7 @@
 .founder-ceremony-main>small { color:#967337;letter-spacing:4px; }
 .founder-ceremony-main h1 { margin:0;font-size:clamp(22px,4vw,40px);line-height:1.4; }
 .founder-ceremony-main p { margin:0;max-width:32em;line-height:1.8; }
+.founder-ceremony-main .founder-growth { display:table;margin:6px auto 0;padding:3px 12px;border-radius:20px;background:color-mix(in srgb,#c4922e 16%,transparent);font-size:14px;font-variant-numeric:tabular-nums; }
 .founder-ceremony-main p:last-child { color:#806d4a;font-size:14px; }
 html[data-theme="dark"] .founder-ceremony { background:radial-gradient(ellipse at 50% 35%,#564526 0,transparent 60%),#181b16;color:#f3e8cb; }
 html[data-theme="dark"] .founder-ceremony-main>small,html[data-theme="dark"] .founder-ceremony-main p:last-child { color:#c9b88e; }

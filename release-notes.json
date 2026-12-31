@@ -1,19 +1,19 @@
 {
-  "id": "2026.12.30.2",
-  "publishedAt": "2026-12-30",
+  "id": "2026.12.31.1",
+  "publishedAt": "2026-12-31",
   "locales": {
     "zh-CN": {
-      "title": "一起记住特别的日子",
+      "title": "创始人奖章新增成长奖励",
       "items": [
-        "新增纪念日时，双方私聊会收到一条包含名称和日期的系统提示。",
-        "个人名片已移除私人备注。"
+        "每枚年度创始人奖章可获得 500 点成长值，同一年度仅奖励一次。",
+        "已持有有效奖章的用户，下次刷新成长信息时会自动补发。"
       ]
     },
     "en": {
-      "title": "Remember special dates together",
+      "title": "Founder Medals now earn XP",
       "items": [
-        "Adding an anniversary now shares its name and date in your private chat.",
-        "Private notes have been removed from profiles."
+        "Each annual Founder Medal grants 500 XP once per year.",
+        "Existing active medals will receive the bonus the next time your growth information refreshes."
       ]
     }
   }

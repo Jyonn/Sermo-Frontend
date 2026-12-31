@@ -4250,6 +4250,7 @@
   "profile.founderMedal": "{{year}}年度创始人奖章",
   "profile.founderMedalName": "创始人奖章",
   "profile.founderHonored": "致谢每一位开创者",
+  "profile.founderReward": "年度奖励 · 成长值 +{{points}}",
   "profile.founderThanks": "感谢你与友间一同出发，让每一次相遇都有了新的可能。",
   "profile.founderAccept": "收下这份荣誉",
   "profile.founderSaved": "奖章将在你的个人名片中珍藏",

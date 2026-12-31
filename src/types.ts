@@ -157,6 +157,7 @@ export interface UserGrowthDTO {
   pending_level?: number | null;
   report_available?: boolean;
   pending_founder_medal_years?: number[];
+  founder_medal_points?: number;
   name: string;
   next_score: number | null;
   progress: number;

@@ -4252,6 +4252,7 @@
   "profile.founderMedal": "{{year}} Founder Medal",
   "profile.founderMedalName": "Founder Medal",
   "profile.founderHonored": "HONORING OUR FOUNDERS",
+  "profile.founderReward": "Annual reward · +{{points}} XP",
   "profile.founderThanks": "Thank you for being part of Frienden from the beginning and making new connections possible.",
   "profile.founderAccept": "Accept this honor",
   "profile.founderSaved": "Your medal will be displayed on your profile",
