@@ -3,6 +3,7 @@ import { api } from "../lib/api";
 import { useI18n } from "../lib/language";
 import { formatRelativeTime } from "../lib/presentation";
 import type { ChatDTO, PlatformAdminMemberDTO } from "../types";
+import { SelectControl } from "./SettingRow";
 import { FeedbackState } from "./FeedbackState";
 import { UserAvatar } from "./UserAvatar";
 import { GrowthLevelBadge } from "./GrowthLevelBadge";
@@ -10,21 +11,27 @@ import "./FounderMedals.css";
 import {BirthdayLetterComposer} from './BirthdayLetterComposer';
 import { ChatDateMagicGrantForm } from "./ChatDateMagicGrantForm";
 
-export function PlatformMemberPanel({ member, spaceId, onChat }: { member: PlatformAdminMemberDTO; spaceId: number; onChat: (chat: ChatDTO) => void }) {
+export function PlatformMemberPanel({ member, spaceId, onChat, onMedals }: {
+  member: PlatformAdminMemberDTO;
+  spaceId: number;
+  onChat: (chat: ChatDTO) => void;
+  onMedals: (userId: number, years: number[]) => void;
+}) {
   const { t } = useI18n();
   const [chats, setChats] = useState<ChatDTO[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [retry, setRetry] = useState(0);
-  const [award, setAward] = useState<{ userId: number; years: number[] } | null>(null);
-  const [year, setYear] = useState(new Date().getFullYear());
+  const availableYears = member.founder_award_years ?? [];
+  const [year, setYear] = useState(availableYears[0]);
   const [awarding, setAwarding] = useState(false);
   const [awardError, setAwardError] = useState("");
-  const years = award?.userId === member.user_id ? award.years : member.founder_medal_years ?? [];
+  const years = member.founder_medal_years ?? [];
   const updateMedal = async () => {
+    if (awarding || !availableYears.includes(year)) return;
     const userId = member.user_id;
     setAwarding(true); setAwardError("");
-    try { const result = await api.setFounderMedal(userId, year, !years.includes(year)); setAward({ userId, years: result.founder_medal_years }); }
+    try { const result = await api.setFounderMedal(userId, year, !years.includes(year)); onMedals(userId, result.founder_medal_years); }
     catch (cause) { setAwardError(cause instanceof Error ? cause.message : t("management.awardFailed")); }
     finally { setAwarding(false); }
   };
@@ -50,7 +57,14 @@ export function PlatformMemberPanel({ member, spaceId, onChat }: { member: Platf
     <ChatDateMagicGrantForm spaceId={spaceId} userId={member.user_id} />
     <section className="founder-medal-management"><h3>{t("management.founderMedal")}</h3>
       {years.map(value => <span key={value}>{t("profile.founderMedal", { year: value })}</span>)}
-      <div><label>{t("management.awardYear")} <input type="number" min={2026} max={new Date().getFullYear()} value={year} onChange={event => setYear(Number(event.target.value))} /></label><button type="button" className="ghost-button" disabled={awarding || !Number.isInteger(year) || year < 2026 || year > new Date().getFullYear()} onClick={() => void updateMedal()}>{t(years.includes(year) ? "management.revokeMedal" : "management.grantMedal")}</button></div>
+      <div>
+        <span>{t("management.awardYear")}</span>
+        <SelectControl compact label={t("management.awardYear")} disabled={awarding}
+          value={String(year)} options={availableYears.map(value => ({ value: String(value), label: String(value) }))}
+          onChange={value => { setYear(Number(value)); setAwardError(""); }} />
+        <button type="button" className="ghost-button" disabled={awarding || !availableYears.includes(year)}
+          onClick={() => void updateMedal()}>{t(years.includes(year) ? "management.revokeMedal" : "management.grantMedal")}</button>
+      </div>
       {awardError ? <p role="alert">{awardError}</p> : null}
     </section>
     <dl className="platform-member-facts">{[

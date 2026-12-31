@@ -455,6 +455,7 @@ export interface PlatformAdminSpaceDTO {
 }
 
 export interface PlatformAdminMemberDTO extends UserDTO {
+  founder_award_years?: number[];
   friend_count: number;
   chat_count: number;
   statement_count: number;

@@ -1,18 +1,18 @@
 {
-  "id": "2026.12.31.1",
+  "id": "2026.12.31.2",
   "publishedAt": "2026-12-31",
   "locales": {
     "zh-CN": {
       "title": "创始人奖章新增成长奖励",
       "items": [
-        "每枚年度创始人奖章可获得 500 点成长值，同一年度仅奖励一次。",
+        "支持补授 2025 年起的创始人奖章。每个年度可获得一次 500 点成长值。",
         "已持有有效奖章的用户，下次刷新成长信息时会自动补发。"
       ]
     },
     "en": {
       "title": "Founder Medals now earn XP",
       "items": [
-        "Each annual Founder Medal grants 500 XP once per year.",
+        "Founder Medals can now be awarded for past years starting in 2025. Each year earns 500 XP once.",
         "Existing active medals will receive the bonus the next time your growth information refreshes."
       ]
     }
