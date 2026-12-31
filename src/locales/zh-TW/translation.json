@@ -1,5 +1,8 @@
 {
   "schedule.action": "定時",
+  "schedule.exit": "退出定時模式",
+  "schedule.composeHint": "傳送後選擇時間和可見範圍",
+  "schedule.batch": "定時傳送 {{count}} 則",
   "schedule.title": "定時訊息",
   "schedule.new": "新增",
   "schedule.queue": "待傳送",
@@ -35,7 +38,7 @@
   "schedule.empty": "暫無待傳送的訊息",
   "schedule.vip": "僅 VIP 可建立定時訊息，你可以查看已向你公開的訊息。",
   "schedule.timeError": "請選擇未來一年內的傳送時間。",
-  "schedule.limit": "今年的定時訊息額度已用完。",
+  "schedule.limit": "今年剩餘額度不足，每則訊息使用 1 個額度。",
   "schedule.stale": "這則定時訊息已變更，請重新開啟。",
   "schedule.error": "操作未完成，請檢查聊天權限或稍後再試。",
   "newYearFilm.title": "碰個滿懷 · 友間 2027",

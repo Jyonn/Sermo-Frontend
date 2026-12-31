@@ -63,6 +63,7 @@ import { usePortraitViewport, useShortViewport } from "../lib/compactViewport";
 import { useOverlayLayer } from "../lib/overlayLayer";
 import { ComposerMoreActions } from "../components/ComposerMoreActions";
 import { ChatSchedule, type ScheduleHandle } from "../components/ChatSchedule";
+import type { ScheduleDraft } from "../lib/scheduledChat";
 import { ComposerGames } from "../components/ComposerGames";
 import { useComposerDiscovery } from "../lib/useComposerDiscovery";
 import stillfolioMark from "../assets/stillfolio-mark.svg";
@@ -1303,7 +1304,7 @@ function renderMessageContent(
   link?: { url: string; showCaption: boolean; onReplyMedia?: () => void },
   onJumpToMessage?: (messageId: number) => void,
 ) {
-  if (message.scheduledPreview) return <span className="message-text">{message.text}</span>;
+  if (message.scheduledPreview && message.kind === "text") return <span className="message-text">{message.text}</span>;
   if (message.kind === "unsupported") {
     return <UnsupportedContentNotice minVersion={message.minClientVersion} />;
   }
@@ -2870,7 +2871,7 @@ function LiveChatsPage({
   const [chatTravelMapGrantConfirmOpen, setChatTravelMapGrantConfirmOpen] = useState(false);
   const [desktopComposerTool, setDesktopComposerTool] = useState<"voice" | null>(null);
   const [clipboardUpload, setClipboardUpload] = useState<ClipboardUploadCandidate | null>(null);
-  const [photoEditor, setPhotoEditor] = useState<{files: File[]; others: File[]; chatId: number; scope: string; identity: AnonymousPersonaLease | null} | null>(null);
+  const [photoEditor, setPhotoEditor] = useState<{files: File[]; others: File[]; chatId: number; scope: string; identity: AnonymousPersonaLease | null; scheduled?: Map<string, File>} | null>(null);
   const [flashPermission, setFlashPermission] = useState<boolean>(false);
   useEffect(() => {
     if (!photoEditor) return;
@@ -3722,6 +3723,21 @@ function LiveChatsPage({
   );
   const submissionStatusLabel = (status?: SubmissionStatus) => status ? t(`submission.status.${status}` as TranslationKey) : "";
   const selectedChatId = selectedChat && selectedChat.id > 0 ? selectedChat.id : null;
+  const scheduleKey = baseCacheScope && selectedChatId && selectedChat?.purpose === "normal"
+    ? `sermo:compose-later:${baseCacheScope}:${selectedChatId}` : "";
+  const [scheduleModes, setScheduleModes] = useState<Record<string, boolean>>({});
+  const restoredMode = useMemo(() => {
+    try { return sessionStorage.getItem(scheduleKey) === "1"; } catch { return false; }
+  }, [scheduleKey]);
+  const scheduling = !!scheduleKey && !anonymousChat && (scheduleModes[scheduleKey] ?? restoredMode);
+  const setScheduling = (value: boolean) => {
+    setScheduleModes(current => ({ ...current, [scheduleKey]: value }));
+    // Reloading a draft in this tab must not silently switch it to send-now.
+    try {
+      if (value) sessionStorage.setItem(scheduleKey, "1");
+      else sessionStorage.removeItem(scheduleKey);
+    } catch { /* Keep the mode in memory if storage is unavailable. */ }
+  };
   useEffect(() => {
     setOpenInviteChatId(null);
     setReturnedOpenInvite(null);
@@ -5067,8 +5083,25 @@ function LiveChatsPage({
     }
   };
 
+  const configureSchedule = (parts: ScheduleDraft[], consumeText = false) => {
+    // Intercept before optimistic insertion, media uploads or the offline outbox.
+    if (selectedChatId !== selectedChatIdRef.current || !scheduleRef.current) return false;
+    setEmojiPickerOpen(false);
+    setComposerMoreOpen(false);
+    setDesktopComposerTool(null);
+    setMobileVoiceReady(false);
+    suspendMobileComposerInput();
+    return scheduleRef.current.configure(parts, consumeText);
+  };
+
   const sendSticker = async (sticker: StickerAssetDTO | StickerDTO) => {
     if (!selectedChat || stickerSaving || groupPersona.pending) return;
+    const content = JSON.stringify("sticker_id" in sticker
+      ? { sticker_id: sticker.sticker_id } : { asset_id: sticker.sticker_asset_id });
+    if (scheduling) {
+      configureSchedule([{ type: MESSAGE_TYPE_STICKER, content, thumbnail: sticker.uri, label: t("sticker.messagePlaceholder") }]);
+      return;
+    }
     if (!await moveToLatestMessageWindow()) return;
     const clientId = `temp:sticker:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
     const createdAt = Math.floor(Date.now() / 1000);
@@ -5106,9 +5139,7 @@ function LiveChatsPage({
       const created = await sendComposerMessage(
         selectedChat.id,
         MESSAGE_TYPE_STICKER,
-        JSON.stringify("sticker_id" in sticker
-          ? { sticker_id: sticker.sticker_id }
-          : { asset_id: sticker.sticker_asset_id }),
+        content,
         clientId,
         { identity: anonymousLease },
       );
@@ -6018,6 +6049,15 @@ function LiveChatsPage({
 
     const message = (explicitText ?? draft).trim();
     if (!message) return false;
+    if (scheduling) {
+      const reply = explicitText === undefined ? replyingToRef.current : null;
+      return configureSchedule([{
+        type: MESSAGE_TYPE_TEXT, content: message,
+        label: readableMentionText(message, selectedChat.detail.members.map(m => ({user_id: m.userId, name: m.name}))),
+        reply_to_message_id: reply?.message_id,
+        excerpt: reply?.excerpt ? { offset: reply.excerpt.offset, text: reply.content } : undefined,
+      }], explicitText === undefined);
+    }
     if (!await moveToLatestMessageWindow()) return false;
     if (selectedChat.id > 0 && selectedChatIdRef.current !== selectedChat.id) return false;
 
@@ -6293,6 +6333,7 @@ function LiveChatsPage({
     editorClientId?:string
   ) => {
     if (!selectedChat || groupPersona.pending) return false;
+    if (scheduling) return configureSchedule([mediaDraft(file, kind, extraPayload.duration_seconds)]);
     if (anonymousChat && kind !== "image" && kind !== "file") {
       showToast(t("chat.anonymousSupportedMessages"), "info");
       return false;
@@ -6402,6 +6443,11 @@ function LiveChatsPage({
 
   const sendCloudFileMessage = async (asset: CloudResourceDTO) => {
     if (!selectedChat || groupPersona.pending) return;
+    if (scheduling) {
+      setCloudFilePickerOpen(false);
+      configureSchedule([{type: MESSAGE_TYPE_FILE, resource_id: asset.resource_id, label: asset.file_name}]);
+      return;
+    }
     if (!await moveToLatestMessageWindow()) return;
     const createdAt = Math.floor(Date.now() / 1000);
     const clientId = `temp:cloud-file:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
@@ -6484,8 +6530,14 @@ function LiveChatsPage({
 
   const sendLocationMessage = async (location: SelectedLocation, fromCurrentPosition: boolean) => {
     if (!selectedChat || groupPersona.pending) return;
-    if (!await moveToLatestMessageWindow()) return;
     const { latitude, longitude, address, geocoding_provider: geocodingProvider } = location;
+    if (scheduling) {
+      setLocationPickerOpen(false);
+      configureSchedule([{type: MESSAGE_TYPE_LOCATION, label: address || t("media.location"),
+        content: JSON.stringify({ latitude, longitude, address, geocoding_provider: geocodingProvider })}]);
+      return;
+    }
+    if (!await moveToLatestMessageWindow()) return;
     const accuracy = 100;
     const createdAt = Math.floor(Date.now() / 1000);
     const clientId = `temp:${Date.now()}:${Math.random().toString(36).slice(2, 8)}`;
@@ -6736,12 +6788,21 @@ function LiveChatsPage({
     }
   };
 
+  function mediaDraft(file: File, kind = resolveMediaKind(file), duration?: number): ScheduleDraft {
+    return { file, kind, type: messageTypeFromKind(kind), duration,
+      label: kind === "audio" ? `${t("media.audio")} · ${Math.ceil(duration ?? 0)}″` : file.name || previewFromKind(kind, "") };
+  }
+
   const handleMediaSelection = async (event: ChangeEvent<HTMLInputElement>, source: "gallery" | "file") => {
     const files = Array.from(event.target.files ?? []);
     event.target.value = "";
     if (!files.length) return;
     setComposerMoreOpen(false);
     if (openPhotoEditor(files)) return;
+    if (scheduling) {
+      configureSchedule(files.map(file => mediaDraft(file, source === "file" ? "file" : resolveMediaKind(file))));
+      return;
+    }
 
     await Promise.all(
       files.map(async (file) => {
@@ -6786,6 +6847,7 @@ function LiveChatsPage({
     setComposerMoreOpen(false);
     setPhotoEditor({
       files: images,
+      scheduled: scheduling ? new Map() : undefined,
       others: files.filter(file => resolveMediaKind(file) !== "image"),
       chatId: selectedChat.id,
       scope: `${session.user.space_id}:${session.user.user_id}`,
@@ -6795,6 +6857,10 @@ function LiveChatsPage({
   };
 
   const sendEditedPhoto = async (file: File, flash: boolean, clientId: string) => {
+    if (photoEditor?.scheduled) {
+      photoEditor.scheduled.set(clientId, file);
+      return;
+    }
     if (!photoEditor || !selectedChat || selectedChat.id !== photoEditor.chatId || !await moveToLatestMessageWindow()) {
       throw new Error("Photo conversation is unavailable");
     }
@@ -6887,6 +6953,10 @@ function LiveChatsPage({
     const files = clipboardUpload.files;
     closeClipboardUpload();
     if (openPhotoEditor(files)) return;
+    if (scheduling) {
+      configureSchedule(files.map(file => mediaDraft(file)));
+      return;
+    }
     await Promise.all(
       files.map(async (file) => {
         try {
@@ -8187,6 +8257,25 @@ function LiveChatsPage({
     </div>
   ) : null;
 
+  const beginScheduling = () => {
+    setScheduling(true);
+    setComposerMoreOpen(false);
+    setEmojiPickerOpen(false);
+    setDesktopComposerTool(null);
+    setMobileVoiceReady(false);
+    mentionEditorRef.current?.focus();
+  };
+  const scheduleIndicator = scheduling ? (
+    <div className="chat-schedule-mode">
+      <span><ComposerSvgIcon kind="schedule" />{t("schedule.submit")}</span>
+      <button type="button" aria-haspopup="dialog" onClick={() => {
+        suspendMobileComposerInput();
+        scheduleRef.current?.open();
+      }}>{t("schedule.queue")}<span className="material-symbols-outlined" aria-hidden="true">chevron_right</span></button>
+      <button type="button" disabled={composerBusy} aria-label={t("schedule.exit")} title={t("schedule.exit")}
+        onClick={() => setScheduling(false)}><span className="material-symbols-outlined" aria-hidden="true">close</span></button>
+    </div>
+  ) : null;
   const composerReplyPreview = replyingTo ? (
     <div className="composer-reply-preview">
       <div>
@@ -8243,22 +8332,23 @@ function LiveChatsPage({
     setAnonymousIdentityOpen(false);
   };
   const composerMoreActions = <ComposerMoreActions open={composerMoreOpen} disabled={composerBusy || groupPersona.pending}
-    footprintEnabled={!submissionMode && !anonymousChat} footprintBusy={travelMapSaving}
+    footprintEnabled={!submissionMode && !anonymousChat && !scheduling} footprintBusy={travelMapSaving}
     onFile={() => { setComposerMoreOpen(false); setComposerActionSheet("file"); }}
     onShare={showCollections ? () => openCollection("share") : undefined} freshShare={discovery.share}
-    onGames={showCollections ? () => openCollection("games") : undefined} freshGames={discovery.games}
-    onCall={!anonymousChat && canVoiceCall ? startVoiceCall : undefined}
+    onGames={showCollections && !scheduling ? () => openCollection("games") : undefined} freshGames={discovery.games}
+    onCall={!anonymousChat && !scheduling && canVoiceCall ? startVoiceCall : undefined}
     onFootprint={() => void openComposerFootprintActions()} compact={mobileComposerLayout}
-    onWeatherCity={weatherSettingsEnabled && selectedChatId ? () => { setComposerMoreOpen(false); openWeatherPanel(); } : undefined}
+    onWeatherCity={weatherSettingsEnabled && selectedChatId && !scheduling ? () => { setComposerMoreOpen(false); openWeatherPanel(); } : undefined}
     onSchedule={!anonymousChat && selectedChatId && selectedChat?.purpose === "normal" ? () => {
       setComposerMoreOpen(false);
-      scheduleRef.current?.open();
+      if (currentUserIsPermanentVip && !scheduling) beginScheduling();
+      else scheduleRef.current?.open();
     } : undefined}
-    onInvite={!anonymousChat && selectedChatId && selectedChat?.purpose === "normal" ? () => {
+    onInvite={!anonymousChat && !scheduling && selectedChatId && selectedChat?.purpose === "normal" ? () => {
       setComposerMoreOpen(false);
       setOpenInviteChatId(selectedChatId);
     } : undefined}
-    anonymous={anonymousChat} onAnonymous={canSendAnonymously ? openAnonymousIdentity : undefined}
+    anonymous={anonymousChat} onAnonymous={canSendAnonymously && !scheduling ? openAnonymousIdentity : undefined}
     onToggleLayout={narrowComposerLayout ? undefined : () => { setCompactComposerOverride(!mobileComposerLayout); setComposerMoreOpen(false); setDesktopComposerTool(null); setMobileVoiceReady(false); setEmojiPickerOpen(false); }} />;
 
   const detailIcon = (name: string) => <span className="material-symbols-outlined" aria-hidden="true">{name}</span>;
@@ -8572,6 +8662,20 @@ function LiveChatsPage({
                 {selectedChatId && selectedChat?.purpose === "normal" && baseCacheScope && (
                   <ChatSchedule key={`${baseCacheScope}:${selectedChatId}`} ref={scheduleRef}
                     chatId={selectedChatId} scope={baseCacheScope} active={pageActive}
+                    onCompose={beginScheduling}
+                    onScheduled={consumeText => {
+                      if (consumeText) {
+                        updateDraft("");
+                        setReplyTarget(null);
+                      }
+                      if (consumeText || !draft.trim()) setScheduling(false);
+                      void moveToLatestMessageWindow().then(ok => {
+                        if (ok && selectedChatIdRef.current === selectedChatId) {
+                          stickToBottomRef.current = true;
+                          scrollThreadToBottom(messageScrollRef.current, virtualMessageListRef, true);
+                        }
+                      });
+                    }}
                     showInThread={!hasNewerMessages && !messageSelectionMode}
                     onResize={() => {
                       if (stickToBottomRef.current && !hasNewerMessagesRef.current && !revealAnimatingRef.current)
@@ -8584,7 +8688,9 @@ function LiveChatsPage({
                         selfAvatarName={currentUserName} selfAvatarUri={currentUserMe?.avatar_uri ?? session?.user.avatar_uri}
                         selfIsPermanentVip={currentUserIsPermanentVip} liveAvatarFrame
                         enteringMessageIds={[]} selectedClientIds={[]} selectionMode={false}
-                        onOpenActions={() => {}} onOpenImage={() => {}} onOpenVideo={() => {}} onRetry={() => {}}
+                        onOpenActions={() => {}} onRetry={() => {}}
+                        onOpenImage={(uris, index, metadata = [], messageIds = []) => setImagePreview({ uris, index, metadata, messageIds })}
+                        onOpenVideo={(uri, metadata) => setVideoPreview({ uri, metadata, messageId: null })}
                         onToggleGroupSelection={() => {}} onToggleSelection={() => {}}
                       />
                     )}
@@ -8648,6 +8754,7 @@ function LiveChatsPage({
                     <AnonymousPersonaBadge persona={anonymousLease.persona} />
                   </button>
                 ) : null}
+                {mobileComposerLayout && scheduleIndicator}
                 {mobileComposerLayout && !voiceComposer.open ? composerReplyPreview : null}
                 {mobileComposerLayout ? (
                   <MobileChatComposer
@@ -8675,7 +8782,7 @@ function LiveChatsPage({
                               return true;
                             }}
                             onSubmit={() => composerRef.current?.requestSubmit()}
-                            placeholder={t("chat.inputPlaceholder")}
+                            placeholder={t(scheduling ? "schedule.composeHint" : "chat.inputPlaceholder")}
                             value={draft}
                           />
                           {mentionSearch !== null && mentionCandidates.length && mobileMentionPosition.width ? createPortal(
@@ -8703,7 +8810,7 @@ function LiveChatsPage({
                   />
                 ) : (
                   <DesktopChatComposerDesk
-                    reply={composerReplyPreview}
+                    reply={scheduleIndicator ? <>{scheduleIndicator}{composerReplyPreview}</> : composerReplyPreview}
                     tools={<>
                       {!anonymousChat ? <span className="desktop-tool-anchor">
                         <button aria-expanded={desktopComposerTool === "voice"} className={`desktop-tool-trigger${desktopComposerTool === "voice" || voiceComposer.open ? " is-active" : ""}`} disabled={composerBusy || voiceComposer.phase === "sending"} onClick={() => { if (requireComposerCapability("chat.message.send.audio", 3, t("message.sendAudio"))) toggleDesktopComposerTool("voice"); }} title={t("audio.record")} type="button"><ComposerSvgIcon kind="mic" /></button>
@@ -8735,7 +8842,7 @@ function LiveChatsPage({
                           return true;
                         }}
                         onSubmit={() => composerRef.current?.requestSubmit()}
-                        placeholder={t("chat.inputPlaceholder")}
+                        placeholder={t(scheduling ? "schedule.composeHint" : "chat.inputPlaceholder")}
                         value={draft}
                       />
                       {mentionSearch !== null && mentionCandidates.length ? (
@@ -9926,10 +10033,14 @@ function LiveChatsPage({
       />
       <CloudFilePickerSheet onClose={() => setCloudFilePickerOpen(false)} onSelect={sendCloudFileMessage} open={cloudFilePickerOpen} />
       {photoEditor && photoEditor.chatId === selectedChat?.id && photoEditor.scope === `${session?.user.space_id}:${session?.user.user_id}` ? (
-        <PhotoEditorDrawer files={photoEditor.files} allowFlash={flashPermission && !photoEditor.identity} omitMetadataByDefault={Boolean(photoEditor.identity)}
+        <PhotoEditorDrawer files={photoEditor.files} allowFlash={flashPermission && !photoEditor.identity && !photoEditor.scheduled} omitMetadataByDefault={Boolean(photoEditor.identity)}
           onSend={sendEditedPhoto} onClose={() => setPhotoEditor(null)}
           onComplete={() => {
             setPhotoEditor(null);
+            if (photoEditor.scheduled) {
+              configureSchedule([...photoEditor.scheduled.values(), ...photoEditor.others].map(file => mediaDraft(file)));
+              return;
+            }
             if (photoEditor.others.length) openUploadCandidate(photoEditor.others, "drop");
           }}/>
       ) : null}

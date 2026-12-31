@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { localMinute, previewBubble, scheduledSeconds, tomorrowAt, type Reservation } from "../src/lib/scheduledChat.ts";
+import { localMinute, previewBubble, reservationInput, scheduledSeconds, tomorrowAt, type Reservation, type ScheduleReport } from "../src/lib/scheduledChat.ts";
+import { cacheSchedule, cachedSchedule } from "../src/lib/scheduledCache.ts";
 import { latestReceiptTarget } from "../src/lib/chatRead.ts";
 import { shouldGroupMessages } from "../src/lib/chatMessageGrouping.ts";
 
@@ -29,6 +30,49 @@ test("only sender and public previews show the original body", () => {
   assert.equal(mine.text, reservation.content);
   assert.equal(previewBubble({ ...reservation, visibility: "visible" }, "sealed").text, reservation.content);
   assert.equal(previewBubble({ ...reservation, visibility: "private" }, "sealed").text, "sealed");
+});
+
+test("media reservations use the original attachment and never expose it behind a seal", () => {
+  for (const [type, kind] of [[1, "image"], [2, "file"], [4, "video"], [5, "audio"], [6, "location"], [9, "sticker"]] as const) {
+    const item = { ...reservation, type, content: null, payload: { kind, uri: "/asset", thumbnail_uri: "/thumb" } };
+    const sealed = previewBubble(item, "sealed");
+    assert.equal(sealed.kind, "text");
+    assert.equal(sealed.payload, undefined);
+    assert.equal(sealed.type, 0);
+    const shown = previewBubble({ ...item, visibility: "visible" }, "sealed");
+    assert.equal(shown.kind, kind);
+    assert.equal(shown.payload, item.payload);
+    assert.equal(previewBubble({ ...item, mine: true }, "sealed").kind, kind);
+    assert.equal(latestReceiptTarget([shown]), null);
+  }
+});
+
+test("only the finalized resource reference leaves the composer", () => {
+  const body = reservationInput({ type: 4, resource_id: 6, file: new File(["bytes"], "secret.mp4"),
+    kind: "video", label: "private", thumbnail: "blob:local" }, "token");
+  assert.deepEqual(JSON.parse(JSON.stringify(body)), { type: 4, resource_id: 6, request_id: "token" });
+});
+
+test("cached previews are scoped and expire when due, and peer media must be revalidated", () => {
+  const storage = new Map<string, string>();
+  const previous = globalThis.window;
+  Object.assign(globalThis, {window:{localStorage:{getItem:(key:string)=>storage.get(key),
+    setItem:(key:string,value:string)=>storage.set(key,value), removeItem:(key:string)=>storage.delete(key)}}});
+  try {
+    const peer = { ...reservation, visibility: "visible" as const, content: "peer data" };
+    const mine = { ...reservation, mine: true, type: 4, payload: { kind: "video" as const, uri: "/video" }};
+    const report: ScheduleReport = {now: 990, items: [mine, peer], hidden: false,
+      quota: {vip:true, remaining:9, limit:10, latest:2000, max_length:512, year:2026}};
+    cacheSchedule("1:23", 7, report);
+    assert.equal(cachedSchedule("1:23", 7)?.items[0]?.payload?.uri, "/video");
+    assert.equal([...storage.values()].join("").includes("peer data"), false);
+    assert.equal(cachedSchedule("1:24", 7), undefined);
+    assert.equal(cachedSchedule("2:23", 7), undefined);
+    assert.equal(cachedSchedule("1:23", 8), undefined);
+    assert.deepEqual(cachedSchedule("1:23", 7, Date.now()+11000)?.items, []);
+    cacheSchedule("1:23", 7, null);
+    assert.equal(storage.size, 0);
+  } finally { Object.assign(globalThis, {window:previous}); }
 });
 
 test("local date choices cross midnight and preserve the device time zone", () => {

@@ -1,5 +1,10 @@
 const TAB_CACHE_PREFIX = "sermo:tab-cache:v1";
 
+export function removeTabCache(scope: string, tab: string) {
+  try { window.localStorage.removeItem(`${TAB_CACHE_PREFIX}:${scope}:${tab}`); }
+  catch { /* Private browsing may disable storage. */ }
+}
+
 export function updateTabCaches(scope: string, update: (tab: string, data: unknown) => unknown) {
   if (typeof window === 'undefined') return;
   const prefix=`${TAB_CACHE_PREFIX}:${scope}:`;

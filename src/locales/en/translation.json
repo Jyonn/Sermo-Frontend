@@ -1,5 +1,8 @@
 {
   "schedule.action": "Schedule",
+  "schedule.exit": "Exit scheduling mode",
+  "schedule.composeHint": "Choose the time and audience after pressing Send",
+  "schedule.batch": "Schedule {{count}} messages",
   "schedule.title": "Scheduled messages",
   "schedule.new": "New",
   "schedule.queue": "Upcoming",
@@ -35,7 +38,7 @@
   "schedule.empty": "No upcoming messages",
   "schedule.vip": "VIP members can schedule messages. You can view messages shared with you.",
   "schedule.timeError": "Choose a future time within the next year.",
-  "schedule.limit": "You’ve used this year’s scheduled messages.",
+  "schedule.limit": "Not enough credits left this year. Each message uses one credit.",
   "schedule.stale": "This schedule has changed. Please reopen it.",
   "schedule.error": "Couldn’t update the schedule. Check your chat permissions or try again.",
   "newYearFilm.title": "A New Year Hug · Frienden 2027",

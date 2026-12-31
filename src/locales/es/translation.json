@@ -1,5 +1,8 @@
 {
   "schedule.action": "Programar",
+  "schedule.exit": "Salir de la programación",
+  "schedule.composeHint": "Pulsa Enviar para elegir hora y visibilidad",
+  "schedule.batch": "Programar {{count}} mensajes",
   "schedule.title": "Mensajes programados",
   "schedule.new": "Nuevo",
   "schedule.queue": "Pendientes",
@@ -35,7 +38,7 @@
   "schedule.empty": "No hay mensajes pendientes",
   "schedule.vip": "Solo los miembros VIP pueden programar mensajes. Puedes ver los que compartan contigo.",
   "schedule.timeError": "Elige una hora futura dentro de un año como máximo.",
-  "schedule.limit": "Agotaste los envíos de este año.",
+  "schedule.limit": "No quedan suficientes créditos este año. Cada mensaje usa uno.",
   "schedule.stale": "La programación ha cambiado. Abre el mensaje de nuevo.",
   "schedule.error": "Revisa los permisos del chat o inténtalo más tarde.",
   "newYearFilm.title": "Un abrazo de Año Nuevo · Frienden 2027",

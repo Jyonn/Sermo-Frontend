@@ -1,5 +1,8 @@
 {
   "schedule.action": "定时",
+  "schedule.exit": "退出定时模式",
+  "schedule.composeHint": "发送后选择时间和可见范围",
+  "schedule.batch": "定时发送 {{count}} 条",
   "schedule.title": "定时消息",
   "schedule.new": "新建",
   "schedule.queue": "待发送",
@@ -35,7 +38,7 @@
   "schedule.empty": "暂无待发送的消息",
   "schedule.vip": "仅 VIP 可创建定时消息，你可以查看已向你公开的消息。",
   "schedule.timeError": "请选择未来一年内的发送时间。",
-  "schedule.limit": "今年的定时消息额度已用完。",
+  "schedule.limit": "今年剩余额度不足，每条消息使用 1 个额度。",
   "schedule.stale": "这条定时消息已变更，请重新打开。",
   "schedule.error": "操作未完成，请检查会话权限或稍后重试。",
   "newYearFilm.title": "碰个满怀 · 友间 2027",

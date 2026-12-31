@@ -4,6 +4,7 @@ import { api, ApiError } from "../lib/api";
 import {refreshChatShortcuts} from '../lib/chatQuickActionSync';
 import { useAuth } from "../lib/auth";
 import { buildChatCacheScope, chatCache } from "../lib/chatCache";
+import { cacheSchedule } from "../lib/scheduledCache";
 import { mergeMessages, sortMessages } from "../lib/chatMessageReconciliation";
 import { chatListPreviewFromDto, latestChatListPreview } from "../lib/chatListPreview";
 import { emitChatSync, type ChatSyncEventDetail, type SyncedChatMessageItem } from "../lib/chatSync";
@@ -388,6 +389,7 @@ export function GlobalMessageSync() {
           for (const state of response.read_states ?? []) receipts.set(state.chat_id, state);
           response.events.forEach((event) => {
             if (event.kind === "scheduled.changed") {
+              if (event.resource_id) cacheSchedule(scope, event.resource_id, null);
               window.dispatchEvent(new CustomEvent("sermo:scheduled-changed", { detail: { scope, chatId: event.resource_id } }));
             }
             chatsChanged ||= event.kind === "chats.changed";

@@ -1,17 +1,19 @@
 {
-  "id": "2026.12.31.6",
+  "id": "2026.12.31.7",
   "publishedAt": "2026-12-31",
   "locales": {
     "zh-CN": {
-      "title": "想说的话，定时送达",
+      "title": "用聊天输入框定时发送",
       "items": [
-        "私聊和群聊支持定时消息。VIP 每年可预约 10 条，最远一年，可选仅自己预览、全员可见或到点揭晓。"
+        "从「＋」选择「定时」，照常发文字、图片、视频、表情包、语音、文件或位置，再选择时间和可见范围。",
+        "重新打开会话时可以更快看到自己预约的消息。"
       ]
     },
     "en": {
-      "title": "Schedule a message",
+      "title": "Schedule from your chat composer",
       "items": [
-        "VIP members can schedule 10 messages per year in chats and groups up to a year ahead. Keep previews private, share them or seal them until delivery."
+        "Choose Schedule under +, compose a message or add media, stickers, voice notes, files or a location, then choose when to send and who can preview it.",
+        "Your scheduled messages appear faster when you reopen a chat."
       ]
     }
   }

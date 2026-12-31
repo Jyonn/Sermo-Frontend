@@ -1,5 +1,8 @@
 {
   "schedule.action": "予約",
+  "schedule.exit": "予約モードを終了",
+  "schedule.composeHint": "送信を押して日時と公開範囲を選択",
+  "schedule.batch": "{{count}} 件を予約",
   "schedule.title": "送信予約",
   "schedule.new": "新規",
   "schedule.queue": "送信待ち",
@@ -35,7 +38,7 @@
   "schedule.empty": "送信待ちはありません",
   "schedule.vip": "VIP 限定の機能です。共有された予約は確認できます。",
   "schedule.timeError": "現在から 1 年以内の日時を選択してください。",
-  "schedule.limit": "今年の予約回数の上限に達しました。",
+  "schedule.limit": "今年の残り枠が足りません。メッセージごとに1枠を使います。",
   "schedule.stale": "予約が変更されました。開き直してください。",
   "schedule.error": "権限を確認するか、しばらくしてからお試しください。",
   "newYearFilm.title": "新年のハグ · Frienden 2027",

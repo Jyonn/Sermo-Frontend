@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { matchPath, useLocation } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import {
   isStandalonePwa,
@@ -19,6 +19,7 @@ export function PwaRecommendation() {
   const { t } = useI18n();
   const { session } = useAuth();
   const location = useLocation();
+  const inConversation = !!matchPath("/app/chats/:chatId", location.pathname);
   const [kind, setKind] = useState<RecommendationKind | null>(null);
   const [installGuideOpen, setInstallGuideOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -26,7 +27,7 @@ export function PwaRecommendation() {
   const appName = t("pwa.appName");
 
   useEffect(() => {
-    if (!session || !location.pathname.startsWith("/app")) return;
+    if (!session || !location.pathname.startsWith("/app") || inConversation) return;
     let active = true;
     const slug = getDetectedSpaceSlug() || String(session.user.space_id);
 
@@ -36,8 +37,9 @@ export function PwaRecommendation() {
         const nextKind: RecommendationKind = standalone ? "push" : "install";
         if (wasPwaRecommendationShown(slug, nextKind)) return;
         if (standalone && await getWebPushState(`${session.user.space_id}:${session.user.user_id}`).catch(()=> 'off') === "on") return;
+        if (!active) return;
         markPwaRecommendationShown(slug, nextKind);
-        if (active) setKind(nextKind);
+        setKind(nextKind);
       })();
     }, 900);
 
@@ -45,7 +47,7 @@ export function PwaRecommendation() {
       active = false;
       window.clearTimeout(timer);
     };
-  }, [location.pathname, session?.accessToken, session?.user.space_id, session?.user.user_id]);
+  }, [inConversation, location.pathname, session?.accessToken, session?.user.space_id, session?.user.user_id]);
 
   useEffect(() => {
     const handleInstalled = () => {
@@ -80,6 +82,7 @@ export function PwaRecommendation() {
     }
   };
 
+  if (inConversation) return null;
   if (!kind) return <PwaInstallSheet onClose={() => setInstallGuideOpen(false)} open={installGuideOpen} />;
 
   return (
