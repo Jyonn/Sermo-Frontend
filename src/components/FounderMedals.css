@@ -13,8 +13,7 @@
 .founder-ceremony { background:radial-gradient(ellipse at 50% 35%,#fff1bf 0,transparent 55%),#faf6eb;color:#473617;outline:none; }
 .founder-ceremony .growth-ceremony-topbar { color:inherit; }
 .founder-ceremony-main { display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;min-height:0;overflow:auto;text-align:center;padding:24px; }
-.founder-ceremony-emblem { display:grid;place-items:center;flex-shrink:0;width:clamp(100px,24vh,230px);aspect-ratio:1;filter:drop-shadow(0 14px 20px #9c75252b);animation:founder-reveal 700ms ease-out both; }
-.founder-ceremony-emblem>img { width:100%;height:100%;object-fit:contain; }
+.founder-ceremony-emblem { display:grid;place-items:center;flex-shrink:0;width:min(100%,420px,62vh);aspect-ratio:3;filter:drop-shadow(0 14px 20px #9c75252b);animation:founder-reveal 700ms ease-out both; }
 .founder-ceremony-main>small { color:#967337;letter-spacing:4px; }
 .founder-ceremony-main h1 { margin:0;font-size:clamp(22px,4vw,40px);line-height:1.4; }
 .founder-ceremony-main p { margin:0;max-width:32em;line-height:1.8; }
@@ -24,4 +23,4 @@ html[data-theme="dark"] .founder-ceremony { background:radial-gradient(ellipse a
 html[data-theme="dark"] .founder-ceremony-main>small,html[data-theme="dark"] .founder-ceremony-main p:last-child { color:#c9b88e; }
 @keyframes founder-reveal { from { opacity:0;transform:translateY(20px) scale(.9); } to { opacity:1;transform:none; } }
 @media(prefers-reduced-motion:reduce) { .founder-ceremony-emblem { animation:none; } }
-@media(max-height:520px) { .founder-ceremony-main { gap:8px;padding:12px; }.founder-ceremony-emblem { width:72px; } }
+@media(max-height:520px) { .founder-ceremony-main { gap:8px;padding:12px; }.founder-ceremony-emblem { width:min(100%,230px); } }

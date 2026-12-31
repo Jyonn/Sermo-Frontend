@@ -1,4 +1,11 @@
 {
+  "profile.founderMedal": "{{year}}年 創設者記念章",
+  "profile.founderMedalName": "創設者記念章",
+  "profile.founderHonored": "創設者のみなさまへ",
+  "profile.founderReward": "年間報酬 · +{{points}} XP",
+  "profile.founderThanks": "Frienden の誕生から寄り添い、新しい出会いを支えてくださってありがとうございます。",
+  "profile.founderAccept": "記念章を受け取る",
+  "profile.founderSaved": "記念章はプロフィールに表示されます",
   "holdem.showHand": "役を表示",
   "game.moveSeat": "移動",
   "game.unranked": "採点なし",

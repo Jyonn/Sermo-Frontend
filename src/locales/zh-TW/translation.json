@@ -1,4 +1,11 @@
 {
+  "profile.founderMedal": "{{year}} 年創始人獎章",
+  "profile.founderMedalName": "創始人獎章",
+  "profile.founderHonored": "致敬創始人",
+  "profile.founderReward": "年度獎勵 · +{{points}} 成長值",
+  "profile.founderThanks": "謝謝你從一開始就陪伴友間，讓更多相遇成為可能。",
+  "profile.founderAccept": "收下這份榮譽",
+  "profile.founderSaved": "獎章將展示在你的個人名片上",
   "holdem.showHand": "顯示牌型",
   "game.moveSeat": "換座",
   "game.unranked": "不計分",

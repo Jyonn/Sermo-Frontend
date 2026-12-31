@@ -1,4 +1,11 @@
 {
+  "profile.founderMedal": "{{year}}년 창립자 메달",
+  "profile.founderMedalName": "창립자 메달",
+  "profile.founderHonored": "창립자님께",
+  "profile.founderReward": "연간 보상 · +{{points}} XP",
+  "profile.founderThanks": "Frienden의 시작부터 함께하며 새로운 만남을 만들어 주셔서 감사합니다.",
+  "profile.founderAccept": "메달 받기",
+  "profile.founderSaved": "메달이 프로필에 표시됩니다",
   "holdem.showHand": "족보 보기",
   "game.moveSeat": "이동",
   "game.unranked": "점수 제외",

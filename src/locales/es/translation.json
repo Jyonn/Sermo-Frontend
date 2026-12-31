@@ -1,4 +1,11 @@
 {
+  "profile.founderMedal": "Medalla de Fundador {{year}}",
+  "profile.founderMedalName": "Medalla de Fundador",
+  "profile.founderHonored": "A quienes fundaron Frienden",
+  "profile.founderReward": "Recompensa anual · +{{points}} XP",
+  "profile.founderThanks": "Gracias por formar parte de Frienden desde el principio y hacer posibles tantas conexiones.",
+  "profile.founderAccept": "Recibir la medalla",
+  "profile.founderSaved": "La medalla aparecerá en tu perfil",
   "holdem.showHand": "Mostrar jugada",
   "game.moveSeat": "Moverme",
   "game.unranked": "Sin puntos",
