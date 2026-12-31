@@ -46,9 +46,18 @@ export function playbackSession(sessions: Map<string, PlaybackSession>, key: str
   return session;
 }
 
-export function originalAccess(info: ChatVideoQuality, hasGrant: boolean) {
-  if (!info.original_available) return 'expired';
+export function originalAccess(info: ChatVideoQuality, hasGrant: boolean, now = Date.now()) {
+  if (!info.original_available || (info.original_expires_at !== null && info.original_expires_at * 1000 <= now)) return 'expired';
   if (info.quota.limit === null) return 'unlimited';
   if (hasGrant) return 'unlocked';
   return info.quota.remaining === 0 ? 'exhausted' : 'remaining';
+}
+
+export function videoQualityOptions(info: ChatVideoQuality, hasGrant: boolean, now = Date.now()) {
+  const access = originalAccess(info, hasGrant, now);
+  const options: ('standard' | 'original')[] = [];
+  if (info.standard === 'ready') options.push('standard');
+  // An exhausted allowance affects selection, not which renditions exist.
+  if (access !== 'expired') options.push('original');
+  return {options, access} as const;
 }

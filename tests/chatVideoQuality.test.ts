@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {originalAccess, playbackSession, videoQualityRequest, type ChatVideoQuality, type PlaybackSession} from '../src/lib/chatVideoQuality.ts';
+import {originalAccess, playbackSession, videoQualityOptions, videoQualityRequest, type ChatVideoQuality, type PlaybackSession} from '../src/lib/chatVideoQuality.ts';
 
 test('Square attachments and chat messages resolve in separate namespaces', () => {
   assert.deepEqual(videoQualityRequest(17), {path: '/messages/video-quality', query: {message_id: 17}});
@@ -31,4 +31,22 @@ test('only the same account, video and gallery reuse a playback session', () => 
   for (const key of ['1:2:4', '1:5:3', '2:2:3']) assert.notEqual(playbackSession(sessions, key).id, first.id);
   assert.notEqual(playbackSession(new Map(), '1:2:3').id, first.id);
   assert.notEqual(playbackSession(sessions, '1:2:3', 10000).id, first.id);
+});
+
+test('only original is offered before transcoding finishes, with the normal weekly limit', () => {
+  const pending = {...info, standard: 'processing' as const, standard_p: null, standard_size: null};
+  assert.deepEqual(videoQualityOptions(pending, false), {options: ['original'], access: 'remaining'});
+  const exhausted = {...pending, quota: {...pending.quota, remaining: 0}};
+  assert.deepEqual(videoQualityOptions(exhausted, false), {options: ['original'], access: 'exhausted'});
+  assert.deepEqual(videoQualityOptions(info, false).options, ['standard', 'original']);
+  assert.deepEqual(videoQualityOptions({...pending, original_available: false}, false).options, []);
+  assert.deepEqual(videoQualityOptions({...pending, standard: 'failed'}, false).options, ['original']);
+});
+
+test('expired or deleted originals disappear even with a cached grant or VIP access', () => {
+  const expiring = {...info, original_expires_at: 10};
+  assert.deepEqual(videoQualityOptions(expiring, true, 9999).options, ['standard', 'original']);
+  assert.deepEqual(videoQualityOptions(expiring, true, 10000), {options: ['standard'], access: 'expired'});
+  const deleted = {...info, original_available: false, quota: {...info.quota, limit: null}};
+  assert.deepEqual(videoQualityOptions(deleted, false), {options: ['standard'], access: 'expired'});
 });

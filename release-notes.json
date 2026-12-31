@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.31.3",
+  "id": "2026.12.31.4",
   "publishedAt": "2026-12-31",
   "locales": {
     "zh-CN": {
-      "title": "创始人奖章，逐年珍藏",
+      "title": "视频清晰度选择更简洁",
       "items": [
-        "历年创始人奖章统一采用刺绣设计，突出「创始人」字样，支持六种语言。"
+        "聊天和广场视频转码时只显示原画，原画过期后只显示标准画质。"
       ]
     },
     "en": {
-      "title": "A matching set of Founder Medals",
+      "title": "Simpler video quality choices",
       "items": [
-        "Founder Medals from every year now share an embroidered design with a bolder Founder title, available in six languages."
+        "Videos in chats and Square show only Original while processing and only standard quality after the original expires."
       ]
     }
   }
