@@ -8,6 +8,7 @@ export function isWeatherCityRequest(message: ChatMessage) {
 }
 
 export function shouldGroupMessages(current: ChatMessage, previous: ChatMessage) {
+  if (current.scheduledPreview || previous.scheduledPreview) return false;
   if (current.kind === "system" || previous.kind === "system"
     || current.kind === "official_notice" || previous.kind === "official_notice") return false;
   if (current.from !== previous.from || Math.abs(current.createdAt - previous.createdAt) >= groupingIntervalSeconds) return false;

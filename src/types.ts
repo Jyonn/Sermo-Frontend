@@ -1718,7 +1718,7 @@ export interface MessageEventSyncBaselineDTO {
   next_after: number;
 }
 
-export type UserStateEventKind = "chat.read" | "chats.changed" | "friends.changed" | "friend_requests.changed" | "chat_shortcuts.changed";
+export type UserStateEventKind = "chat.read" | "chats.changed" | "friends.changed" | "friend_requests.changed" | "chat_shortcuts.changed" | "scheduled.changed";
 
 export interface UserStateEventDTO {
   event_id: number;
@@ -1813,6 +1813,7 @@ export interface AuthSession {
 }
 
 export interface ChatMessage {
+  scheduledPreview?: boolean;
   id: number | string;
   recordShop?: RecordShopDecoration;
   clientId: string;

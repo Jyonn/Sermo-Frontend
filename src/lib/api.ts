@@ -1,3 +1,4 @@
+import type { ScheduleAction, ScheduleReport } from "./scheduledChat";
 import {allowed,type ClientFault,type Operations,type SwitchKey,type SwitchRule} from './operations';
 import type { MessageExcerpt } from "../types";
 import {videoQualityRequest, type VideoQualityTarget} from './chatVideoQuality';
@@ -2516,6 +2517,14 @@ export const api = {
     return request<WeatherCondition | null>("/users/me/home-city/weather", {
       auth: true, signal, cache: "no-store", expectedScope: `${current.user.space_id}:${userId}`,
     });
+  },
+
+  scheduledMessages(chatId: number, expectedScope: string, signal: AbortSignal) {
+    return request<ScheduleReport>(`/chats/${chatId}/scheduled`, { auth: true, expectedScope, signal, cache: "no-store" });
+  },
+
+  changeScheduledMessages(chatId: number, expectedScope: string, body: ScheduleAction) {
+    return request<ScheduleReport>(`/chats/${chatId}/scheduled`, { method: "POST", auth: true, expectedScope, body });
   },
 
   getChatWeatherCity(chatId: number, live: boolean, expectedScope: string, signal: AbortSignal) {

@@ -1,4 +1,8 @@
-export function ComposerSvgIcon({ kind, className }: { kind: "games" | "share" | "return" | "plus" | "album" | "file" | "location" | "map" | "mic" | "stop" | "delete" | "emoji" | "keyboard" | "pin" | "pin-off" | "expand" | "collapse"; className?: string }) {
+export function ComposerSvgIcon({ kind, className }: { kind: "schedule" | "games" | "share" | "return" | "plus" | "album" | "file" | "location" | "map" | "mic" | "stop" | "delete" | "emoji" | "keyboard" | "pin" | "pin-off" | "expand" | "collapse"; className?: string }) {
+  if (kind === "schedule") return <svg aria-hidden="true" className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M10 19H4a1.5 1.5 0 0 1-1.5-1.5v-12A1.5 1.5 0 0 1 4 4h14a1.5 1.5 0 0 1 1.5 1.5V9M3 5l8 6 8-6"/>
+    <circle cx="17" cy="16.5" r="5"/><path d="M17 14v2.5l1.7 1"/>
+  </svg>;
   if (kind === "share") return <svg aria-hidden="true" className={className} fill="none" viewBox="0 0 24 24">
     <path d="M12 15V3m-4 4 4-4 4 4M8 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
   </svg>;

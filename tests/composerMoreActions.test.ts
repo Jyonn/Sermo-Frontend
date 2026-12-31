@@ -24,6 +24,13 @@ runInNewContext(ts.transpileModule(source, { compilerOptions: { module: ts.Modul
 const props = { open: true, disabled: false, footprintEnabled: true, footprintBusy: false, onFile() {}, onFootprint() {} };
 const render = (patch = {}) => renderToStaticMarkup(module.exports.ComposerMoreActions({ ...props, ...patch }));
 
+test("schedule is optional, closes with more actions and is disabled during sends", () => {
+  assert.doesNotMatch(render(), /schedule.action/);
+  assert.match(render({onSchedule() {}}), /schedule.action/);
+  assert.equal((render({onSchedule() {}, open: false}).match(/disabled=""/g) ?? []).length, 3);
+  assert.equal((render({onSchedule() {}, disabled: true}).match(/disabled=""/g) ?? []).length, 3);
+});
+
 test("more actions expose two choices and disable hidden controls", () => {
   assert.equal((render().match(/<button/g) ?? []).length, 2);
   assert.match(render(), /aria-hidden="false"/);

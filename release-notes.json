@@ -1,17 +1,17 @@
 {
-  "id": "2026.12.31.5",
+  "id": "2026.12.31.6",
   "publishedAt": "2026-12-31",
   "locales": {
     "zh-CN": {
-      "title": "在友间一起迎接 2027",
+      "title": "想说的话，定时送达",
       "items": [
-        "北京时间 12 月 31 日晚 8 点起可提前缓存跨年短片《碰个满怀》，零点相见。"
+        "私聊和群聊支持定时消息。VIP 每年可预约 10 条，最远一年，可选仅自己预览、全员可见或到点揭晓。"
       ]
     },
     "en": {
-      "title": "Welcome 2027 with Frienden",
+      "title": "Schedule a message",
       "items": [
-        "A New Year Hug preloads from 8 PM on December 31 and premieres at midnight, Beijing time."
+        "VIP members can schedule 10 messages per year in chats and groups up to a year ahead. Keep previews private, share them or seal them until delivery."
       ]
     }
   }

@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import { ComposerSvgIcon } from "./ComposerSvgIcon";
 import {ChatActionIcon} from './ChatActionIcon';
 
-export function ComposerMoreActions({ open, disabled, footprintEnabled, footprintBusy, onFile, onShare, onGames, freshShare, freshGames, onFootprint, onCall, onWeatherCity, onInvite, compact, onToggleLayout, anonymous, onAnonymous, id = "chat-composer-more" }: {
+export function ComposerMoreActions({ open, disabled, footprintEnabled, footprintBusy, onFile, onShare, onGames, freshShare, freshGames, onFootprint, onCall, onWeatherCity, onSchedule, onInvite, compact, onToggleLayout, anonymous, onAnonymous, id = "chat-composer-more" }: {
   open: boolean; disabled: boolean; footprintEnabled?: boolean; footprintBusy?: boolean;
   onFile?: () => void; onFootprint?: () => void; id?: string;
   anonymous?: boolean; onAnonymous?: () => void;
@@ -11,11 +11,12 @@ export function ComposerMoreActions({ open, disabled, footprintEnabled, footprin
   freshShare?: boolean; freshGames?: boolean;
   onCall?: () => void;
   onWeatherCity?: () => void;
+  onSchedule?: () => void;
   onInvite?: () => void;
   compact?: boolean; onToggleLayout?: () => void;
 }) {
   const { t } = useI18n();
-  const count = [onShare, onFile, onCall, onGames, footprintEnabled, onWeatherCity, onInvite, onAnonymous, onToggleLayout].filter(Boolean).length;
+  const count = [onShare, onFile, onCall, onGames, footprintEnabled, onWeatherCity, onSchedule, onInvite, onAnonymous, onToggleLayout].filter(Boolean).length;
   const sizing = {
     "--composer-action-count": Math.max(1, count),
     "--composer-desktop-columns": Math.max(1, count > 6 ? Math.ceil(count / 2) : count),
@@ -32,6 +33,9 @@ export function ComposerMoreActions({ open, disabled, footprintEnabled, footprin
         {onWeatherCity ? <button type="button" disabled={disabled || !open} tabIndex={open ? 0 : -1} aria-haspopup="dialog" onClick={onWeatherCity}>
           <span className="material-symbols-outlined" aria-hidden="true">partly_cloudy_day</span><strong>{t("weather.chat.composerAction")}</strong>
         </button> : null}
+        {onSchedule && <button type="button" disabled={disabled || !open} tabIndex={open ? 0 : -1} aria-haspopup="dialog" onClick={onSchedule}>
+          <span><ComposerSvgIcon kind="schedule" /></span><strong>{t("schedule.action")}</strong>
+        </button>}
         {onShare && <button type="button" disabled={disabled || !open} tabIndex={open ? 0 : -1} aria-haspopup="dialog" onClick={onShare}>
           <span><ComposerSvgIcon kind="share" />{freshShare && <i className="composer-entry-dot" aria-label={t("featureDiscovery.newFeature")} role="img" />}</span>
           <strong>{t("square.share")}</strong>

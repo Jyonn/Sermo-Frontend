@@ -62,6 +62,7 @@ import { MobileChatComposer, useMobileComposerLayout } from "../components/ChatC
 import { usePortraitViewport, useShortViewport } from "../lib/compactViewport";
 import { useOverlayLayer } from "../lib/overlayLayer";
 import { ComposerMoreActions } from "../components/ComposerMoreActions";
+import { ChatSchedule, type ScheduleHandle } from "../components/ChatSchedule";
 import { ComposerGames } from "../components/ComposerGames";
 import { useComposerDiscovery } from "../lib/useComposerDiscovery";
 import stillfolioMark from "../assets/stillfolio-mark.svg";
@@ -1208,6 +1209,7 @@ function ForwardBundleCard({ groupClassName, message }: { groupClassName: string
 }
 
 function messageLinkPresentation(message: ChatMessage) {
+  if (message.scheduledPreview) return undefined;
   const text = message.payload?.text ?? message.text;
   const url = extractFirstMessageUrl(text) || message.payload?.link_preview?.url;
   if (!url) return undefined;
@@ -1301,6 +1303,7 @@ function renderMessageContent(
   link?: { url: string; showCaption: boolean; onReplyMedia?: () => void },
   onJumpToMessage?: (messageId: number) => void,
 ) {
+  if (message.scheduledPreview) return <span className="message-text">{message.text}</span>;
   if (message.kind === "unsupported") {
     return <UnsupportedContentNotice minVersion={message.minClientVersion} />;
   }
@@ -1659,7 +1662,7 @@ const MessageBubbleRow = memo(function MessageBubbleRow({
   ) : null;
   const hasOuterReferencePlate = themedReferencePosition && (!singerVoice || Boolean(message.replyTo));
   const ornamentInBubble = recordShopArtist || (singerVoice && isFirstInRun && message.replyTo);
-  const canOpenActions = (auditPreview || message.kind !== "submission_invite")
+  const canOpenActions = !message.scheduledPreview && (auditPreview || message.kind !== "submission_invite")
     && (message.status === "sent" || (message.kind === "image" && Boolean(message.payload?.uri)));
   const keyboardActions = auditPreview || (requestCard && canOpenActions && !selectionMode);
   const actionGesture = useMessageActionGesture(
@@ -2794,6 +2797,7 @@ function LiveChatsPage({
   const [groupMuteBusy, setGroupMuteBusy] = useState(false);
   const [chatMemberPickerOpen, setChatMemberPickerOpen] = useState(false);
   const [composerMoreOpen, setComposerMoreOpen] = useState(false);
+  const scheduleRef = useRef<ScheduleHandle>(null);
   const [openInviteChatId, setOpenInviteChatId] = useState<number | null>(null);
   const [returnedOpenInvite, setReturnedOpenInvite] = useState<{ chatId: number; messageId: number } | null>(null);
   const [anonymousIdentityOpen, setAnonymousIdentityOpen] = useState(false);
@@ -8246,6 +8250,10 @@ function LiveChatsPage({
     onCall={!anonymousChat && canVoiceCall ? startVoiceCall : undefined}
     onFootprint={() => void openComposerFootprintActions()} compact={mobileComposerLayout}
     onWeatherCity={weatherSettingsEnabled && selectedChatId ? () => { setComposerMoreOpen(false); openWeatherPanel(); } : undefined}
+    onSchedule={!anonymousChat && selectedChatId && selectedChat?.purpose === "normal" ? () => {
+      setComposerMoreOpen(false);
+      scheduleRef.current?.open();
+    } : undefined}
     onInvite={!anonymousChat && selectedChatId && selectedChat?.purpose === "normal" ? () => {
       setComposerMoreOpen(false);
       setOpenInviteChatId(selectedChatId);
@@ -8561,6 +8569,27 @@ function LiveChatsPage({
                     </button>
                   </div>
                 ) : null}
+                {selectedChatId && selectedChat?.purpose === "normal" && baseCacheScope && (
+                  <ChatSchedule key={`${baseCacheScope}:${selectedChatId}`} ref={scheduleRef}
+                    chatId={selectedChatId} scope={baseCacheScope} active={pageActive}
+                    showInThread={!hasNewerMessages && !messageSelectionMode}
+                    onResize={() => {
+                      if (stickToBottomRef.current && !hasNewerMessagesRef.current && !revealAnimatingRef.current)
+                        scrollThreadToBottom(messageScrollRef.current, virtualMessageListRef, true);
+                    }}
+                    renderBubble={message => (
+                      <MessageGroupBlock
+                        group={{ ...message, key: message.clientId, messages: [message] }}
+                        showAuthor={selectedChat.type === "group"} showSelfAvatar={currentUserMe?.show_self_avatar ?? true}
+                        selfAvatarName={currentUserName} selfAvatarUri={currentUserMe?.avatar_uri ?? session?.user.avatar_uri}
+                        selfIsPermanentVip={currentUserIsPermanentVip} liveAvatarFrame
+                        enteringMessageIds={[]} selectedClientIds={[]} selectionMode={false}
+                        onOpenActions={() => {}} onOpenImage={() => {}} onOpenVideo={() => {}} onRetry={() => {}}
+                        onToggleGroupSelection={() => {}} onToggleSelection={() => {}}
+                      />
+                    )}
+                  />
+                )}
               </div>
 
               {selectedChat?.purpose === "normal" && !messageSelectionMode ? <BgmChatEntrance active={pageActive} chatId={Number(selectedChat.id)} key={`${session?.user.space_id}:${currentUserId}:${selectedChat.id}`} messages={selectedMessages} /> : null}

@@ -387,6 +387,9 @@ export function GlobalMessageSync() {
           if(newDevice(scope,response.routine))showToast(i18n.t('devices.new'));
           for (const state of response.read_states ?? []) receipts.set(state.chat_id, state);
           response.events.forEach((event) => {
+            if (event.kind === "scheduled.changed") {
+              window.dispatchEvent(new CustomEvent("sermo:scheduled-changed", { detail: { scope, chatId: event.resource_id } }));
+            }
             chatsChanged ||= event.kind === "chats.changed";
             shortcutsChanged ||= event.kind === 'chat_shortcuts.changed';
             friendsChanged ||= event.kind === "friends.changed";
