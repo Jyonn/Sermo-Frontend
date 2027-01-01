@@ -21,7 +21,7 @@ import { rememberRecentSpace } from "./recentSpaces";
 import { forgetPwaAccountSession, rememberPwaAccountSession } from "./pwaAccounts";
 import { authStorage } from "./storage";
 import type { AuthSession, GestureLockPreferenceDTO, JoinResponseDTO } from "../types";
-import { i18n } from "./i18n";
+import { ensureLanguageLoaded, getBrowserJoinLanguage, i18n, resolveJoinLanguage } from "./i18n";
 import { showToast } from "./toast";
 import { reconcileWebPushSubscription } from "./webPush";
 import { usePageActive } from "./pageActivity";
@@ -128,7 +128,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     rememberRecentSpace(payload.space);
     const nextSession = toSession(payload);
     setSession(nextSession);
-    if (payload.auth.deletion_cancelled) showToast(i18n.t("account.deletionCancelled"), "success", 3500);
+    if (payload.auth.deletion_cancelled) {
+      // A switch ticket can be exchanged before the new account's language bundle loads.
+      const lng = resolveJoinLanguage(nextSession.user.language ?? getBrowserJoinLanguage());
+      void ensureLanguageLoaded(lng).catch(() => undefined).then(() => {
+        if (sameSessionAccount(authStorage.get(), nextSession)) {
+          showToast(i18n.t("account.deletionCancelled", { lng }), "success", 3500);
+        }
+      });
+    }
   }, [setSession]);
 
   useEffect(() => {
