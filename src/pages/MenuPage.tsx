@@ -634,7 +634,8 @@ export default function MenuPage() {
   const [passwordReminderDescription, setPasswordReminderDescription] = useState(() => t("menu.passwordReminder"));
   const [leaveConfirmOpen, setLeaveConfirmOpen] = useState(false);
   const [otherAccountConfirmOpen,setOtherAccountConfirmOpen]=useState(false);
-  const [accountDeleteStep, setAccountDeleteStep] = useState<"intro" | "verify" | "final" | null>(null);
+  const [accountDeleteStep, setAccountDeleteStep] = useState<"loading" | "intro" | "verify" | "final" | null>(null);
+  const [deletionPolicy, setDeletionPolicy] = useState<{ scope: string; days: number; password: boolean; name: string }>();
   const [accountDeleteInput, setAccountDeleteInput] = useState("");
   const [accountDeleteSaving, setAccountDeleteSaving] = useState(false);
   const [wechatBound, setWechatBound] = useState(false);
@@ -2041,26 +2042,67 @@ export default function MenuPage() {
     setBasicEditField(field);
   };
 
+  // Confirm against the current server policy, even if this tab cached an old
+  // account level. Keep the terms unchanged until the user finishes or cancels.
+  const deletionScope = webPushAccountRef.current;
+  const graceDays = deletionPolicy?.days ?? 0;
+  useEffect(() => {
+    if (!securityDrawerOpen || !accountDeleteStep || (deletionPolicy && deletionPolicy.scope !== deletionScope)) {
+      setAccountDeleteStep(null);
+      setAccountDeleteInput("");
+      setDeletionPolicy(undefined);
+      return;
+    }
+    if (accountDeleteStep !== "loading") return;
+    const controller = new AbortController();
+    void api.getUserMe(controller.signal).then(user => {
+      if (controller.signal.aborted) return;
+      const days = user.deletion_grace_days;
+      if (user.user_id !== currentUserId || days === undefined || !Number.isInteger(days) || days < 0) {
+        throw new Error();
+      }
+      setDeletionPolicy({ scope: deletionScope, days, password: user.has_password, name: user.name });
+      setAccountDeleteStep("intro");
+    }).catch(() => {
+      if (controller.signal.aborted) return;
+      setAccountDeleteStep(null);
+      showToast(t("account.deletionLoadFailed"), "error");
+    });
+    return () => controller.abort();
+  }, [accountDeleteStep, currentUserId, deletionPolicy, deletionScope, securityDrawerOpen, t]);
+
   const confirmAccountDeleteInput = () => {
     const value = accountDeleteInput.trim();
     if (!value) {
-      setError(hasPassword ? t("account.enterCurrentPassword") : t("account.enterNicknameToDelete"));
+      showToast(deletionPolicy?.password ? t("account.enterCurrentPassword") : t("account.enterNicknameToDelete"), "error");
       return;
     }
     setAccountDeleteStep("final");
   };
 
   const deleteAccount = async () => {
+    if (accountDeleteSaving || !deletionPolicy || deletionPolicy.scope !== webPushAccountRef.current) return;
     const value = accountDeleteInput.trim();
     try {
       setAccountDeleteSaving(true);
-      await api.deleteAccount(hasPassword ? { password: value } : { name_confirmation: value });
+      const result = await api.deleteAccount({
+        ...(deletionPolicy.password ? { password: value } : { name_confirmation: value }),
+        expected_grace_days: deletionPolicy.days,
+      }, deletionPolicy.scope);
+      if (deletionPolicy.scope !== webPushAccountRef.current) return;
       setAccountDeleteStep(null);
       setSecurityDrawerOpen(false);
       await logout();
       navigate("/", { replace: true });
+      if (result?.deletion_due_at) {
+        const deadline = new Date(result.deletion_due_at * 1000).toLocaleString(getActiveLocale(), {
+          dateStyle: "medium", timeStyle: "short",
+        });
+        showToast(t("account.deletionPending", { deadline }), "info", 6000);
+      }
     } catch (apiError) {
-      setError(apiError instanceof ApiError ? apiError.message : t("account.deleteFailed"));
+      setAccountDeleteStep(null);
+      showToast(apiError instanceof ApiError ? apiError.message : t("account.deleteFailed"), "error");
     } finally {
       setAccountDeleteSaving(false);
     }
@@ -3177,10 +3219,9 @@ export default function MenuPage() {
               />
             ) : null}
             <SettingRow
-              onClick={() => {
-                setAccountDeleteInput("");
-                setAccountDeleteStep("intro");
-              }}
+              disabled={accountDeleteStep === "loading"}
+              onClick={() => setAccountDeleteStep("loading")}
+              value={accountDeleteStep === "loading" ? t("common.loading") : undefined}
               title={t("account.delete")}
               tone="danger"
             />
@@ -3931,7 +3972,7 @@ export default function MenuPage() {
         danger
         open={accountDeleteStep === "intro"}
         title={t("account.deleteConfirmTitle")}
-        description={t("account.deleteConfirmHint")}
+        description={graceDays ? t("account.deletionProtection", { days: graceDays }) : t("account.deleteConfirmHint")}
         confirmLabel={t("account.continueDelete")}
         onClose={() => setAccountDeleteStep(null)}
         onConfirm={() => {
@@ -3946,9 +3987,9 @@ export default function MenuPage() {
         onClose={() => setAccountDeleteStep(null)}
         onConfirm={confirmAccountDeleteInput}
         open={accountDeleteStep === "verify"}
-        placeholder={hasPassword ? t("password.currentPlaceholder") : t("account.nicknameConfirmPlaceholder", { name: session?.user.name ?? "" })}
-        title={hasPassword ? t("password.verifyCurrent") : t("account.nicknameConfirm")}
-        type={hasPassword ? "password" : "text"}
+        placeholder={deletionPolicy?.password ? t("password.currentPlaceholder") : t("account.nicknameConfirmPlaceholder", { name: deletionPolicy?.name ?? "" })}
+        title={deletionPolicy?.password ? t("password.verifyCurrent") : t("account.nicknameConfirm")}
+        type={deletionPolicy?.password ? "password" : "text"}
         value={accountDeleteInput}
       />
       <AlertDialog
@@ -3956,8 +3997,8 @@ export default function MenuPage() {
         busy={accountDeleteSaving}
         open={accountDeleteStep === "final"}
         title={t("account.finalConfirm")}
-        description={t("account.finalDeleteHint")}
-        confirmLabel={t("account.confirmDelete")}
+        description={graceDays ? t("account.deletionFinal", { days: graceDays }) : t("account.finalDeleteHint")}
+        confirmLabel={graceDays ? t("account.requestDeletion") : t("account.confirmDelete")}
         onClose={() => {
           if (!accountDeleteSaving) setAccountDeleteStep(null);
         }}

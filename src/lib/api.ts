@@ -1029,10 +1029,12 @@ export const api = {
     return request<UserMeDTO>('/users/me/signature',{method:'POST',auth:true,retryOn401:false,body:{signature}});
   },
 
-  deleteAccount(payload: { password?: string; name_confirmation?: string }) {
-    return request<Record<string, never>>("/users/me", {
+  deleteAccount(payload: { password?: string; name_confirmation?: string; expected_grace_days: number }, expectedScope: string) {
+    return request<{ deletion_due_at?: number; deletion_grace_days?: number } | null>("/users/me", {
       method: "DELETE",
       auth: true,
+      expectedScope,
+      retryOn401: false,
       body: payload,
     });
   },

@@ -1,19 +1,17 @@
 {
-  "id": "2026.12.31.7",
-  "publishedAt": "2026-12-31",
+  "id": "2027.01.01.1",
+  "publishedAt": "2027-01-01",
   "locales": {
     "zh-CN": {
-      "title": "用聊天输入框定时发送",
+      "title": "认证账户注销保护",
       "items": [
-        "从「＋」选择「定时」，照常发文字、图片、视频、表情包、语音、文件或位置，再选择时间和可见范围。",
-        "重新打开会话时可以更快看到自己预约的消息。"
+        "认证账户申请注销后有 15 天保护期。期间重新登录该空间的账户，注销申请会自动取消。"
       ]
     },
     "en": {
-      "title": "Schedule from your chat composer",
+      "title": "A grace period for verified accounts",
       "items": [
-        "Choose Schedule under +, compose a message or add media, stickers, voice notes, files or a location, then choose when to send and who can preview it.",
-        "Your scheduled messages appear faster when you reopen a chat."
+        "Sign back in to the same space account within 15 days of requesting deletion to cancel it automatically."
       ]
     }
   }

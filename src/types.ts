@@ -283,6 +283,7 @@ export interface AccessPayload {
 }
 
 export interface UserMeDTO extends UserDTO {
+  deletion_grace_days?: number;
   home_city?: import("./lib/cityWeather").HomeCity | null;
   has_password: boolean;
   square_comment_mode?: SquareCommentMode;
@@ -397,6 +398,7 @@ export interface AccountSwitchTicketDTO {
 }
 
 export interface LoginAuthDTO {
+  deletion_cancelled?: boolean;
   auth: string;
   refresh: string;
   data: AccessPayload;

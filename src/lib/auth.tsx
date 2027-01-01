@@ -22,6 +22,7 @@ import { forgetPwaAccountSession, rememberPwaAccountSession } from "./pwaAccount
 import { authStorage } from "./storage";
 import type { AuthSession, GestureLockPreferenceDTO, JoinResponseDTO } from "../types";
 import { i18n } from "./i18n";
+import { showToast } from "./toast";
 import { reconcileWebPushSubscription } from "./webPush";
 import { usePageActive } from "./pageActivity";
 import { useGestureLockAfterMinutes } from "./useGestureLockAfterMinutes";
@@ -127,6 +128,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     rememberRecentSpace(payload.space);
     const nextSession = toSession(payload);
     setSession(nextSession);
+    if (payload.auth.deletion_cancelled) showToast(i18n.t("account.deletionCancelled"), "success", 3500);
   }, [setSession]);
 
   useEffect(() => {
