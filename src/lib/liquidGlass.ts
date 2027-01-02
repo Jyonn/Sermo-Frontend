@@ -18,7 +18,7 @@ const themeRoles = {
     .photo-editor-modes, .photo-marker-panel,
     .square-comments-sort, .music-player-buttons, .friend-directory-index, .research-project-navigation .app-page-tabs-items,
     .message-search-input-wrap, .message-search-filters`,
-  control: `.tab-header-surface .panel-title, .tab-header-action, .square-header-tool, .square-feed-publish,
+  control: `.tab-header-action, .square-header-tool, .square-feed-publish,
     .menu-header-account-switch, .research-project-header > h1, .research-project-switch, .research-header-chat,
     .chat-presence-trigger, .chat-topbar-meta, .birthday-reminder-banner,
     .message-selection-title, .chat-back-button, .chat-details-button, .scroll-to-top-button,
@@ -37,13 +37,12 @@ const bubbleSelector = `${bubbleGroup} :is(.message-bubble:not(.is-media,.is-sti
 const swatchSelector = ".theme-liquid-glass .personal-theme-swatch > span, .preview-liquid-glass > i > span";
 type GlassRole = keyof typeof themeRoles | "bubble" | "swatch";
 
-const lensProfiles: Record<GlassRole, { bevel: number; bend: number; magnify: number }> = {
-  field: { bevel: .22, bend: .16, magnify: .5 },
-  overlay: { bevel: .17, bend: .17, magnify: 1.2 },
-  control: { bevel: .31, bend: .23, magnify: .8 },
+// Refraction belongs to the optional bubble skin. Moving text behind the
+// navigation or composer should only blur, never bend or magnify.
+const lensProfiles = {
   bubble: { bevel: .27, bend: .26, magnify: .8 },
   swatch: { bevel: .31, bend: .26, magnify: .8 },
-};
+} as const;
 
 type Lens = { key: string; id: string; filter: SVGFilterElement; users: number };
 type Surface = { role: GlassRole; visible: boolean; lens?: Lens };
@@ -55,7 +54,7 @@ function cornerRadius(value: string, width: number, height: number) {
   return Math.round(Math.min(horizontalPixels, verticalPixels, width / 2, height / 2));
 }
 
-function displacementMap(canvas: HTMLCanvasElement, width: number, height: number, corners: number[], role: GlassRole) {
+function displacementMap(canvas: HTMLCanvasElement, width: number, height: number, corners: number[], role: keyof typeof lensProfiles) {
   const profile = lensProfiles[role];
   const shortestSide = Math.min(width, height);
   const bevel = Math.min(56, shortestSide * profile.bevel);
@@ -143,6 +142,7 @@ export function mountLiquidGlass(themeEnabled: boolean) {
   }
 
   function attach(element: HTMLElement, surface: Surface) {
+    if (surface.role !== "bubble" && surface.role !== "swatch") return;
     const { offsetWidth: width, offsetHeight: height } = element;
     // Full-height panes and large readers only use the neutral CSS edge.
     if (width < 16 || height < 16 || height > 440 || width * height > 245_000) {
@@ -256,7 +256,7 @@ export function mountLiquidGlass(themeEnabled: boolean) {
       if (previous) removeSurface(element, previous);
       element.dataset.liquidGlass = role;
       surfaces.set(element, { role, visible: false });
-      intersection?.observe(element);
+      if (role === "bubble" || role === "swatch") intersection?.observe(element);
     }
     for (const [element, surface] of surfaces) {
       if (!candidates.has(element)) removeSurface(element, surface);

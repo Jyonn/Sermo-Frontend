@@ -38,7 +38,7 @@ test("search aliases resolve and themed profile copy inherits readable colors", 
   const root = declarations("00-foundation", ":root");
   for (const token of ["--surface", "--text-main", "--text-strong", "--line"]) assert.ok(root[token]);
   assert.equal(declarations("60-profile-themes", ".user-profile-recent-statement").color, "var(--profile-ink)");
-  assert.equal(declarations("60-profile-themes", ".user-profile-panel .user-profile-recent-statement small").color, "var(--profile-muted)");
+  assert.equal(declarations("60-profile-themes", ".user-profile-recent-label").color, "color-mix(in srgb, var(--profile-ink) 74%, var(--profile-page))");
   assert.match(declarations("60-profile-themes", ".user-profile-panel .user-profile-create-group-icon").background, /var\(--profile-card\)/);
 });
 

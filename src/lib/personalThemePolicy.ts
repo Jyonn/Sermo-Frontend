@@ -1,17 +1,6 @@
 export type PersonalTheme = 'default' | 'christmas-2026' | 'birthday-botanical' | 'liquid-glass';
-export type StoredLiquidGlassMaterial = 'terrazzo' | 'paper' | 'ink' | 'christmas';
-export type LiquidGlassMaterial = StoredLiquidGlassMaterial | 'birthday';
 export interface ThemeUnlock { theme: PersonalTheme; token: string }
 const defaultPersonalTheme = 'liquid-glass';
-
-export function resolveLiquidGlassMaterial(
-  value: unknown,
-  activeBirthdayToken?: string,
-  selectedBirthdayToken?: string | null,
-): LiquidGlassMaterial {
-  if (activeBirthdayToken && selectedBirthdayToken === activeBirthdayToken) return 'birthday';
-  return value === 'paper' || value === 'ink' || value === 'christmas' ? value : 'terrazzo';
-}
 
 export function christmasBackgroundOverride(saved: { christmasBackgroundOverride?: unknown } | null | undefined) {
   return saved?.christmasBackgroundOverride !== false;

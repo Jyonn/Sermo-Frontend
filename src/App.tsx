@@ -132,7 +132,7 @@ export default function App() {
   const location = useLocation();
   const { ready, session } = useAuth();
   const features = useSpaceFeatures();
-  const { theme: personalTheme, loaded: themePreferencesLoaded, hasSavedTheme, liquidGlassMaterial, christmasBackgroundOverride } = usePersonalTheme();
+  const { theme: personalTheme, loaded: themePreferencesLoaded, hasSavedTheme, christmasBackgroundOverride } = usePersonalTheme();
   const birthday=useBirthday();
   const inApp = location.pathname.startsWith('/app/');
   const hasSession = Boolean(session);
@@ -144,8 +144,8 @@ export default function App() {
   const siteTheme = !spaceId || !inApp || !themePreferencesLoaded ? 'default'
     : !hasSavedTheme && features.siteTheme === 'qixi-2026' ? features.siteTheme : personalTheme;
   useLayoutEffect(() => {
-    applySiteTheme(siteTheme, { liquidGlassMaterial, christmasBackgroundOverride });
-  }, [siteTheme, liquidGlassMaterial, christmasBackgroundOverride]);
+    applySiteTheme(siteTheme, { christmasBackgroundOverride });
+  }, [siteTheme, christmasBackgroundOverride]);
   useLayoutEffect(() => () => applySiteTheme('default'), []);
   useEffect(() => {
     if (spaceId && inApp) return mountLiquidGlass(siteTheme === 'liquid-glass');

@@ -1,18 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {availablePersonalThemes,selectedPersonalTheme,personalThemePeriod,christmasBackgroundOverride,resolveLiquidGlassMaterial} from '../src/lib/personalThemePolicy.ts';
+import {availablePersonalThemes,selectedPersonalTheme,personalThemePeriod,christmasBackgroundOverride} from '../src/lib/personalThemePolicy.ts';
 const at=(date:string)=>Date.parse(date+'+08:00');
-test('Liquid Glass uses terrazzo for missing, unsupported and retired material preferences',()=>{
-  for(const saved of [undefined,null,'glaze','weave','terrazzo']) assert.equal(resolveLiquidGlassMaterial(saved),'terrazzo');
-  assert.equal(resolveLiquidGlassMaterial('paper'),'paper');
-  assert.equal(resolveLiquidGlassMaterial('ink'),'ink');
-});
-test('Birthday Glass is an override for a single celebration and keeps the ordinary material', () => {
-  assert.equal(resolveLiquidGlassMaterial('paper', 'birthday:42:2026', 'birthday:42:2026'), 'birthday');
-  assert.equal(resolveLiquidGlassMaterial('paper', 'birthday:42:2027', 'birthday:42:2026'), 'paper');
-  assert.equal(resolveLiquidGlassMaterial('paper', undefined, 'birthday:42:2026'), 'paper');
-  assert.equal(resolveLiquidGlassMaterial('christmas', 'birthday:42:2026', null), 'christmas');
-});
 test('Christmas covers personal backgrounds unless explicitly switched off',()=>{
   for(const saved of [undefined,null,{}, {christmasBackgroundOverride:true}, {christmasBackgroundOverride:'false'}])assert.equal(christmasBackgroundOverride(saved),true);
   assert.equal(christmasBackgroundOverride({christmasBackgroundOverride:false}),false);

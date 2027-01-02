@@ -1,7 +1,7 @@
 import {createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode} from 'react';
 import {api} from './api';
 import {useAuth} from './auth';
-import type {StoredLiquidGlassMaterial, PersonalTheme} from './personalThemePolicy';
+import type {PersonalTheme} from './personalThemePolicy';
 
 export type AppearancePreference = 'system' | 'light' | 'dark';
 export type MobileVoiceInputMode = 'hold' | 'tap';
@@ -28,7 +28,8 @@ export interface InterfacePreferences {
   square_layout_friends?: SquareFeedLayout;
   square_layout_user?: SquareFeedLayout;
   personal_theme?: {theme: PersonalTheme; period: string};
-  liquid_glass_material?: StoredLiquidGlassMaterial;
+  // Retain legacy preferences when syncing with clients that still use them.
+  liquid_glass_material?: 'terrazzo' | 'paper' | 'ink' | 'christmas';
   liquid_glass_birthday_token?: string | null;
   christmas_background_override?: boolean;
   weather_background_source?: WeatherBackgroundSource;

@@ -1,17 +1,17 @@
 {
-  "id": "2027.01.02.2",
+  "id": "2027.01.02.3",
   "publishedAt": "2027-01-02",
   "locales": {
     "zh-CN": {
-      "title": "精简定时发送标签",
+      "title": "更清爽的液态玻璃",
       "items": [
-        "点击输入框上方的「定时发送」即可查看待发送列表，点右侧的 × 退出定时模式。"
+        "液态玻璃统一为一套简洁样式，去掉装饰底纹，减轻反光和阴影，浅色和深色下都更容易专注阅读。"
       ]
     },
     "en": {
-      "title": "A simpler scheduled sending shortcut",
+      "title": "A calmer Liquid Glass theme",
       "items": [
-        "Select the scheduled send tag above the composer to see upcoming messages. Select × to leave scheduling mode."
+        "Liquid Glass now has one consistent look with a plain background, softer highlights and lighter shadows for easier reading in light and dark modes."
       ]
     }
   }

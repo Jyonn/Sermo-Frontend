@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applySiteTheme, resolveSiteTheme } from '../src/lib/siteTheme.ts';
+import { applySiteTheme, resolveSiteTheme, updateBrowserThemeColor } from '../src/lib/siteTheme.ts';
 import { managementSettingsForSection } from '../src/lib/managementNavigation.ts';
 
 test('only explicit supported space themes can activate', () => {
@@ -10,20 +10,30 @@ test('only explicit supported space themes can activate', () => {
   assert.equal(resolveSiteTheme('christmas-2026'), 'christmas-2026');
 });
 
-test('Liquid Glass and Christmas own separate attributes when switching themes or signing out', () => {
+test('Liquid Glass ignores retired textures and keeps the browser tint in sync when switching themes', () => {
   const original = Object.getOwnPropertyDescriptor(globalThis, 'document');
   const dataset: Record<string, string> = {};
+  let tint = '';
   Object.defineProperty(globalThis, 'document', {
-    configurable: true, value: { documentElement: { dataset }, querySelector: () => null },
+    configurable: true, value: { documentElement: { dataset }, querySelector: () => ({
+      setAttribute: (_name: string, value: string) => { tint = value; },
+    }) },
   });
   try {
-    applySiteTheme('christmas-2026', {christmasBackgroundOverride:false, liquidGlassMaterial:'ink'});
+    applySiteTheme('christmas-2026', {christmasBackgroundOverride:false});
     assert.deepEqual(dataset, {siteTheme:'christmas-2026', christmasBackground:'personal'});
-    applySiteTheme('liquid-glass', {christmasBackgroundOverride:false, liquidGlassMaterial:'ink'});
-    assert.deepEqual(dataset, {siteTheme:'liquid-glass', liquidGlassMaterial:'ink'});
-    applySiteTheme('liquid-glass', {liquidGlassMaterial:'paper'});
-    assert.deepEqual(dataset, {siteTheme:'liquid-glass', liquidGlassMaterial:'paper'});
+    for (const material of ['paper', 'ink', 'christmas', 'terrazzo', 'birthday']) {
+      dataset.liquidGlassMaterial = material;
+      applySiteTheme('liquid-glass');
+      assert.deepEqual(dataset, {siteTheme:'liquid-glass'});
+      assert.equal(tint, '#f4f7f5');
+    }
+    dataset.theme = 'dark';
+    updateBrowserThemeColor();
+    assert.equal(tint, '#171e1d');
+    delete dataset.theme;
     applySiteTheme('christmas-2026');
+    assert.equal(tint, '#f7f4ec');
     assert.deepEqual(dataset, {siteTheme:'christmas-2026', christmasBackground:'override'});
     applySiteTheme('default');
     assert.deepEqual(dataset, {});
