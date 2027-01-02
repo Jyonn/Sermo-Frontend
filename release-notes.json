@@ -1,17 +1,17 @@
 {
-  "id": "2027.01.02.1",
+  "id": "2027.01.02.2",
   "publishedAt": "2027-01-02",
   "locales": {
     "zh-CN": {
-      "title": "定时发送标签移到输入框上方",
+      "title": "精简定时发送标签",
       "items": [
-        "手机和桌面端的定时发送标签都移到了输入框外，给正文和引用留出更多空间。"
+        "点击输入框上方的「定时发送」即可查看待发送列表，点右侧的 × 退出定时模式。"
       ]
     },
     "en": {
-      "title": "Scheduled sending above the composer",
+      "title": "A simpler scheduled sending shortcut",
       "items": [
-        "The scheduled send tag now sits above the message box on mobile and desktop, leaving more room for your draft and replies."
+        "Select the scheduled send tag above the composer to see upcoming messages. Select × to leave scheduling mode."
       ]
     }
   }

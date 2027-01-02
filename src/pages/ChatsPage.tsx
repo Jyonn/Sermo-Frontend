@@ -8270,11 +8270,12 @@ function LiveChatsPage({
   };
   const scheduleIndicator = scheduling ? (
     <div className="chat-schedule-mode">
-      <span><ComposerSvgIcon kind="schedule" />{t("schedule.submit")}</span>
-      <button type="button" aria-haspopup="dialog" onClick={() => {
+      <button type="button" className="chat-schedule-trigger" aria-haspopup="dialog" aria-description={t("schedule.queue")} onClick={() => {
         suspendMobileComposerInput();
         scheduleRef.current?.open();
-      }}>{t("schedule.queue")}<span className="material-symbols-outlined" aria-hidden="true">chevron_right</span></button>
+      }}>
+        <ComposerSvgIcon kind="schedule" />{t("schedule.submit")}
+      </button>
       <button type="button" disabled={composerBusy} aria-label={t("schedule.exit")} title={t("schedule.exit")}
         onClick={() => setScheduling(false)}><span className="material-symbols-outlined" aria-hidden="true">close</span></button>
     </div>
