@@ -1,0 +1,30 @@
+.record-medals {
+  width: min(100%, 510px);
+  margin: 0 auto;
+  padding-block: 6px max(24px, env(safe-area-inset-bottom));
+}
+
+.record-medals > section + section { margin-block-start: 24px; }
+.record-medals > section > h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 2px 10px;
+  color: var(--text-primary);
+  font-size: 15px;
+}
+.record-medals h3 .record-shop-tier-mark { width: 20px; }
+.record-medals h3 small {
+  margin-inline-start: auto;
+  color: var(--text-muted);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.record-medals > section > ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

@@ -1,7 +1,7 @@
 .record-shop-medal {
-  --sleeve-paper: #f5f1e7;
-  --sleeve-ink: #26332f;
-  --sleeve-muted: #52645f;
+  --sleeve-paper: color-mix(in srgb, var(--bg-panel) 89%, var(--sleeve-art));
+  --sleeve-ink: var(--text-primary);
+  --sleeve-muted: var(--text-muted);
   --sleeve-accent: #356975;
   --sleeve-art: #e2e9e5;
   container-type: inline-size;
@@ -15,9 +15,6 @@
 }
 
 html[data-theme="dark"] .record-shop-medal {
-  --sleeve-paper: #202725;
-  --sleeve-ink: #f0ede1;
-  --sleeve-muted: #c3cec4;
   --sleeve-accent: #b1d4dc;
   --sleeve-art: #2a3940;
 }
@@ -28,7 +25,7 @@ html[data-theme="dark"] .record-shop-medal[data-tier="obsidian"] {
 }
 
 .record-shop-medal .record-shop-medal-card {
-  --sleeve-line: color-mix(in srgb, var(--sleeve-accent) 30%, transparent);
+  --sleeve-line: color-mix(in srgb, var(--sleeve-accent) 13%, var(--line-soft));
   position: relative;
   display: grid;
   grid-template-columns: clamp(75px, 21cqi, 106px) minmax(0, 1fr);
@@ -37,7 +34,7 @@ html[data-theme="dark"] .record-shop-medal[data-tier="obsidian"] {
   width: 100%;
   padding: clamp(11px, 3cqi, 15px);
   border: 1px solid var(--sleeve-line);
-  border-radius: 12px;
+  border-radius: 18px;
   background: var(--sleeve-paper);
   color: var(--sleeve-ink);
   text-align: start;
@@ -83,20 +80,7 @@ html[data-theme="dark"] .record-shop-medal[data-tier="obsidian"] {
   overflow-wrap: anywhere;
 }
 
-.record-shop-medal-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-bottom: 2px;
-  padding-inline-end: 20px;
-  color: var(--sleeve-accent);
-  font-size: .72rem;
-  font-weight: 750;
-  letter-spacing: .025em;
-}
-
-.record-shop-medal-label .record-shop-tier-mark { width: 13px; }
-.record-shop-medal-title { font-size: clamp(1rem, 4cqi, 1.3rem); line-height: 1.2; }
+.record-shop-medal-title { padding-inline-end: 20px; font-size: clamp(1rem, 4cqi, 1.3rem); line-height: 1.3; }
 .record-shop-medal-artist { color: var(--sleeve-muted); font-size: .76rem; }
 
 .record-shop-medal-credit {
@@ -174,5 +158,5 @@ html[data-theme="dark"] .record-shop-medal[data-tier="obsidian"] {
   .record-shop-medal-artwork { width: min(100%, 150px); aspect-ratio: 1.7; }
   .record-shop-medal-artwork .record-shop-album-face { inset: 4% 15% auto auto; width: 52%; }
   .record-shop-medal-artwork > img { inset: 3% auto auto 0; width: 54%; }
-  .record-shop-medal-label { padding-inline-end: 0; }
+  .record-shop-medal-title { padding-inline-end: 0; }
 }

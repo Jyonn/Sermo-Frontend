@@ -1789,9 +1789,9 @@
   "management.emailUntitled": "Untitled email",
   "management.noSpaceMembers": "No members in this space",
   "management.deliveryUnknownTime": "Not attempted yet",
-  "square.medalsTab": "Medals",
-  "square.medalsRecordShop": "Echo Record Shop · Who found them first?",
-  "square.medalsEmpty": "Nobody here has found a Diamond or Obsidian record yet",
+  "recordShop.medals": "Record medals",
+  "recordShop.medalGroup": "{{tier}} records · First finds",
+  "recordShop.medalsEmpty": "Nobody here has found a Diamond or Obsidian record yet",
   "recordShop.previewReveal": "See the celebration",
   "recordShop.spaceFirst": "A first for this space",
   "recordShop.spaceFirstBy": "{{winner}} found this record on {{time}}",
@@ -5887,7 +5887,7 @@
   ,"recordShop.listenRule": "For artists in the event, finish a full song for 6 points or a preview of up to 30 seconds for 3. For everyone else, you get 4 points for a full song or 2 for a preview."
   ,"recordShop.dedupeRule": "You can earn points for sharing a song once and finishing it once. The same song by the same artist counts only once for each, even on a different music service."
   ,"recordShop.selectionRule": "Pick your first artist bubble at 30 points and another at 60. Once you’ve claimed one, go to Menu → Personalization → Chat page → Chat bubbles to use it."
-  ,"recordShop.discoveryRule": "Chat bubbles with a disc can show one of that artist’s studio albums. You’ll see a celebration the first time you find each record. If you find a Diamond or Obsidian record before anyone else in your space, everyone can see it in Square → Medals."
+  ,"recordShop.discoveryRule": "Chat bubbles with a disc can show one of that artist’s studio albums. You’ll see a celebration the first time you find each record. If you find a Diamond or Obsidian record before anyone else in your space, everyone can see it under Record medals at the top right of Chat bubbles."
   ,"recordShop.bubbleTitle": "{{artist}} bubble"
   ,"recordShop.bubblePreviewFirst": "What are you listening to today?"
   ,"recordShop.bubblePreviewNext": "This one’s worth hearing in full."

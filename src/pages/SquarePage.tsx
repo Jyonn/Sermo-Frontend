@@ -6,7 +6,6 @@ import { useLocation, useNavigate, useParams, useSearchParams } from "react-rout
 import { createPortal } from "react-dom";
 import { AppChrome } from "../components/AppChrome";
 import { SquareDiscussion } from "../components/SquareDiscussion";
-import { SquareMedals } from "../components/SquareMedals";
 import { CommentComposer } from "../components/CommentComposer";
 import { BottomSheet } from "../components/BottomSheet";
 import { ChatTargetPicker } from "../components/ChatTargetPicker";
@@ -541,9 +540,8 @@ export default function SquarePage() {
   const [squareEntry, setSquareEntry, entryLoaded] = useSquareEntry();
   const isSquareLanding = location.pathname === "/app/square" && !location.search;
   const [chooseEntry, setChooseEntry] = useState(() => isSquareLanding && squareEntry === null);
-  const [specialChannel, setSpecialChannel] = useState<"medals" | "activities" | null>(null);
-  const activityTab = specialChannel === "activities";
-  const isFeedTab = specialChannel === null;
+  const [activityTab, setActivityTab] = useState(false);
+  const isFeedTab = !activityTab;
   const profileFeedUserIdValue = Number(searchParams.get("user_id"));
   const profileFeedUserId = Number.isFinite(profileFeedUserIdValue) && profileFeedUserIdValue > 0 ? profileFeedUserIdValue : null;
   const previousProfileFeedUserId=useRef<number|null>(null);
@@ -1164,7 +1162,7 @@ export default function SquarePage() {
     previousProfileFeedUserId.current=profileFeedUserId;
     if (profileFeedUserId) {
       setFeedMode("user");
-      setSpecialChannel(null);
+      setActivityTab(false);
       setProfileDrawerUserId(null);
     } else {
       setFeedMode(current=>current==='user'?'friends':current);
@@ -2040,14 +2038,14 @@ export default function SquarePage() {
       <FeedbackState tone={commentLoadError ? "error" : "loading"} title={commentLoadError || t("common.loading")}
         action={commentLoadError ? <button className="secondary-button" onClick={() => setCommentReload(value => value + 1)} type="button">{t("common.retry")}</button> : undefined} />
     </div>;
-  const squareChannels:SquareChannel[]=['medals','activities',...(features.squareExploreEnabled?['all' as const]:[]),'friends','mine',...(profileFeedUserId?['user' as const]:[])];
-  const currentChannel:SquareChannel = specialChannel ?? effectiveFeedMode;
+  const squareChannels:SquareChannel[]=['activities',...(features.squareExploreEnabled?['all' as const]:[]),'friends','mine',...(profileFeedUserId?['user' as const]:[])];
+  const currentChannel:SquareChannel = activityTab ? 'activities' : effectiveFeedMode;
   const selectFeedTab = (channel: SquareChannel) => {
-    if (channel === "medals" || channel === "activities") {
-      setSpecialChannel(channel);
+    if (channel === "activities") {
+      setActivityTab(true);
       return;
     }
-    setSpecialChannel(null);
+    setActivityTab(false);
     setFeedMode(channel);
     if (channel === currentChannel && (channel === "all" || channel === "friends") && feedFresh[channel] && !hasFeedFilters) {
       setFeedReload((current) => current + 1);
@@ -2055,7 +2053,6 @@ export default function SquarePage() {
   };
   const freshLabel = (label: string, fresh: boolean) => fresh ? `${label} · ${t("square.newContent")}` : undefined;
   const activityTabLabel = t("square.activitiesTab");
-  const medalsTabLabel = t("square.medalsTab");
   const exploreTabLabel = t("square.feedAll");
   const friendsTabLabel = t("square.feedFriends");
   const handleChannelScroll=(event:ReactUIEvent<HTMLElement>)=>{
@@ -2080,26 +2077,25 @@ export default function SquarePage() {
       <main
         className="list-screen square-feed-screen is-square-workspace is-channel-pager"
       >
-        <SquareFeedHeader activeKey={currentChannel === "user" ? `user:${profileFeedUserId}` : currentChannel} syncing={syncing} search={<SquareHeaderTools variant="navigation" searchOpen={feedSearchOpen} filtered={hasFeedFilters} unread={notificationUnread} onSearch={() => {setSpecialChannel(null);setFeedSearchOpen(true)}} onQuota={openQuota} onNotifications={openNotificationDrawer}/>}
+        <SquareFeedHeader activeKey={currentChannel === "user" ? `user:${profileFeedUserId}` : currentChannel} syncing={syncing} search={<SquareHeaderTools variant="navigation" searchOpen={feedSearchOpen} filtered={hasFeedFilters} unread={notificationUnread} onSearch={() => {setActivityTab(false);setFeedSearchOpen(true)}} onQuota={openQuota} onNotifications={openNotificationDrawer}/>}
           publish={features.squareFreePostEnabled ? () => openCreationMenu("feed") : undefined} publishAnchor={publishAnchor} publishOpen={creationSurface === "feed"}>
           <div className="square-workspace-tabs is-square" role="tablist">
             <div className="square-workspace-tab-group is-square-channels">
               <SlidingGlassSelection activeKey={currentChannel === "user" ? `user:${profileFeedUserId}` : currentChannel} />
-              <button aria-selected={specialChannel === "medals"} className={specialChannel === "medals" ? "is-active" : ""} onClick={() => selectFeedTab("medals")} role="tab" type="button">{medalsTabLabel}</button>
               <button aria-label={freshLabel(activityTabLabel, activitiesFresh)} aria-selected={activityTab} className={activityTab?"is-active":""} onClick={() => selectFeedTab("activities")} role="tab" type="button">{activityTabLabel}{activitiesFresh ? <span className="square-fresh-dot" aria-hidden="true" /> : null}</button>
               {features.squareExploreEnabled ? <button aria-label={freshLabel(exploreTabLabel, feedFresh.all)} aria-selected={isFeedTab && feedMode === "all"} className={isFeedTab && feedMode === "all" ? "is-active" : ""} onClick={() => selectFeedTab("all")} role="tab" type="button">{exploreTabLabel}{feedFresh.all ? <span className="square-fresh-dot" aria-hidden="true" /> : null}</button> : null}
               <button aria-label={freshLabel(friendsTabLabel, feedFresh.friends)} aria-selected={isFeedTab && feedMode === "friends"} className={isFeedTab && feedMode === "friends" ? "is-active" : ""} onClick={() => selectFeedTab("friends")} role="tab" type="button">{friendsTabLabel}{feedFresh.friends ? <span className="square-fresh-dot" aria-hidden="true" /> : null}</button>
-              <button aria-selected={isFeedTab && feedMode === "mine"} className={isFeedTab && feedMode === "mine" ? "is-active" : ""} onClick={() => { setSpecialChannel(null); setFeedMode("mine"); }} role="tab" type="button">{t("square.feedMine")}</button>
-              {profileFeedUserId ? <span className={`square-feed-user-tab${isFeedTab && feedMode === "user" ? " is-active" : ""}`}><button aria-selected={isFeedTab && feedMode === "user"} onClick={() => { setSpecialChannel(null); setFeedMode("user"); }} role="tab" title={profileFeedUserName} type="button">{profileFeedUserName}</button><button aria-label={t("square.closeUserFeed", { name: profileFeedUserName })} className="square-feed-user-close" onClick={() => { const next = new URLSearchParams(searchParams); next.delete("user_id"); next.delete("user_name"); setSearchParams(next, { replace: true }); setFeedMode(current=>current==='user'?'friends':current); }} type="button"><span className="material-symbols-outlined">close</span></button></span> : null}
+              <button aria-selected={isFeedTab && feedMode === "mine"} className={isFeedTab && feedMode === "mine" ? "is-active" : ""} onClick={() => { setActivityTab(false); setFeedMode("mine"); }} role="tab" type="button">{t("square.feedMine")}</button>
+              {profileFeedUserId ? <span className={`square-feed-user-tab${isFeedTab && feedMode === "user" ? " is-active" : ""}`}><button aria-selected={isFeedTab && feedMode === "user"} onClick={() => { setActivityTab(false); setFeedMode("user"); }} role="tab" title={profileFeedUserName} type="button">{profileFeedUserName}</button><button aria-label={t("square.closeUserFeed", { name: profileFeedUserName })} className="square-feed-user-close" onClick={() => { const next = new URLSearchParams(searchParams); next.delete("user_id"); next.delete("user_name"); setSearchParams(next, { replace: true }); setFeedMode(current=>current==='user'?'friends':current); }} type="button"><span className="material-symbols-outlined">close</span></button></span> : null}
             </div>
           </div>
         </SquareFeedHeader>
         <SquareChannelPager channels={squareChannels} current={currentChannel} onSelect={selectFeedTab} enabled={routedStatementId===null}>
         {squareChannels.map((channel,index)=>{
-          const isStatementChannel = channel !== "medals" && channel !== "activities";
+          const isStatementChannel = channel !== "activities";
           const pageCacheKey=isStatementChannel ? squareFeedCacheKey(channel,profileFeedUserId,selectedFeedDate,selectedFeedKeyword,selectedFeedFrom,selectedFeedTo) : `square:${channel}-feed`;
           const active=channel===currentChannel;
-          return <SquareChannelPage key={`${cacheScope}:${channel}:${channel==='user'?profileFeedUserId:''}`} mode={channel} label={channel==='user'?profileFeedUserName:channel === 'medals' ? medalsTabLabel : channel === 'activities' ? activityTabLabel : channel === 'all' ? exploreTabLabel : channel === 'friends' ? friendsTabLabel : t('square.feedMine')} cacheKey={pageCacheKey} scope={cacheScope} active={active} preload={Math.abs(index-squareChannels.indexOf(currentChannel))<=1} activeRoot={squareFeedScrollRef}
+          return <SquareChannelPage key={`${cacheScope}:${channel}:${channel==='user'?profileFeedUserId:''}`} mode={channel} label={channel==='user'?profileFeedUserName:channel === 'activities' ? activityTabLabel : channel === 'all' ? exploreTabLabel : channel === 'friends' ? friendsTabLabel : t('square.feedMine')} cacheKey={pageCacheKey} scope={cacheScope} active={active} preload={Math.abs(index-squareChannels.indexOf(currentChannel))<=1} activeRoot={squareFeedScrollRef}
             activeState={active&&isStatementChannel&&statementsFeedKey===pageCacheKey?{items:statements,loading,loadingMore,hasMore,error}:null} settled={!syncing&&!loading} rememberScroll={routedStatementId===null}
             params={{date:selectedFeedDate??undefined,date_from:selectedFeedFrom??undefined,date_to:selectedFeedTo??undefined,keyword:selectedFeedKeyword||undefined,scope:channel==='friends'||channel==='mine'?channel:'all',user_id:channel==='user'?profileFeedUserId??undefined:undefined}} onScroll={handleChannelScroll}>
             {view=>{
@@ -2158,8 +2154,7 @@ export default function SquarePage() {
             </button></SquareActivityTile> : null}
           </section></div> : null}
           {view.mode==='activities' && !activityBannerCount ? <FeedbackState tone={activitiesLoading?"loading":activitiesError?"error":"empty"} title={t(activitiesLoading?"common.loading":activitiesError?"square.activitiesLoadFailed":"square.activitiesEmpty")} action={activitiesError?<button className="secondary-button" onClick={refreshActivities} type="button">{t("common.retry")}</button>:undefined}/> : null}
-          {view.mode === "medals" ? <SquareMedals active={view.active} onProfile={openUserProfile} /> : null}
-        {view.mode!=='activities'&&view.mode!=='medals'?<div className="square-feed-column">
+        {view.mode!=='activities'?<div className="square-feed-column">
           {hasFeedFilters ? <div className="square-date-context">
             <span className="material-symbols-outlined" aria-hidden="true">filter_alt</span>
             <span><small>{t("square.filtered")}</small><strong>{[selectedFeedKeyword, selectedFeedFrom || selectedFeedTo ? `${selectedFeedFrom || t("square.anyDate")} → ${selectedFeedTo || t("square.anyDate")}` : selectedFeedDateLabel].filter(Boolean).join(" · ")}</strong></span>
@@ -2396,7 +2391,7 @@ export default function SquarePage() {
               navigate(`/app/chats/${chatId}`);
             }}
             onSyncingChange={setProfileSyncing}
-            onOpenStatements={user=>{setProfileDrawerUserId(null);setSpecialChannel(null);if(user.user_id===currentUser?.user_id){setFeedMode('mine');navigate('/app/square');return}setFeedMode('user');const params=new URLSearchParams({user_id:String(user.user_id),user_name:user.name});navigate(`/app/square?${params.toString()}`)}}
+            onOpenStatements={user=>{setProfileDrawerUserId(null);setActivityTab(false);if(user.user_id===currentUser?.user_id){setFeedMode('mine');navigate('/app/square');return}setFeedMode('user');const params=new URLSearchParams({user_id:String(user.user_id),user_name:user.name});navigate(`/app/square?${params.toString()}`)}}
             userId={profileDrawerUserId}
           />
         ) : null}

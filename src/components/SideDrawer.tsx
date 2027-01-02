@@ -201,7 +201,9 @@ export function SideDrawer({
       );
       activeDrawerIds.add(drawerId);
       registeredRef.current = true;
-      adoptedRef.current = true;
+      // A menu root can be replaced in place. Only deep-linked levels lack
+      // a browser entry to go back to.
+      adoptedRef.current = routeIndex < routePath.length - (window.history.state?.sermoMenuDepth ?? 0);
       return;
     }
     if (open && !routeRequested && !registeredRef.current) {
@@ -218,8 +220,10 @@ export function SideDrawer({
       }
       const nextStack = [...activeStack, drawerId];
       const nextPath = [...activePath, routeKey];
+      const menuDepth = window.history.state?.sermoMenuDepth ?? (location.pathname === "/app/menu" ? 0 : undefined);
       window.history.pushState(
-        { ...window.history.state, sermoDrawerStack: nextStack, sermoDrawerPath: nextPath },
+        { ...window.history.state, sermoDrawerStack: nextStack, sermoDrawerPath: nextPath,
+          ...(menuDepth != null && { sermoMenuDepth: Math.min(menuDepth, activeStack.length) + 1 }) },
         "",
         urlForDrawerPath(nextPath)
       );
@@ -252,7 +256,7 @@ export function SideDrawer({
       activeDrawerIds.delete(drawerId);
       registeredRef.current = false;
     }
-  }, [drawerId, historyMode, open, routeKey, routeRequested, routeIndex, location.search]);
+  }, [drawerId, historyMode, open, routeKey, routeRequested, routeIndex, location.pathname, location.search]);
 
   useEffect(() => {
     if (!visible || historyMode === "route") return;

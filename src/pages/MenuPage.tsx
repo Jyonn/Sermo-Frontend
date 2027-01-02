@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ChangeEvent } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { canonicalMenuPath, selectMenuPanel } from "../lib/menuDrawers";
 import QRCode from "qrcode";
 import { downloadFriendInviteImage } from "../lib/friendInviteImage";
 import { BindingSpine, type BindingSpineStep } from "../components/BindingSpine";
@@ -45,6 +46,7 @@ import { GrowthReport } from "../components/GrowthReport";
 import { growthEventTitle, signedGrowthPoints } from "../lib/growthPoints";
 import { InputDialog } from "../components/InputDialog";
 import { SideDrawer, drawerPathFromSearch } from "../components/SideDrawer";
+import { RecordMedalsDrawer } from "../components/RecordMedalsDrawer";
 import { SelectControl, SettingDialogRow, SettingGroup, SettingRow, SettingSelect, SettingToggleSelect } from "../components/SettingRow";
 import { PermissionQuotaDrawer } from "../components/PermissionQuotaDrawer";
 import {SettingsDialog} from '../components/SettingsDialog';
@@ -587,6 +589,7 @@ export default function MenuPage() {
   const [activeGrowthGuideLevel, setActiveGrowthGuideLevel] = useState(1);
   const [chatPageDrawerOpen, setChatPageDrawerOpen] = useState(false);
   const [chatPersonalizationPanel, setChatPersonalizationPanel] = useState<ChatPersonalizationPanel>(null);
+  const [recordMedalsOpen, setRecordMedalsOpen] = useState(false);
   const [chatPreviewDemoOpen, setChatPreviewDemoOpen] = useState(false);
   const [chatWeatherOptionsOpen, setChatWeatherOptionsOpen] = useState(false);
   const [chatWeatherPreview, setChatWeatherPreview] = useState<ChatWeatherSample>("live");
@@ -1870,6 +1873,7 @@ export default function MenuPage() {
     setGlassDraft(undefined);
     setGlassOptionsOpen(false);
     setChatPageDrawerOpen(false);
+    setRecordMedalsOpen(false);
     setChatPersonalizationPanel(null);
     setChatPreviewDemoOpen(false);
     setChatWeatherOptionsOpen(false);
@@ -2199,7 +2203,7 @@ export default function MenuPage() {
       showPasswordReminder();
       return;
     }
-    setChannelsDrawerOpen(true);
+    selectMenuPanel("notifications");
   };
 
   const openBindingFromNotifications = (kind: "email" | "instant") => {
@@ -2333,7 +2337,7 @@ export default function MenuPage() {
       setError(t("invite.verificationRequired"));
       return;
     }
-    setInviteDrawerOpen(true);
+    selectMenuPanel("friend-qr");
   };
 
   const renderChannelTopicControls = (channel: 0 | 1 | 2 | 3) => {
@@ -2359,6 +2363,14 @@ export default function MenuPage() {
     : updateCheckResult?.updateAvailable ? t("update.available")
     : updateCheckResult?.sources.every(source => source.status === "error") ? t("update.unavailable")
     : updateCheckResult ? t("update.latest") : t("update.current", { version: CURRENT_RELEASE.id });
+
+  const path = drawerPathFromSearch(location.search);
+  const canonical = canonicalMenuPath(path);
+  if (canonical.length !== path.length) {
+    const params = new URLSearchParams(location.search);
+    params.set("panel", canonical.join("/"));
+    return <Navigate replace to={{ ...location, search: params.toString() }} />;
+  }
 
   return (
     <AppChrome title={t("menu.title")} hideTopbar shellClassName="desktop-tab-shell menu-tab-shell">
@@ -2388,12 +2400,12 @@ export default function MenuPage() {
             <UserAvatar className="avatar-large" userId={session?.user.user_id} name={session?.user.name ?? t("brand.user")} uri={me?.avatar_uri ?? session?.user.avatar_uri} />
           </button>
           <div className="row-main menu-profile-copy">
-            <button className="menu-profile-heading menu-profile-identity-button" onClick={() => setBasicDrawerOpen(true)} type="button"
+            <button className="menu-profile-heading menu-profile-identity-button" onClick={() => selectMenuPanel("basic-info")} type="button"
               title={t("menu.basicInfo")}>
               <strong>{session?.user.name ?? t("brand.user")}</strong>
               {space?.slug ? <span>@{space.slug}</span> : null}
             </button>
-            <button className={`menu-growth-entry stage-${currentLevelStage}`} onClick={() => setGrowthDrawerOpen(true)} type="button">
+            <button className={`menu-growth-entry stage-${currentLevelStage}`} onClick={() => selectMenuPanel("growth")} type="button">
               <GrowthLevelBadge className="menu-growth-level" name={me?.growth_level_name || me?.growth?.name} level={me?.growth?.level ?? 1} />
               <span className="menu-growth-identity">
                 <small>{t(`growth.levelStage.${currentLevelStage}` as TranslationKey)}</small>
@@ -2412,24 +2424,24 @@ export default function MenuPage() {
             <QrCodeIcon />
           </button>
         </div>
-        {recapScope && <AnnualRecapEntry scope={recapScope} onOpen={() => setAnnualRecapScope(recapScope)} />}
+        {recapScope && <AnnualRecapEntry scope={recapScope} onOpen={() => selectMenuPanel("annual-recap")} />}
         {viewState === "error" && <div className="menu-load-notice" role="status">
           <span>{t("menu.loadFailed")}</span>
           <button className="ghost-button" onClick={() => setMenuReload(value => value + 1)} type="button">{t("common.retry")}</button>
         </div>}
         <nav className="menu-category-list" aria-label={t("menu.title")}>
           <SettingGroup>
-            <SettingRow icon={menuIcon("manage_accounts")} onClick={() => setAccountMenuOpen(true)}
+            <SettingRow icon={menuIcon("manage_accounts")} onClick={() => selectMenuPanel("account-preferences")}
               title={<span className="menu-update-label">{t("menu.accountAndPrivacy")}{offlineDisplayDot}</span>} />
-            {(showChatPreferences || showSquarePreferences) && <SettingRow icon={menuIcon("forum")} onClick={() => setConversationPreferencesOpen(true)}
+            {(showChatPreferences || showSquarePreferences) && <SettingRow icon={menuIcon("forum")} onClick={() => selectMenuPanel("chat-preferences")}
               title={<span className="menu-update-label">{t("menu.chatAndSquare")}{showChatPreferences && <CallShortcutDiscoveryMarker />}</span>} />}
             <SettingRow icon={menuIcon("notifications")} title={t("menu.notifications")} onClick={openChannelsEntry} />
-            <SettingRow icon={menuIcon("palette")} onClick={() => setPersonalizationDrawerOpen(true)}
+            <SettingRow icon={menuIcon("palette")} onClick={() => selectMenuPanel("personalization")}
               title={<span className="menu-update-label">{t("menu.appearanceAndLanguage")}{themeNew ? <ThemeDiscoveryDot /> : newAppearance ? <FeatureDiscoveryMarker rewardId={newAppearance} /> : null}</span>} />
           </SettingGroup>
           <SettingGroup>
-            <SettingRow icon={menuIcon("apps")} title={t("menu.appsAndActivities")} onClick={() => setMoreAppsOpen(true)} />
-            <SettingRow icon={menuIcon("settings")} onClick={() => setGeneralMenuOpen(true)}
+            <SettingRow icon={menuIcon("apps")} title={t("menu.appsAndActivities")} onClick={() => selectMenuPanel("more-apps")} />
+            <SettingRow icon={menuIcon("settings")} onClick={() => selectMenuPanel("general")}
               title={<span className="menu-update-label">{t("menu.general")}<UpdateAvailableDot /></span>} />
           </SettingGroup>
         </nav>
@@ -2824,6 +2836,23 @@ export default function MenuPage() {
         contentUnderToolbar
         headerAction={(
           <>
+            {chatPersonalizationPanel === "bubble" && spaceFeatures.squareEnabled && (
+              <OverlayIconButton className="record-medals-trigger" aria-haspopup="dialog"
+                aria-label={t("recordShop.medals")} title={t("recordShop.medals")}
+                onClick={() => {
+                  setGlassOptionsOpen(false);
+                  setChatWeatherOptionsOpen(false);
+                  setChatPreviewDemoOpen(false);
+                  setRecordMedalsOpen(true);
+                }}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.9" aria-hidden="true">
+                  <circle cx="12" cy="9" r="6.75" />
+                  <circle cx="12" cy="9" r="1.7" />
+                  <path d="M7.5 14 6 21.5l6-3 6 3-1.5-7.5" />
+                </svg>
+              </OverlayIconButton>
+            )}
             <OverlayIconButton icon="tune" aria-label={t("menu.previewScene")} title={t("menu.previewScene")}
               aria-expanded={chatPreviewDemoOpen} onClick={() => {
                 setGlassOptionsOpen(false);
@@ -3114,6 +3143,9 @@ export default function MenuPage() {
       <PermissionQuotaDrawer open={permissionQuotasOpen} onOpen={() => setPermissionQuotasOpen(true)}
         onClose={() => setPermissionQuotasOpen(false)} userId={currentUserId} spaceId={session?.user.space_id} />
 
+      {spaceFeatures.squareEnabled && <RecordMedalsDrawer open={recordMedalsOpen}
+        onRouteOpen={() => { setChatPersonalizationPanel("bubble"); setRecordMedalsOpen(true); }}
+        onClose={() => setRecordMedalsOpen(false)} />}
       <SideDrawer historyKey="privacy-settings" onRouteOpen={() => setPrivacyMenuOpen(true)}
         open={privacyMenuOpen} onClose={() => setPrivacyMenuOpen(false)} title={t("menu.privacySettings")} showTitle>
         <div className="detail-list menu-category-details">

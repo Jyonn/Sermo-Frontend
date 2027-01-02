@@ -293,6 +293,13 @@ html[data-theme="dark"] .chat-personalization-demo-sides button.is-active {
   backdrop-filter: none;
 }
 
+@media (max-width: 420px) {
+  .chat-personalization-drawer .drawer-floating-toolbar:has(.record-medals-trigger) {
+    --drawer-control-gap: 4px;
+    --overlay-control-size: clamp(36px, 10.5vw, 42px);
+  }
+}
+
 .chat-personalization-drawer .drawer-floating-actions > .overlay-icon-button[aria-expanded="true"] {
   --overlay-control-fill: color-mix(in srgb, var(--brand-primary) 17%, var(--bg-panel));
   --overlay-control-line: color-mix(in srgb, var(--brand-primary) 38%, var(--line-soft));

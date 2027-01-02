@@ -1789,9 +1789,9 @@
   "management.emailUntitled": "无标题邮件",
   "management.noSpaceMembers": "该空间暂无成员",
   "management.deliveryUnknownTime": "尚未尝试",
-  "square.medalsTab": "奖章",
-  "square.medalsRecordShop": "回声唱片铺 · 谁先找到了唱片",
-  "square.medalsEmpty": "这里还没人找到钻级或曜级唱片",
+  "recordShop.medals": "唱片奖章",
+  "recordShop.medalGroup": "{{tier}}级唱片 · 首次发现",
+  "recordShop.medalsEmpty": "这里还没人找到钻级或曜级唱片",
   "recordShop.previewReveal": "看看庆祝动画",
   "recordShop.spaceFirst": "空间里第一次出现",
   "recordShop.spaceFirstBy": "{{winner}}在{{time}}找到了这张唱片",
@@ -5885,7 +5885,7 @@
   ,"recordShop.listenRule": "活动歌手的歌，听完整首得 6 分，听完不超过 30 秒的试听得 3 分。其他歌手的歌，听完整首得 4 分，听完这样的试听得 2 分。"
   ,"recordShop.dedupeRule": "同一位歌手的同一首歌，分享和听完各算一次。换个平台也只算一次。"
   ,"recordShop.selectionRule": "攒到 30 分时可以挑一个歌手气泡，攒到 60 分时还能再挑一个。领到后，可以在菜单 → 个性化 → 聊天页 → 聊天气泡里换上。"
-  ,"recordShop.discoveryRule": "聊天时，带光盘的歌手气泡旁可能随机出现这位歌手的正式专辑。你第一次找到某张唱片时，会看到庆祝动画。如果你是空间里第一个找到某张钻级或曜级唱片的人，大家可以在广场的「奖章」里看到你的唱片。"
+  ,"recordShop.discoveryRule": "聊天时，带光盘的歌手气泡旁可能随机出现这位歌手的正式专辑。你第一次找到某张唱片时，会看到庆祝动画。如果你是空间里第一个找到某张钻级或曜级唱片的人，大家可以在「聊天气泡」右上角的「唱片奖章」里看到你的唱片。"
   ,"recordShop.bubbleTitle": "{{artist}}气泡"
   ,"recordShop.bubblePreviewFirst": "今天听什么？"
   ,"recordShop.bubblePreviewNext": "这首值得听完。"

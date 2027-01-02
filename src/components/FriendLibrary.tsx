@@ -7,6 +7,7 @@ import {useSwitch} from '../lib/operations';
 import {UserAvatar} from './UserAvatar';
 import {QuietState} from './BoundaryState';
 import {SideDrawer} from './SideDrawer';
+import {selectMenuPanel} from '../lib/menuDrawers';
 import {migrateSavedPosts} from './SquareSavedPosts';
 import {DatePickerField} from './DatePickerField';
 import {ChatStatistics} from './ChatStatistics';
@@ -33,8 +34,8 @@ export function FavoritesButton({scope}:{scope:string}){
   const [open,setOpen]=useState(false);
   if(!enabled)return null;
   return <>
-    <button className="tab-header-action" aria-label={t('lib.name')} onClick={()=>setOpen(true)}><Glyph name="bookmark"/></button>
-    <SideDrawer className="library-drawer" historyMode="route" showTitle open={open} title={t('lib.name')} onClose={()=>setOpen(false)}>
+    <button className="tab-header-action" aria-label={t('lib.name')} onClick={()=>selectMenuPanel('favorites')}><Glyph name="bookmark"/></button>
+    <SideDrawer className="library-drawer" historyKey="favorites" onRouteOpen={()=>setOpen(true)} showTitle open={open} title={t('lib.name')} onClose={()=>setOpen(false)}>
       {open&&<Favorites scope={scope} close={()=>setOpen(false)}/>}
     </SideDrawer>
   </>;

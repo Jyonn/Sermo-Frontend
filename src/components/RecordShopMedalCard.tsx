@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 import { localeForLanguage } from "../lib/i18n";
 import { useI18n } from "../lib/language";
 import type { SquareMedalDTO } from "../types";
-import { RecordShopAlbum, RecordShopAlbumFace, RecordShopTierMark, recordShopAlbumCover } from "./RecordShopAlbum";
+import { RecordShopAlbum, RecordShopAlbumFace, recordShopAlbumCover } from "./RecordShopAlbum";
 import { UserAvatar } from "./UserAvatar";
 import "./RecordShopMedalCard.css";
 
@@ -29,10 +29,6 @@ export function RecordShopMedalCard({ medal, onProfile }: { medal: SquareMedalDT
           {cover ? <img src={cover} alt="" loading="lazy" decoding="async" onError={event => { event.currentTarget.hidden = true; }} /> : null}
         </span>
         <div className="record-shop-medal-copy" id={detailsId}>
-          <span className="record-shop-medal-label">
-            <RecordShopTierMark tier={album.tier} />
-            {t(`recordShop.tier.${album.tier}`)} · {t("recordShop.spaceFirst")}
-          </span>
           <strong className="record-shop-medal-title">{album.name}</strong>
           <span className="record-shop-medal-artist">{t(`recordShop.singer.${artist}`)}</span>
           <div className="record-shop-medal-credit">

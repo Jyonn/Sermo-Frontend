@@ -1,17 +1,19 @@
 {
-  "id": "2027.01.02.3",
+  "id": "2027.01.02.4",
   "publishedAt": "2027-01-02",
   "locales": {
     "zh-CN": {
-      "title": "更清爽的液态玻璃",
+      "title": "广场和菜单更清爽",
       "items": [
-        "液态玻璃统一为一套简洁样式，去掉装饰底纹，减轻反光和阴影，浅色和深色下都更容易专注阅读。"
+        "唱片奖章从广场移到了「聊天气泡」右上角，点开奖章图标就能查看空间里的首次发现记录。",
+        "桌面端切换同级菜单时，原来的面板会自动关闭，返回时不再逐层经过之前的菜单。"
       ]
     },
     "en": {
-      "title": "A calmer Liquid Glass theme",
+      "title": "A simpler Square and Menu",
       "items": [
-        "Liquid Glass now has one consistent look with a plain background, softer highlights and lighter shadows for easier reading in light and dark modes."
+        "Record medals have moved from Square to the top right of Chat bubbles. Tap the medal to see who found each rare record first.",
+        "Switching between desktop menu sections now replaces the previous panel, so Back skips the sections you already left."
       ]
     }
   }
