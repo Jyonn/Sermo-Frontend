@@ -2547,16 +2547,24 @@ html[data-theme="dark"] .verification-banner-action {
   border-color: color-mix(in srgb, hsl(var(--anonymous-hue) 72% 55%) 56%, var(--line-soft));
 }
 
-.chat-detail-active .composer.has-chat-anonymous-identity {
+.chat-detail-active .composer.has-chat-composer-tag {
   position: relative;
-  margin-block-start: 42px;
+  margin-block-start: var(--chat-composer-tag-space);
   overflow: visible;
 }
-.chat-composer-identity {
+.composer > :is(.chat-composer-identity, .chat-schedule-mode) {
   position: absolute;
   inset-block-end: calc(100% + 5px);
   inset-inline-start: 14px;
   z-index: 7;
+  max-inline-size: calc(100% - 28px);
+}
+@media (max-width: 540px) {
+  .composer.has-chat-composer-tag > :is(.chat-new-messages, .chat-queue.in-thread) {
+    bottom: calc(100% + var(--chat-composer-tag-space) + 6px);
+  }
+}
+.chat-composer-identity {
   min-height: 36px;
   padding: 0;
   border: 0;

@@ -1,19 +1,17 @@
 {
-  "id": "2027.01.01.2",
-  "publishedAt": "2027-01-01",
+  "id": "2027.01.02.1",
+  "publishedAt": "2027-01-02",
   "locales": {
     "zh-CN": {
-      "title": "认证账户注销保护",
+      "title": "定时发送标签移到输入框上方",
       "items": [
-        "认证账户申请注销后有 15 天保护期。期间重新登录该空间的账户，注销申请会自动取消。",
-        "切换账户时，取消注销的提示会使用登录账户的语言。"
+        "手机和桌面端的定时发送标签都移到了输入框外，给正文和引用留出更多空间。"
       ]
     },
     "en": {
-      "title": "A grace period for verified accounts",
+      "title": "Scheduled sending above the composer",
       "items": [
-        "Sign back in to the same space account within 15 days of requesting deletion to cancel it automatically.",
-        "When you switch accounts, the cancellation notice uses the language of the account you sign in to."
+        "The scheduled send tag now sits above the message box on mobile and desktop, leaving more room for your draft and replies."
       ]
     }
   }

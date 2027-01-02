@@ -3730,6 +3730,8 @@ function LiveChatsPage({
     try { return sessionStorage.getItem(scheduleKey) === "1"; } catch { return false; }
   }, [scheduleKey]);
   const scheduling = !!scheduleKey && !anonymousChat && (scheduleModes[scheduleKey] ?? restoredMode);
+  // Floating tags sit outside the box measured by the composer's ResizeObserver.
+  const composerTagSpace = !messageSelectionMode && (anonymousChat || scheduling) ? 42 : 0;
   const setScheduling = (value: boolean) => {
     setScheduleModes(current => ({ ...current, [scheduleKey]: value }));
     // Reloading a draft in this tab must not silently switch it to send-now.
@@ -5361,7 +5363,7 @@ function LiveChatsPage({
     if (revealAnimatingRef.current) return;
 
     scrollThreadToBottom(messageScrollRef.current, virtualMessageListRef);
-  }, [composerHeight, visualViewportHeight, selectedChatId]);
+  }, [composerHeight, composerTagSpace, visualViewportHeight, selectedChatId]);
 
   useEffect(() => {
     if (!selectedChat || !selectedMessages.length) return;
@@ -8216,7 +8218,8 @@ function LiveChatsPage({
   const chatLayoutStyle = selectedChat
     ? ({
         "--glass-transparency": glassTransparency.current,
-        "--chat-composer-height": `${composerHeight}px`,
+        "--chat-composer-tag-space": `${composerTagSpace}px`,
+        "--chat-composer-height": `${composerHeight + composerTagSpace}px`,
         "--chat-background-image": usesPersonalCustomBackground && paintedChatBackgroundUri
           ? `url("${paintedChatBackgroundUri.replace(/"/g, "%22")}")`
           : "none",
@@ -8741,7 +8744,7 @@ function LiveChatsPage({
               ) : (
               <form
                 ref={attachComposer}
-                className={`composer${mobileComposerLayout ? " is-mobile-quiet" : " is-desktop-writing-desk"}${anonymousChat ? " has-chat-anonymous-identity" : ""}`}
+                className={`composer${mobileComposerLayout ? " is-mobile-quiet" : " is-desktop-writing-desk"}${composerTagSpace ? " has-chat-composer-tag" : ""}`}
                 onSubmit={submit}
                 style={{ "--mention-selection-accent": mentionSelectionAccent(pendingMessageAppearance.chatBubbleStyle) } as CSSProperties}
               >
@@ -8754,7 +8757,7 @@ function LiveChatsPage({
                     <AnonymousPersonaBadge persona={anonymousLease.persona} />
                   </button>
                 ) : null}
-                {mobileComposerLayout && scheduleIndicator}
+                {scheduleIndicator}
                 {mobileComposerLayout && !voiceComposer.open ? composerReplyPreview : null}
                 {mobileComposerLayout ? (
                   <MobileChatComposer
@@ -8810,7 +8813,7 @@ function LiveChatsPage({
                   />
                 ) : (
                   <DesktopChatComposerDesk
-                    reply={scheduleIndicator ? <>{scheduleIndicator}{composerReplyPreview}</> : composerReplyPreview}
+                    reply={composerReplyPreview}
                     tools={<>
                       {!anonymousChat ? <span className="desktop-tool-anchor">
                         <button aria-expanded={desktopComposerTool === "voice"} className={`desktop-tool-trigger${desktopComposerTool === "voice" || voiceComposer.open ? " is-active" : ""}`} disabled={composerBusy || voiceComposer.phase === "sending"} onClick={() => { if (requireComposerCapability("chat.message.send.audio", 3, t("message.sendAudio"))) toggleDesktopComposerTool("voice"); }} title={t("audio.record")} type="button"><ComposerSvgIcon kind="mic" /></button>
