@@ -117,6 +117,7 @@ function notificationChatAvatar(chat: ChatDTO) {
       groupMembers: chat.members.map((member) => ({
         name: member.name,
         uri: member.avatar_uri,
+        cacheKey: member.avatar_cache_key,
       })),
     };
   }

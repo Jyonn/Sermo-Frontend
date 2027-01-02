@@ -97,7 +97,10 @@ html[data-theme="dark"] .annual-recap {
 }
 .letter-portrait.user-avatar {
   --portrait: clamp(25px, 4cqh, 34px);
-  flex: none; width: var(--portrait); height: var(--portrait); border-radius: 50%;
+  flex: none; width: var(--portrait); height: var(--portrait);
+}
+.letter-portrait.user-avatar:not(.is-group-avatar) {
+  border-radius: 50%;
   background: #fff9ea; color: #704129; font: 700 11px var(--serif);
   box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px #b488575e, 0 3px 6px #60310824;
 }

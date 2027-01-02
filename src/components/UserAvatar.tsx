@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { groupBubbleLayout, groupPortraits, type GroupAvatarMember } from "../lib/groupAvatar";
 import { currentAvatarFrame, subscribeAvatarFrames } from "../lib/avatarFrameCache";
 const spiderFrame = "https://api.sermo.jyonn.space/resources/assets/86/display/83de29044d1c4221b1a112452e9b61692a6e74fbc23fbe334ce736be7aaf9c3c";
 import { avatarResourceKey, loadAvatarSource, peekAvatarSource, preloadAvatar } from "../lib/avatarCache";
@@ -7,12 +8,6 @@ import type { AvatarFrameStyle } from "../types";
 import "./ExplorerPersonalization.css";
 import {usePublicBirthday} from '../lib/publicBirthday';
 import './BirthdayAvatar.css';
-
-interface GroupAvatarMember {
-  name: string;
-  uri?: string | null;
-  cacheKey?: string | null;
-}
 
 interface UserAvatarProps {
   userId?: number;
@@ -38,11 +33,6 @@ if (typeof window !== 'undefined') Object.values(avatarFrameArt).forEach(uri => 
 
 function avatarLabel(name: string) {
   return (name?.trim() || "FRIENDEN").slice(0, 2).toUpperCase();
-}
-
-function normalizeGroupMembers(groupMembers?: GroupAvatarMember[] | null) {
-  if (!groupMembers?.length) return [];
-  return groupMembers.filter((member) => member?.name?.trim().length > 0).slice(0, 4);
 }
 
 function useCachedAvatar(uri?: string | null, cacheKey?: string | null) {
@@ -87,7 +77,7 @@ function AvatarTile({ name, uri, cacheKey }: GroupAvatarMember) {
   if (source && !failed) {
     return <img alt="" className="avatar-group-image" decoding="async" loading="eager" src={source} onError={() => setFailed(true)} />;
   }
-  return <span className="avatar-group-label">{avatarLabel(name)}</span>;
+  return <span className="avatar-group-label">{Array.from(name.trim())[0]?.toUpperCase()}</span>;
 }
 
 function useFrameArt(frame: AvatarFrameStyle) {
@@ -104,21 +94,37 @@ function useFrameArt(frame: AvatarFrameStyle) {
   return uri ? peekAvatarSource(uri) ?? (loaded?.uri === uri ? loaded.source : undefined) : undefined;
 }
 
-function groupLayoutClass(count: number) {
-  if (count >= 4) return "avatar-group-stack-four";
-  if (count === 3) return "avatar-group-stack-three";
-  return "avatar-group-stack-two";
+export function UserAvatar({ groupMembers, ...props }: UserAvatarProps) {
+  if (!groupMembers?.length) return <Portrait {...props} />;
+  const members = groupPortraits(groupMembers);
+  if (!members.length) return <Portrait {...props} />;
+  const layout = groupBubbleLayout(members.length);
+  return (
+    <div className={`${props.className} user-avatar is-group-avatar`} role="img" aria-label={props.name}>
+      <span aria-hidden="true" className="avatar-group-stack">
+        {members.map((member, index) => (
+          <span key={`${avatarResourceKey(member.uri, member.cacheKey) || member.name}:${index}`} className="avatar-group-tile" style={layout[index]}>
+            <AvatarTile {...member} />
+          </span>
+        ))}
+        {members.length === 1 && (
+          <span className="avatar-group-tile avatar-group-badge">
+            <svg viewBox="0 0 24 24" fill="currentColor" focusable="false">
+              <circle cx="8.5" cy="8" r="4" />
+              <circle cx="17" cy="8.5" r="3.2" />
+              <path d="M1 19c0-3.7 3.5-5.6 7.5-5.6S16 15.3 16 19v1H1zm14-5.3c4.3-.9 8 1.1 8 4.6V20h-5.3v-1a7 7 0 0 0-2.7-5.3Z" />
+            </svg>
+          </span>
+        )}
+      </span>
+    </div>
+  );
 }
 
-export function UserAvatar({ userId, name, uri, cacheKey, className, groupMembers, frame, surface = "person" }: UserAvatarProps) {
+function Portrait({ userId, name, uri: sourceUri, cacheKey: sourceCacheKey, className, frame, surface = "person" }: UserAvatarProps) {
   const birthday = usePublicBirthday(userId);
   const liveFrame = useSyncExternalStore(subscribeAvatarFrames, () => currentAvatarFrame(userId), () => undefined);
-  const normalizedGroupMembers = useMemo(() => normalizeGroupMembers(groupMembers), [groupMembers]);
-  const canShowGroup = normalizedGroupMembers.length >= 2;
-  const singleSource = normalizedGroupMembers.length === 1 ? normalizedGroupMembers[0] : null;
-  const resolvedName = singleSource?.name?.trim() || name?.trim() || "FRIENDEN";
-  const sourceUri = singleSource?.uri ?? uri;
-  const sourceCacheKey = singleSource?.cacheKey ?? cacheKey;
+  const resolvedName = name?.trim() || "FRIENDEN";
   const { source, failed, setFailed } = useCachedAvatar(sourceUri, sourceCacheKey);
   const canShowImage = Boolean(source) && !failed;
   const resolvedFrame = frame ?? liveFrame ?? "none";
@@ -129,15 +135,7 @@ export function UserAvatar({ userId, name, uri, cacheKey, className, groupMember
   return (
     <div className={`${className} user-avatar avatar-surface-${surface}${canShowImage ? " avatar-has-image" : ""}${hasFrame ? " has-avatar-frame" : ""}`}>
       <span className={`avatar-frame-clip${hasFrame ? ` avatar-frame-${normalizedFrame}` : ""}`} style={avatarFrameArt[normalizedFrame] ? { '--avatar-frame-art': frameArt ? `url("${frameArt}")` : 'none' } as CSSProperties : undefined}>
-        {canShowGroup ? (
-          <span aria-hidden="true" className={`avatar-group-stack ${groupLayoutClass(normalizedGroupMembers.length)}`}>
-            {normalizedGroupMembers.map((member, index) => (
-              <span key={`${avatarResourceKey(member.uri, member.cacheKey) || member.name}:${index}`} className={`avatar-group-tile avatar-group-tile-${index + 1}`}>
-                <AvatarTile {...member} />
-              </span>
-            ))}
-          </span>
-        ) : canShowImage ? (
+        {canShowImage ? (
           <img
             alt={`${resolvedName} avatar`}
             className="avatar-image"
@@ -155,7 +153,7 @@ export function UserAvatar({ userId, name, uri, cacheKey, className, groupMember
         {normalizedFrame === 'explorer-conan' && frameArt ? <svg aria-hidden="true" className="avatar-frame-conan-art" viewBox="17 23 607 577" preserveAspectRatio="none" focusable="false"><image href={frameArt} width="640" height="640" /></svg> : null}
         {hasFrame ? <span aria-hidden="true" className="avatar-frame-ornament"><i /><i /><i /><i /></span> : null}
       </span>
-      {birthday && !canShowGroup && surface === 'person' ? <svg className="birthday-avatar-crown" aria-hidden="true" viewBox="0 0 64 32" fill="none"><path d="m15 25 12-22 20 24" fill="#eee3cc" stroke="#ae9570"/><path d="m22 12 12 7m-16 1 24 5" stroke="#b8847c" strokeWidth="4"/><circle cx="27" cy="4" r="4" fill="#e9c281"/><path d="m49 8 0 12m-6-9 12 6m-12 0 12-6" stroke="#b4cbd1" strokeWidth="1.5"/><path d="M12 27q19-5 38 2" stroke="#faf2e1" strokeWidth="5" strokeLinecap="round"/></svg> : null}
+      {birthday && surface === 'person' ? <svg className="birthday-avatar-crown" aria-hidden="true" viewBox="0 0 64 32" fill="none"><path d="m15 25 12-22 20 24" fill="#eee3cc" stroke="#ae9570"/><path d="m22 12 12 7m-16 1 24 5" stroke="#b8847c" strokeWidth="4"/><circle cx="27" cy="4" r="4" fill="#e9c281"/><path d="m49 8 0 12m-6-9 12 6m-12 0 12-6" stroke="#b4cbd1" strokeWidth="1.5"/><path d="M12 27q19-5 38 2" stroke="#faf2e1" strokeWidth="5" strokeLinecap="round"/></svg> : null}
     </div>
   );
 }

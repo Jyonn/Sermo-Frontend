@@ -173,7 +173,7 @@ export function ActivityExperience({ activityKey, onClose, onMinimize }: {
         const peer = chat.members.find(member => member.user_id !== session?.user.user_id) || chat.members[0];
         return { id: chat.chat_id, title: chat.title || peer?.name || t("nav.chats"), preview: chat.last_message?.content || "",
           avatarUri: chat.group ? undefined : peer?.avatar_uri,
-          groupMembers: chat.group ? chat.members.map(member => ({ name: member.name, uri: member.avatar_uri })) : undefined };
+          groupMembers: chat.group ? chat.members.map(member => ({ name: member.name, uri: member.avatar_uri, cacheKey: member.avatar_cache_key })) : undefined };
       })} loading={shareLoading} busy={sharingId !== null} busyTargetId={sharingId} emptyTitle={t("square.noChatsToShare")}
       onClose={() => { if (sharingId === null) setShareActivity(null); }} onSubmit={sendShare} />
   </>;

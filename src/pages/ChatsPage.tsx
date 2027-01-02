@@ -8111,7 +8111,7 @@ function LiveChatsPage({
         aria-labelledby={`chat-title-${chat.id} chat-preview-${chat.id} chat-meta-${chat.id}`} />
       <div className="avatar-wrap">
         <UserAvatar
-          className={`avatar${!chat.submission ? avatarPresenceClass(chat.presence, chat.online) : ""}`}
+          className={`avatar${chat.type === "direct" && !chat.submission ? avatarPresenceClass(chat.presence, chat.online) : ""}`}
           userId={peerId}
           groupMembers={avatarGroupMembers}
           name={chat.submission ? counterparts[0]?.name ?? chat.title : chat.title}

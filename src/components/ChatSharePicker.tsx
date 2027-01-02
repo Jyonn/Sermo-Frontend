@@ -59,7 +59,7 @@ export function ChatSharePicker({open, title, onClose, sendToChat}: {
     return {
       id: chat.chat_id, title: chat.title || peer?.name || t('nav.chats'), preview: chat.last_message?.content || '',
       avatarUri: chat.group ? undefined : peer?.avatar_uri,
-      groupMembers: chat.group ? chat.members.map(member => ({name: member.name, uri: member.avatar_uri})) : undefined,
+      groupMembers: chat.group ? chat.members.map(member => ({name: member.name, uri: member.avatar_uri, cacheKey: member.avatar_cache_key})) : undefined,
     };
   })} loading={loading} busy={busy !== null} busyTargetId={busy} emptyTitle={t('square.noChatsToShare')}
     onClose={() => {if (!sending.current) onClose();}} onSubmit={send} />;

@@ -3630,25 +3630,53 @@ html[data-theme="dark"] .pwa-other-login input { color: var(--entry-ink); }
   z-index: 1;
 }
 
+/* The outer square is only a layout slot. Profile skins must not crop the bubbles. */
+.user-avatar.is-group-avatar {
+  background: transparent;
+  overflow: visible;
+}
+
 .avatar-group-stack {
+  --bubble-rim: #fbfdfb;
   position: absolute;
   inset: 0;
-  border-radius: inherit;
+  container-type: inline-size;
+  isolation: isolate;
   overflow: hidden;
   pointer-events: none;
+}
+
+html[data-theme="dark"] .avatar-group-stack {
+  --bubble-rim: #162723;
 }
 
 .avatar-group-tile {
   position: absolute;
   display: grid;
   place-items: center;
+  aspect-ratio: 1;
   overflow: hidden;
+  border-radius: 50%;
   background: var(--avatar-bg);
-  border-radius: 38%;
-  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.92);
+  box-shadow: 0 0 0 2.6cqi var(--bubble-rim);
+}
+
+@container (width < 36px) {
+  .avatar-group-tile { box-shadow: 0 0 0 3.4cqi var(--bubble-rim); }
+}
+
+.avatar-group-tile::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle closest-side, transparent 55%, #15323d12 96%, #08233961 105%);
+  box-shadow: inset 0 .85cqi .5cqi -.2cqi #ffffffbd, inset 0 -.7cqi .45cqi -.2cqi #ffffff75;
 }
 
 .avatar-group-image {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   display: block;
@@ -3656,77 +3684,28 @@ html[data-theme="dark"] .pwa-other-login input { color: var(--entry-ink); }
 }
 
 .avatar-group-label {
-  font-size: 0.72em;
+  font-size: 21cqi;
+  line-height: 1;
   font-weight: 700;
-  letter-spacing: -0.02em;
 }
 
-.avatar-group-stack-two .avatar-group-tile {
-  width: 68%;
-  height: 68%;
-  top: 16%;
-}
-
-.avatar-group-stack-two .avatar-group-tile-1 {
-  left: 1%;
+.avatar-group-badge {
   z-index: 2;
-}
-
-.avatar-group-stack-two .avatar-group-tile-2 {
-  right: 1%;
-  z-index: 1;
-}
-
-.avatar-group-stack-three .avatar-group-tile {
-  width: 60%;
-  height: 60%;
-}
-
-.avatar-group-stack-three .avatar-group-tile-1 {
-  top: 2%;
-  left: 20%;
-  z-index: 3;
-}
-
-.avatar-group-stack-three .avatar-group-tile-2 {
-  left: 2%;
-  bottom: 2%;
-  z-index: 2;
-}
-
-.avatar-group-stack-three .avatar-group-tile-3 {
   right: 2%;
   bottom: 2%;
-  z-index: 1;
+  width: 42%;
+  color: #135743;
+  background: linear-gradient(145deg, #e3fff2, #87d7b8);
 }
 
-.avatar-group-stack-four .avatar-group-tile {
-  width: 58%;
-  height: 58%;
+.avatar-group-badge svg {
+  width: 75%;
+  height: 75%;
 }
 
-.avatar-group-stack-four .avatar-group-tile-1 {
-  top: 1%;
-  left: 1%;
-  z-index: 4;
-}
-
-.avatar-group-stack-four .avatar-group-tile-2 {
-  top: 1%;
-  right: 1%;
-  z-index: 3;
-}
-
-.avatar-group-stack-four .avatar-group-tile-3 {
-  bottom: 1%;
-  left: 1%;
-  z-index: 2;
-}
-
-.avatar-group-stack-four .avatar-group-tile-4 {
-  right: 1%;
-  bottom: 1%;
-  z-index: 1;
+@supports not (width: 1cqi) {
+  .avatar-group-tile { box-shadow: 0 0 0 1px var(--bubble-rim); }
+  .avatar-group-label { font-size: .65em; }
 }
 
 .avatar {
@@ -3792,6 +3771,10 @@ html[data-theme="dark"] .pwa-other-login input { color: var(--entry-ink); }
   border: 2px solid var(--bg-surface);
   line-height: 15px;
   box-shadow: 0 3px 8px rgba(255, 77, 109, 0.2);
+}
+
+.is-group-avatar + .chat-list-unread:not(.is-muted, .is-submission-dot) {
+  top: -11px;
 }
 
 .chat-list-unread.is-muted {

@@ -1,19 +1,17 @@
 {
-  "id": "2027.01.02.4",
+  "id": "2027.01.02.5",
   "publishedAt": "2027-01-02",
   "locales": {
     "zh-CN": {
-      "title": "广场和菜单更清爽",
+      "title": "群头像换上「浮光气泡」",
       "items": [
-        "唱片奖章从广场移到了「聊天气泡」右上角，点开奖章图标就能查看空间里的首次发现记录。",
-        "桌面端切换同级菜单时，原来的面板会自动关闭，返回时不再逐层经过之前的菜单。"
+        "聊天、通讯、共同群聊和分享列表里的群头像会随人数调整布局。单人群带有专属角标，和私聊更好区分。"
       ]
     },
     "en": {
-      "title": "A simpler Square and Menu",
+      "title": "A new look for group avatars",
       "items": [
-        "Record medals have moved from Square to the top right of Chat bubbles. Tap the medal to see who found each rare record first.",
-        "Switching between desktop menu sections now replaces the previous panel, so Back skips the sections you already left."
+        "Group portraits now adapt to the number of members across chats, contacts, shared groups and sharing. A small badge distinguishes one-person groups from direct chats."
       ]
     }
   }

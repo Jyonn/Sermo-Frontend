@@ -302,7 +302,7 @@ export function UserProfilePanel({ userId, initialUser, initialIsFriend, onSynci
 
   const renderGroupRow = (chat: ChatDTO) => (
     <button key={chat.chat_id} className="user-profile-group-row" onClick={() => (onOpenChat ? onOpenChat(chat.chat_id) : navigate(`/app/chats/${chat.chat_id}`))} type="button">
-      <UserAvatar className="mini-avatar" groupMembers={chat.members.map((member) => ({ name: member.name, uri: member.avatar_uri }))} name={chat.title ?? t("chat.group")} />
+      <UserAvatar className="mini-avatar" groupMembers={chat.members.map((member) => ({ name: member.name, uri: member.avatar_uri, cacheKey: member.avatar_cache_key }))} name={chat.title ?? t("chat.group")} />
       <span><strong>{chat.title ?? t("chat.unnamedGroup")}</strong><small>{t("chat.memberCount", { count: chat.members.length })}</small></span>
       <span className="material-symbols-outlined">chevron_right</span>
     </button>
@@ -310,7 +310,7 @@ export function UserProfilePanel({ userId, initialUser, initialIsFriend, onSynci
 
   const renderGroupTile = (chat: ChatDTO) => (
     <button key={chat.chat_id} className="user-profile-group-tile" onClick={() => (onOpenChat ? onOpenChat(chat.chat_id) : navigate(`/app/chats/${chat.chat_id}`))} type="button">
-      <UserAvatar className="user-profile-group-tile-avatar" groupMembers={chat.members.map((member) => ({ name: member.name, uri: member.avatar_uri }))} name={chat.title ?? t("chat.group")} />
+      <UserAvatar className="user-profile-group-tile-avatar" groupMembers={chat.members.map((member) => ({ name: member.name, uri: member.avatar_uri, cacheKey: member.avatar_cache_key }))} name={chat.title ?? t("chat.group")} />
       <strong>{chat.title ?? t("chat.unnamedGroup")}</strong>
     </button>
   );

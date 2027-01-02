@@ -806,7 +806,7 @@ html:not([data-theme="dark"]) .user-profile-panel.profile-theme-vip .user-profil
   border-block: 1px double rgba(164, 113, 39, 0.22);
 }
 
-.user-profile-panel.profile-theme-vip .user-profile-group-tile-avatar {
+.user-profile-panel.profile-theme-vip .user-profile-group-tile-avatar:not(.is-group-avatar) {
   border-radius: 28%;
   box-shadow: 0 0 0 1px rgba(190, 137, 54, 0.36), 0 0 0 5px rgba(190, 137, 54, 0.07);
 }
